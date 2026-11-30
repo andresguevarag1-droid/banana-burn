@@ -1380,6 +1380,18 @@ export const CARD_RESCUE_MAILS = {
   },
 } as const;
 export const CARD_RESCUE_CTA = "Dejar mi tarjeta";
+/** #357: desde el 1 dic 2026 la cuenta nueva paga al dejar la tarjeta: textos sin "gratis" y con la garantía de 7 días. */
+export const CARD_RESCUE_PAY_MAILS = {
+  tarjeta_rescate_1: { preheader: "Empieza hoy: tu primer mes cuesta 50 % menos y tienes garantía de 7 días.", lead: "Para empezar solo falta tu pago. Tu plan te espera en el mismo paso donde lo dejaste." },
+  tarjeta_rescate_2: { preheader: "Empieza hoy y hazlo también en casa.", lead: "Tu primer entreno dura 12 minutos y lo puedes hacer en casa. Se abre en cuanto empiezas tu plan." },
+  tarjeta_rescate_2_largo: { preheader: "Empieza hoy y hazlo hoy mismo.", lead: "Tu primer entreno dura hasta 15 minutos, con las indicaciones de cada ejercicio en el celular. Se abre en cuanto empiezas tu plan." },
+} as const;
+export const CARD_RESCUE_PAY_CTA = "Empezar mi plan";
+export const CARD_RESCUE_PAY_BILLING = [
+  "Hoy pagas tu primer mes con 50\u00a0% de descuento: {entreno} con Entreno o {completo} con Entreno + Nutrición (o el año a precio completo).",
+  "Garantía de 7 días: si no es para ti, pides tu devolución en Mi plan y te devolvemos el 100\u00a0%.",
+  "Cancelas cuando quieras desde Mi plan.",
+] as const;
 export const CARD_RESCUE_BILLING = [
   "Hoy no se cobra nada. Tienes 7 días gratis y te avisamos 2 días antes del cobro.",
   "El día 8 se cobra el primer mes de tu plan con 50\u00a0% de descuento: {entreno} con Entreno o {completo} con Entreno + Nutrición. Si eliges el plan anual, se cobra su precio completo.",
@@ -1391,19 +1403,20 @@ export const CARD_RESCUE_BILLING = [
  * entreno es el de 12 minutos en casa (offersHomeFirst); si no, T2 no promete los 12 minutos. El botón abre el paso de la
  * tarjeta de la bienvenida (rescuePath) y entra sin contraseña (withLoginLinks).
  */
-export function tarjetaRescate(d: { kind: "tarjeta_rescate_1" | "tarjeta_rescate_2"; goal: RescueGoal | null; days: number | null; home: boolean; unsubscribe: string; locale?: Locale }): Email {
+export function tarjetaRescate(d: { kind: "tarjeta_rescate_1" | "tarjeta_rescate_2"; goal: RescueGoal | null; days: number | null; home: boolean; unsubscribe: string; locale?: Locale; payNow?: boolean }): Email {
   const locale = d.locale ?? DEFAULT_LOCALE, t = tr(locale);
-  const c = CARD_RESCUE_MAILS[d.kind === "tarjeta_rescate_2" && !d.home ? "tarjeta_rescate_2_largo" : d.kind];
+  const key = d.kind === "tarjeta_rescate_2" && !d.home ? "tarjeta_rescate_2_largo" : d.kind;
+  const c = d.payNow ? { subject: CARD_RESCUE_MAILS[key].subject, ...CARD_RESCUE_PAY_MAILS[key] } : CARD_RESCUE_MAILS[key];
   const subject = t(c.subject), preheader = t(c.preheader);
   const plan = d.goal && d.days
     ? t("Tu plan para {goal} ya está armado: {days} entrenos por semana, con tus pesos y tu nivel.", { goal: t(RESCUE_GOAL[d.goal]), days: d.days })
     : t("Tu plan ya está armado con tus días, tus pesos y tu nivel.");
-  const [free, charge, cancel] = CARD_RESCUE_BILLING.map((x) => t(x, { entreno: usd2(promoPrice("entreno")), completo: usd2(promoPrice("completo")) }));
+  const [free, charge, cancel] = (d.payNow ? CARD_RESCUE_PAY_BILLING : CARD_RESCUE_BILLING).map((x) => t(x, { entreno: usd2(promoPrice("entreno")), completo: usd2(promoPrice("completo")) }));
   const paragraphs = [plan, t(c.lead)];
-  const cta = t(CARD_RESCUE_CTA), path = rescuePath(d.kind);
+  const cta = t(d.payNow ? CARD_RESCUE_PAY_CTA : CARD_RESCUE_CTA), path = rescuePath(d.kind);
   const hero: Hero = { eyebrow: t("Tu plan"), title: esc(subject), lead: esc(preheader), mascot: true };
   const html = paragraphs.map((x) => p(esc(x))).join("") + [free, charge, cancel].map((x) => small(esc(x))).join("") + p("<b>Coach Banana</b>") + button(cta, path, "banana");
-  const reason = t("Recibes este correo porque armaste tu plan en Banana Burn sin terminar de dejar tu tarjeta y tienes activados los recordatorios.");
+  const reason = d.payNow ? t("Recibes este correo porque armaste tu plan en Banana Burn sin terminar de empezarlo y tienes activados los recordatorios.") : t("Recibes este correo porque armaste tu plan en Banana Burn sin terminar de dejar tu tarjeta y tienes activados los recordatorios.");
   return {
     subject, preheader,
     html: layout({ preheader, hero, body: html, reason, unsubscribe: d.unsubscribe, locale }),

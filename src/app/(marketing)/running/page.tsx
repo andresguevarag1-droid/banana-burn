@@ -13,6 +13,7 @@ import { usd2 } from "@/lib/num";
 import { Faq } from "../parts";
 import { faqJsonLd, ldScript, social } from "../seo";
 import { SIGNUP } from "../content";
+import { payNowNow } from "@/lib/card-required";
 
 // Landing para corredores (anuncios de running). Fechas y precio reales de la Temporada Running; capturas reales de la app.
 export const revalidate = 3600;
@@ -113,7 +114,7 @@ export default function RunningLanding() {
 
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6" aria-labelledby="precio-running">
         <h2 id="precio-running" className="text-3xl font-extrabold text-ink text-balance">Una temporada o un año de entrenamiento</h2>
-        <p className="mt-3 text-body">Precios en USD, IVA incluido. El anual se paga completo. Para entrenar la temporada necesitas un plan activo o tu prueba gratis.</p>
+        <p className="mt-3 text-body">Precios en USD, IVA incluido. El anual se paga completo. Para entrenar la temporada necesitas un plan activo{payNowNow() ? "" : " o tu prueba gratis"}.</p>
         <div className="mt-6 grid gap-5 md:grid-cols-2">
           <article className="card p-6">
             <h3 className="text-xl font-extrabold text-ink">Temporada Running</h3>

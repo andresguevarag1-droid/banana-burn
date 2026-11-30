@@ -13,7 +13,10 @@ import { SecurePay, TrialTimeline, UnderCta } from "@/components/card-trust";
 import { Faq } from "../(marketing)/parts";
 import { StickyCta } from "../(marketing)/sticky-cta";
 import { faqJsonLd, ldScript, ogImage } from "../(marketing)/seo";
-import { CTA_EN, FROM_EN, SIGNIN_EN, SIGNUP_EN, homeFaqEn } from "./content";
+import { ctaEn, FROM_EN, SIGNIN_EN, SIGNUP_EN, homeFaqEn } from "./content";
+import { payNowNow } from "@/lib/card-required";
+import { GUARANTEE_DAYS } from "@/lib/garantia";
+import { PROMO_PCT } from "@/lib/trial";
 
 // Portada en inglés para Estados Unidos (#287). Pública e igual para todos: ISR, se regenera cada hora.
 export const revalidate = 3600;
@@ -41,7 +44,9 @@ const POSE = {
   salta: `${UGC}hf_20261023_061411_c121bf5f-06b1-4af8-95a3-2854fcde1109.png`,
 };
 
-const trust = (now = new Date()) => [`${TRIAL_DAYS} days free`, cardRequiredNow(now) ? "No charge today" : "No card needed", "Cancel anytime", "Beginner friendly"];
+const trust = (now = new Date()) => payNowNow(now)
+  ? [`${GUARANTEE_DAYS}-day guarantee`, `First month ${PROMO_PCT}% off`, "Cancel anytime", "Beginner friendly"]
+  : [`${TRIAL_DAYS} days free`, cardRequiredNow(now) ? "No charge today" : "No card needed", "Cancel anytime", "Beginner friendly"];
 
 const FOR_WHO: { icon: typeof Scales; t: string; d: string }[] = [
   { icon: Scales, t: "You're losing weight fast", d: "With diet, Ozempic or Mounjaro. You want the weight you lose to be fat, not muscle." },
@@ -84,7 +89,7 @@ export default function EnglishHome() {
             <h1 className="text-[2.5rem] leading-[1.03] sm:text-6xl lg:text-[4.25rem] font-extrabold tracking-[-0.04em] text-ink text-balance">You lost the weight. Now keep your muscle.</h1>
             <p className="mt-4 max-w-[34rem] text-[17px] sm:text-xl leading-relaxed text-ink/85 text-pretty"><b className="text-ink">Your personal trainer in your pocket.</b> It tells you what to train today, how much weight to use and how to do every exercise, even if you&apos;ve never trained before.</p>
             <div data-sticky-anchor className="mt-6">
-              <Link href={SIGNUP_EN} data-cta="hero" className={CTA_CLASS}>{CTA_EN} <ArrowRight weight="bold" className="size-5" /></Link>
+              <Link href={SIGNUP_EN} data-cta="hero" className={CTA_CLASS}>{ctaEn()} <ArrowRight weight="bold" className="size-5" /></Link>
             </div>
             <ul aria-label="Terms" className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-bold text-ink">
               {trust().map((t) => <li key={t} className="flex items-center gap-1.5"><Check weight="bold" aria-hidden className="size-4 shrink-0" />{t}</li>)}
@@ -128,7 +133,7 @@ export default function EnglishHome() {
             </li>
           ))}
         </ol>
-        <Link href={SIGNUP_EN} data-cta="pasos" className={`${CTA_CLASS} mt-6`}>{CTA_EN} <ArrowRight weight="bold" className="size-5" /></Link>
+        <Link href={SIGNUP_EN} data-cta="pasos" className={`${CTA_CLASS} mt-6`}>{ctaEn()} <ArrowRight weight="bold" className="size-5" /></Link>
         {card && <UnderCta trust={card} className="mt-2" />}
       </section>
 
@@ -172,7 +177,7 @@ export default function EnglishHome() {
           <h2 className={H2}>Less than one session with a trainer.</h2>
           <p className="mt-4 text-lg text-muted text-pretty">{o.pricingIntro(SAVE)}</p>
         </div>
-        <Pricing trialGuarantee={o.guarantee} trialLabel={CTA_EN} />
+        <Pricing trialGuarantee={o.guarantee} trialLabel={ctaEn()} />
       </section>
 
       <Faq id="faq" items={faq} title="Frequently asked questions" more="Anything else? Email us at" />
@@ -180,7 +185,7 @@ export default function EnglishHome() {
       <section data-sticky-hide className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="relative overflow-hidden rounded-[2.25rem] bg-banana px-6 pb-6 pt-12 text-center sm:px-16 sm:pb-8 sm:pt-16">
           <h2 className={`${H2} mx-auto max-w-3xl`}>Your new body starts with your first workout.</h2>
-          <Link href={SIGNUP_EN} data-cta="final" className={`${CTA_CLASS} mt-8`}>{CTA_EN} <ArrowRight weight="bold" className="size-5" /></Link>
+          <Link href={SIGNUP_EN} data-cta="final" className={`${CTA_CLASS} mt-8`}>{ctaEn()} <ArrowRight weight="bold" className="size-5" /></Link>
           <p className="mt-4 text-sm font-semibold text-ink/80">{card ? card.underCta : o.note} {o.from(FROM_EN)}</p>
           {card && <SecurePay trust={card} className="mx-auto mt-4 max-w-xl" />}
           <Image src={POSE.salta} alt="" width={420} height={420} sizes="(min-width: 640px) 240px, 176px" className="mx-auto mt-6 w-36 sm:w-60" />

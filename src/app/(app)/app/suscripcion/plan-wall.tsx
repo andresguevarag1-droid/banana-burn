@@ -39,7 +39,7 @@ async function loadUsage(): Promise<TrialUsage | null> {
  * El acceso real lo valida el servidor: el middleware no ejecuta las secciones pagadas sin acceso (access-gate.ts), las acciones
  * piden `ent.app` y la base lo repite con RLS (has_app_access). Esto es la pantalla.
  */
-export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase = null, children }: { locked: boolean; trialEndedOn: string | null; cardStep?: CardStep; chargePhase?: ChargePhase | null; children: React.ReactNode }) {
+export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase = null, noTrial = false, children }: { locked: boolean; trialEndedOn: string | null; cardStep?: CardStep; chargePhase?: ChargePhase | null; /** #357: cuenta del pago desde el día 1 (sin prueba): por ejemplo, después de pedir la garantía. */ noTrial?: boolean; children: React.ReactNode }) {
   const path = usePathname();
   const show = locked && !isAlwaysOpen(path);
   const [usage, setUsage] = useState<TrialUsage | null>(null);
@@ -55,15 +55,15 @@ export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase 
   const failed = chargePhase === "reintento" || chargePhase === "fallido";
   const line = usage ? progressLine(usage) : null;
   const rec = usage ? recommendPlan(usage) : "completo";
-  const reason = usage ? (usage.glp1 ? "Incluye Banana Shield para acompañar tu entrenamiento" : usage.meals > 0 ? "Incluye la nutrición que usaste en tu prueba" : "Lo que usaste en tu prueba: entreno y coach") : undefined;
+  const reason = usage ? (usage.glp1 ? "Incluye Banana Shield para acompañar tu entrenamiento" : usage.meals > 0 ? (noTrial ? "Incluye la nutrición que ya usaste" : "Incluye la nutrición que usaste en tu prueba") : noTrial ? "Lo que ya usaste: entreno y coach" : "Lo que usaste en tu prueba: entreno y coach") : undefined;
 
   return (
     <div className="animate-enter space-y-4">
       <FunnelTracker view="plan_wall_view" />
       <header className="mx-auto max-w-2xl text-center">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink text-balance">{line ? "Sigue con tu plan" : "Tu prueba gratis terminó"}</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink text-balance">{line || noTrial ? "Sigue con tu plan" : "Tu prueba gratis terminó"}</h1>
         <p className="mt-2 text-sm text-muted text-pretty">
-          {line ? `Tu prueba gratis terminó${trialEndedOn ? ` el ${trialEndedOn}` : ""}. ` : trialEndedOn ? `Terminó el ${trialEndedOn}. ` : ""}
+          {noTrial ? "Tu plan no está activo. " : line ? `Tu prueba gratis terminó${trialEndedOn ? ` el ${trialEndedOn}` : ""}. ` : trialEndedOn ? `Terminó el ${trialEndedOn}. ` : ""}
           Activa un plan para seguir entrenando, registrar tu progreso y mantener tu racha.
         </p>
         {usage && (usage.workouts > 0 || (usage.firstKg != null && usage.lastKg != null)) && (
@@ -78,7 +78,7 @@ export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase 
         <div className="mx-auto max-w-md rounded-[1.5rem] border-2 border-ink bg-white p-5 text-center">
           <FunnelTracker view="card_ask_view" props={{ where: "muro" }} />
           <p className="flex items-center justify-center gap-2 font-extrabold text-ink">{failed ? <WarningCircle weight="duotone" className="size-5 text-bad" /> : <CreditCard weight="duotone" className="size-5 text-banana-ink" />}{failed ? "No pudimos cobrar tu plan" : "Guarda tu tarjeta para seguir"}</p>
-          <p className="mt-1 text-sm text-muted text-pretty">{failed ? "Revisa tu tarjeta y el estado del pago en Mi plan. Tu progreso queda guardado." : "Tu acceso gratis terminó. Guardas tu tarjeta, eliges tu plan y se cobra hoy."}</p>
+          <p className="mt-1 text-sm text-muted text-pretty">{failed ? "Revisa tu tarjeta y el estado del pago en Mi plan. Tu progreso queda guardado." : noTrial ? "Guardas tu tarjeta, eliges tu plan y se cobra hoy." : "Tu acceso gratis terminó. Guardas tu tarjeta, eliges tu plan y se cobra hoy."}</p>
           <Link href="/app/suscripcion?desde=muro#tarjeta" data-cta={failed ? "wall-cambiar-tarjeta" : "wall-guardar-tarjeta"} className="btn-banana mt-4 h-12 w-full">{failed ? "Cambiar tarjeta" : "Guardar tarjeta"}<ArrowRight weight="bold" className="size-4" /></Link>
           <p className="mt-3 text-xs text-muted">O paga con otra tarjeta eligiendo un plan aquí abajo.</p>
         </div>

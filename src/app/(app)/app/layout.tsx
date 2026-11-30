@@ -49,6 +49,7 @@ import { getRecoveryNotice } from "@/lib/recuperacion-server";
 import { getPrefs } from "@/lib/i18n/server";
 import { LocaleProvider } from "@/lib/i18n/client";
 import { tr } from "@/lib/i18n/t";
+import { payNowFor } from "@/lib/card-required";
 
 export const dynamic = "force-dynamic";
 
@@ -143,7 +144,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           : banner === "trial" && trial ? <HideOnPath path={FIRST_WORKOUT_PATH}><HideOnPath path={hoyAsk ? "/app" : ""}><TrialBanner daysLeft={trial.daysLeft} charge={charge && (charge.phase === "programado" || charge.phase === "cancelado") ? { amount: charge.amount, canceled: charge.phase === "cancelado" } : null} /></HideOnPath></HideOnPath>
           : recovery ? <RecoveryNotice account={v.id} />
           : null}
-        <PlanGate locked={locked} trialEndedOn={ent.locked && ent.trialEndsAt ? fmtDay(ent.trialEndsAt, v.tz) : null} cardStep={cardStep} chargePhase={charge?.phase ?? null}>{children}</PlanGate>
+        <PlanGate locked={locked} noTrial={payNowFor(newsState.createdAt)} trialEndedOn={ent.locked && ent.trialEndsAt ? fmtDay(ent.trialEndsAt, v.tz) : null} cardStep={cardStep} chargePhase={charge?.phase ?? null}>{children}</PlanGate>
       </main>
       </GuideProvider>
     </div>

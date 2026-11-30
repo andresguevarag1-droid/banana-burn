@@ -96,7 +96,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
         <Banana weight="fill" className="absolute -top-20 -right-20 size-[420px] text-ink opacity-10 rotate-12 select-none" />
         {signup ? (
           <div className="relative max-w-md">
-            <p className="text-4xl font-extrabold tracking-tight text-ink leading-tight text-balance">{t("Tu prueba de {n} días trae todo incluido.", { n: TRIAL_DAYS })}</p>
+            <p className="text-4xl font-extrabold tracking-tight text-ink leading-tight text-balance">{o.payNow ? t("Tu plan trae todo incluido desde el primer día.") : t("Tu prueba de {n} días trae todo incluido.", { n: TRIAL_DAYS })}</p>
             <ul className="mt-8 space-y-3 text-lg font-semibold text-ink">
               {TRIAL_INCLUDES.map((s) => <li key={s} className="flex gap-3"><Check weight="bold" aria-hidden className="mt-1 size-5 shrink-0" />{t(s)}</li>)}
             </ul>

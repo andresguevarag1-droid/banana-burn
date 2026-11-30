@@ -3,6 +3,8 @@
 // que todavía no está publicada se muestran solo cuando su captura existe en public/landing: sin captura, no se dibuja
 // nada (nunca un espacio vacío ni una promesa de algo que aún no existe).
 import fs from "node:fs";
+import { payNowNow } from "@/lib/card-required";
+import { GUARANTEE_DAYS } from "@/lib/garantia";
 import path from "node:path";
 import Image from "next/image";
 import Link from "next/link";
@@ -161,7 +163,7 @@ export function OfferBand() {
       <div className="grid items-center gap-8 rounded-[2.25rem] bg-banana p-7 sm:p-12 lg:grid-cols-[1.3fr_1fr]">
         <div>
           <h2 id="oferta-t" className="text-4xl sm:text-5xl font-extrabold tracking-[-0.03em] text-ink text-balance">Tu primer mes a mitad de precio.</h2>
-          <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-ink/85 text-pretty">{cardRequiredNow() /* #269 */ ? <>Pruebas {TRIAL_DAYS} días gratis. Dejas tu tarjeta al registrarte y tu primer mes del plan mensual cuesta {PROMO_PCT} % menos. Hoy no se cobra nada y te avisamos 2 días antes.</> : <>Pruebas gratis, con o sin tarjeta. Si dejas tu tarjeta lista antes de tu primer cobro, tu primer mes del plan mensual cuesta {PROMO_PCT} % menos. Ese día no se cobra nada y te avisamos 2 días antes.</>}</p>
+          <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-ink/85 text-pretty">{payNowNow() /* #357 */ ? <>Empiezas hoy con tu primer mes del plan mensual al {PROMO_PCT} % (o el año) y entrenas ese mismo día. Garantía de {GUARANTEE_DAYS} días: si no es para ti, te devolvemos el 100 %.</> : cardRequiredNow() /* #269 */ ? <>Pruebas {TRIAL_DAYS} días gratis. Dejas tu tarjeta al registrarte y tu primer mes del plan mensual cuesta {PROMO_PCT} % menos. Hoy no se cobra nada y te avisamos 2 días antes.</> : <>Pruebas gratis, con o sin tarjeta. Si dejas tu tarjeta lista antes de tu primer cobro, tu primer mes del plan mensual cuesta {PROMO_PCT} % menos. Ese día no se cobra nada y te avisamos 2 días antes.</>}</p>
           <dl className="mt-6 grid grid-cols-2 gap-3 max-w-md">
             {[[entreno.name, entreno.price.mes, promoPrice("entreno")], [completo.name, completo.price.mes, promoPrice("completo")]].map(([n, full, half]) => (
               <div key={String(n)} className="rounded-2xl bg-white/70 p-4">
@@ -171,7 +173,7 @@ export function OfferBand() {
             ))}
           </dl>
           <p className="mt-3 text-sm text-ink/75">Una vez por cuenta. El plan anual no tiene este descuento. Cancelas cuando quieras desde Mi plan.</p>
-          <Link href={SIGNUP} data-cta="oferta" className="pressable mt-6 inline-flex h-14 items-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black">Empezar gratis <ArrowRight weight="bold" className="size-5" /></Link>
+          <Link href={SIGNUP} data-cta="oferta" className="pressable mt-6 inline-flex h-14 items-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black">{payNowNow() ? "Empezar hoy" : "Empezar gratis"} <ArrowRight weight="bold" className="size-5" /></Link>
         </div>
         {src && <div className="mx-auto hidden w-full max-w-[260px] lg:block"><Phone src={src} alt="Oferta del primer mes con 50 % de descuento en Mi plan" sizes="260px" /></div>}
       </div>

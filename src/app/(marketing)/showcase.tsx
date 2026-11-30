@@ -12,6 +12,7 @@ import { ExerciseMotion } from "@/components/exercise-motion";
 import { LIB_COUNT } from "@/lib/library";
 import { ANIMATED_TECHNIQUES, SIGNUP, SIGNUP_GLP1 } from "./content";
 import { shot } from "./new-sections";
+import { payNowNow } from "@/lib/card-required";
 
 const n419 = (n: number) => n.toLocaleString("es-419");
 
@@ -149,7 +150,7 @@ export function Showcase() {
               ))}
             </ul>
             <Link href={SIGNUP} data-cta="lo-mejor" className="pressable mt-6 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black sm:w-auto">
-              Crear mi plan gratis <ArrowRight weight="bold" className="size-5" />
+              {payNowNow() ? "Crear mi plan" : "Crear mi plan gratis"} <ArrowRight weight="bold" className="size-5" />
             </Link>
           </div>
         </div>

@@ -11,7 +11,8 @@ import { SecurePay, TrialTimeline, UnderCta } from "@/components/card-trust";
 import { Faq } from "../../(marketing)/parts";
 import { StickyCta } from "../../(marketing)/sticky-cta";
 import { faqJsonLd, ldScript, ogImage } from "../../(marketing)/seo";
-import { CTA_EN, FROM_EN, SIGNUP_EN, homeFaqEn } from "../content";
+import { ctaEn, FROM_EN, SIGNUP_EN, homeFaqEn } from "../content";
+import { GUARANTEE_DAYS } from "@/lib/garantia";
 
 // Precios en inglés (#287). Los mismos planes y precios en USD que /precios.
 export const revalidate = 3600;
@@ -22,7 +23,7 @@ const TITLE = `Pricing: your personal trainer in your pocket from ${FROM_EN}/mon
 export function generateMetadata(): Metadata {
   const o = offerFor("en-US");
   const description = `${o.seo} Then Training from ${FROM_EN}/month, or add nutrition. Cancel anytime.`;
-  const img = ogImage("Simple pricing, 7 days free", "Training or Training + Nutrition, in US dollars.", "record");
+  const img = ogImage(o.payNow ? `Simple pricing, ${GUARANTEE_DAYS}-day guarantee` : "Simple pricing, 7 days free", "Training or Training + Nutrition, in US dollars.", "record");
   return {
     title: { absolute: TITLE },
     description,
@@ -51,10 +52,10 @@ export default function EnglishPricing() {
       <script type="application/ld+json" dangerouslySetInnerHTML={ldScript(faqJsonLd(faq))} />
       <section id="hero" className="bg-banana">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-          <p className="text-sm font-bold text-ink tabular-nums">{TRIAL_DAYS} days free{o.cardRequired ? ", everything included" : ", no card needed"}</p>
+          <p className="text-sm font-bold text-ink tabular-nums">{o.payNow ? `${GUARANTEE_DAYS}-day guarantee, everything included` : <>{TRIAL_DAYS} days free{o.cardRequired ? ", everything included" : ", no card needed"}</>}</p>
           <h1 className="mt-3 max-w-2xl text-4xl font-extrabold tracking-tight text-ink text-balance sm:text-5xl">Get stronger with a plan that guides you every day</h1>
           <p className="mt-4 max-w-xl text-body text-pretty">Your workouts, your weights and your progress in one place. Try everything, then decide if you want to add nutrition.</p>
-          <div data-sticky-anchor className="mt-5"><Link href={SIGNUP_EN} data-cta="precios-hero" className="btn-primary min-h-12 w-full sm:w-auto">{CTA_EN}<ArrowRight aria-hidden className="size-5" /></Link></div>
+          <div data-sticky-anchor className="mt-5"><Link href={SIGNUP_EN} data-cta="precios-hero" className="btn-primary min-h-12 w-full sm:w-auto">{ctaEn()}<ArrowRight aria-hidden className="size-5" /></Link></div>
           {trust ? <><UnderCta trust={trust} className="mt-2" /><SecurePay trust={trust} className="mt-4 max-w-xl" /></> : <p className="mt-2 text-sm text-ink">Cancel anytime from My plan.</p>}
         </div>
       </section>
@@ -64,7 +65,7 @@ export default function EnglishPricing() {
       <section id="plans" aria-labelledby="plans-title" className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <h2 id="plans-title" className="text-3xl font-extrabold tracking-tight text-ink">Pick what you want to keep</h2>
         <p className="mt-3 mb-8 max-w-2xl text-body">{o.pricingIntro(SAVE)}</p>
-        <Pricing trialGuarantee={o.guarantee} trialLabel={CTA_EN} />
+        <Pricing trialGuarantee={o.guarantee} trialLabel={ctaEn()} />
       </section>
 
       {!trust && <section aria-labelledby="billing-title" className="bg-cream py-12">
@@ -79,7 +80,7 @@ export default function EnglishPricing() {
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <h2 className="max-w-2xl text-3xl font-extrabold tracking-tight text-ink text-balance">Your next workout starts with one simple decision</h2>
           <p className="mt-3 text-body">{o.note}</p>
-          <div className="mt-5"><Link href={SIGNUP_EN} data-cta="precios-final" className="btn-primary min-h-12 w-full sm:w-auto">{CTA_EN}<ArrowRight aria-hidden className="size-5" /></Link></div>
+          <div className="mt-5"><Link href={SIGNUP_EN} data-cta="precios-final" className="btn-primary min-h-12 w-full sm:w-auto">{ctaEn()}<ArrowRight aria-hidden className="size-5" /></Link></div>
           {trust && <><UnderCta trust={trust} className="mt-2" /><SecurePay trust={trust} className="mt-4 max-w-xl" /></>}
         </div>
       </section>
