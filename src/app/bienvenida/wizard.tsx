@@ -19,6 +19,8 @@ import { safeAction } from "@/lib/action-client";
 import { CardForm, type CardSaved } from "@/components/pagos/card-form";
 import { ChargeSteps, SecurePay } from "@/components/card-trust";
 import { trustCopy } from "@/lib/card-trust";
+import { GUARANTEE_DAYS } from "@/lib/garantia";
+import { PlanReady, type ReadyItem } from "./plan-ready";
 import { PlanPicker, type PlanChoice } from "@/components/pagos/plan-picker";
 import { DAY_MS, PROMO_TERMS, PROMO_TITLE, promoApplies, promoChargeLine, promoPrice } from "@/lib/trial";
 import { money as money2 } from "@/lib/copy";
@@ -115,7 +117,38 @@ export function chargeRows(chargeDay: string | null, c: PlanChoice, t: T = tr(DE
   ];
 }
 
-export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null }: {
+/** #357: pago desde el día 1. Monto de hoy: el primer mes con 50 % (mensual) o el año. */
+const todayPrice = (c: PlanChoice) => (c.billing === "mes" ? promoPrice(c.plan) : PLANS.find((p) => p.id === c.plan)!.price.anual);
+
+/** #357: el botón del paso de la tarjeta con pago desde el día 1. */
+export function payNowLabel(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): string {
+  return t("Empezar hoy por {price}", { price: money2(todayPrice(c)) });
+}
+
+/** #357: lo mismo que payNowRows en una línea (para el lector de pantalla y las pruebas). */
+export function payNowLine(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): string {
+  const full = PLANS.find((p) => p.id === c.plan)!.price;
+  const charge = c.billing === "mes" ? t("Hoy se cobra {price}, tu primer mes con 50 %.", { price: money2(todayPrice(c)) }) : t("Hoy se cobran {price} del plan anual.", { price: money2(todayPrice(c)) });
+  const after = c.billing === "mes" ? t("Desde el segundo mes, {full} al mes.", { full: money2(full.mes) }) : t("Se renueva cada año.");
+  return `${charge} ${t("Garantía de {n} días: si no es para ti, te devolvemos el 100 %.", { n: GUARANTEE_DAYS })} ${after} ${t("Cancelas cuando quieras desde Mi plan.")}`;
+}
+
+/** #357: las 3 filas de ChargeSteps con pago desde el día 1: hoy pagas y entrenas, la garantía y el precio desde el mes 2. */
+export function payNowRows(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): [string, string, string][] {
+  const full = PLANS.find((p) => p.id === c.plan)!.price;
+  const first = c.billing === "mes" ? t("{price}, tu primer mes al 50 %", { price: money2(todayPrice(c)) }) : t("{price} del plan anual", { price: money2(todayPrice(c)) });
+  return [
+    [t("Hoy"), first, t("Entrenas en el momento, con todo incluido.")],
+    [t("Días 1 a {n}", { n: GUARANTEE_DAYS }), t("Garantía de {n} días", { n: GUARANTEE_DAYS }), t("Si no es para ti, pides tu devolución en Mi plan y te devolvemos el 100 %.")],
+    c.billing === "mes"
+      ? [t("Desde el mes 2"), t("{full} al mes", { full: money2(full.mes) }), t("Cancelas en 2 toques desde Mi plan, sin llamadas.")]
+      : [t("En un año"), t("Se renueva a {full}", { full: money2(full.anual) }), t("Cancelas en 2 toques desde Mi plan, sin llamadas.")],
+  ];
+}
+
+export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false }: {
+  /** #357: cuenta del pago desde el día 1: el paso de la tarjeta cobra hoy el primer mes (50 %) o el año, con garantía de 7 días. */
+  payNow?: boolean;
   /** Solo demo: abrir en el paso de experiencia (?vista=lenguaje). */
   startOnVoice?: boolean;
   /** #287: idioma de la bienvenida (se guarda en el perfil) y unidades guardadas, si ya las eligió. */
@@ -238,6 +271,17 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   const trialEnd = trialBeta && betaLastFree ? betaLastFree : trialEndsAt ? new Date(trialEndsAt).toLocaleDateString(dateLocale, { day: "numeric", month: "long" }) : null;
   const intentPlan = intent ? PLANS.find((p) => p.id === intent.plan) : null;
   const chargeDay = offerChargeAt ? new Date(offerChargeAt).toLocaleDateString(dateLocale, { day: "numeric", month: "long", timeZone: "America/Costa_Rica" }) : null;
+  // #357: el resumen del plan del paso de la tarjeta. Con datos reales solo si los llenó en esta visita (al volver a la
+  // bienvenida el borrador trae valores de ejemplo): si no, lo general que vale para todos.
+  const fresh = !onboarded && Boolean(full);
+  const readyItems: ReadyItem[] = fresh && full ? [
+    { icon: "barbell", title: t("{days} entrenos por semana de {min} min", { days: full.days, min: full.minutes }), detail: t("Tu primer entreno está listo para hoy.") },
+    { icon: "target", title: t("Meta: {kg} para el {date}", { kg: wlabel(full.goalWeight, 0), date: new Date(`${full.goalDate}T12:00:00`).toLocaleDateString(dateLocale, { day: "numeric", month: "long" }) }), detail: t("Coach Banana ajusta tus pesos y tu ritmo cada semana.") },
+    ...(tg ? [{ icon: "food" as const, title: t("{kcal} kcal y {protein} g de proteína al día", { kcal: fmtNumber(tg.kcal, locale), protein: tg.protein }), detail: t("Con Entreno + Nutrición, tus comidas del día ya calculadas.") }] : []),
+  ] : [
+    { icon: "barbell", title: t("Tu plan de entreno ya está guardado"), detail: t("Tu primer entreno queda listo en cuanto empiezas.") },
+    { icon: "target", title: t("Hecho para tu meta"), detail: t("Coach Banana ajusta tus pesos y tu ritmo cada semana.") },
+  ];
 
   const canNext = [
     true,
@@ -495,18 +539,26 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
           {step === STEPS && cardRequired && (<>
             {/* #269: desde el 23 de noviembre de 2026 la tarjeta es obligatoria para empezar la prueba. Hoy no se cobra nada. */}
             <div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{t("Deja tu tarjeta para empezar tus {n} días gratis", { n: TRIAL_DAYS })}</h1>
-              <p className="mt-2 text-muted text-pretty">{t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>
+              <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{payNow ? t("Tu plan está listo. Empieza hoy") : t("Deja tu tarjeta para empezar tus {n} días gratis", { n: TRIAL_DAYS })}</h1>
+              <p className="mt-2 text-muted text-pretty">{payNow ? t("Entreno, Coach Banana, nutrición y Banana Shield desde el primer minuto.") : t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>
             </div>
+            {/* #357: lo que ya armamos para esta persona, justo antes de pagar (las ganas se refuerzan con su propio plan). */}
+            {payNow && <PlanReady items={readyItems} />}
             <PlanPicker value={choice} onChange={setChoice} disabled={pending} promo />
             {/* Hoy $0, aviso y primer cobro con su fecha y su monto, en vez de una línea de texto (sigue en requiredLine para las pruebas y el lector). */}
-            <ChargeSteps ariaLabel={requiredLine(chargeDay, choice, t)} rows={chargeRows(chargeDay, choice, t)} />
+            {payNow ? <ChargeSteps payNow ariaLabel={payNowLine(choice, t)} rows={payNowRows(choice, t)} />
+              : <ChargeSteps ariaLabel={requiredLine(chargeDay, choice, t)} rows={chargeRows(chargeDay, choice, t)} />}
             {payments || demo ? (
               <>
-                <CardForm choice={choice} demo={demo} submitLabel={t("Empezar mis {n} días gratis", { n: TRIAL_DAYS })} onSaved={(r) => finish(r)} beforeRedirect={saveBeforeTilopay} where="bienvenida" note={null}
-                  consent={(promo = true) => consentFor({ button: t("Empezar mis {n} días gratis", { n: TRIAL_DAYS }), ...choice, promo, day: chargeDay }, t)} />
+                {payNow ? (
+                  <CardForm choice={choice} demo={demo} submitLabel={payNowLabel(choice, t)} onSaved={(r) => (r.outcome === "rechazado" ? setErr(t("Tu banco no aprobó el cobro. Prueba con otra tarjeta.")) : finish(r))} beforeRedirect={saveBeforeTilopay} where="bienvenida" note={null}
+                    consent={(promo = true) => consentFor({ button: payNowLabel(choice, t), ...choice, promo, day: null, today: true }, t)} />
+                ) : (
+                  <CardForm choice={choice} demo={demo} submitLabel={t("Empezar mis {n} días gratis", { n: TRIAL_DAYS })} onSaved={(r) => finish(r)} beforeRedirect={saveBeforeTilopay} where="bienvenida" note={null}
+                    consent={(promo = true) => consentFor({ button: t("Empezar mis {n} días gratis", { n: TRIAL_DAYS }), ...choice, promo, day: chargeDay }, t)} />
+                )}
                 {/* #323: quién guarda la tarjeta y qué garantizamos, pegado al formulario. */}
-                <SecurePay trust={trustCopy(locale)} />
+                <SecurePay trust={trustCopy(locale, payNow)} />
               </>
             ) : (
               <p className="rounded-2xl bg-banana-soft p-4 text-sm font-semibold text-banana-ink">{t("Los pagos todavía no están activos. Escríbenos a hola@bananaburn.app.")}</p>

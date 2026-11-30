@@ -18,7 +18,9 @@ import { HeroPlayer } from "./hero-player";
 import { appJsonLd, faqJsonLd, ldScript, orgJsonLd, social } from "./seo";
 import { FaqCta, FROM, SIGNUP, homeFaq } from "./content";
 import { offer } from "@/lib/offer";
-import { cardRequiredNow } from "@/lib/card-required";
+import { cardRequiredNow, payNowNow } from "@/lib/card-required";
+import { GUARANTEE_DAYS } from "@/lib/garantia";
+import { PROMO_PCT } from "@/lib/trial";
 import { GENERAL_VARIANT, HERO_VARIANTS, type HeroVariantKey } from "@/lib/landing-variants";
 import { VariantView } from "./variant-view";
 import { cardTrust } from "@/lib/card-trust";
@@ -27,7 +29,8 @@ import { SecurePay, TrialTimeline, UnderCta } from "@/components/card-trust";
 // Cuerpo de la portada (page.tsx) y de sus variantes por anuncio (anuncio/[variante]/page.tsx, #285): solo cambia el hero.
 
 const SAVE = Math.max(...PLANS.map(annualSavingPct));
-const CTA = "Crear mi plan gratis";
+/** #357: desde el 1 dic se paga al registrarse: el plan se arma gratis, pero el botón ya no promete "gratis". */
+const cta = () => (payNowNow() ? "Crear mi plan" : "Crear mi plan gratis");
 
 const TITLE = "Banana Burn: reconstruye tu cuerpo después de bajar de peso";
 /** Descripción según la fecha (offer.ts): la prueba nunca pide tarjeta; dejarla lista da 50 % del primer mes. */
@@ -63,7 +66,9 @@ const PILLARS: { n: string; t: string; d: string }[] = [
 
 /** Lo que hace la app, entendido en 5 segundos. */
 /** #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse: sin "Sin tarjeta". Se calcula en cada render. */
-const heroTrust = (now = new Date()) => [`${TRIAL_DAYS} días gratis`, cardRequiredNow(now) ? "Hoy no se cobra nada" : "Sin tarjeta", "Cancelas cuando quieras", "Te enseñamos desde cero"];
+const heroTrust = (now = new Date()) => payNowNow(now)
+  ? [`Garantía de ${GUARANTEE_DAYS} días`, `Primer mes al ${PROMO_PCT} %`, "Cancelas cuando quieras", "Te enseñamos desde cero"]
+  : [`${TRIAL_DAYS} días gratis`, cardRequiredNow(now) ? "Hoy no se cobra nada" : "Sin tarjeta", "Cancelas cuando quieras", "Te enseñamos desde cero"];
 
 const STEPS: [string, string][] = [
   ["Cuéntanos de dónde vienes", "Tu peso, tu meta, cuántos días puedes entrenar y con qué equipo. Toma 2 minutos."],
@@ -126,7 +131,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
               {v ? v.sub : <><b className="text-ink">Tu entrenador personal en el celular.</b> Te dice qué entrenar hoy, con cuánto peso y cómo se hace cada ejercicio, aunque nunca hayas entrenado.</>}
             </p>
             <div data-sticky-anchor className="mt-6">
-              <Link href={SIGNUP} data-cta="hero" className="pressable inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black sm:w-auto">{CTA} <ArrowRight weight="bold" className="size-5" /></Link>
+              <Link href={SIGNUP} data-cta="hero" className="pressable inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black sm:w-auto">{cta()} <ArrowRight weight="bold" className="size-5" /></Link>
             </div>
             <ul aria-label="Condiciones" className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-bold text-ink">
               {heroTrust().map((t) => <li key={t} className="flex items-center gap-1.5"><Check weight="bold" aria-hidden className="size-4 shrink-0" />{t}</li>)}
@@ -186,7 +191,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
             </li>
           ))}
         </ol>
-        <Link href={SIGNUP} data-cta="pasos" className="pressable mt-6 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black sm:w-auto">{CTA} <ArrowRight weight="bold" className="size-5" /></Link>
+        <Link href={SIGNUP} data-cta="pasos" className="pressable mt-6 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black sm:w-auto">{cta()} <ArrowRight weight="bold" className="size-5" /></Link>
         {trust && <UnderCta trust={trust} className="mt-2" />}
       </section>
 
@@ -266,7 +271,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
       <section data-sticky-hide className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="relative overflow-hidden rounded-[2.25rem] bg-banana px-6 pb-6 pt-12 text-center sm:px-16 sm:pb-8 sm:pt-16">
           <h2 className={`${H2} mx-auto max-w-3xl`}>Tu cuerpo nuevo empieza con el primer entreno.</h2>
-          <Link href={SIGNUP} data-cta="final" className="pressable mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black sm:w-auto">{CTA} <ArrowRight weight="bold" className="size-5" /></Link>
+          <Link href={SIGNUP} data-cta="final" className="pressable mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black sm:w-auto">{cta()} <ArrowRight weight="bold" className="size-5" /></Link>
           <p className="mt-4 text-sm font-semibold text-ink/80">{trust ? trust.underCta : o.note} {o.from(FROM)}</p>
           {trust && <SecurePay trust={trust} className="mx-auto mt-4 max-w-xl" />}
           <ul className="mx-auto mt-6 grid w-fit max-w-3xl grid-cols-1 gap-x-6 gap-y-2 text-left text-sm font-semibold text-ink sm:grid-cols-2">
@@ -276,7 +281,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
         </div>
       </section>
 
-      <StickyCta note={trust ? trust.underCta : o.note}><Link href={SIGNUP} data-cta="sticky" className="btn-primary h-12 shrink-0 px-5">{CTA} <ArrowRight className="size-4" /></Link></StickyCta>
+      <StickyCta note={trust ? trust.underCta : o.note}><Link href={SIGNUP} data-cta="sticky" className="btn-primary h-12 shrink-0 px-5">{cta()} <ArrowRight className="size-4" /></Link></StickyCta>
     </>
   );
 }

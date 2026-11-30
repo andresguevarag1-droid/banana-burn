@@ -1,6 +1,6 @@
 // Piezas de confianza del registro con tarjeta (#323). Reciben los textos de cardTrust() (src/lib/card-trust.ts), que es
 // null antes de CARD_REQUIRED_FROM: quien las usa no muestra nada en ese caso.
-import { Bell, CalendarCheck, CheckCircle, EyeSlash, Gift, Lock, ShieldCheck } from "@/components/icons";
+import { ArrowCounterClockwise, Bell, CalendarCheck, CheckCircle, CreditCard, EyeSlash, Gift, Lock, ShieldCheck, type PhosphorIcon as IconT } from "@/components/icons";
 import type { CardTrust } from "@/lib/card-trust";
 
 /** "Así funciona tu prueba": línea de tiempo de 4 pasos y, debajo, la línea de la cancelación. */
@@ -26,13 +26,16 @@ export function TrialTimeline({ trust, id = "tu-prueba", className = "" }: { tru
 }
 
 const POINT_ICONS = [CheckCircle, EyeSlash, Bell] as const;
+/** #357: pago desde el día 1: garantía, tarjeta que no vemos y sin permanencia. */
+const PAY_POINT_ICONS = [ShieldCheck, EyeSlash, ArrowCounterClockwise] as const;
 
 /**
  * Lo que pasa con su tarjeta, con sus fechas y su monto, junto al formulario: hoy $0, aviso por correo, primer cobro.
  * Va arriba del formulario de la tarjeta en la bienvenida (en vez de una línea de texto).
  */
-export function ChargeSteps({ rows, ariaLabel, className = "" }: { rows: [string, string, string][]; ariaLabel: string; className?: string }) {
-  const icons = [Gift, Bell, CalendarCheck];
+export function ChargeSteps({ rows, ariaLabel, className = "", payNow = false }: { rows: [string, string, string][]; ariaLabel: string; className?: string; payNow?: boolean }) {
+  // #357: pago desde el día 1: hoy se paga (tarjeta), la garantía de 7 días y el precio normal desde el mes 2.
+  const icons: IconT[] = payNow ? [CreditCard, ShieldCheck, CalendarCheck] : [Gift, Bell, CalendarCheck];
   return (
     <ol aria-label={ariaLabel} className={`relative space-y-0 rounded-[1.5rem] border border-line bg-white p-4 shadow-sm ${className}`}>
       {rows.map(([when, title, detail], i) => {
@@ -78,7 +81,8 @@ export function SecurePay({ trust, className = "" }: { trust: CardTrust; classNa
       </div>
       <ul className="mt-4 space-y-3.5">
         {trust.securePoints.map(([title, detail], i) => {
-          const Icon = POINT_ICONS[i % POINT_ICONS.length];
+          const set = trust.payNow ? PAY_POINT_ICONS : POINT_ICONS;
+          const Icon = set[i % set.length];
           return (
             <li key={title} className="flex gap-3">
               <Icon weight="duotone" aria-hidden className="mt-0.5 size-5 shrink-0 text-ink" />

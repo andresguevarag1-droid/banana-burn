@@ -46,6 +46,10 @@ export const AUTH: Record<string, string> = {
   "Mostrar contraseña": "Show password",
   "Mínimo 8 caracteres.": "At least 8 characters.",
   "Empezar mi prueba gratis": "Start my free trial",
+  // #357: pago desde el día 1.
+  "Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tu plan queda listo para entrenar hoy.": "All you need is your email. Then you answer 7 quick questions and your plan is ready to train today.",
+  "Crear mi plan": "Create my plan",
+  "Crear mi cuenta": "Create my account",
   "Entrar": "Sign in",
   "Enviarme un código": "Email me a code",
   "Tu plan en 2 minutos": "Your plan in 2 minutes",

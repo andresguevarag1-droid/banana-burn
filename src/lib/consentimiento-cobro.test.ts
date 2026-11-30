@@ -1,6 +1,6 @@
 // #329: sin consentimiento guardado no se programa el cobro. ONVO (saveCard) y Tilopay (salida y vuelta firmada) piden la
 // aceptación del cobro recurrente; el servidor guarda la fila de billing_consents con sus montos y fecha antes de programarlo.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fakeDb } from "./fake-db";
 import { CONSENT_VERSION } from "./billing-consent";
@@ -51,6 +51,9 @@ function setup() {
 }
 
 beforeEach(() => {
+  // Reloj fijo: las reglas que leen la fecha de hoy (planes vigentes, promo) no dependen del día en que corre CI.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(T0);
   vi.clearAllMocks();
   onvo.getPaymentMethod.mockResolvedValue({ id: "pm_1", customerId: "cus_u", status: "active", type: "card", card: { brand: "visa", last4: "4242", expMonth: 12, expYear: 2030 } });
   tlp.createTokenizeUrl.mockResolvedValue("https://tilopay.test/guardar");
@@ -200,3 +203,5 @@ describe("Tilopay: los montos aceptados son los que se cobran", () => {
     vi.unstubAllEnvs();
   });
 });
+
+afterEach(() => { vi.useRealTimers(); });

@@ -8,13 +8,16 @@
 import { betaLive } from "./plans";
 import { TRIAL_DAYS } from "./copy";
 import { PROMO_PCT } from "./trial";
-import { cardRequiredNow } from "./card-required";
+import { cardRequiredNow, payNowNow } from "./card-required";
+import { GUARANTEE_DAYS } from "./garantia";
 
 export type Offer = {
   /** ¿Ya terminó la beta? (desde ahí la prueba son 7 días desde el registro, sin tarjeta). */
   card: boolean;
   /** #269: ¿la tarjeta se pide al registrarse? (desde el 23 de noviembre de 2026). */
   cardRequired: boolean;
+  /** #357: ¿se paga al registrarse, con garantía de 7 días en vez de prueba gratis? (desde el 1 de diciembre de 2026). */
+  payNow: boolean;
   /** Nota bajo los botones de registro. */
   note: string;
   /** Lo que sigue a la nota con el precio de entrada, p. ej. "Después, desde $5.00 al mes." */
@@ -52,6 +55,7 @@ export function offer(now = new Date()): Offer {
     return {
       card: false,
       cardRequired: false,
+      payNow: false,
       note: `${TRIAL_DAYS} días gratis con todo incluido.`,
       from: (p) => `Después, desde ${p} al mes.`,
       faqCtaExtra: " Cancela cuando quieras desde Mi plan.",
@@ -69,12 +73,38 @@ export function offer(now = new Date()): Offer {
       llms: `Prueba gratis de ${TRIAL_DAYS} días con todo incluido.`,
     };
   }
+  // #357: desde el 1 de diciembre de 2026 no hay prueba gratis: se paga el primer mes (50 %) o el año al registrarse y se
+  // entrena ese mismo día, con garantía de 7 días (devolución del 100 % del primer cobro desde Mi plan).
+  if (payNowNow(now)) {
+    const G = GUARANTEE_DAYS;
+    return {
+      card: true,
+      cardRequired: true,
+      payNow: true,
+      note: `Garantía de ${G} días: si no es para ti, te devolvemos el 100 %.`,
+      from: (p) => `Después, desde ${p} al mes.`,
+      faqCtaExtra: ` Tu primer mes cuesta ${PROMO_PCT} % menos y tienes garantía de ${G} días.`,
+      seo: `Primer mes al ${PROMO_PCT} % con garantía de ${G} días.`,
+      riskLine: `Garantía de ${G} días: si no es para ti, te devolvemos tu pago`,
+      statLabel: "de garantía: si no es para ti, te devolvemos tu pago",
+      pricingIntro: (s) => `Empiezas hoy con tu primer mes al ${PROMO_PCT} % y entrenas desde el primer minuto. Garantía de ${G} días: si no es para ti, te devolvemos el 100 %. Con el pago anual ahorras ${s} % e incluye 1 temporada deportiva gratis.`,
+      pricingTrial: `Pagas hoy y entrenas hoy, con todo incluido. Si en ${G} días no es para ti, pides tu devolución en Mi plan.`,
+      faqTrial: (n) => `En vez de prueba gratis tienes una garantía. Creas tu cuenta, eliges Entreno o ${n} y pagas tu primer mes con ${PROMO_PCT} % de descuento (o el año). Entrenas ese mismo día, con todo incluido. Si en los ${G} días siguientes decides que no es para ti, tocas Pedir mi devolución en Mi plan y te devolvemos el 100 %.`,
+      faqCancel: `Desde Mi plan, sin llamadas. En los primeros ${G} días tienes la garantía: pides tu devolución y te devolvemos el 100 % de tu primer pago. Después cancelas cuando quieras y conservas el acceso hasta el final del periodo pagado. Además tienes 8 días hábiles de derecho de retracto desde cada compra.`,
+      guarantee: [`Garantía de ${G} días`, "Si no es para ti, te devolvemos el 100 % de tu primer pago. Lo pides en Mi plan, sin llamadas."],
+      signupChecks: [`Garantía de ${G} días`, `${PROMO_PCT} % el primer mes`],
+      signupLine: `Entrenas hoy y tu primer mes cuesta ${PROMO_PCT} % menos.`,
+      ogLine: `Primer mes al ${PROMO_PCT} %`,
+      llms: `Primer mes con ${PROMO_PCT} % de descuento en el plan mensual (o el plan anual), cobrado al registrarse; se entrena ese mismo día. Garantía de ${G} días: devolución del 100 % del primer cobro desde Mi plan. No hay prueba gratis.`,
+    };
+  }
   // #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse. Hoy no se cobra nada; el día 8 se cobra el primer
   // mes con el 50 % (solo plan mensual; el anual va a precio normal).
   if (cardRequiredNow(now)) {
     return {
       card: true,
       cardRequired: true,
+      payNow: false,
       note: `${TRIAL_DAYS} días gratis con todo incluido. Hoy no se cobra nada.`,
       from: (p) => `Después, desde ${p} al mes.`,
       faqCtaExtra: ` Tu primer mes cuesta ${PROMO_PCT} % menos.`,
@@ -97,6 +127,7 @@ export function offer(now = new Date()): Offer {
   return {
     card: true,
     cardRequired: false,
+    payNow: false,
     note: `${TRIAL_DAYS} días gratis con todo incluido, sin tarjeta.`,
     from: (p) => `Después, desde ${p} al mes.`,
     faqCtaExtra: ` Si dejas tu tarjeta lista, tu primer mes cuesta ${PROMO_PCT} % menos.`,
@@ -114,3 +145,10 @@ export function offer(now = new Date()): Offer {
     llms: `Prueba gratis de ${TRIAL_DAYS} días con todo incluido, sin tarjeta. Opcional: quien deja su tarjeta lista antes de su primer cobro y nunca pagó un plan recibe ${PROMO_PCT} % de descuento en su primer mes del plan mensual; ese día no se cobra nada, hay aviso 2 días antes del cobro y se cancela sin costo antes desde Mi plan.`,
   };
 }
+
+/** #357: botón de registro de las páginas públicas (antes "Empieza 7 días gratis"). Se calcula en cada render (ISR de 1 h). */
+export const startCta = (now = new Date()) => (payNowNow(now) ? `Empieza hoy con ${PROMO_PCT} %` : `Empieza ${TRIAL_DAYS} días gratis`);
+/** #357: nota corta junto al botón fijo de abajo (antes "7 días gratis"). */
+export const offerChip = (now = new Date()) => (payNowNow(now) ? `Garantía de ${GUARANTEE_DAYS} días` : `${TRIAL_DAYS} días gratis`);
+/** #357: la línea bajo los botones con tarjeta (antes "Hoy no se cobra nada."). */
+export const todayLine = (now = new Date()) => (payNowNow(now) ? `Garantía de ${GUARANTEE_DAYS} días: si no es para ti, te devolvemos el 100 %.` : "Hoy no se cobra nada.");

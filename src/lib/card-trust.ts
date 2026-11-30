@@ -5,7 +5,8 @@
 import { PLANS } from "./plans";
 import { TRIAL_DAYS } from "./copy";
 import { PROMO_PCT, REMINDER_DAYS_BEFORE, promoPrice } from "./trial";
-import { cardRequiredNow } from "./card-required";
+import { cardRequiredNow, payNowNow } from "./card-required";
+import { GUARANTEE_DAYS } from "./garantia";
 import { FIRST_HOME_MIN } from "./engine";
 import { fmtMoney } from "./i18n/format";
 import type { Locale } from "./i18n/locale";
@@ -38,13 +39,16 @@ export type CardTrust = {
   companyShort: string;
   /** Preguntas frecuentes del cobro. */
   faq: [string, string][];
+  /** #357: textos del pago desde el día 1 (con garantía de 7 días en vez de prueba). */
+  payNow?: boolean;
 };
 
 /** Textos de confianza del registro con tarjeta, o null antes de CARD_REQUIRED_FROM. */
-export const cardTrust = (locale: Locale = "es-419", now = new Date()): CardTrust | null => (cardRequiredNow(now) ? trustCopy(locale) : null);
+export const cardTrust = (locale: Locale = "es-419", now = new Date()): CardTrust | null => (cardRequiredNow(now) ? trustCopy(locale, payNowNow(now)) : null);
 
 /** Los mismos textos sin mirar la fecha: para el paso de la tarjeta de la bienvenida, que ya sabe si la cuenta la necesita. */
-export function trustCopy(locale: Locale = "es-419"): CardTrust {
+export function trustCopy(locale: Locale = "es-419", payNow = false): CardTrust {
+  if (payNow) return payNowCopy(locale);
   const m = (n: number) => fmtMoney(n, locale);
   const [e1, c1, ea, ca] = [m(promoPrice("entreno")), m(promoPrice("completo")), m(ENTRENO.price.anual), m(COMPLETO.price.anual)];
   if (locale === "en-US") {
@@ -110,6 +114,84 @@ export function trustCopy(locale: Locale = "es-419"): CardTrust {
       ["¿Me avisan antes de cobrar?", `Sí. El día ${NOTICE_DAY}, ${REMINDER_DAYS_BEFORE} días antes del cobro, te escribimos por correo con la fecha y el monto. También los ves siempre en Mi plan.`],
       ["¿Cómo cancelo?", `En Mi plan tocas Cancelar sin costo y luego Confirmar cancelación. Sin llamadas ni correos. Si cancelas antes del día ${CHARGE_DAY}, no se cobra nada y sigues con acceso hasta el final de tu prueba. Si ya pagas un plan, conservas el acceso hasta el final del periodo pagado.`],
       ["¿Y si me arrepiento después de pagar?", "Tienes 8 días hábiles desde cada compra para ejercer tu derecho de retracto, según la Ley 7472 de Costa Rica. Escríbenos a hola@bananaburn.app y te devolvemos el pago. Fuera de ese plazo no hacemos reembolsos proporcionales de periodos ya iniciados, salvo que la ley lo exija o por un error de cobro nuestro."],
+      ["¿Es seguro poner mi tarjeta?", "Sí. Tu tarjeta va cifrada directo al procesador de pago, que es quien la guarda. Banana Burn nunca ve el número, solo los últimos 4 dígitos. Aceptamos Visa y Mastercard."],
+      ["¿Sirve si nunca he ido a un gym?", "Sí, está hecha para empezar de cero. Tu primer entreno es guiado paso a paso, cada ejercicio trae su animación y la primera semana Coach Banana aprende tus pesos."],
+      ["¿Puedo entrenar en casa?", `Sí. Eliges casa con mancuernas o bandas, o sin equipo, y el plan usa lo que tienes. Tu primer entreno dura ${FIRST_HOME_MIN} min y también lo puedes hacer en casa.`],
+    ],
+  };
+}
+
+/**
+ * #357: desde el 1 de diciembre de 2026 (PAY_NOW_FROM) se paga al registrarse y se entrena ese mismo día. En vez de
+ * "hoy no se cobra nada", la garantía de 7 días: si no es para ti, se devuelve el 100 % del primer cobro desde Mi plan.
+ */
+function payNowCopy(locale: Locale): CardTrust {
+  return { ...payNowText(locale), payNow: true };
+}
+
+function payNowText(locale: Locale): CardTrust {
+  const m = (n: number) => fmtMoney(n, locale);
+  const G = GUARANTEE_DAYS;
+  const [e1, c1, ea, ca, em, cm] = [m(promoPrice("entreno")), m(promoPrice("completo")), m(ENTRENO.price.anual), m(COMPLETO.price.anual), m(ENTRENO.price.mes), m(COMPLETO.price.mes)];
+  if (locale === "en-US") {
+    return {
+      title: "How you start today",
+      steps: [
+        ["Today", "Pick your plan and pay your first month", `${e1} Training or ${c1} Training + Nutrition (${PROMO_PCT}% off), or yearly (${ea} or ${ca}). USD, tax included.`],
+        ["Right after", "Your first workout", `It's ready in seconds and takes ${FIRST_HOME_MIN} min. You can do it at home.`],
+        [`Days 1 to ${G}`, `${G}-day guarantee`, "Not for you? Ask for your refund in My plan and we give you 100% back."],
+        ["Month 2", "Regular price", `From the second month, ${em} or ${cm} a month. Cancel anytime.`],
+      ],
+      cancel: `Cancel in 2 taps from My plan. If it's not for you in the first ${G} days, we refund your payment.`,
+      oneLine: `Pay your first month at ${PROMO_PCT}% off and start training right away. ${G}-day guarantee: not for you, 100% back.`,
+      secureTitle: "Secure payment",
+      securePoints: [
+        [`${G}-day guarantee`, "Not for you? Ask for your refund in My plan and we give you 100% of your first payment back."],
+        ["Banana Burn never sees your card", "Your card number goes encrypted straight to the payment processor. We only see the last 4 digits."],
+        ["No commitment", "Cancel in 2 taps from My plan. No calls, no emails."],
+      ],
+      secure: "Encrypted connection. Banana Burn is run by Atlas Resources SRL, Costa Rica.",
+      brandList: ["Visa", "Mastercard"],
+      brands: "Visa and Mastercard",
+      underCta: `${G}-day guarantee · First month ${PROMO_PCT}% off · Cancel anytime`,
+      company: "Banana Burn is run by Atlas Resources SRL, a company in Costa Rica. Email us at hola@bananaburn.app and a real person will answer.",
+      companyShort: "Banana Burn is run by Atlas Resources SRL (Costa Rica). Questions: hola@bananaburn.app.",
+      faq: [
+        ["Will I be charged today?", `Yes, and you start training today. You pay your first month at ${PROMO_PCT}% off (${e1} Training or ${c1} Training + Nutrition) or the year (${ea} or ${ca}). Prices in USD, tax included. From the second month, the regular price.`],
+        ["What if it's not for me?", `You have a ${G}-day guarantee. In the ${G} days after your first payment, tap Ask for my refund in My plan: your plan is canceled right away and we give you 100% back to the same card. Depending on your bank, it can take 5 to 10 business days to show.`],
+        ["How do I cancel?", "Go to My plan, tap Cancel my plan and then Confirm cancellation. No calls, no emails. You keep access until the end of the period you paid for."],
+        ["Is it safe to add my card?", "Yes. Your card goes encrypted straight to the payment processor, which stores it. Banana Burn never sees your card number, only the last 4 digits. We accept Visa and Mastercard."],
+        ["Does it work if I've never been to a gym?", "Yes, it's built for starting from zero. Your first workout is guided step by step, every exercise has an animated demo, and during the first week Coach Banana learns your weights."],
+        ["Can I train at home?", `Yes. Choose home with dumbbells or bands, or no equipment, and your plan uses what you have. Your first workout takes ${FIRST_HOME_MIN} min and you can do it at home.`],
+      ],
+    };
+  }
+  return {
+    title: "Así empiezas hoy",
+    steps: [
+      ["Hoy", "Eliges tu plan y pagas tu primer mes", `${e1} Entreno o ${c1} ${COMPLETO.name} (${PROMO_PCT} %), o el año (${ea} o ${ca}). USD, IVA incluido.`],
+      ["En seguida", "Tu primer entreno", `Queda listo en segundos y dura ${FIRST_HOME_MIN} min. También lo haces en casa.`],
+      [`Días 1 a ${G}`, `Garantía de ${G} días`, "Si no es para ti, pides tu devolución en Mi plan y te devolvemos el 100 %."],
+      ["Mes 2", "Precio normal", `Desde el segundo mes, ${em} o ${cm} al mes. Cancelas cuando quieras.`],
+    ],
+    cancel: `Cancelas en 2 toques desde Mi plan. Si en los primeros ${G} días no es para ti, te devolvemos tu pago.`,
+    oneLine: `Pagas tu primer mes al ${PROMO_PCT} % y entrenas en el momento. Garantía de ${G} días: si no es para ti, te devolvemos el 100 %.`,
+    secureTitle: "Pago seguro",
+    securePoints: [
+      [`Garantía de ${G} días`, "Si no es para ti, pides tu devolución en Mi plan y te devolvemos el 100 % de tu primer pago."],
+      ["Banana Burn nunca ve tu tarjeta", "Tu número va cifrado directo al procesador de pago. Nosotros solo vemos los últimos 4 dígitos."],
+      ["Sin permanencia", "Cancelas en 2 toques desde Mi plan, sin llamadas ni correos."],
+    ],
+    secure: "Conexión cifrada. Banana Burn es de Atlas Resources SRL, Costa Rica.",
+    brandList: ["Visa", "Mastercard"],
+    brands: "Visa y Mastercard",
+    underCta: `Garantía de ${G} días · Primer mes al ${PROMO_PCT} % · Cancelas cuando quieras`,
+    company: "Banana Burn es de Atlas Resources SRL, una empresa de Costa Rica. Escríbenos a hola@bananaburn.app; te responde una persona.",
+    companyShort: "Banana Burn es de Atlas Resources SRL, de Costa Rica. Dudas: hola@bananaburn.app.",
+    faq: [
+      ["¿Me cobran hoy?", `Sí, y hoy mismo empiezas a entrenar. Pagas tu primer mes al ${PROMO_PCT} % (${e1} en Entreno o ${c1} en ${COMPLETO.name}) o el año (${ea} o ${ca}). Precios en dólares (USD), IVA incluido. Desde el segundo mes, el precio normal.`],
+      ["¿Y si no es para mí?", `Tienes garantía de ${G} días. En los ${G} días siguientes a tu primer pago tocas Pedir mi devolución en Mi plan: tu plan se cancela en el momento y te devolvemos el 100 % a la misma tarjeta. Según tu banco, puede tardar de 5 a 10 días hábiles en verse.`],
+      ["¿Cómo cancelo?", "En Mi plan tocas Cancelar mi plan y luego Confirmar cancelación. Sin llamadas ni correos. Conservas el acceso hasta el final del periodo pagado."],
       ["¿Es seguro poner mi tarjeta?", "Sí. Tu tarjeta va cifrada directo al procesador de pago, que es quien la guarda. Banana Burn nunca ve el número, solo los últimos 4 dígitos. Aceptamos Visa y Mastercard."],
       ["¿Sirve si nunca he ido a un gym?", "Sí, está hecha para empezar de cero. Tu primer entreno es guiado paso a paso, cada ejercicio trae su animación y la primera semana Coach Banana aprende tus pesos."],
       ["¿Puedo entrenar en casa?", `Sí. Eliges casa con mancuernas o bandas, o sin equipo, y el plan usa lo que tienes. Tu primer entreno dura ${FIRST_HOME_MIN} min y también lo puedes hacer en casa.`],

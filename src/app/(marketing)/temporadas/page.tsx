@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { startCta, todayLine } from "@/lib/offer";
 import { ArrowRight, CalendarCheck, CheckCircle, List, ShieldCheck, TrendUp } from "@/components/icons";
 import { SafeImage } from "@/components/safe-image";
 import { Phone } from "@/components/phone";
@@ -10,7 +11,6 @@ import { faqJsonLd, ldScript, social } from "../seo";
 import { SIGNUP } from "../content";
 import { cardRequiredNow } from "@/lib/card-required";
 
-const TRIAL_CTA = "Empieza 7 días gratis";
 
 // Página pública de las temporadas deportivas (0048). Fechas reales de la Temporada 1; sin contadores ni urgencia falsa.
 export const revalidate = 3600;
@@ -69,11 +69,11 @@ export default function TemporadasLanding() {
         <p className="mt-5 font-bold text-ink">{enrollmentOpen ? "Inscripciones hasta el " : "Inscripciones cerradas desde el "}<time dateTime={season.enrollUntil}>{longDate(season.enrollUntil)}</time>.</p>
         <p className="mt-2 text-sm text-body">Del {longDate(season.startsOn)} al {longDate(season.endsOn)}. El calendario es el mismo para todos.</p>
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
-          <Link href={SIGNUP} data-cta="temporadas-hero" className="btn-primary h-14 px-7 text-base w-full sm:w-auto">{TRIAL_CTA} <ArrowRight className="size-5" /></Link>
+          <Link href={SIGNUP} data-cta="temporadas-hero" className="btn-primary h-14 px-7 text-base w-full sm:w-auto">{startCta()} <ArrowRight className="size-5" /></Link>
           <a href="#deportes" className="tap font-semibold text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink">Ver las temporadas</a>
         </div>
         {/* #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse: sin "sin tarjeta". */}
-        {card ? <p className="mt-3 text-sm text-ink">Hoy no se cobra nada. Cancelas cuando quieras.</p> : <>
+        {card ? <p className="mt-3 text-sm text-ink">{todayLine()} Cancelas cuando quieras.</p> : <>
         <p className="mt-3 text-sm text-ink">Sin tarjeta. Cancelas cuando quieras.</p>
         <Link href={SIGNUP} className="tap mt-1 inline-flex items-center text-sm font-semibold text-ink underline underline-offset-4">Continuar sin tarjeta</Link></>}
         </div>
@@ -145,8 +145,8 @@ export default function TemporadasLanding() {
         <Faq items={FAQ} id="faq-temporadas" />
         <div className="mt-8 rounded-3xl bg-banana p-6">
           <h2 className="text-2xl font-extrabold text-ink">Prueba tu plan antes de sumar una temporada</h2>
-          <Link href={SIGNUP} data-cta="temporadas-final" className="btn-primary mt-5 min-h-12">{TRIAL_CTA} <ArrowRight aria-hidden className="size-5" /></Link>
-          {card ? <p className="mt-3 text-sm text-ink">Hoy no se cobra nada. Cancelas cuando quieras. La prueba no incluye la compra de una temporada.</p> : <>
+          <Link href={SIGNUP} data-cta="temporadas-final" className="btn-primary mt-5 min-h-12">{startCta()} <ArrowRight aria-hidden className="size-5" /></Link>
+          {card ? <p className="mt-3 text-sm text-ink">{todayLine()} Cancelas cuando quieras. El plan no incluye la compra de una temporada.</p> : <>
           <p className="mt-3 text-sm text-ink">Sin tarjeta. Cancelas cuando quieras. La prueba no incluye la compra de una temporada.</p>
           <Link href={SIGNUP} className="tap mt-1 inline-flex items-center text-sm font-semibold text-ink underline underline-offset-4">Continuar sin tarjeta</Link></>}
         </div>

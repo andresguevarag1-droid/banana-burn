@@ -80,7 +80,7 @@ describe("traducción (#287)", () => {
     expect(hasTranslation("en-US", "Una frase que nadie tradujo")).toBe(false);
   });
   it("la oferta en español es exactamente offer()", () => {
-    for (const d of ["2026-10-20T12:00:00Z", "2026-11-10T12:00:00Z", "2027-01-05T12:00:00Z"]) {
+    for (const d of ["2026-10-20T12:00:00Z", "2026-11-10T12:00:00Z", "2026-11-25T12:00:00Z", "2027-01-05T12:00:00Z"]) {
       const now = new Date(d);
       const es = offerFor("es-419", now);
       const base = offer(now);
@@ -89,7 +89,7 @@ describe("traducción (#287)", () => {
   });
   it("la oferta en inglés queda traducida entera en sus tres etapas", () => {
     expect(PROMO_PCT).toBe(50); // el diccionario usa 50 (src/lib/i18n/en/offer.ts)
-    for (const d of ["2026-10-20T12:00:00Z", "2026-11-10T12:00:00Z", "2027-01-05T12:00:00Z"]) {
+    for (const d of ["2026-10-20T12:00:00Z", "2026-11-10T12:00:00Z", "2026-11-25T12:00:00Z", "2027-01-05T12:00:00Z"]) {
       const now = new Date(d);
       const en = offerFor("en-US", now);
       const texts = [en.note, en.seo, en.riskLine, en.statLabel, en.pricingTrial, en.faqCancel, en.signupLine, en.ogLine, en.llms, ...en.guarantee, ...en.signupChecks, en.faqCtaExtra, en.from("$9.99"), en.pricingIntro(33), en.faqTrial("Training + Nutrition")];

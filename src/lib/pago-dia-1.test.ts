@@ -229,3 +229,48 @@ describe("Tilopay (tarjeta extranjera): cobra hoy al volver", () => {
     expect(subscribes()).toHaveLength(1);
   });
 });
+
+describe("la bienvenida con pago desde el día 1", () => {
+  const props = { name: "Ana", demo: false, initialGoal: null, glp1: false, country: "CR", intent: null, trialEndsAt: null, chargeAt: CREATED, cardRequired: true, onboarded: true, startOnCard: true, payNow: true };
+  it("pide el pago de hoy con la garantía, sin prometer días gratis", async () => {
+    const { Wizard } = await import("@/app/bienvenida/wizard");
+    const html = renderToStaticMarkup(createElement(Wizard, props));
+    expect(html).toContain("Tu plan está listo. Empieza hoy");
+    expect(html).toContain("Empezar hoy por $7.49");
+    expect(html).toContain("Garantía de 7 días");
+    expect(html).toContain("Tu plan de entreno ya está guardado");
+    expect(html).not.toMatch(/días gratis|Hoy no se cobra nada|sin tarjeta|ONVO|Tilopay/i);
+    expect(html).not.toContain('aria-label="Atrás"');
+  });
+
+  it("textos del cobro: mensual con 50 % y anual a precio completo", async () => {
+    const w = await import("@/app/bienvenida/wizard");
+    expect(w.payNowLabel({ plan: "entreno", billing: "mes" })).toBe("Empezar hoy por $4.99");
+    expect(w.payNowLine({ plan: "entreno", billing: "mes" })).toBe("Hoy se cobra $4.99, tu primer mes con 50 %. Garantía de 7 días: si no es para ti, te devolvemos el 100 %. Desde el segundo mes, $9.99 al mes. Cancelas cuando quieras desde Mi plan.");
+    expect(w.payNowRows({ plan: "completo", billing: "anual" })[0][1]).toMatch(/del plan anual/);
+  });
+
+  it("el consentimiento dice que el cobro es hoy", async () => {
+    const { consentFor } = await import("./billing-consent");
+    expect(consentFor({ button: "Empezar hoy por $4.99", plan: "entreno", billing: "mes", promo: true, day: null, today: true }).text).toMatch(/autorizas que hoy se cobre \$4\.99/);
+  });
+
+  it("los textos de confianza cambian el 1 dic: garantía en vez de «hoy no se cobra nada»", async () => {
+    const { cardTrust } = await import("./card-trust");
+    const before = cardTrust("es-419", new Date(BEFORE))!;
+    const after = cardTrust("es-419", new Date(CREATED))!;
+    expect(before.securePoints[0][0]).toBe("Hoy no se cobra nada");
+    expect(after.securePoints[0][0]).toBe("Garantía de 7 días");
+    expect(after.underCta).toBe("Garantía de 7 días · Primer mes al 50 % · Cancelas cuando quieras");
+    expect(JSON.stringify(after)).not.toMatch(/Hoy no se cobra nada|días gratis|ONVO|Tilopay/);
+    expect(JSON.stringify(cardTrust("en-US", new Date(CREATED)))).not.toMatch(/Nothing is charged today|free days|ONVO|Tilopay/);
+  });
+
+  it("la oferta de la portada y precios cambia el 1 dic", async () => {
+    const { offer } = await import("./offer");
+    const o = offer(new Date(CREATED));
+    expect(o).toMatchObject({ payNow: true, cardRequired: true, signupChecks: ["Garantía de 7 días", "50 % el primer mes"] });
+    expect(JSON.stringify({ ...o, from: null, pricingIntro: o.pricingIntro(17), faqTrial: o.faqTrial("Entreno + Nutrición") })).not.toMatch(/días gratis|Hoy no se cobra nada|ONVO|Tilopay/);
+    expect(offer(new Date(BEFORE)).payNow).toBe(false);
+  });
+});
