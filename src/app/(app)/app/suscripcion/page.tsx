@@ -21,6 +21,7 @@ import { adminClient } from "@/lib/supabase/admin";
 import { askWhere } from "@/lib/card-ask";
 import { CAMPAIGN, offerActive } from "@/lib/campana-50";
 import { TilopayNotice } from "./tilopay-notice";
+import { GuaranteePanel } from "./guarantee-panel"; import { guaranteeView } from "./guarantee-view";
 
 export const metadata = { title: "Mi plan" };
 
@@ -67,7 +68,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
   const condoDb = v.demo ? null : adminClient();
   const condoPending = condoDb ? await pendingCardCondo(condoDb, v.id).catch(() => null) : null;
   const promoOffer = condoDb && !charge ? await condoDb.from("promo_offers").select("expires_at").eq("user_id", v.id).maybeSingle().then(({ data, error }) => !error && offerActive(data as { expires_at: string } | null)) : false; // #332: campaña 50 %
-  const payments = isOnvoConfigured() && !v.demo;
+  const payments = isOnvoConfigured() && !v.demo; const guarantee = await guaranteeView(v, sp.demo); // #357
   const tlp = sp.tilopay && Object.hasOwn(TILOPAY_NOTICE, sp.tilopay) ? TILOPAY_NOTICE[sp.tilopay] : null;
   const intent = parseIntent(sp.plan, sp.pago) ?? decodeIntent(jar.get(INTENT_COOKIE)?.value);
   // #331: la tarjeta de Tilopay empezó la prueba (?inicio=<event_id>): StartTrial del píxel con el mismo event_id que mandó el servidor.
@@ -160,6 +161,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
         {(ent.access === "manual" || ent.access === "staff") && !v.demo && <p className="mt-4 text-sm text-muted">Este plan fue asignado por el equipo de Banana Burn; no tiene cobros automáticos.</p>}
       </section>
 
+      {guarantee && <GuaranteePanel view={guarantee} tz={v.tz} demo={v.demo} />}
       {/* Con la prueba con tarjeta (o el cobro programado o en curso) se elige y cambia el plan arriba: aquí no se cobra hoy. */}
       {!(cardStep === "trial" || (charge && (charge.phase === "programado" || charge.phase === "procesando" || (charge.phase === "cancelado" && cardStep === "none")))) && <SubscriptionManager
         current={{ plan: ent.plan, billing: ent.fromSubscription ? ent.billing ?? null : null, status: ent.status, endsAt: ent.endsAt ?? ent.renewsAt ?? null, renewsAt: ent.renewsAt ?? null, fromSubscription: ent.fromSubscription, cancellable: ent.fromSubscription && (ent.status === "active" || ent.status === "past_due" || ent.status === "trialing") }}

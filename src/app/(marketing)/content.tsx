@@ -6,6 +6,8 @@ import { ArrowRight, Check, Minus, X } from "@/components/icons";
 import { PLANS } from "@/lib/plans";
 import { GLP1, TRIAL_DAYS, money } from "@/lib/copy";
 import { offer } from "@/lib/offer";
+import { payNowNow } from "@/lib/card-required";
+import { GUARANTEE_DAYS } from "@/lib/garantia";
 import { COACH_LIMITS } from "@/lib/coach-quota";
 import { cardTrust, withTrustFaq } from "@/lib/card-trust";
 import { UnderCta } from "@/components/card-trust";
@@ -28,17 +30,17 @@ export const trialNote = (now = new Date()) => offer(now).note;
 export const faq = (now = new Date()): (readonly [string, string])[] => {
   const o = offer(now);
   return [
-  ["¿Cómo funciona la prueba gratis?", o.faqTrial(COMPLETO.name)],
-  ["¿Por qué pagar si hay rutinas gratis en internet?", `Una rutina gratis no sabe cuánto levantaste ayer, cuánto tiempo tienes hoy ni qué comiste. Banana Burn ajusta tu plan en cada sesión y cada semana. Pruébalo ${TRIAL_DAYS} días gratis y decide; después cuesta ${FROM} al mes, o ${money(ENTRENO.price.anual)} al año si pagas el año completo.`],
+  [o.payNow ? "¿Hay prueba gratis?" : "¿Cómo funciona la prueba gratis?", o.faqTrial(COMPLETO.name)],
+  ["¿Por qué pagar si hay rutinas gratis en internet?", `Una rutina gratis no sabe cuánto levantaste ayer, cuánto tiempo tienes hoy ni qué comiste. Banana Burn ajusta tu plan en cada sesión y cada semana. ${o.payNow ? `Empieza con tu primer mes al ${PROMO_PCT} % y garantía de ${GUARANTEE_DAYS} días;` : `Pruébalo ${TRIAL_DAYS} días gratis y decide;`} después cuesta ${FROM} al mes, o ${money(ENTRENO.price.anual)} al año si pagas el año completo.`],
   ["No tengo tiempo. ¿Me sirve?", "Sí. Eliges cuántos minutos tienes por sesión, de 15 a 60, y en los días apretados hay entrenos exprés de 10, 20 o 30 minutos sin equipo."],
   ["¿Sirve si entreno en casa o sin equipo?", "Sí. Eliges gym, casa (mancuernas o bandas) o sin equipo, y el plan cambia los ejercicios por variantes que puedes hacer con lo que tienes."],
   ["¿Necesito experiencia en el gym?", "No. Cada ejercicio trae animación y guía de técnica. La primera semana es de calibración: Coach Banana aprende tus pesos."],
-  ["Uso Ozempic o Mounjaro. ¿Es para mí?", `Sí. Banana Shield, incluido en ${COMPLETO.name} y en tu prueba gratis, prioriza fuerza y proteína para que lo que bajes sea grasa y no músculo, y baja la intensidad en tu día de inyección. No damos indicaciones sobre tu medicamento: eso lo ves con tu médico.`],
+  ["Uso Ozempic o Mounjaro. ¿Es para mí?", `Sí. Banana Shield, incluido en ${COMPLETO.name}${o.payNow ? "" : " y en tu prueba gratis"}, prioriza fuerza y proteína para que lo que bajes sea grasa y no músculo, y baja la intensidad en tu día de inyección. No damos indicaciones sobre tu medicamento: eso lo ves con tu médico.`],
   ["¿Cuánto peso voy a bajar?", "Depende de ti y de tu punto de partida, así que no prometemos un número. Un ritmo sano es de 0.5 a 1 % de tu peso por semana, y Banana Burn mide tu tendencia real para mantenerte en ese rango sin perder músculo."],
   ["¿Cómo cancelo? ¿Hay reembolso?", o.faqCancel],
   ["¿Qué diferencia hay entre los planes?", `Entreno incluye tu rutina, el peso de cada serie, Coach Banana para tus dudas de entreno (hasta ${COACH_LIMITS.entreno.day} preguntas al día), tu progreso, agua, pasos y sueño, la comunidad, los retos gratis y los niveles. Entreno + Nutrición suma tus calorías y macros, el registro de comidas, las recetas, el ajuste semanal según tu peso, Banana Shield y Coach Banana también para tu comida (hasta ${COACH_LIMITS.completo.day} preguntas al día). Los retos Premium no vienen en ningún plan: se compran aparte con un pago único. El plan anual incluye 1 temporada deportiva gratis por cada año pagado.`],
   ["¿Cómo pago?", "Con tarjeta de crédito o débito, Visa o Mastercard. Los precios están en dólares (USD) y tu banco hace la conversión si tu tarjeta es en otra moneda."],
-  ["¿Hay descuento en el primer mes?", `Sí. ${o.cardRequired ? "Al dejar tu tarjeta en el registro" : "Si dejas tu tarjeta lista antes de tu primer cobro"}, tu primer mes del plan mensual cuesta ${PROMO_PCT} % menos: ${money(promoPrice("entreno"))} en Entreno y ${money(promoPrice("completo"))} en ${COMPLETO.name}. Ese día no se cobra nada, te avisamos 2 días antes y cancelas cuando quieras desde Mi plan. Es una vez por cuenta, si nunca pagaste un plan; el anual no tiene este descuento.`],
+  ["¿Hay descuento en el primer mes?", o.payNow ? `Sí. Tu primer mes del plan mensual cuesta ${PROMO_PCT} % menos: ${money(promoPrice("entreno"))} en Entreno y ${money(promoPrice("completo"))} en ${COMPLETO.name}. Se cobra al registrarte y tienes garantía de ${GUARANTEE_DAYS} días. Es una vez por cuenta, si nunca pagaste un plan; el anual no tiene este descuento.` : `Sí. ${o.cardRequired ? "Al dejar tu tarjeta en el registro" : "Si dejas tu tarjeta lista antes de tu primer cobro"}, tu primer mes del plan mensual cuesta ${PROMO_PCT} % menos: ${money(promoPrice("entreno"))} en Entreno y ${money(promoPrice("completo"))} en ${COMPLETO.name}. Ese día no se cobra nada, te avisamos 2 días antes y cancelas cuando quieras desde Mi plan. Es una vez por cuenta, si nunca pagaste un plan; el anual no tiene este descuento.`],
   ["¿Mis datos están seguros?", "Tus datos de salud son privados y solo tuyos. Puedes exportarlos o borrar tu cuenta cuando quieras. Los tratamos según nuestra Política de privacidad y la ley de protección de datos de Costa Rica, donde está la empresa."],
   ["¿Es en español de verdad?", "Sí. Banana Burn está en español latino desde el primer día y pensada para Latinoamérica: los ejercicios, el coach y las comidas. No es una app traducida."],
   ["¿Tengo que descargarla de una tienda?", "No. Banana Burn es una LinkApp: la abres en el navegador y la instalas en tu pantalla de inicio en 10 segundos, en iPhone o Android. En iPhone: Safari, Compartir, Agregar a inicio. En Android: Instalar app. Instalada te llegan los recordatorios de tu entreno."],
@@ -57,7 +59,7 @@ export const homeFaq = (now = new Date()) => {
     pick("¿Sirve si entreno en casa o sin equipo?"),
     ["¿Cuánto tiempo al día necesito?", "Tú eliges: sesiones de 15 a 60 minutos, de 3 a 6 días por semana. En los días apretados hay entrenos exprés de 10, 20 o 30 minutos sin equipo."] as const,
     // #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse (offer.ts).
-    ["¿Me cobran algo hoy?", `No. ${offer(now).cardRequired ? "Creas tu cuenta, dejas tu tarjeta y hoy no se cobra nada." : "Creas tu cuenta sin tarjeta y pruebas todo gratis."} ${pick("¿Cómo funciona la prueba gratis?")[1]}`] as const,
+    ["¿Me cobran algo hoy?", offer(now).payNow ? `Sí: tu primer mes al ${PROMO_PCT} % (o el año), y entrenas ese mismo día. ${pick("¿Hay prueba gratis?")[1]}` : `No. ${offer(now).cardRequired ? "Creas tu cuenta, dejas tu tarjeta y hoy no se cobra nada." : "Creas tu cuenta sin tarjeta y pruebas todo gratis."} ${pick("¿Cómo funciona la prueba gratis?")[1]}`] as const,
     pick("¿Hay descuento en el primer mes?"),
     pick("¿Cómo cancelo? ¿Hay reembolso?"),
     pick("¿Tengo que descargarla de una tienda?"),
@@ -76,13 +78,14 @@ const COLS = ["Banana Burn", "Entrenador personal", "Apps extranjeras", "PDF de 
 /* Comparación cualitativa y honesta, incluida la fila donde el entrenador en persona gana.
    Sin precios de mercado: la landing es para toda LATAM y las tarifas de entrenadores varían por país;
    no hay una fuente regional confiable (búsquedas del 22/10/2026), así que no damos cifras. */
-const ROWS: [string, Mark, Mark, Mark, Mark][] = [
+/** Se calcula en cada render: la fila del pago cambia el 1 dic 2026 (#357). */
+const rows = (): [string, Mark, Mark, Mark, Mark][] => [
   ["Te dice qué hacer cada día", true, true, true, "Siempre lo mismo"],
   ["Ajusta tu plan con tus resultados", true, true, "Algunas", false],
   ["En español latino, con comida latina", true, true, false, "Depende"],
   ["Te responde a cualquier hora", true, "En su horario", "Algunas, en inglés", false],
   ["Corrige tu técnica en persona", "Con animaciones", true, false, false],
-  [PAY_ROW, `${TRIAL_DAYS} días gratis, luego desde ${FROM} al mes`, "Por sesión o paquete", "Suscripción", "Pago único"],
+  [PAY_ROW, payNowNow() ? `Primer mes al ${PROMO_PCT} %, luego desde ${FROM} al mes` : `${TRIAL_DAYS} días gratis, luego desde ${FROM} al mes`, "Por sesión o paquete", "Suscripción", "Pago único"],
 ];
 
 /** Banana Burn lleva la marca más fuerte (círculo tinta con check banana); las demás opciones, una marca discreta. */
@@ -115,7 +118,7 @@ export function Compare({ heading = "h2" }: { heading?: "h2" | "h3" }) {
             </tr>
           </thead>
           <tbody>
-            {ROWS.map(([f, ...vals]) => (
+            {rows().map(([f, ...vals]) => (
               <tr key={f} className="border-b border-line last:border-0">
                 <th scope="row" className="sticky left-0 z-10 bg-white p-4 text-[15px] font-semibold text-ink text-pretty">{f}</th>
                 {vals.map((v, i) => (
@@ -141,7 +144,7 @@ export function FaqCta({ href = SIGNUP, cta }: { href?: string; cta: string }) {
     <div className="mt-8 hidden lg:block rounded-3xl bg-banana-soft p-6">
       <p className="font-extrabold text-ink text-balance">La mejor respuesta es probarlo.</p>
       <p className="mt-1 text-sm text-ink/75 text-pretty">{trialNote()}{offer().faqCtaExtra}</p>
-      <Link href={href} data-cta={cta} className="mt-4 btn-primary h-12 px-5">{TRIAL_CTA} <ArrowRight className="size-4" /></Link>
+      <Link href={href} data-cta={cta} className="mt-4 btn-primary h-12 px-5">{payNowNow() ? "Crear mi plan" : TRIAL_CTA} <ArrowRight className="size-4" /></Link>
       {trust && <UnderCta trust={trust} className="mt-2" />}
     </div>
   );

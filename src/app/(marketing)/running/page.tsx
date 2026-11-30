@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { offerChip, startCta, todayLine } from "@/lib/offer";
 import { ArrowRight, CalendarCheck, CheckCircle, Flag, Medal, SpeakerHigh, Timer, TrendUp } from "@/components/icons";
 import { Phone } from "@/components/phone";
 import { SafeImage } from "@/components/safe-image";
@@ -20,7 +21,6 @@ const TITLE = "Banana Run: tu plan de carrera, tus ritmos y tu fuerza para corre
 const DESCRIPTION = "Plan de carrera para 5K, 10K, 21K, 42K o trail, con tus ritmos, sesiones guiadas con voz, tabla de ritmos para el día de la carrera y fuerza en casa o en el gimnasio. En español.";
 export const metadata = { title: TITLE, description: DESCRIPTION, ...social({ title: `${TITLE} | Banana Burn`, description: DESCRIPTION, path: "/running", og: { t: "Ritmo con GPS y fuerza para correr", s: "Plan de carrera, ritmos, voz y fuerza para corredores." } }) };
 
-const TRIAL_CTA = "Empieza 7 días gratis";
 
 const RUN = SEASONS_T1.find((s) => s.sport === "running")!;
 
@@ -58,9 +58,9 @@ export default function RunningLanding() {
           <h1 className="mt-4 text-[2.4rem] leading-[1.05] sm:text-6xl font-extrabold tracking-[-0.035em] text-ink text-balance">Tu ritmo por kilómetro. Fuerza para correr.</h1>
           <p className="mt-4 max-w-2xl text-base sm:text-xl text-body leading-relaxed text-pretty">Mide tu ritmo con el GPS del celular y trabaja fuerza para cuidar tus piernas, en casa o en el gimnasio.</p>
           <div data-sticky-anchor className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <Link href={SIGNUP} data-cta="running-hero" className="btn-primary h-14 px-7 text-base w-full sm:w-auto">{TRIAL_CTA} <ArrowRight aria-hidden className="size-5" /></Link>
+            <Link href={SIGNUP} data-cta="running-hero" className="btn-primary h-14 px-7 text-base w-full sm:w-auto">{startCta()} <ArrowRight aria-hidden className="size-5" /></Link>
           </div>
-          {card ? <p className="mt-2 text-sm text-ink">Hoy no se cobra nada. Cancelas cuando quieras.</p> : <>
+          {card ? <p className="mt-2 text-sm text-ink">{todayLine()} Cancelas cuando quieras.</p> : <>
           <p className="mt-2 text-sm text-ink">Sin tarjeta. Cancelas cuando quieras.</p>
           <Link href={SIGNUP} data-cta="running-sin-tarjeta" className="tap flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">Continuar sin tarjeta</Link></>}
           <p className="mt-2 text-sm font-semibold text-ink">Temporada Running: {usd(RUN.priceMinor)} pago único. El anual incluye 1 temporada deportiva por año pagado.</p>
@@ -138,14 +138,14 @@ export default function RunningLanding() {
         <Faq items={FAQ} id="faq-running" />
         <div className="mt-8 rounded-3xl bg-banana p-6">
           <h2 className="text-2xl font-extrabold text-ink text-balance">Empieza con tu fuerza. Después elige tu temporada.</h2>
-          <Link href={SIGNUP} data-cta="running-final" className="btn-primary mt-5 min-h-12">{TRIAL_CTA}<ArrowRight aria-hidden className="size-5" /></Link>
-          {card ? <p className="mt-3 text-sm text-ink">Hoy no se cobra nada. La prueba no incluye la compra de la temporada.</p> : <>
+          <Link href={SIGNUP} data-cta="running-final" className="btn-primary mt-5 min-h-12">{startCta()}<ArrowRight aria-hidden className="size-5" /></Link>
+          {card ? <p className="mt-3 text-sm text-ink">{todayLine()} El plan no incluye la compra de la temporada.</p> : <>
           <p className="mt-3 text-sm text-ink">Sin tarjeta. La prueba no incluye la compra de la temporada.</p>
           <Link href={SIGNUP} className="tap flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">Continuar sin tarjeta</Link></>}
         </div>
       </section>
-      {card ? <StickyCta note="7 días gratis"><Link href={SIGNUP} data-cta="running-sticky" className="btn-primary min-h-12 px-4 text-sm">{TRIAL_CTA}</Link></StickyCta>
-        : <StickyCta note="7 días gratis. Sin tarjeta."><div className="flex flex-col items-center"><Link href={SIGNUP} data-cta="running-sticky" className="btn-primary min-h-12 px-4 text-sm">{TRIAL_CTA}</Link><Link href={SIGNUP} className="flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">Continuar sin tarjeta</Link></div></StickyCta>}
+      {card ? <StickyCta note={offerChip()}><Link href={SIGNUP} data-cta="running-sticky" className="btn-primary min-h-12 px-4 text-sm">{startCta()}</Link></StickyCta>
+        : <StickyCta note="7 días gratis. Sin tarjeta."><div className="flex flex-col items-center"><Link href={SIGNUP} data-cta="running-sticky" className="btn-primary min-h-12 px-4 text-sm">{startCta()}</Link><Link href={SIGNUP} className="flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">Continuar sin tarjeta</Link></div></StickyCta>}
     </>
   );
 }

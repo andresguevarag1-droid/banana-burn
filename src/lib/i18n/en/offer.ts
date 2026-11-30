@@ -65,6 +65,26 @@ export const OFFER: Record<string, string> = {
   "Sin tarjeta": "No card needed",
   [`Prueba gratis de ${D} días con todo incluido, sin tarjeta. Opcional: quien deja su tarjeta lista antes de su primer cobro y nunca pagó un plan recibe ${P} % de descuento en su primer mes del plan mensual; ese día no se cobra nada, hay aviso 2 días antes del cobro y se cancela sin costo antes desde Mi plan.`]:
     `${D}-day free trial with everything included, no card needed. Optional: anyone who adds a card before their first charge and never paid for a plan gets ${P}% off the first month of the monthly plan. Nothing is charged that day, there's a reminder 2 days before, and you can cancel for free before then from My plan.`,
+  // Pago desde el día 1 con garantía de 7 días (desde el 1 de diciembre de 2026, #357)
+  [`Garantía de ${D} días: si no es para ti, te devolvemos el 100 %.`]: `${D}-day guarantee: if it's not for you, we give you 100% back.`,
+  [` Tu primer mes cuesta ${P} % menos y tienes garantía de ${D} días.`.trim()]: `Your first month is ${P}% off and you get a ${D}-day guarantee.`,
+  [`Primer mes al ${P} % con garantía de ${D} días.`]: `First month ${P}% off with a ${D}-day guarantee.`,
+  [`Garantía de ${D} días: si no es para ti, te devolvemos tu pago`]: `${D}-day guarantee: if it's not for you, we refund your payment`,
+  "de garantía: si no es para ti, te devolvemos tu pago": "guarantee: if it's not for you, we refund your payment",
+  [`Empiezas hoy con tu primer mes al ${P} % y entrenas desde el primer minuto. Garantía de ${D} días: si no es para ti, te devolvemos el 100 %. Con el pago anual ahorras {pct} % e incluye 1 temporada deportiva gratis.`]:
+    `Start today with your first month ${P}% off and train from the first minute. ${D}-day guarantee: if it's not for you, we give you 100% back. Pay yearly and save {pct}%, plus 1 free sports season.`,
+  [`Pagas hoy y entrenas hoy, con todo incluido. Si en ${D} días no es para ti, pides tu devolución en Mi plan.`]:
+    `Pay today and train today, with everything included. If it's not for you within ${D} days, ask for your refund in My plan.`,
+  [`En vez de prueba gratis tienes una garantía. Creas tu cuenta, eliges Entreno o {plan} y pagas tu primer mes con ${P} % de descuento (o el año). Entrenas ese mismo día, con todo incluido. Si en los ${D} días siguientes decides que no es para ti, tocas Pedir mi devolución en Mi plan y te devolvemos el 100 %.`]:
+    `Instead of a free trial, you get a guarantee. Create your account, pick Training or {plan} and pay your first month at ${P}% off (or the year). You train that same day, with everything included. If within the next ${D} days you decide it's not for you, tap Ask for my refund in My plan and we give you 100% back.`,
+  [`Desde Mi plan, sin llamadas. En los primeros ${D} días tienes la garantía: pides tu devolución y te devolvemos el 100 % de tu primer pago. Después cancelas cuando quieras y conservas el acceso hasta el final del periodo pagado. Además tienes 8 días hábiles de derecho de retracto desde cada compra.`]:
+    `From My plan, no phone calls. In the first ${D} days you have the guarantee: ask for your refund and we give you 100% of your first payment back. After that, cancel anytime and keep access until the end of the period you paid for. You also have 8 business days after each purchase to change your mind.`,
+  [`Garantía de ${D} días`]: `${D}-day guarantee`,
+  "Si no es para ti, te devolvemos el 100 % de tu primer pago. Lo pides en Mi plan, sin llamadas.": "If it's not for you, we give you 100% of your first payment back. Ask in My plan, no phone calls.",
+  [`Entrenas hoy y tu primer mes cuesta ${P} % menos.`]: `Train today and your first month is ${P}% off.`,
+  [`Primer mes al ${P} %`]: `First month ${P}% off`,
+  [`Primer mes con ${P} % de descuento en el plan mensual (o el plan anual), cobrado al registrarse; se entrena ese mismo día. Garantía de ${D} días: devolución del 100 % del primer cobro desde Mi plan. No hay prueba gratis.`]:
+    `First month ${P}% off on the monthly plan (or the yearly plan), charged at sign-up; you train that same day. ${D}-day guarantee: 100% refund of the first charge from My plan. There's no free trial.`,
   // Consentimiento del cobro recurrente, arriba del botón que guarda la tarjeta (#329, src/lib/billing-consent.ts)
   "Al tocar «{button}» autorizas que el {day} se cobre {first} ({plan}) y luego {full} {every}, hasta que canceles en Mi plan. Hoy no se cobra nada.":
     "By tapping “{button}” you authorize a charge of {first} ({plan}) on {day}, then {full} {every}, until you cancel in My plan. Nothing is charged today.",

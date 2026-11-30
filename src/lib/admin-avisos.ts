@@ -143,6 +143,8 @@ export function alertText(e: AdminEvent, person: Person | null): AlertText {
     case "referidor":
       return { title: "Llegó alguien por un referidor", body: who(person), url };
     case "sistema": {
+      // #357: alguien pidió la garantía de 7 días: el plan ya se cortó; falta devolver el dinero en el panel del procesador.
+      if (d.motivo === "garantia") return { title: `Pidió su garantía${amount ? `: ${amount}` : ""}`, body: join(planLabel(d.plan, d.billing), who(person), providerLabel(d.provider), "devuélvelo y márcalo en Pagos"), url: "/admin/pagos#garantia" };
       if (d.motivo === "errores") {
         const total = Number(d.total), umbral = Number(d.umbral);
         return { title: `Errores en la app: ${Number.isFinite(total) ? total.toLocaleString("es-419") : "muchos"} en 24 h`, body: join(Number.isFinite(umbral) ? `el aviso sale desde ${umbral.toLocaleString("es-419")}` : null, "revisa Salud y Sentry"), url: "/admin/salud" };

@@ -4,12 +4,13 @@ import { TRIAL_DAYS } from "@/lib/copy";
 import { Faq } from "../parts";
 import { faqJsonLd, ldScript, social } from "../seo";
 import { SIGNUP, FROM, faq, pricingFaq } from "../content";
-import { offer } from "@/lib/offer";
+import { offer, offerChip, startCta, todayLine } from "@/lib/offer";
+import { GUARANTEE_DAYS } from "@/lib/garantia";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "@/components/icons";
 import { Phone } from "@/components/phone";
-import { REMINDER_DAYS_BEFORE } from "@/lib/trial";
+import { PROMO_PCT, REMINDER_DAYS_BEFORE } from "@/lib/trial";
 import { StickyCta } from "../sticky-cta";
 import type { Metadata } from "next";
 import { cardTrust } from "@/lib/card-trust";
@@ -21,31 +22,34 @@ export const revalidate = 3600;
 const TITLE = `Precios: tu entrenador personal en el celular desde ${FROM} al mes`;
 /** Según la fecha (offer.ts): la prueba no pide tarjeta; la beta es gratis hasta el 7 de noviembre. #269: desde el 23 de noviembre
  * de 2027 la tarjeta se deja al registrarse, así que ningún texto dice "sin tarjeta". */
-const description = () => `${offer().card && !offer().cardRequired ? `Prueba Banana Burn ${TRIAL_DAYS} días gratis con todo incluido, sin tarjeta.` : `Prueba Banana Burn ${TRIAL_DAYS} días gratis con todo incluido.`} Después, Entreno desde ${FROM} al mes, o súmale nutrición con comida latina de verdad. Cancela cuando quieras.`;
-const CTA = `Empieza ${TRIAL_DAYS} días gratis`;
+const description = () => `${offer().payNow ? `Empieza hoy con tu primer mes al ${PROMO_PCT} % y garantía de ${GUARANTEE_DAYS} días.` : offer().card && !offer().cardRequired ? `Prueba Banana Burn ${TRIAL_DAYS} días gratis con todo incluido, sin tarjeta.` : `Prueba Banana Burn ${TRIAL_DAYS} días gratis con todo incluido.`} Después, Entreno desde ${FROM} al mes, o súmale nutrición con comida latina de verdad. Cancela cuando quieras.`;
 const ENTRENO = PLANS.find((p) => p.id === "entreno")!;
 const COMPLETO = PLANS.find((p) => p.id === "completo")!;
 
 function Start({ location, card = false }: { location: string; card?: boolean }) {
-  if (card) return <div><Link href={SIGNUP} data-cta={`precios-${location}`} className="btn-primary min-h-12 w-full sm:w-auto">{CTA}<ArrowRight aria-hidden className="size-5" /></Link></div>;
-  return <div><Link href={SIGNUP} data-cta={`precios-${location}`} className="btn-primary min-h-12 w-full sm:w-auto">{CTA}<ArrowRight aria-hidden className="size-5" /></Link><Link href={SIGNUP} data-cta={`precios-${location}-sin-tarjeta`} className="tap mt-1 flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">Continuar sin tarjeta</Link></div>;
+  if (card) return <div><Link href={SIGNUP} data-cta={`precios-${location}`} className="btn-primary min-h-12 w-full sm:w-auto">{startCta()}<ArrowRight aria-hidden className="size-5" /></Link></div>;
+  return <div><Link href={SIGNUP} data-cta={`precios-${location}`} className="btn-primary min-h-12 w-full sm:w-auto">{startCta()}<ArrowRight aria-hidden className="size-5" /></Link><Link href={SIGNUP} data-cta={`precios-${location}-sin-tarjeta`} className="tap mt-1 flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">Continuar sin tarjeta</Link></div>;
 }
 
 export function generateMetadata(): Metadata {
   const d = description();
-  return { title: TITLE, description: d, ...social({ title: "Precios de Banana Burn", description: d, path: "/precios", og: { t: "Precios claros, 7 días gratis", s: offer().cardRequired ? "Entreno o Entreno + Nutrición, en dólares, con todo incluido para probar." : offer().card ? "Entreno o Entreno + Nutrición, en dólares. Pruébalo sin tarjeta." : "Entreno o Entreno + Nutrición, en dólares, con todo incluido para probar.", v: "record" } }) };
+  return { title: TITLE, description: d, ...social({ title: "Precios de Banana Burn", description: d, path: "/precios", og: { t: offer().payNow ? `Precios claros, garantía de ${GUARANTEE_DAYS} días` : "Precios claros, 7 días gratis", s: offer().cardRequired ? "Entreno o Entreno + Nutrición, en dólares, con todo incluido para probar." : offer().card ? "Entreno o Entreno + Nutrición, en dólares. Pruébalo sin tarjeta." : "Entreno o Entreno + Nutrición, en dólares, con todo incluido para probar.", v: "record" } }) };
 }
 
 export default function Precios() {
   const o = offer();
   const PRICING_FAQ = [
-    ...pricingFaq().map(([q, a]) => [q, q === "Uso Ozempic o Mounjaro. ¿Es para mí?" ? "Banana Shield, incluido en Entreno + Nutrición y en tu prueba gratis, combina entrenamiento de fuerza y seguimiento de proteína. Permite ajustar la intensidad en tu día de inyección. No sustituye la indicación de tu médico." : a] as const),
+    ...pricingFaq().map(([q, a]) => [q, q === "Uso Ozempic o Mounjaro. ¿Es para mí?" ? `Banana Shield, incluido en Entreno + Nutrición${o.payNow ? "" : " y en tu prueba gratis"}, combina entrenamiento de fuerza y seguimiento de proteína. Permite ajustar la intensidad en tu día de inyección. No sustituye la indicación de tu médico.` : a] as const),
     ["¿Puedo cambiar de plan?", "Sí, desde Mi plan. Si ya tienes una suscripción, el nuevo plan empieza cuando se confirma su pago y reemplaza al actual, sin prorrateo. Si cambias desde un anual, el tiempo restante no se reembolsa ni se descuenta; puedes cancelar la renovación y esperar a que termine tu año."],
     ...faq().filter(([q]) => q === "¿Cómo pago?"),
   ] as const;
   // #323: desde CARD_REQUIRED_FROM, la línea de tiempo de la prueba va arriba de los planes y reemplaza "Cómo funciona el cobro".
   const trust = cardTrust();
-  const steps = o.cardRequired ? [
+  const steps = o.payNow ? [
+    ["Empieza hoy", `Creas tu cuenta, armas tu plan y pagas tu primer mes al ${PROMO_PCT} % (o el año). Entrenas ese mismo día, con todo incluido.`],
+    [`Garantía de ${GUARANTEE_DAYS} días`, "Si no es para ti, pides tu devolución en Mi plan y te devolvemos el 100 % de tu primer pago."],
+    ["Decide si sigues", "Desde el segundo mes, el precio normal. Cancelas en 2 toques desde Mi plan y tu progreso queda guardado."],
+  ] : o.cardRequired ? [
     [`Prueba ${TRIAL_DAYS} días`, "Crea tu cuenta y deja tu tarjeta: hoy no se cobra nada. Prueba el entreno, la nutrición y Banana Shield antes de elegir qué necesitas."],
     ["Te avisamos antes del cobro", `Te avisamos ${REMINDER_DAYS_BEFORE} días antes del cobro. El día ${TRIAL_DAYS + 1} se cobra tu plan, con tu primer mes mensual a mitad de precio.`],
     ["Decide si sigues", "El cobro es automático salvo que canceles antes desde Mi plan. Si cancelas, no se cobra nada y tu progreso queda guardado."],
@@ -60,7 +64,7 @@ export default function Precios() {
       <section id="hero" className="bg-banana">
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 sm:py-12 md:grid-cols-[1fr_240px]">
           <div>
-            <p className="text-sm font-bold text-ink tabular-nums">{TRIAL_DAYS} días gratis{o.cardRequired ? ", con todo incluido" : ", sin tarjeta"}</p>
+            <p className="text-sm font-bold text-ink tabular-nums">{o.payNow ? `Garantía de ${GUARANTEE_DAYS} días, con todo incluido` : <>{TRIAL_DAYS} días gratis{o.cardRequired ? ", con todo incluido" : ", sin tarjeta"}</>}</p>
             <h1 className="mt-3 max-w-2xl text-4xl font-extrabold tracking-tight text-ink text-balance sm:text-5xl">Gana fuerza con un plan que te guía cada día</h1>
             <p className="mt-4 max-w-xl text-body text-pretty">Tu rutina, tus cargas y tu progreso en un solo lugar. Prueba todo y decide si también quieres sumar nutrición.</p>
             <div data-sticky-anchor className="mt-5"><Start location="hero" card={o.cardRequired} /></div>
@@ -76,7 +80,7 @@ export default function Precios() {
         <h2 id="planes-title" className="text-3xl font-extrabold tracking-tight text-ink">Elige lo que quieres seguir usando</h2>
         <p className="mt-3 max-w-2xl text-body">{o.pricingTrial} Compara lo que incluye cada plan después de la prueba.</p>
         <p className="mt-4 mb-8 rounded-2xl border border-line bg-banana-soft p-4 font-bold text-ink">Anual: {ANNUAL_SEASON_NOTE.toLowerCase()} por cada año pagado.</p>
-        <Pricing trialGuarantee={o.guarantee} trialLabel={CTA} />
+        <Pricing trialGuarantee={o.guarantee} trialLabel={startCta()} />
       </section>
 
       {!trust && <section aria-labelledby="cobro-title" className="bg-cream py-12">
@@ -99,13 +103,13 @@ export default function Precios() {
       <section data-sticky-hide className="bg-banana">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <h2 className="max-w-2xl text-3xl font-extrabold tracking-tight text-ink text-balance">Tu próximo entreno empieza con una decisión sencilla</h2>
-          <p className="mt-3 text-body">{o.cardRequired ? <>Prueba {TRIAL_DAYS} días con todo incluido. Hoy no se cobra nada.</> : <>Prueba {TRIAL_DAYS} días con todo incluido, sin tarjeta. Después eliges tu plan.</>}</p>
+          <p className="mt-3 text-body">{o.payNow ? <>Empieza hoy con todo incluido. {todayLine()}</> : o.cardRequired ? <>Prueba {TRIAL_DAYS} días con todo incluido. Hoy no se cobra nada.</> : <>Prueba {TRIAL_DAYS} días con todo incluido, sin tarjeta. Después eliges tu plan.</>}</p>
           <div className="mt-5"><Start location="final" card={o.cardRequired} /></div>
           {trust && <><UnderCta trust={trust} className="mt-2" /><SecurePay trust={trust} className="mt-4 max-w-xl" /></>}
         </div>
       </section>
-      {o.cardRequired ? <StickyCta note="Hoy no se cobra nada"><Link href={SIGNUP} data-cta="precios-sticky" className="btn-primary min-h-12 px-4 text-sm">{CTA}</Link></StickyCta>
-        : <StickyCta note="Sin tarjeta"><div className="flex flex-col items-center"><Link href={SIGNUP} data-cta="precios-sticky" className="btn-primary min-h-12 px-4 text-sm">{CTA}</Link><Link href={SIGNUP} data-cta="precios-sticky-sin-tarjeta" className="tap inline-flex min-h-11 items-center text-xs font-semibold text-ink underline">Continuar sin tarjeta</Link></div></StickyCta>}
+      {o.cardRequired ? <StickyCta note={o.payNow ? offerChip() : "Hoy no se cobra nada"}><Link href={SIGNUP} data-cta="precios-sticky" className="btn-primary min-h-12 px-4 text-sm">{startCta()}</Link></StickyCta>
+        : <StickyCta note="Sin tarjeta"><div className="flex flex-col items-center"><Link href={SIGNUP} data-cta="precios-sticky" className="btn-primary min-h-12 px-4 text-sm">{startCta()}</Link><Link href={SIGNUP} data-cta="precios-sticky-sin-tarjeta" className="tap inline-flex min-h-11 items-center text-xs font-semibold text-ink underline">Continuar sin tarjeta</Link></div></StickyCta>}
     </>
   );
 }

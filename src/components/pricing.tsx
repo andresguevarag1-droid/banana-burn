@@ -8,7 +8,8 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { intentPath } from "@/lib/checkout-intent";
 import { TRIAL_DAYS, money, noBreakGlp1 } from "@/lib/copy";
 import { useCheckout } from "@/components/pagos/use-checkout";
-import { offer } from "@/lib/offer";
+import { offer, startCta } from "@/lib/offer";
+import { GUARANTEE_DAYS } from "@/lib/garantia";
 
 /**
  * ¿Hay sesión? (lectura local de la sesión de Supabase, sin red). En demo no hay cuentas.
@@ -30,7 +31,7 @@ function useLoggedIn(known?: boolean) {
 /** Etiqueta del CTA de los planes para quien aún no tiene cuenta: primero la prueba gratis. */
 export const CTA_LABEL = `Empezar ${TRIAL_DAYS} días gratis`;
 
-function PlanCta({ plan, billing, name, hot, loggedIn, checkout, trialLabel = CTA_LABEL }: { trialLabel?: string; plan: PlanId; billing: Billing; name: string; hot: boolean; loggedIn: boolean; checkout: ReturnType<typeof useCheckout> }) {
+function PlanCta({ plan, billing, name, hot, loggedIn, checkout, trialLabel = offer().payNow ? startCta() : CTA_LABEL }: { trialLabel?: string; plan: PlanId; billing: Billing; name: string; hot: boolean; loggedIn: boolean; checkout: ReturnType<typeof useCheckout> }) {
   const cls = `mt-5 h-14 w-full text-base ${hot ? "btn-banana shadow-none" : "btn-primary"}`;
   const intent = { plan, billing };
   const cta = `pricing-${plan}-${billing}`;
@@ -113,7 +114,8 @@ export function Pricing({ recommended = "completo", loggedIn: known, reason, tri
       {checkout.error && <p role="alert" className="mt-6 text-center text-sm font-semibold text-bad">{checkout.error}</p>}
       {/* La prueba gratis solo se le cuenta a quien aún no tiene cuenta: en el muro (prueba terminada) y en Mi plan no aplica. */}
       {/* #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse (offer.ts): sin "sin tarjeta". */}
-      {!loggedIn && offer().cardRequired && <p className="mt-6 text-center text-sm text-muted text-pretty">Primero tienes {TRIAL_DAYS} días gratis con todo incluido. Dejas tu tarjeta al registrarte, hoy no se cobra nada y tu primer mes del plan mensual cuesta {PROMO_PCT} % menos. Precios en dólares (USD), IVA incluido.</p>}
+      {!loggedIn && offer().payNow && <p className="mt-6 text-center text-sm text-muted text-pretty">Pagas hoy tu primer mes con {PROMO_PCT} % de descuento (o el año) y entrenas ese mismo día. Garantía de {GUARANTEE_DAYS} días: si no es para ti, te devolvemos el 100 %. Precios en dólares (USD), IVA incluido.</p>}
+      {!loggedIn && offer().cardRequired && !offer().payNow && <p className="mt-6 text-center text-sm text-muted text-pretty">Primero tienes {TRIAL_DAYS} días gratis con todo incluido. Dejas tu tarjeta al registrarte, hoy no se cobra nada y tu primer mes del plan mensual cuesta {PROMO_PCT} % menos. Precios en dólares (USD), IVA incluido.</p>}
       {!loggedIn && !offer().cardRequired && <p className="mt-6 text-center text-sm text-muted text-pretty">Primero tienes {TRIAL_DAYS} días gratis con todo incluido, sin tarjeta. Si dejas tu tarjeta lista antes de tu primer cobro, tu primer mes del plan mensual cuesta {PROMO_PCT} % menos. Precios en dólares (USD), IVA incluido.</p>}
       {loggedIn && <p className="mt-6 text-center text-sm text-muted text-pretty">Precios en dólares (USD), IVA incluido.</p>}
       <p className="mt-2 text-center text-sm text-muted text-pretty">{PREMIUM_RETOS_NOTE}</p>

@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getViewer } from "@/lib/supabase/server";
+import { createClient, getViewer } from "@/lib/supabase/server";
 import { getEntitlements } from "@/lib/entitlements";
 import { INTENT_COOKIE, decodeIntent } from "@/lib/checkout-intent";
 import { isCountry } from "@/lib/countries";
@@ -10,7 +10,7 @@ import type { Goal } from "./goal";
 import { BETA_GRACE_UNTIL, betaLive } from "@/lib/plans";
 import { isOnvoConfigured } from "@/lib/onvo";
 import { betaDates } from "@/components/beta-notice";
-import { cardRequiredDemo } from "@/lib/card-required";
+import { cardRequiredDemo, payNowDemo, payNowFor } from "@/lib/card-required";
 import { isEmailClickKind } from "@/app/api/track/event";
 import { getPrefs } from "@/lib/i18n/server";
 import { LocaleProvider } from "@/lib/i18n/client";
@@ -39,6 +39,8 @@ export default async function Bienvenida({ searchParams }: { searchParams: Promi
   // Solo demo: ?tarjeta=obligatoria lo muestra.
   const params = await searchParams;
   let cardRequired = false;
+  // #357: cuenta desde el 1 dic 2026: el paso de la tarjeta cobra hoy (garantía de 7 días). Solo demo: ?tarjeta=pago.
+  let payNow = false;
   if (v.demo) {
     // Demo igual que una cuenta real: la beta hasta su fin, o una cuenta nueva con sus 7 días.
     const beta = betaLive();
@@ -47,9 +49,15 @@ export default async function Bienvenida({ searchParams }: { searchParams: Promi
     cardOffer = true;
     chargeAt = trialEndsAt;
     cardRequired = cardRequiredDemo(true, params.tarjeta);
+    payNow = payNowDemo(true, params.tarjeta);
+    if (payNow) cardRequired = true;
   } else {
     const ent = await getEntitlements(v);
     cardRequired = ent.cardStep === "card";
+    if (cardRequired) {
+      const { data: prof } = await (await createClient()).from("profiles").select("created_at").eq("id", v.id).maybeSingle();
+      payNow = payNowFor((prof?.created_at as string | undefined) ?? null);
+    }
     nutrition = ent.nutrition || ent.cardStep === "trial" || cardRequired;
     cardOffer = ent.cardStep === "trial" || ent.cardStep === "beta";
     if (ent.trial) { trialEndsAt = ent.trial.endsAt; trialBeta = Boolean(ent.trial.beta); }
@@ -75,7 +83,7 @@ export default async function Bienvenida({ searchParams }: { searchParams: Promi
   return (
     <>
       <TzSync current={v.tz} />
-      <LocaleProvider locale={prefs.locale} units={prefs.units}><Wizard locale={prefs.locale} units={v.onboarded ? prefs.units : null} name={v.name} demo={v.demo} initialGoal={initialGoal} glp1={glp1} country={isCountry(v.country) ? v.country : null} intent={intent} trialEndsAt={trialEndsAt} trialBeta={trialBeta} nutrition={nutrition} cardOffer={startOnCard} cardRequired={cardRequired} onboarded={resumeCard} chargeAt={chargeAt} payments={isOnvoConfigured()} startOnCard={startOnCard || resumeCard} startOnVoice={startOnVoice} betaFirstPaid={betaDates().firstPaid} betaLastFree={betaDates().lastFree} emailClick={emailClick} /></LocaleProvider>
+      <LocaleProvider locale={prefs.locale} units={prefs.units}><Wizard locale={prefs.locale} units={v.onboarded ? prefs.units : null} name={v.name} demo={v.demo} initialGoal={initialGoal} glp1={glp1} country={isCountry(v.country) ? v.country : null} intent={intent} trialEndsAt={trialEndsAt} trialBeta={trialBeta} nutrition={nutrition} cardOffer={startOnCard} cardRequired={cardRequired} onboarded={resumeCard} chargeAt={chargeAt} payments={isOnvoConfigured()} startOnCard={startOnCard || resumeCard} startOnVoice={startOnVoice} betaFirstPaid={betaDates().firstPaid} betaLastFree={betaDates().lastFree} emailClick={emailClick} payNow={payNow} /></LocaleProvider>
     </>
   );
 }

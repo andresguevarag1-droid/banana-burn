@@ -4,7 +4,8 @@ import { TRIAL_DAYS } from "@/lib/copy";
 import { BETA_ENDS_AT, BETA_GRACE_UNTIL, PLANS, betaLive } from "@/lib/plans";
 import { money } from "@/lib/copy";
 import { PROMO_PCT, PROMO_TERMS, promoPrice } from "@/lib/trial";
-import { CARD_REQUIRED_FROM, cardRequiredNow } from "@/lib/card-required";
+import { CARD_REQUIRED_FROM, PAY_NOW_FROM, cardRequiredNow, payNowNow } from "@/lib/card-required";
+import { GUARANTEE_DAYS } from "@/lib/garantia";
 
 // Pública e igual para todos: ISR (la CDN la sirve y se regenera cada hora; nada depende de la persona).
 export const revalidate = 3600;
@@ -36,6 +37,20 @@ function trialSection(now = new Date()): LegalSection {
     [`Si dejas tu tarjeta lista durante la prueba, el primer cobro es el día en que termina tu prueba (${TRIAL_DAYS} días después del registro), salvo que canceles antes. Guardar la tarjeta no alarga la prueba.`, ...promo, "La prueba gratis es una por persona y solo para cuentas nuevas."],
   ] as LegalSection["p"];
   const beta = `Las cuentas creadas durante el acceso anticipado (hasta el ${lastBeta}) tienen acceso completo y gratis hasta el ${lastFree}, sin tarjeta.`;
+  // #357: desde el 1 de diciembre de 2026 no hay prueba gratis: el primer cobro es al registrarse, con garantía de 7 días.
+  if (payNowNow(now)) {
+    const from = day(Date.parse(PAY_NOW_FROM)), cardFrom = day(Date.parse(CARD_REQUIRED_FROM));
+    return { id: "prueba", t: `Primer cobro y garantía de ${GUARANTEE_DAYS} días`, p: [
+      `Desde el ${from}, al crear tu cuenta eliges tu plan y dejas tu tarjeta. Ese mismo día se cobra tu primer mes con ${PROMO_PCT} % de descuento (por ejemplo, ${money(promoPrice("entreno"))} en vez de ${money(ENTRENO.price.mes)}) o tu año, y empiezas a entrenar en el momento. No hay prueba gratis. ${PROMO_TERMS}`,
+      [
+        `Garantía de ${GUARANTEE_DAYS} días: si en los ${GUARANTEE_DAYS} días siguientes a tu primer cobro decides que Banana Burn no es para ti, tocas Pedir mi devolución en Mi plan. Tu plan se cancela en ese momento y te devolvemos el 100 % de ese primer cobro a la misma tarjeta; según tu banco, puede tardar de 5 a 10 días hábiles en verse. La garantía es una por persona, aplica solo al primer cobro de una cuenta nueva y no reemplaza tu derecho de retracto.`,
+        "Si el cobro no pasa, el plan no se activa y no se te cobra nada: puedes intentarlo con otra tarjeta.",
+        "Desde el segundo mes se cobra el precio normal del plan y la suscripción se renueva cada mes o cada año hasta que la canceles. Cancelas en 2 toques desde Mi plan y mantienes el acceso hasta el final del periodo que ya pagaste.",
+        promo[5],
+      ],
+      `Las cuentas creadas antes del ${from} conservan sus reglas: desde el ${cardFrom}, ${TRIAL_DAYS} días de prueba gratis al dejar la tarjeta y el primer cobro al terminar la prueba; antes de esa fecha, ${TRIAL_DAYS} días de prueba sin tarjeta. ${beta}`,
+    ] };
+  }
   // #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse. Las cuentas de antes conservan sus reglas.
   if (cardRequiredNow(now)) {
     const from = day(Date.parse(CARD_REQUIRED_FROM));
@@ -94,6 +109,7 @@ const SECTIONS: LegalSection[] = [
   { id: "reembolsos", t: "Reembolsos y derecho de retracto", p: [
     "Si contrataste a distancia puedes ejercer tu derecho de retracto dentro de los 8 días hábiles siguientes a la compra, conforme a la Ley N.º 7472 de Promoción de la Competencia y Defensa Efectiva del Consumidor, escribiendo a hola@bananaburn.app. Fuera de ese plazo no hacemos reembolsos proporcionales de periodos ya iniciados, salvo cuando la ley lo exija o por un error de cobro de nuestra parte.",
     "Cuando el primer cobro se hace al terminar la prueba gratis, los 8 días hábiles se cuentan desde ese cobro, no desde que guardaste la tarjeta.",
+    `Las cuentas nuevas desde el 1 de diciembre de 2026 tienen además la garantía de ${GUARANTEE_DAYS} días sobre su primer cobro, que se pide en Mi plan (ver «Primer cobro y garantía de ${GUARANTEE_DAYS} días»).`,
   ] },
   { id: "afiliados", t: "Programa de referidos (afiliados)", p: [
     "Algunas personas invitadas por Banana Burn tienen un enlace de referido y ganan una comisión cuando alguien crea su cuenta con ese enlace y paga un plan. Solo Banana Burn invita o asigna referidores y puede retirar el rol; lo ya ganado se paga igual.",
@@ -117,5 +133,5 @@ const SECTIONS: LegalSection[] = [
 
 export default function Page() {
   const S = SECTIONS.map((x) => (x.id === "prueba" ? trialSection() : x));
-  return <LegalPage title="Términos y condiciones" updated="25 de octubre de 2026" intro="Estas condiciones explican cómo funciona Banana Burn, qué puedes esperar de nosotros y qué esperamos de ti. Están escritas para leerse en cinco minutos." sections={S} />;
+  return <LegalPage title="Términos y condiciones" updated={payNowNow() ? "1 de diciembre de 2026" : "25 de octubre de 2026"} intro="Estas condiciones explican cómo funciona Banana Burn, qué puedes esperar de nosotros y qué esperamos de ti. Están escritas para leerse en cinco minutos." sections={S} />;
 }

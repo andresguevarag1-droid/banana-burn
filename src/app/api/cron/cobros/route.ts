@@ -5,7 +5,7 @@ import { bearerOk } from "@/lib/security";
 import { beat, checkErrorRate } from "@/lib/monitor/server";
 import { cronFailed } from "@/lib/monitor/alerts";
 import { revalidatePath } from "next/cache";
-import { CARD_COPY_PATHS, cardSwitchDay } from "@/lib/card-required";
+import { CARD_COPY_PATHS, PAY_NOW_FROM, cardSwitchDay } from "@/lib/card-required";
 import { sendCobrosResumen } from "@/lib/cobros-diarios-server";
 
 export const runtime = "nodejs";
@@ -38,7 +38,8 @@ export async function GET(req: Request) {
   }
   const t0 = Date.now();
   // #269: el 23 de noviembre de 2026 las páginas públicas se regeneran ya, sin esperar su hora de caché ("sin tarjeta" sale ese día).
-  if (cardSwitchDay()) for (const p of CARD_COPY_PATHS) { try { revalidatePath(p); } catch { /* la caché vence sola en 1 h */ } }
+  // #357: también el día del pago desde el día 1 (1 dic), para que nadie vea "7 días gratis" una hora más.
+  if (cardSwitchDay() || cardSwitchDay(new Date(), PAY_NOW_FROM)) for (const p of CARD_COPY_PATHS) { try { revalidatePath(p); } catch { /* la caché vence sola en 1 h */ } }
   const { cobros, primerMes, renovaciones } = await runCobros(new Date(), { t0 });
   const ok = cobros !== null;
   await beat("cron:cobros", ok, Date.now() - t0, { intentados: cobros?.attempted ?? 0, enviados: cobros?.sent ?? 0, errores: cobros?.errors ?? 0 }).catch(() => {});

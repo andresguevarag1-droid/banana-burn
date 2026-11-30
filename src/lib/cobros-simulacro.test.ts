@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fakeDb } from "./fake-db";
 import { idemKeyFor, type TrialChargeRow } from "./trial";
@@ -98,6 +98,9 @@ const of = (list: PlannedCharge[], user: string) => list.filter((p) => p.userId 
 const processorCalls = () => [...Object.values(onvo), ...Object.values(tilo)].reduce((n, m) => n + m.mock.calls.length, 0);
 
 beforeEach(() => {
+  // Reloj fijo: las reglas que leen la fecha de hoy (planes vigentes, promo) no dependen del día en que corre CI.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(AT);
   for (const m of [...Object.values(onvo), ...Object.values(tilo), ...Object.values(mail)]) m.mockReset();
 });
 
@@ -316,3 +319,5 @@ describe("llave única de cobro (0062): un mismo cobro nunca se hace dos veces",
     expect(releaseKeyAfter(renewalNext(1, "unknown", AT))).toBe(false);
   });
 });
+
+afterEach(() => { vi.useRealTimers(); });

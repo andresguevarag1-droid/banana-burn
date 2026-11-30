@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { accept } from "./consent-fixture";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fakeDb } from "./fake-db";
@@ -58,6 +58,9 @@ function scheduled(f: ReturnType<typeof setup>, over: Partial<TrialChargeRow> = 
 const charge = (f: ReturnType<typeof setup>) => f.tables.trial_charges[0] as unknown as TrialChargeRow;
 
 beforeEach(() => {
+  // Reloj fijo: las reglas que leen la fecha de hoy (planes vigentes, promo) no dependen del día en que corre CI.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(T0);
   for (const m of [...Object.values(onvo), ...Object.values(mail)]) m.mockReset();
   for (const m of Object.values(mail)) m.mockResolvedValue({ ok: true } as never);
   mail.notifyInApp.mockResolvedValue(true as never);
@@ -562,3 +565,5 @@ describe("0066: condominio con tarjeta (Soho Paradisus): gratis hasta el 1 de en
     expect(f.tables.comp_grants[0]).toMatchObject({ expires_at: plus(T0, 7).toISOString() });
   });
 });
+
+afterEach(() => { vi.useRealTimers(); });
