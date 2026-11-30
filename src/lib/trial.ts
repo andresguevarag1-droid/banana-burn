@@ -16,6 +16,7 @@
 //     noviembre en Costa Rica, 7 días después del lanzamiento). Si guardan la tarjeta antes de esa fecha (kind "beta"), se
 //     cobra ese día, con el 50 % del primer mes si aplica; nunca antes. Si la guardan después, se cobra en ese momento.
 //   - Aviso 2 días antes del cobro (día 5), por correo, push y en la app.
+import { payNowFor } from "./card-required";
 import { BETA_ENDS_AT, BETA_GRACE_UNTIL, PLANS, TRIAL_DAYS, betaGraceFor, type Billing, type PlanId } from "./plans";
 import { usd2 } from "./num";
 
@@ -142,6 +143,8 @@ export function trialEndFor(createdAt: string | null | undefined, betaEndsAt = B
   const c = ms(createdAt);
   if (!Number.isFinite(c)) return null;
   if (signedUpInBeta(createdAt, betaEndsAt)) return graceUntil(betaEndsAt);
+  // Desde el 1 dic 2026 (PAY_NOW_FROM) no hay prueba gratis: la prueba termina con el alta y el primer cobro es inmediato.
+  if (payNowFor(createdAt)) return iso(c);
   return iso(c + trialDays * DAY_MS);
 }
 
@@ -304,7 +307,8 @@ export function cardStepFor(i: { paidAccess: boolean; createdAt: string | null |
   const now = i.now ?? new Date();
   if (i.paidAccess) return "none";
   // #269: sin su cobro listo, la tarjeta durante sus 7 días; después, el muro (guardarla cobra en ese momento).
-  if (i.needsCard) return trialLive(i.createdAt, now, i.betaEndsAt) ? "card" : "pay";
+  // #357: desde el 1 dic no hay prueba: la cuenta nueva sin pagar sigue en la bienvenida (plan y tarjeta, cobro hoy).
+  if (i.needsCard) return trialLive(i.createdAt, now, i.betaEndsAt) || payNowFor(i.createdAt) ? "card" : "pay";
   const row = i.row;
   if (!row) {
     if (!cardRequired(now, i.betaEndsAt)) return "beta";

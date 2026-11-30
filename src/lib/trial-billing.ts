@@ -1,5 +1,6 @@
 import "server-only";
 import { offerActive } from "./campana-50";
+import { payNowFor } from "./card-required";
 import { cardRequiredFor } from "@/lib/card-required";
 // Tarjeta guardada y primer cobro programado (servidor, service_role). Reglas puras en trial.ts; tabla en 0026.
 //
@@ -103,8 +104,13 @@ async function livePaidSubs(db: SupabaseClient, userId: string): Promise<LiveSub
 const subProvider = (s: Pick<SubscriptionRow, "provider">): PayProvider => (s.provider === "tilopay" ? "tilopay" : "onvo");
 
 /** ¿Pagó un plan alguna vez? (una fila activada tiene current_period_start). Sin esto gana el 50 % del primer mes. */
-/** #332: ¿tiene vigente la oferta de la campaña "primer mes al 50 %" (promo_offers)? Si la lectura falla, no. */
+/**
+ * 50 % del primer mes fuera de la prueba: #332, la oferta vigente de la campaña a cuentas anteriores (promo_offers), o una
+ * cuenta creada desde el 1 dic 2026 (PAY_NOW_FROM), que paga al empezar. Si la lectura falla, no.
+ */
 async function promoOffer(db: SupabaseClient, userId: string, now = new Date()): Promise<boolean> {
+  const { data: prof } = await db.from("profiles").select("created_at").eq("id", userId).maybeSingle();
+  if (payNowFor((prof?.created_at as string | undefined) ?? null)) return true;
   const { data, error } = await db.from("promo_offers").select("expires_at").eq("user_id", userId).maybeSingle();
   return !error && offerActive(data as { expires_at: string } | null, now);
 }

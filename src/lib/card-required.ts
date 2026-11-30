@@ -32,3 +32,21 @@ export const cardSwitchDay = (now = new Date(), from = CARD_REQUIRED_FROM) => no
 
 /** Solo demo: ?tarjeta=obligatoria muestra las pantallas como desde CARD_REQUIRED_FROM. */
 export const cardRequiredDemo = (demo: boolean, param: string | string[] | null | undefined) => demo && param === "obligatoria";
+
+// ───────────── Pago desde el primer día (decisión del dueño del 29 nov 2026) ─────────────
+// Desde PAY_NOW_FROM, la medianoche del 1 de diciembre de 2026 en Costa Rica, una cuenta nueva ya no tiene 7 días gratis: al
+// dejar su tarjeta se cobra en ese momento su primer mes con 50 % (o el anual), con garantía de 7 días (refund-guarantee.ts).
+// Las cuentas creadas antes conservan su prueba. La base no cambia: el cobro inmediato (kind "inmediato") no da prueba
+// (_trial_live, 0076) y el acceso llega con la suscripción pagada.
+
+/** Medianoche de Costa Rica (UTC-6) del martes 1 de diciembre de 2026. */
+export const PAY_NOW_FROM = "2026-12-01T06:00:00.000Z";
+
+/** ¿La cuenta se creó desde PAY_NOW_FROM? (sin prueba gratis: paga al empezar, con garantía de 7 días). */
+export const payNowFor = (createdAt: string | null | undefined, from = PAY_NOW_FROM) => at(createdAt) >= Date.parse(from);
+
+/** ¿Una cuenta que se crea ahora paga desde el primer día? Para los textos públicos. */
+export const payNowNow = (now = new Date(), from = PAY_NOW_FROM) => now.getTime() >= Date.parse(from);
+
+/** Solo demo: ?tarjeta=pago muestra las pantallas como desde PAY_NOW_FROM. */
+export const payNowDemo = (demo: boolean, param: string | string[] | null | undefined) => demo && param === "pago";
