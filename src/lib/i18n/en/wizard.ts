@@ -193,6 +193,7 @@ export const WIZARD: Record<string, string> = {
   "Tu plan de entreno ya está guardado": "Your training plan is saved",
   "Tu primer entreno queda listo en cuanto empiezas.": "Your first workout is ready as soon as you start.",
   "Hecho para tu meta": "Built for your goal",
+  "El 50 % aplica solo al primer mes del plan mensual, una vez por cuenta, si nunca pagaste un plan. Desde el segundo mes se cobra el precio normal. El plan anual no tiene este descuento.": "The 50% discount applies only to the first month of the monthly plan, once per account, if you have never paid for a plan. From the second month on, you pay the regular price. The yearly plan doesn't include this discount.",
   "Los pagos todavía no están activos. Escríbenos a hola@bananaburn.app.": "Payments aren't active yet. Email us at hola@bananaburn.app.",
   "Creando tu plan…": "Creating your plan…",
   "La tarjeta es opcional": "Your card is optional",

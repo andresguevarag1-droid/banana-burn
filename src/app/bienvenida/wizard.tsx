@@ -563,7 +563,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
             ) : (
               <p className="rounded-2xl bg-banana-soft p-4 text-sm font-semibold text-banana-ink">{t("Los pagos todavía no están activos. Escríbenos a hola@bananaburn.app.")}</p>
             )}
-            <p className="flex items-start gap-2 rounded-2xl bg-cream/70 p-3 text-xs leading-relaxed text-muted text-pretty"><Info weight="duotone" aria-hidden className="mt-0.5 size-4 shrink-0 text-peel" /><span>{t(PROMO_TERMS)}</span></p>
+            <p className="flex items-start gap-2 rounded-2xl bg-cream/70 p-3 text-xs leading-relaxed text-muted text-pretty"><Info weight="duotone" aria-hidden className="mt-0.5 size-4 shrink-0 text-peel" /><span>{payNow ? t("El 50 % aplica solo al primer mes del plan mensual, una vez por cuenta, si nunca pagaste un plan. Desde el segundo mes se cobra el precio normal. El plan anual no tiene este descuento.") : t(PROMO_TERMS)}</span></p>
             {pending && <p role="status" className="flex items-center gap-2 text-sm text-muted"><CircleNotch weight="bold" className="size-4 animate-spin motion-reduce:animate-none" />{t("Creando tu plan…")}</p>}
             {err && <p role="alert" className="rounded-2xl bg-bad/10 p-3 text-sm font-semibold text-bad">{t(err)}</p>}
           </>)}
