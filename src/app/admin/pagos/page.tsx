@@ -6,6 +6,7 @@ import { SUB_BILLING_FILTERS, SUB_PLAN_FILTERS, SUB_STATUS_FILTERS, subFiltersFr
 import { CopyButton } from "@/components/admin/copy-button";
 import { loadUpcoming } from "@/lib/cobros-diarios-server";
 import { groupUpcoming, KIND_LABEL, PLAN_LABEL, splitMinor } from "@/lib/cobros-diarios";
+import { Garantias } from "./garantias";
 import { DemoNotice, Empty, fmtDay, Field, FilterBar, Kpi, MetaList, Nil, Notice, PageHeader, Pagination, PlanText, SectionHeading, SubStatus, Table, Td, Th, btnGhost, fmtDate, fmtDateTime, fmtNum, fmtPct, fw, inputSm, link, money, panel, tr, trHover } from "@/components/admin/ui";
 
 export const metadata = { title: "Pagos" };
@@ -49,6 +50,8 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<Su
           </Table>
         ) : <Empty title="Sin ingresos recurrentes">Cuando haya suscripciones activas verás aquí el MRR por plan.</Empty>}
       </section>
+
+      <Garantias demo={v.demo} />
 
       <section aria-labelledby="p-proximos" className="space-y-2.5">
         <SectionHeading id="p-proximos" title="Próximos cobros (7 días)" />

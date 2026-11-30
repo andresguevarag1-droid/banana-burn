@@ -21,6 +21,9 @@ import { adminClient } from "@/lib/supabase/admin";
 import { askWhere } from "@/lib/card-ask";
 import { CAMPAIGN, offerActive } from "@/lib/campana-50";
 import { TilopayNotice } from "./tilopay-notice";
+import { GuaranteePanel, type GuaranteeView } from "./guarantee-panel";
+import { loadGuarantee } from "@/lib/garantia-server";
+import { GUARANTEE_DAYS } from "@/lib/garantia";
 
 export const metadata = { title: "Mi plan" };
 
@@ -53,6 +56,29 @@ const TILOPAY_NOTICE: Record<string, { ok: boolean; text: string }> = {
 
 type Payment = { id: number; provider_payment_intent_id: string | null; received_at: string; amount_minor: number | null; currency: string | null; period_start: string | null; period_end: string | null };
 
+/** #357: la garantía de 7 días (pago desde el día 1). Demo: ?demo=garantia o ?demo=garantia-pedida. */
+async function guaranteeView(v: { id: string; demo: boolean }, demo: string | undefined): Promise<GuaranteeView | null> {
+  if (v.demo) {
+    const now = Date.now();
+    if (demo === "garantia") return { state: "disponible", amount: 4.99, until: new Date(now + (GUARANTEE_DAYS - 1) * 86_400_000).toISOString() };
+    if (demo === "garantia-pedida") return { state: "pedida", status: "pendiente", requestedAt: new Date(now).toISOString(), amount: 4.99 };
+    return null;
+  }
+  const sb = await createClient();
+  const { data: prof } = await sb.from("profiles").select("created_at").eq("id", v.id).maybeSingle();
+  const g = await loadGuarantee(sb, v.id, (prof?.created_at as string | undefined) ?? null).catch(() => null);
+  if (!g || g.state === "no") return null;
+  if (g.state === "disponible") {
+    const { data: tc } = await sb.from("trial_charges").select("amount_minor,status").eq("user_id", v.id).maybeSingle();
+    const amount = tc && tc.status === "succeeded" ? Number(tc.amount_minor) / 100 : null;
+    const plan = PLANS.find((p) => p.id === g.sub.plan);
+    const full = plan && (g.sub.billing === "mes" || g.sub.billing === "anual") ? plan.price[g.sub.billing] : null;
+    const value = amount ?? full;
+    return value ? { state: "disponible", amount: value, until: g.until } : null;
+  }
+  return { state: "pedida", status: g.status, requestedAt: g.requestedAt, amount: null };
+}
+
 export default async function Suscripcion({ searchParams }: { searchParams: Promise<{ e?: string; plan?: string; pago?: string; demo?: string; tilopay?: string; desde?: string; motivo?: string; para?: string; inicio?: string }> }) {
   const v = (await getViewer())!;
   const sp = await searchParams;
@@ -68,6 +94,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
   const condoPending = condoDb ? await pendingCardCondo(condoDb, v.id).catch(() => null) : null;
   const promoOffer = condoDb && !charge ? await condoDb.from("promo_offers").select("expires_at").eq("user_id", v.id).maybeSingle().then(({ data, error }) => !error && offerActive(data as { expires_at: string } | null)) : false; // #332: campaña 50 %
   const payments = isOnvoConfigured() && !v.demo;
+  const guarantee = await guaranteeView(v, sp.demo);
   const tlp = sp.tilopay && Object.hasOwn(TILOPAY_NOTICE, sp.tilopay) ? TILOPAY_NOTICE[sp.tilopay] : null;
   const intent = parseIntent(sp.plan, sp.pago) ?? decodeIntent(jar.get(INTENT_COOKIE)?.value);
   // #331: la tarjeta de Tilopay empezó la prueba (?inicio=<event_id>): StartTrial del píxel con el mismo event_id que mandó el servidor.
@@ -159,6 +186,8 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
         {ent.access === "comp" && <p className="mt-4 text-sm text-muted">Es un plan regalado{ent.compEndsAt ? ` hasta el ${fmtDay(ent.compEndsAt)}` : ""}; no tiene cobros automáticos.</p>}
         {(ent.access === "manual" || ent.access === "staff") && !v.demo && <p className="mt-4 text-sm text-muted">Este plan fue asignado por el equipo de Banana Burn; no tiene cobros automáticos.</p>}
       </section>
+
+      {guarantee && <GuaranteePanel view={guarantee} tz={v.tz} demo={v.demo} />}
 
       {/* Con la prueba con tarjeta (o el cobro programado o en curso) se elige y cambia el plan arriba: aquí no se cobra hoy. */}
       {!(cardStep === "trial" || (charge && (charge.phase === "programado" || charge.phase === "procesando" || (charge.phase === "cancelado" && cardStep === "none")))) && <SubscriptionManager
