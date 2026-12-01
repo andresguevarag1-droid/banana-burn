@@ -10,6 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("Tu primer entreno") };
 }
 
-export default function PrimerEntreno() {
-  return <NowOrLater />;
+export default async function PrimerEntreno({ searchParams }: { searchParams: Promise<{ pago?: string }> }) {
+  // #357: viene de pagar en la bienvenida: confirma el pago antes de preguntar si entrena ahora.
+  return <NowOrLater paid={(await searchParams).pago === "1"} />;
 }

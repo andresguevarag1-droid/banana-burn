@@ -17,6 +17,8 @@ import { recordServerError } from "@/lib/monitor/server";
 import { sendChargeSubscribe } from "@/lib/meta-capi";
 import { purchaseEventId } from "@/lib/meta-pixel";
 import { alegraEnabled, chargeIdFor, enqueueBillingDocument, issueBillingDocument } from "@/lib/factura";
+import { payNowFor } from "@/lib/card-required";
+import { GUARANTEE_DAYS } from "@/lib/garantia";
 import {
   OnvoError, actionForEvent, cancelSubscription, createCustomer, createSubscription, estimatePeriodEnd, eventKey,
   expectedAmountMinor, fetchSubscriptionState, priceIdFor, profilePlanFor, type OnvoEvent,
@@ -313,6 +315,15 @@ export async function activateVerified(db: SupabaseClient, row: SubscriptionRow,
  * (idempotente por referencia) y comisión del referidor si la persona llegó con un enlace de referidor (0051, idempotente por
  * pago). Nunca bloquea el webhook ni el cobro.
  */
+/** #357: el recibo del primer pago de una cuenta del pago desde el día 1 dice hasta cuándo vale la garantía de 7 días. */
+async function firstPaidGuarantee(db: SupabaseClient, userId: string): Promise<string | null> {
+  const { data: prof } = await db.from("profiles").select("created_at").eq("id", userId).maybeSingle();
+  if (!payNowFor((prof?.created_at as string | undefined) ?? null)) return null;
+  const { data: subs } = await db.from("subscriptions").select("status").eq("user_id", userId);
+  const paid = (subs ?? []).filter((s) => s.status !== "incomplete" && s.status !== "expired").length;
+  return paid <= 1 ? new Date(Date.now() + GUARANTEE_DAYS * 86_400_000).toISOString() : null;
+}
+
 async function notifyPaid(db: SupabaseClient, provider: "onvo" | "tilopay", row: SubscriptionRow, amountMinor: number | null, currency: string | null, periodEnd: string | null, reference: string, promoFull: number | null = null) {
   const amount = amountMinor != null ? amountMinor / 100 : row.plan && row.billing ? expectedAmountMinor(row.plan, row.billing) / 100 : 0;
   // Comprobante electrónico (0074): en 'pendiente' una vez por cobro; solo se emite con ALEGRA_ENABLED. Nunca bloquea el cobro.
@@ -321,7 +332,8 @@ async function notifyPaid(db: SupabaseClient, provider: "onvo" | "tilopay", row:
     const queued = await enqueueBillingDocument(db, { userId: row.user_id, provider, reference, amountMinor: amountMinor ?? Math.round(amount * 100), currency: currency ?? "USD" });
     if (queued === "creado") await issueBillingDocument(db, chargeIdFor(provider, reference));
   } catch (e) { console.error(JSON.stringify({ scope: "pagos", msg: "comprobante electrónico", userId: row.user_id, reference, ...errInfo(e) })); }
-  await sendPaymentReceipt({ userId: row.user_id, plan: planName(row.plan), amount, currency: currency ?? "USD", reference, nextCharge: periodEnd, promoFull, einvoice: alegraEnabled() }).catch(() => {});
+  const guaranteeUntil = await firstPaidGuarantee(db, row.user_id).catch(() => null);
+  await sendPaymentReceipt({ userId: row.user_id, plan: planName(row.plan), amount, currency: currency ?? "USD", reference, nextCharge: periodEnd, promoFull, einvoice: alegraEnabled(), guaranteeUntil }).catch(() => {});
   const { affiliateOnPaid } = await import("@/lib/affiliates-server");
   await affiliateOnPaid(db, { userId: row.user_id, provider, reference, amountMinor, currency, plan: row.plan, billing: row.billing }).catch(() => "error");
   // Aviso al dueño (0059): idempotente por referencia; nunca bloquea el cobro.

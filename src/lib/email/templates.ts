@@ -255,7 +255,9 @@ export type PaymentData = { name: string; plan: string; amount: number; currency
   /** 0043: primer mes con 50 %. Precio normal (USD) que se cobra desde el siguiente mes. */
   promoFull?: number | null;
   /** #334: con ALEGRA_ENABLED el comprobante electrónico de Hacienda sale aparte. */
-  einvoice?: boolean };
+  einvoice?: boolean;
+  /** #357: primer pago de una cuenta del pago desde el día 1: hasta cuándo puede pedir la garantía de 7 días. */
+  guaranteeUntil?: string | null };
 
 export const EINVOICE_NOTE = "Tu comprobante electrónico te llega aparte.";
 
@@ -269,9 +271,11 @@ export function reciboPago(d: PaymentData): Email {
   if (d.method) r.push(["Método", d.method]);
   if (d.reference) r.push(["Referencia", d.reference]);
   if (d.promoFull) r.push(["Descuento", "Primer mes con 50 % de descuento"]);
+  if (d.guaranteeUntil) r.push(["Garantía", `Hasta el ${longDate(d.guaranteeUntil)}: si no es para ti, te devolvemos el 100 %`]);
   if (d.nextCharge) r.push(["Próximo cobro", d.promoFull ? `${longDate(d.nextCharge)}, ${money(d.promoFull, d.currency)} (precio normal)` : longDate(d.nextCharge)]);
   const hero: Hero = { eyebrow: "Recibo", chip: "Pago confirmado", title: "Pago recibido, gracias", lead: `${esc(n)}, tu suscripción a <b>${esc(d.plan)}</b> está activa.` };
   const body = rows(r) +
+    (d.guaranteeUntil ? small("La garantía la pides en Mi plan, con el botón Pedir mi devolución. Tu plan se cancela en ese momento y el dinero vuelve a la misma tarjeta.") : "") +
     small(d.einvoice ? `${EINVOICE_NOTE} ¿Necesitas factura a tu nombre? Responde a este correo con tus datos de facturación.` : "Guarda este correo como comprobante. ¿Necesitas factura? Responde a este correo con tus datos de facturación y te la enviamos.") + button("Ir a mi entreno", "/app/entreno", "banana");
   const reason = "Recibes este correo como comprobante de tu pago en Banana Burn.";
   return {

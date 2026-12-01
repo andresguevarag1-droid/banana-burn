@@ -7,6 +7,7 @@ const P = 50; // PROMO_PCT (src/lib/trial.ts); offer-en.test.ts avisa si cambia.
 export const OFFER: Record<string, string> = {
   // Comunes
   "Después, desde {price} al mes.": "Then from {price}/month.",
+  "Hoy desde $4.99. Después, desde {price} al mes.": "Today from $4.99. Then from {price}/month.",
   [`${D} días gratis`]: `${D} days free`,
   [`Prueba gratis ${D} días`]: `Try it free for ${D} days`,
   "gratis, con todo incluido": "free, everything included",
