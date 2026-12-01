@@ -488,6 +488,8 @@ begin perform set_config('request.jwt.claims', json_build_object('sub', id, 'rol
 update public.challenges_catalog set status = 'oculto' where slug = 'movilidad-14';
 update public.challenges_catalog set status = 'borrador' where slug = 'sin-azucar-7';
 update public.challenges_catalog set status = 'archivado' where slug = 'pasos-14';
+-- El sprint abría el 1 dic 2026 (fecha fija): desde ese día "aún no abre" fallaba. Aquí siempre abre en 30 días.
+update public.challenges_catalog set start_date = (current_date + 30) where slug = 'sprint-verano-28';
 -- Desde 0024 los retos Premium de entreno son programas: para probar un reto de hábitos de pago se crea uno aquí.
 insert into public.challenges_catalog (slug, title, days, rules, status, price_usd, verify, grace, xp, badge) values ('reto-pago-prueba', 'Reto de pago de prueba', 14, '{}'::jsonb, 'publicado', 2.99, 'manual', 1, 150, 'Prueba');
 insert into public.challenge_plans (slug, days) select 'reto-pago-prueba', jsonb_agg(jsonb_build_object('t', 'Día ' || g, 'type', 'habito')) from generate_series(1, 14) g;
