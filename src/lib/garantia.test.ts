@@ -32,8 +32,9 @@ describe("cuándo aplica", () => {
     expect(guaranteeFor({ createdAt: CREATED, subs: [sub()], request: null, now: at(PAID, 7) }).state).toBe("no");
   });
 
-  it("no aplica a cuentas con prueba gratis, a renovaciones ni a planes ya cancelados", () => {
-    expect(guaranteeFor({ createdAt: "2026-11-30T12:00:00.000Z", subs: [sub()], request: null, now: at(PAID, 1) }).state).toBe("no");
+  it("aplica también a cuentas anteriores que pagan desde el 1 dic; no a pagos de antes, renovaciones ni planes cancelados", () => {
+    expect(guaranteeFor({ createdAt: "2026-11-30T12:00:00.000Z", subs: [sub()], request: null, now: at(PAID, 1) }).state).toBe("disponible");
+    expect(guaranteeFor({ createdAt: "2026-11-10T12:00:00.000Z", subs: [sub({ created_at: "2026-11-20T12:00:00.000Z" })], request: null, now: new Date("2026-11-22T12:00:00.000Z") }).state).toBe("no");
     expect(guaranteeFor({ createdAt: CREATED, subs: [sub({ id: 1, created_at: "2026-12-01T07:00:00.000Z", status: "canceled" }), sub({ id: 2, created_at: at(PAID, 2).toISOString() })], request: null, now: at(PAID, 3) }).state).toBe("no");
     expect(guaranteeFor({ createdAt: CREATED, subs: [sub({ status: "canceled" })], request: null, now: at(PAID, 1) }).state).toBe("no");
     // Un intento rechazado (incomplete/expired) no cuenta como plan pagado.

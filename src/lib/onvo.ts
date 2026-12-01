@@ -450,9 +450,11 @@ export function profilePlanFor(sub: { plan: string | null; status: string; curre
   const plan = sub.plan === "entreno" || sub.plan === "completo" ? sub.plan : null;
   if (!plan) return "free";
   const end = sub.current_period_end ? new Date(sub.current_period_end).getTime() : 0;
-  const graceMs = 3 * 24 * 3600 * 1000;
+  // #357 (30 nov 2026): el mes 2 sin pagar no da acceso. Activa con el periodo vencido: 1 día para que corra el cobro de la
+  // renovación (cron de las 00:20 o el cobro de ONVO). Cobro rechazado (past_due): sin gracia, el acceso se pausa hasta pagar.
+  const graceMs = 24 * 3600 * 1000;
   if (sub.status === "active" || sub.status === "trialing") return !end || end + graceMs > now.getTime() ? plan : "free";
-  if (sub.status === "past_due") return end + graceMs > now.getTime() ? plan : "free";
+  if (sub.status === "past_due") return end > now.getTime() ? plan : "free";
   if (sub.status === "canceled") return sub.cancel_at_period_end && end > now.getTime() ? plan : "free";
   return "free";
 }

@@ -45,7 +45,7 @@ const faq = () => {
   const s = SEASONS_T1[0];
   return [
     ["¿Cuándo empieza?", `La Temporada 1 va del ${longDate(s.startsOn)} al ${longDate(s.endsOn)}. Las inscripciones cierran el ${longDate(s.enrollUntil)}, al terminar la segunda semana.`],
-    ["¿Cuánto cuesta?", `Un pago único por temporada: Running ${usd(SEASONS_T1[0].priceMinor)}, Raquetas ${usd(SEASONS_T1[1].priceMinor)} y Cross Training ${usd(SEASONS_T1[2].priceMinor)}, en dólares. Se suma a tu plan o a tu prueba gratis. El plan anual incluye 1 temporada gratis por cada año pagado.`],
+    ["¿Cuánto cuesta?", `Un pago único por temporada: Running ${usd(SEASONS_T1[0].priceMinor)}, Raquetas ${usd(SEASONS_T1[1].priceMinor)} y Cross Training ${usd(SEASONS_T1[2].priceMinor)}, en dólares. Se suma a tu plan${payNowNow() ? "" : " o a tu prueba gratis"}. El plan anual incluye 1 temporada gratis por cada año pagado.`],
     ["¿Reemplaza mis entrenos de deporte?", "No. Tus carreras, partidos o clases siguen igual. La temporada agrega la fuerza y la potencia que te faltan, en los días que te quedan libres."],
     ["¿Puedo tener dos temporadas a la vez?", "No. Solo una temporada activa por persona, para que tu semana no se sobrecargue."],
     ["¿Y si tengo una molestia o lesión?", "Marcas la zona en el cuestionario y cambiamos los ejercicios que la cargan. Eso no es un diagnóstico: si hay dolor, consulta a un profesional antes de empezar."],

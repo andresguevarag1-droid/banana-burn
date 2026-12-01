@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import { entitlementsFrom, type CompRow, type SubscriptionRow } from "./entitlements";
 import { hasNutrition } from "./plans";
 import { scheduleFor, type CardRow, type TrialChargeRow } from "./trial";
+// #357: desde el 1 dic 2026 nadie tiene prueba gratis (payNowFor). Estas pruebas cubren las reglas de antes: reloj del 29 nov.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 const NOW = new Date("2026-10-22T12:00:00Z");
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 864e5).toISOString();

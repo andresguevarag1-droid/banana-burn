@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import { nfmt, usd2 } from "./num";
 import { PLANS } from "./plans";
 import { SEASON_PRICE_MINOR } from "./seasons";
@@ -8,6 +8,9 @@ import { entitlementsFrom } from "./entitlements";
 import * as r09 from "../../marketing/videos/R09_fuerza-running/proyecto/escenas.mjs";
 import * as r10 from "../../marketing/videos/R10_admin-gym-vacio/proyecto/escenas.mjs";
 import * as r11 from "../../marketing/videos/R11_dia-inyeccion/proyecto/escenas.mjs";
+// #357: desde el 1 dic 2026 nadie tiene prueba gratis (payNowFor). Estas pruebas cubren las reglas de antes: reloj del 29 nov.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 const medicalLine = "No sustituye la indicación de tu médico.";
 const words = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;

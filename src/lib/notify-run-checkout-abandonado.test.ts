@@ -1,6 +1,9 @@
 // Correo de checkout abandonado (#237) dentro de runReminders: sale solo si no hubo pago ni tarjeta guardada después del
 // checkout, una vez, con el destino correcto; libera el turno si Resend lo rechaza; el cron lo cuenta en sent.checkout_abandonado.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
+// #357: desde el 1 dic 2026 nadie tiene prueba gratis (payNowFor). Estas pruebas cubren las reglas de antes: reloj del 29 nov.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]> = {};

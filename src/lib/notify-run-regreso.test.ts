@@ -1,7 +1,10 @@
 // Correos de regreso (#320) dentro de runReminders (cada hora): R1 a las 7:00 del día siguiente al primer entreno, R2 de 48 a
 // 72 h, R3 de Andrés el día 4, R4 al día siguiente del segundo; uno por día, reemplazan al recordatorio y a la pieza de la
 // prueba, se cortan al entrenar, respetan la baja y las exclusiones, y salen en el idioma de la cuenta.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
+// #357: desde el 1 dic 2026 nadie tiene prueba gratis (payNowFor). Estas pruebas cubren las reglas de antes: reloj del 29 nov.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]> = {};

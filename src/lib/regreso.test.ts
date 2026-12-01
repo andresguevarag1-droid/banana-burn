@@ -1,9 +1,12 @@
 // Regreso (#320): ventanas de R1 a R4, corte al entrenar, horas de silencio, baja, exclusiones, el dato del último entreno,
 // la tabla de /admin/embudo y el texto en español contra docs/emails/regreso.md.
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { comebackDue, comebackLift, comebackTable, type ComebackInput } from "./regreso";
 import { DEFAULT_WEEK, planDay } from "./engine";
+// #357: desde el 1 dic 2026 nadie tiene prueba gratis (payNowFor). Estas pruebas cubren las reglas de antes: reloj del 29 nov.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 vi.mock("@/lib/email/send", () => ({}));
 const T = await import("@/lib/email/templates");

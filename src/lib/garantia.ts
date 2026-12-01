@@ -1,6 +1,6 @@
 // #357: garantía de 7 días (decisión del 29 nov 2026). Desde el 1 dic la cuenta nueva paga al dejar la tarjeta y, durante
 // los 7 días siguientes a su primer cobro, puede pedir la devolución desde Mi plan. Pura: la usan Mi plan, la ruta y las pruebas.
-import { payNowFor } from "@/lib/card-required";
+import { PAY_NOW_FROM, payNowFor } from "@/lib/card-required";
 
 export const GUARANTEE_DAYS = 7;
 const DAY = 86_400_000;
@@ -19,16 +19,16 @@ export type Guarantee =
 const paid = (s: GuaranteeSub) => s.status !== "incomplete" && s.status !== "expired";
 
 /**
- * La garantía vale una vez por cuenta, solo para las cuentas del pago desde el día 1 (las anteriores tuvieron su prueba
- * gratis), solo sobre su primer plan pagado, mientras siga activo y dentro de los 7 días desde ese cobro.
+ * La garantía vale una vez por cuenta, sobre su primer plan pagado si ese pago fue desde el 1 dic 2026 (pago desde el día 1;
+ * desde esa fecha aplica a todas las cuentas), mientras siga activo y dentro de los 7 días desde ese cobro.
  */
 export function guaranteeFor(i: { createdAt: string | null | undefined; subs: GuaranteeSub[]; request: GuaranteeRequest; now?: Date }): Guarantee {
   if (i.request) return { state: "pedida", status: i.request.status, requestedAt: i.request.requested_at };
-  if (!payNowFor(i.createdAt)) return { state: "no" };
+  if (!payNowFor(i.createdAt, undefined, i.now)) return { state: "no" };
   const done = i.subs.filter(paid).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   if (done.length !== 1) return { state: "no" };
   const sub = done[0];
-  if (sub.status !== "active") return { state: "no" };
+  if (sub.status !== "active" || Date.parse(sub.created_at) < Date.parse(PAY_NOW_FROM)) return { state: "no" };
   const t = Date.parse(sub.created_at);
   const until = t + GUARANTEE_DAYS * DAY;
   if (!Number.isFinite(t) || (i.now ?? new Date()).getTime() >= until) return { state: "no" };

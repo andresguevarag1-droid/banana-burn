@@ -183,6 +183,7 @@ export const WIZARD: Record<string, string> = {
   "En un año": "In a year",
   "Se renueva a {full}": "Renews at {full}",
   "Cancelas en 2 toques desde Mi plan, sin llamadas.": "Cancel in 2 taps from My plan, no calls.",
+  "Se cobra solo cada mes. Si el cobro no pasa, el acceso se pausa hasta pagar. Cancelas en 2 toques desde Mi plan.": "It's charged automatically every month. If the charge doesn't go through, access is paused until you pay. Cancel in 2 taps from My plan.",
   "Tu banco no aprobó el cobro. Prueba con otra tarjeta.": "Your bank didn't approve the charge. Try another card.",
   "{days} entrenos por semana de {min} min": "{days} workouts a week, {min} min each",
   "Tu primer entreno está listo para hoy.": "Your first workout is ready for today.",

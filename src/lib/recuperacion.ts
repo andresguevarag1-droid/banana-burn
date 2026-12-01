@@ -16,6 +16,7 @@
 import { BETA_ENDS_AT } from "./plans";
 import { cardRequiredFor } from "./card-required";
 import { DAY_MS, signedUpInBeta, trialEndFor } from "./trial";
+import { payNowFor } from "./card-required";
 
 export type RecoveryStep = "recuperacion_d8" | "recuperacion_d10";
 export const RECOVERY_STEPS: RecoveryStep[] = ["recuperacion_d8", "recuperacion_d10"];
@@ -69,6 +70,8 @@ export function recoveryEligible(a: RecoveryAudience): boolean {
 /** Correo que le toca ahora a la cuenta, o null. Respeta la baja de recordatorios (`emailReminders`). */
 export function recoveryStep(a: RecoveryAudience & { emailReminders: boolean }): RecoveryStep | null {
   if (!a.emailReminders || !recoveryEligible(a)) return null;
+  // #357: desde el 1 dic 2026 nadie tiene prueba: no se manda "tu prueba terminó". A quien no pagó le escribe el rescate del paso de pago.
+  if (payNowFor(a.createdAt, undefined, a.now ?? new Date())) return null;
   return recoveryStepAt(a.createdAt, a.now, a.betaEndsAt);
 }
 

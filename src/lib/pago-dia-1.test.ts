@@ -115,8 +115,10 @@ describe("el cambio del 1 de diciembre", () => {
     expect(PAY_NOW_FROM).toBe("2026-12-01T06:00:00.000Z");
     expect(Date.parse(PAY_NOW_FROM)).toBeGreaterThan(Date.parse(CARD_REQUIRED_FROM));
     expect(payNowFor(CREATED)).toBe(true);
-    expect(payNowFor(BEFORE)).toBe(false);
-    expect(payNowFor(null)).toBe(false);
+    expect(payNowFor(BEFORE, undefined, new Date(BEFORE))).toBe(false);
+    // Desde el 1 dic, también las cuentas anteriores: nadie tiene prueba.
+    expect(payNowFor(BEFORE, undefined, new Date(CREATED))).toBe(true);
+    expect(payNowFor(null, undefined, new Date(BEFORE))).toBe(false);
     expect(payNowNow(new Date(BEFORE))).toBe(false);
     expect(payNowNow(new Date(CREATED))).toBe(true);
     expect(cardRequiredFor(CREATED)).toBe(true);
@@ -130,9 +132,9 @@ describe("el cambio del 1 de diciembre", () => {
     expect(trial.promoFor("inmediato", true, true)).toBeNull();
   });
 
-  it("la cuenta del 30 nov a las 23:59 conserva sus 7 días gratis", () => {
-    expect(trial.trialEndFor(BEFORE)).toBe(plus(BEFORE, 7).toISOString());
-    expect(trial.kindFor({ createdAt: BEFORE, now: plus(BEFORE, 0.01) })).toBe("prueba");
+  it("desde el 1 dic tampoco la cuenta del 30 nov tiene prueba: al dejar la tarjeta paga hoy", () => {
+    expect(trial.trialEndFor(BEFORE)).toBe(BEFORE);
+    expect(trial.kindFor({ createdAt: BEFORE, now: plus(CREATED, 0.01) })).toBe("inmediato");
   });
 
   it("sin tarjeta no hay acceso: la app manda al paso de la tarjeta", () => {

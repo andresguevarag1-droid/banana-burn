@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import {
   DAY_MS, MAX_ATTEMPTS, PROMO_LINE, PROMO_TERMS, PROMO_TITLE, TRIAL_LINE, afterDecline, discountedMinor, firstChargeMinor, promoApplies, promoChargeLine, promoFor, promoPrice, trialEndFor, amountMinorFor, attemptKeyFor, bannerFor, canCancel, canChangePlan, cardRequired,
   cardStepFor, chargeView, idemKeyFor, isDue, kindFor, onCardSaved, reminderDue, reminderLine, scheduleFor, signedUpInBeta, trialLive,
   type TrialChargeRow,
 } from "./trial";
 import { PLANS } from "./plans";
+// #357: desde el 1 dic 2026 nadie tiene prueba gratis (payNowFor). Estas pruebas cubren las reglas de antes: reloj del 29 nov.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 const BETA = "2026-11-01T06:00:00.000Z";
 /** 0045: las cuentas de la beta siguen gratis hasta el final del 7 de noviembre en Costa Rica. */

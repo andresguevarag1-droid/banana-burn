@@ -43,7 +43,12 @@ export const cardRequiredDemo = (demo: boolean, param: string | string[] | null 
 export const PAY_NOW_FROM = "2026-12-01T06:00:00.000Z";
 
 /** ¿La cuenta se creó desde PAY_NOW_FROM? (sin prueba gratis: paga al empezar, con garantía de 7 días). */
-export const payNowFor = (createdAt: string | null | undefined, from = PAY_NOW_FROM) => at(createdAt) >= Date.parse(from);
+/**
+ * ¿Esta cuenta paga desde el día 1 (sin prueba)? Las cuentas creadas desde PAY_NOW_FROM y, desde ese mismo momento, TODAS
+ * (#357, 30 nov 2026): ninguna cuenta tiene una prueba en curso (nunca se guardó una tarjeta de prueba y las pruebas sin
+ * tarjeta terminaron antes), así que desde el 1 dic nadie ve ni recibe "7 días gratis".
+ */
+export const payNowFor = (createdAt: string | null | undefined, from = PAY_NOW_FROM, now = new Date()) => now.getTime() >= Date.parse(from) || at(createdAt) >= Date.parse(from);
 
 /** ¿Una cuenta que se crea ahora paga desde el primer día? Para los textos públicos. */
 export const payNowNow = (now = new Date(), from = PAY_NOW_FROM) => now.getTime() >= Date.parse(from);

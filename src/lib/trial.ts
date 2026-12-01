@@ -308,7 +308,7 @@ export function cardStepFor(i: { paidAccess: boolean; createdAt: string | null |
   if (i.paidAccess) return "none";
   // #269: sin su cobro listo, la tarjeta durante sus 7 días; después, el muro (guardarla cobra en ese momento).
   // #357: desde el 1 dic no hay prueba: la cuenta nueva sin pagar sigue en la bienvenida (plan y tarjeta, cobro hoy).
-  if (i.needsCard) return trialLive(i.createdAt, now, i.betaEndsAt) || payNowFor(i.createdAt) ? "card" : "pay";
+  if (i.needsCard) return trialLive(i.createdAt, now, i.betaEndsAt) || payNowFor(i.createdAt, undefined, now) ? "card" : "pay";
   const row = i.row;
   if (!row) {
     if (!cardRequired(now, i.betaEndsAt)) return "beta";

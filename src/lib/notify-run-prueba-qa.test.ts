@@ -1,6 +1,9 @@
 // QA (#110): casos de la secuencia de la prueba en runReminders que notify-run-prueba.test.ts no cubre.
 // Misma base en memoria que ese archivo; aquí además se guarda el enlace de baja de cada correo.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
+// #357: desde el 1 dic 2026 nadie tiene prueba gratis (payNowFor). Estas pruebas cubren las reglas de antes: reloj del 29 nov.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]> = {};

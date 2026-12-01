@@ -1,10 +1,13 @@
 // Revisión de pagos (24 oct 2026): doble cobro en renovaciones, cambio de tarjeta con la renovación rechazada, vuelta de
 // Tilopay, compra directa y cobro programado a la vez, cobros sin confirmar, promoción una vez por tarjeta.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import { accept, acceptState } from "./consent-fixture";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fakeDb } from "./fake-db";
 import { idemKeyFor, type TrialChargeRow } from "./trial";
+// #357: desde el 1 dic 2026 nadie tiene prueba gratis (payNowFor). Estas pruebas cubren las reglas de antes: reloj del 29 nov.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 const state: { db: SupabaseClient | null } = { db: null };
 vi.mock("@/lib/supabase/admin", () => ({ adminClient: () => state.db }));
