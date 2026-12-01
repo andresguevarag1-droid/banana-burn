@@ -63,7 +63,9 @@ function useProvider(skip: boolean) {
  * cobro que ya existe). Si el servidor cobraría otro monto (p. ej. la tarjeta ya usó el 50 %), responde 409 con `promo`:
  * se vuelve a pedir el texto con ese valor y la persona toca otra vez.
  */
-export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeRedirect, condo, onStart, consent, where }: {
+export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeRedirect, condo, onStart, consent, where, payToday = null }: {
+  /** #357: pago desde el día 1: la página de Tilopay cobra este monto hoy (texto ya formateado, p. ej. "$4.99"), sin verificación de centavos. */
+  payToday?: string | null;
   choice: PlanChoice; demo: boolean; submitLabel: string; note: React.ReactNode; onSaved: (r: CardSaved) => void; beforeRedirect?: () => Promise<boolean>; condo?: string;
   /** Texto y montos del consentimiento del cobro recurrente (#329), arriba del botón. `promo`: el que corrigió el servidor. */
   consent?: (promo?: boolean) => ConsentShown;
@@ -136,7 +138,9 @@ export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeRedir
         <ul aria-label="Antes de seguir" className="space-y-3 rounded-[1.5rem] border border-line bg-white p-4 shadow-sm">
           {[
             [ShieldCheck, "Página de pago segura", "Escribes tu tarjeta en una página cifrada y vuelves aquí sola al terminar."],
-            [ArrowCounterClockwise, "Verás una verificación de centavos", "Tu banco hace una retención temporal (de $0.10 hasta $1) para confirmar que la tarjeta es real y la libera al instante. No es el cobro de tu plan."],
+            payToday
+              ? [ArrowCounterClockwise, `Verás el cobro de hoy: ${payToday}`, "Es tu primer pago. Tienes garantía de 7 días: si no es para ti, te devolvemos el 100 % desde Mi plan."]
+              : [ArrowCounterClockwise, "Verás una verificación de centavos", "Tu banco hace una retención temporal (de $0.10 hasta $1) para confirmar que la tarjeta es real y la libera al instante. No es el cobro de tu plan."],
             [Globe, "Tarjetas de cualquier país", "Se cobra en dólares. Si tu banco lo pide, activa las compras internacionales."],
           ].map(([Icon, title, detail]) => {
             const I = Icon as typeof ShieldCheck;

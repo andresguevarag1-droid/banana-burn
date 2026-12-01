@@ -209,24 +209,56 @@ describe("ONVO: guardar la tarjeta cobra hoy", () => {
   });
 });
 
-describe("Tilopay (tarjeta extranjera): cobra hoy al volver", () => {
-  it("Entreno + Nutrición mensual: $7.49 en la vuelta, plan activo", async () => {
+describe("Tilopay (tarjeta extranjera): la página de PAGO cobra hoy, sin verificación de centavos", () => {
+  const start = (plan: string, billing: string) => tilopayRoute.POST(new Request(`${ORIGIN}/api/pagos/tilopay`, { method: "POST", headers: { "content-type": "application/json", origin: ORIGIN, host: "bananaburn.app" }, body: JSON.stringify({ purpose: "tarjeta", plan, billing, consent: acceptBody(plan as "completo", billing as "mes") }) }));
+
+  it("Entreno + Nutrición mensual: la página muestra $7.49, la consulta activa el plan y guarda la tarjeta para el mes 2", async () => {
     const f = setup(CREATED, "CO");
     clock(plus(CREATED, 0.002));
-    tlp.createTokenizeUrl.mockResolvedValue("https://tilopay.test/tokenize/abc");
-    const out = await tilopayRoute.POST(new Request(`${ORIGIN}/api/pagos/tilopay`, { method: "POST", headers: { "content-type": "application/json", origin: ORIGIN, host: "bananaburn.app" }, body: JSON.stringify({ purpose: "tarjeta", plan: "completo", billing: "mes", consent: acceptBody("completo", "mes") }) }));
+    tlp.createPaymentUrl.mockResolvedValue("https://tilopay.test/pay/abc");
+    const out = await start("completo", "mes");
     expect((await out.json()).ok).toBe(true);
-    const redirect = String((tlp.createTokenizeUrl.mock.calls as unknown as [{ redirect: string }][])[0][0].redirect);
-    tlp.chargeSavedCard.mockResolvedValue({ state: "approved", auth: "a1", transactionId: "t1", description: null });
+    expect(tlp.createTokenizeUrl).not.toHaveBeenCalled();
+    const call = (tlp.createPaymentUrl.mock.calls as unknown as [{ redirect: string; amountMinor: number; orderNumber: string }][])[0][0];
+    expect(call.amountMinor).toBe(749);
+    expect(call.orderNumber).toMatch(/^bbc-p[0-9a-f]+$/);
+    expect(f.tables.billing_consents[0]).toMatchObject({ first_amount_minor: 749, full_amount_minor: 1499, processor: "tilopay" });
+    expect(f.tables.subscriptions[0]).toMatchObject({ status: "incomplete", provider: "tilopay", plan: "completo", billing: "mes" });
+
+    tlp.consultOrder.mockResolvedValue({ state: "approved", amountMinor: 749, currency: "USD", token: "tok_extranjera_456" });
     clock(plus(CREATED, 0.003));
-    const back = await vueltaRoute.GET(new Request(`${redirect}&code=1&crd=tok_extranjera_456&brand=visa&last4=1111`));
+    const back = await vueltaRoute.GET(new Request(`${call.redirect}&code=1&order=${call.orderNumber}&crd=tok_extranjera_456`));
     expect(back.status).toBe(303);
-    expect(tlp.chargeSavedCard).toHaveBeenCalledOnce();
-    expect((tlp.chargeSavedCard.mock.calls as unknown as [{ amountMinor: number }][])[0][0]).toMatchObject({ amountMinor: 749 });
-    expect(f.tables.trial_charges[0]).toMatchObject({ kind: "inmediato", promo: "primer_mes_50", amount_minor: 749 });
+    expect(back.headers.get("location")).toContain("tilopay=pago_ok");
+    expect(tlp.chargeSavedCard).not.toHaveBeenCalled();
+    expect(f.tables.subscriptions[0]).toMatchObject({ status: "active" });
+    expect(f.tables.payment_methods[0]).toMatchObject({ provider: "tilopay", provider_payment_method_id: "tok_extranjera_456" });
     expect(f.tables.profiles[0].plan).toBe("completo");
     expect(access(f, new Date())).toMatchObject({ locked: false, app: true, nutrition: true });
     expect(subscribes()).toHaveLength(1);
+  });
+
+  it("un cobro menor al monto aceptado no activa nada", async () => {
+    const f = setup(CREATED, "CO");
+    clock(plus(CREATED, 0.002));
+    tlp.createPaymentUrl.mockResolvedValue("https://tilopay.test/pay/abc");
+    await start("entreno", "mes");
+    const call = (tlp.createPaymentUrl.mock.calls as unknown as [{ redirect: string; amountMinor: number; orderNumber: string }][])[0][0];
+    expect(call.amountMinor).toBe(499);
+    tlp.consultOrder.mockResolvedValue({ state: "approved", amountMinor: 100, currency: "USD", token: "tok_extranjera_456" });
+    await vueltaRoute.GET(new Request(`${call.redirect}&code=1&order=${call.orderNumber}`));
+    expect(f.tables.profiles[0].plan).toBe("free");
+    expect(subscribes()).toEqual([]);
+  });
+
+  it("anual: la página cobra el año completo, sin la marca del 50 %", async () => {
+    setup(CREATED, "CO");
+    clock(plus(CREATED, 0.002));
+    tlp.createPaymentUrl.mockResolvedValue("https://tilopay.test/pay/abc");
+    await start("entreno", "anual");
+    const call = (tlp.createPaymentUrl.mock.calls as unknown as [{ amountMinor: number; orderNumber: string }][])[0][0];
+    expect(call.amountMinor).toBe(5999);
+    expect(call.orderNumber).toMatch(/^bbc-[0-9a-f]+$/);
   });
 });
 

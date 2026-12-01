@@ -552,7 +552,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
             {payments || demo ? (
               <>
                 {payNow ? (
-                  <CardForm choice={choice} demo={demo} submitLabel={payNowLabel(choice, t)} onSaved={(r) => (r.outcome === "rechazado" ? setErr(t("Tu banco no aprobó el cobro. Prueba con otra tarjeta.")) : finish(r))} beforeRedirect={saveBeforeTilopay} where="bienvenida" note={null}
+                  <CardForm choice={choice} demo={demo} payToday={money2(todayPrice(choice))} submitLabel={payNowLabel(choice, t)} onSaved={(r) => (r.outcome === "rechazado" ? setErr(t("Tu banco no aprobó el cobro. Prueba con otra tarjeta.")) : finish(r))} beforeRedirect={saveBeforeTilopay} where="bienvenida" note={null}
                     consent={(promo = true) => consentFor({ button: payNowLabel(choice, t), ...choice, promo, day: null, today: true }, t)} />
                 ) : (
                   <CardForm choice={choice} demo={demo} submitLabel={t("Empezar mis {n} días gratis", { n: TRIAL_DAYS })} onSaved={(r) => finish(r)} beforeRedirect={saveBeforeTilopay} where="bienvenida" note={null}
