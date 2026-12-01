@@ -378,6 +378,10 @@ export const trialOrderNumber = (idemKey: string, attempt: number) => `bbt-${com
 export const renewalOrderNumber = (subRowId: number, periodEnd: string, attempt: number) => `bbr-${subRowId}-${periodEnd.slice(0, 10).replace(/-/g, "")}-${attempt}`;
 /** Compra directa en la página de pago. */
 export const checkoutOrderNumber = (nonce: string) => `bbc-${nonce.replace(/[^0-9a-z]/gi, "").slice(0, 24)}`;
+/** #357: compra del primer mes con 50 % en la página de pago (pago desde el día 1). El nonce es hex: "p" nunca aparece en una
+ *  orden normal, así que la marca no se confunde. Sigue empezando con "bbc-" (el cron de compras pendientes la ve). */
+export const promoOrderNumber = (nonce: string) => `bbc-p${nonce.replace(/[^0-9a-f]/gi, "").slice(0, 23)}`;
+export const isPromoOrder = (order: string) => order.startsWith("bbc-p");
 /** ID propio de una suscripción cobrada con Tilopay (Tilopay no tiene suscripción: la llevamos nosotros). */
 export const tilopaySubId = (order: string) => `tlp:${order}`;
 /** Cliente estable por persona (Tilopay no tiene clientes). */

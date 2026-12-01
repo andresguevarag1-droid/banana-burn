@@ -402,7 +402,7 @@ export async function promoBeforeCard(db: SupabaseClient, userId: string, plan: 
 }
 
 /** #329: guarda la aceptación del cobro recurrente (0074). Sin esta fila no se programa el cobro. */
-async function recordConsent(db: SupabaseClient, userId: string, r: { plan: PlanId; billing: Billing; firstMinor: number; fullMinor: number; firstChargeAt: string; processor: PayProvider; ipCountry: string | null }, now: Date) {
+export async function recordConsent(db: SupabaseClient, userId: string, r: { plan: PlanId; billing: Billing; firstMinor: number; fullMinor: number; firstChargeAt: string; processor: PayProvider; ipCountry: string | null }, now: Date) {
   const { error } = await db.from("billing_consents").insert({
     user_id: userId, accepted_at: now.toISOString(), text_version: CONSENT_VERSION, plan: r.plan, billing: r.billing,
     first_amount_minor: r.firstMinor, full_amount_minor: r.fullMinor, first_charge_at: r.firstChargeAt, processor: r.processor, ip_country: r.ipCountry,

@@ -32,7 +32,13 @@ export async function loadGuarantee(sb: SupabaseClient, userId: string, createdA
 }
 
 /** Monto del primer cobro: el que guardó el cobro de la tarjeta (con su 50 %), o el precio del plan si no lo hay. */
-async function paidAmount(d: SupabaseClient, userId: string, plan: PlanId, billing: Billing): Promise<number> {
+async function paidAmount(d: SupabaseClient, userId: string, plan: PlanId, billing: Billing, subRef: string | null = null): Promise<number> {
+  // #357: pagado en la página de Tilopay (sin trial_charges): el monto verificado de ese cobro.
+  if (subRef) {
+    const { data: ev } = await d.from("payment_events").select("amount_minor").eq("provider_subscription_id", subRef).eq("type", "charge.approved").eq("status", "processed").order("id", { ascending: true }).limit(1);
+    const m = Number((ev as { amount_minor: number | null }[] | null)?.[0]?.amount_minor ?? 0);
+    if (m > 0) return m;
+  }
   const { data } = await d.from("trial_charges").select("amount_minor,plan,billing,status").eq("user_id", userId).maybeSingle();
   const r = data as { amount_minor: number; plan: string; billing: string; status: string } | null;
   return r && r.status === "succeeded" && r.plan === plan && r.billing === billing && r.amount_minor > 0 ? r.amount_minor : amountMinorFor(plan, billing);
@@ -48,7 +54,7 @@ export async function requestGuarantee(v: Viewer, reason?: string | null, now = 
   const sub = rows as { id: number; provider: string; provider_subscription_id: string | null; plan: PlanId | null; billing: Billing | null } | null;
   if (!sub || !sub.plan || !sub.billing) throw new BillingError(NOT_READY, 500);
   const provider = sub.provider === "tilopay" ? "tilopay" : "onvo";
-  const amountMinor = await paidAmount(d, v.id, sub.plan, sub.billing);
+  const amountMinor = await paidAmount(d, v.id, sub.plan, sub.billing, sub.provider === "tilopay" ? sub.provider_subscription_id : null);
   const at = now.toISOString();
 
   // Primero la solicitud: si no queda registrada, no se corta nada (y la única por cuenta frena un doble toque).

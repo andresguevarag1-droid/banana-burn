@@ -125,7 +125,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
 
       <TrialCardNotice ent={ent} tz={v.tz} screen="suscripcion" />
       {trialStart && <StartTrialPixel {...trialStart} />}
-      {tlp && <TilopayNotice notice={tlp} motivo={sp.motivo} para={sp.para} plan={sp.plan} pago={sp.pago} demo={v.demo} firstWorkout={paidNow} />}
+      {tlp && <TilopayNotice notice={tlp} motivo={sp.motivo} para={sp.para} plan={sp.plan} pago={sp.pago} demo={v.demo} firstWorkout={paidNow || sp.tilopay === "pago_ok"} />}
       {condoPending && !charge && (
         <section className="rounded-2xl border-2 border-ink bg-banana-soft p-4 text-sm text-ink">
           <p className="font-extrabold">{condoPending.name}: sigue gratis hasta el {fmtDay(new Date(Date.parse(condoPending.freeUntil) - 1000).toISOString())}.</p>

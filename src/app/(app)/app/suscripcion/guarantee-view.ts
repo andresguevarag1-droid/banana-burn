@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadGuarantee } from "@/lib/garantia-server";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
 import { PLANS } from "@/lib/plans";
+import { promoPrice } from "@/lib/trial";
 import type { GuaranteeView } from "./guarantee-panel";
 
 /** #357: la garantía de 7 días (pago desde el día 1). Demo: ?demo=garantia o ?demo=garantia-pedida. */
@@ -20,7 +21,9 @@ export async function guaranteeView(v: { id: string; demo: boolean }, demo: stri
   if (!g || g.state === "no") return null;
   if (g.state === "disponible") {
     const { data: tc } = await sb.from("trial_charges").select("amount_minor,status").eq("user_id", v.id).maybeSingle();
-    const amount = tc && tc.status === "succeeded" ? Number(tc.amount_minor) / 100 : null;
+    // #357: pago de hoy en la página de Tilopay con el 50 % (orden "bbc-p…"): no hay trial_charges.
+    const tlpPromo = g.sub.provider_subscription_id?.startsWith("tlp:bbc-p") && g.sub.billing === "mes" && (g.sub.plan === "entreno" || g.sub.plan === "completo") ? promoPrice(g.sub.plan) : null;
+    const amount = tc && tc.status === "succeeded" ? Number(tc.amount_minor) / 100 : tlpPromo;
     const plan = PLANS.find((p) => p.id === g.sub.plan);
     const full = plan && (g.sub.billing === "mes" || g.sub.billing === "anual") ? plan.price[g.sub.billing] : null;
     const value = amount ?? full;

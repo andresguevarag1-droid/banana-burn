@@ -17,13 +17,13 @@ import type { Viewer } from "@/lib/supabase/server";
 import type { SubscriptionRow } from "@/lib/entitlements";
 import { PLANS, type Billing, type PlanId } from "@/lib/plans";
 import { BillingError, SUB_COLS, activateVerified, recordAppEvent, syncProfilePlan } from "@/lib/billing";
-import { ConsentMismatch, cardSaveContext, checkConsent, emailOf, promoBeforeCard, replaceCard, saveVerifiedCard, startsRecurring, type Consent, type SaveCardResult, type VerifiedCard } from "@/lib/trial-billing";
+import { ConsentMismatch, cardSaveContext, checkConsent, emailOf, promoBeforeCard, recordConsent, replaceCard, saveVerifiedCard, startsRecurring, type Consent, type SaveCardResult, type VerifiedCard } from "@/lib/trial-billing";
 import { CONSENT_VERSION } from "@/lib/billing-consent";
-import { chargeBusy } from "@/lib/trial";
+import { amountMinorFor, chargeBusy, discountedMinor } from "@/lib/trial";
 import { recordServerError } from "@/lib/monitor/server";
 import { estimatePeriodEnd, expectedAmountMinor, profilePlanFor } from "@/lib/onvo";
 import {
-  chargeSavedCard, checkoutOrderNumber, consultOrder, createPaymentUrl, createTokenizeUrl, isTilopayConfigured, readReturn, tilopayOfferedTo,
+  chargeSavedCard, checkoutOrderNumber, consultOrder, isPromoOrder, promoOrderNumber, createPaymentUrl, createTokenizeUrl, isTilopayConfigured, readReturn, tilopayOfferedTo,
   renewalOrderNumber, signState, tilopayCustomerId, tilopaySubId, type ChargeOutcome, type ReturnState,
 } from "@/lib/tilopay";
 import { sendPaymentFailed, sendSubscriptionCanceled } from "@/lib/email";
@@ -72,10 +72,40 @@ export async function startTilopayCard(v: Viewer, plan: PlanId, billing: Billing
   const ctx = await cardSaveContext(db, v, new Date(), "tilopay");
   // #329: un plan nuevo se programa (o cobra) solo con el consentimiento y sus montos, que viajan en el estado firmado hasta
   // la vuelta. Aquí todavía no hay tarjeta: la vuelta revisa otra vez con su huella (una tarjeta que ya usó el 50 %).
-  if (ctx.mode === "trial" && startsRecurring(ctx.plan)) checkConsent(consent, plan, billing, await promoBeforeCard(db, v.id, ctx.plan, ctx.row));
+  const promo = ctx.mode === "trial" && startsRecurring(ctx.plan) ? await promoBeforeCard(db, v.id, ctx.plan, ctx.row) : null;
+  if (ctx.mode === "trial" && startsRecurring(ctx.plan)) checkConsent(consent, plan, billing, promo);
+  // #357: pago desde el día 1. No hay prueba: en vez de la página de "guardar tarjeta" (que muestra "Total $0.10" y luego
+  // cobra aparte), se abre la página de PAGO de Tilopay con el monto de hoy. La consulta del cobro guarda la tarjeta para el mes 2.
+  if (ctx.mode === "trial" && ctx.plan.do === "create" && ctx.plan.kind === "inmediato") return startTilopayPayToday(db, v, plan, billing, origin, consent, Boolean(promo));
   const state = signState({ u: v.id, p: "tarjeta", plan, billing, n: randomBytes(9).toString("base64url"), ...(consent ? { c: CONSENT_VERSION, fa: consent.firstMinor, fu: consent.fullMinor, ...(consent.ipCountry ? { cc: consent.ipCountry } : {}) } : {}) });
   const url = await createTokenizeUrl({ redirect: returnUrl(origin, state), email: v.email, name: v.name });
   log("página para guardar tarjeta", { userId: v.id });
+  return { url };
+}
+
+/**
+ * #357: el primer cobro de una cuenta del pago desde el día 1, en la página de pago de Tilopay: "Total $4.99" (o el año) en
+ * vez de la verificación de centavos. Mismo camino que la compra directa (consulta servidor a servidor, guarda la tarjeta
+ * para renovar), con el consentimiento guardado antes de abrir la página y la orden marcada si lleva el 50 % (isPromoOrder).
+ */
+async function startTilopayPayToday(db: SupabaseClient, v: Viewer, plan: PlanId, billing: Billing, origin: string, consent: Consent, promo: boolean): Promise<{ url: string }> {
+  const withPromo = promo && billing === "mes";
+  const full = amountMinorFor(plan, billing);
+  const amountMinor = withPromo ? discountedMinor(full) : full;
+  const now = new Date();
+  await recordConsent(db, v.id, { plan, billing, firstMinor: amountMinor, fullMinor: full, firstChargeAt: now.toISOString(), processor: "tilopay", ipCountry: consent?.ipCountry ?? null }, now);
+  const nonce = randomBytes(12).toString("hex");
+  const order = withPromo ? promoOrderNumber(nonce) : checkoutOrderNumber(nonce);
+  const subId = tilopaySubId(order);
+  const { error } = await db.from("subscriptions").insert({
+    user_id: v.id, provider: "tilopay", provider_customer_id: tilopayCustomerId(v.id), provider_subscription_id: subId,
+    status: "incomplete", price_id: null, plan, billing,
+  });
+  if (error) throw new BillingError("No se pudo iniciar el pago. Intenta de nuevo.", 500);
+  const state = signState({ u: v.id, p: "pago", plan, billing, n: randomBytes(9).toString("base64url"), o: order });
+  const url = await createPaymentUrl({ redirect: returnUrl(origin, state), email: v.email, name: v.name, amountMinor, orderNumber: order, country: v.country ?? null, returnData: Buffer.from(order).toString("base64") });
+  await recordAppEvent(db, `app.checkout_started:${subId}`, "app.checkout_started", v.id, subId, { plan, billing, provider: "tilopay", pay_today: true, promo: withPromo });
+  log("pago de hoy iniciado", { userId: v.id, plan, billing, promo: withPromo });
   return { url };
 }
 
@@ -265,9 +295,11 @@ async function confirmCheckout(db: SupabaseClient, order: string, browserToken: 
     }, { onConflict: "user_id" });
     if (error) alert("compra Tilopay aprobada pero no se pudo guardar la tarjeta: no podrá renovarse sola", { userId: sub.user_id });
   } else alert("compra Tilopay aprobada sin token de tarjeta: no podrá renovarse sola", { userId: sub.user_id });
+  // #357: la orden del pago de hoy con el 50 % se valida contra el monto con descuento (lo calcula el servidor, no el navegador).
+  const expectedMinor = isPromoOrder(order) && sub.plan && sub.billing === "mes" ? discountedMinor(amountMinorFor(sub.plan, "mes")) : undefined;
   const r = await activateVerified(db, sub, {
     periodStart: now.toISOString(), periodEnd: estimatePeriodEnd(now, sub.billing ?? "mes").toISOString(),
-    amountMinor: res.amountMinor, currency: res.currency, reference: order, provider: "tilopay",
+    amountMinor: res.amountMinor, currency: res.currency, reference: order, provider: "tilopay", expectedMinor,
   });
   return r.ok ? { outcome: "pago_ok" } : { outcome: "confirmando" };
 }
