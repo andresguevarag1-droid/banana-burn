@@ -247,7 +247,7 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
           <p className="mt-2 text-muted text-pretty">{isSignup ? (payNow ? t("Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tu plan queda listo para entrenar hoy.") : t("Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tienes {n} días gratis con todo incluido.", { n: TRIAL_DAYS })) : t("Entra para ver qué te toca hoy.")}</p>
           {isSignup && chosen && intent && (
             <p className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl bg-cream px-4 py-3 text-sm text-body">
-              <span>{t("Elegiste")} <b className="text-ink">{t(chosen.name)}</b>, {intent.billing === "anual" ? t("pago anual") : t("pago mensual")}. {t("Lo activas cuando termine tu prueba.")}</span>
+              <span>{t("Elegiste")} <b className="text-ink">{t(chosen.name)}</b>, {intent.billing === "anual" ? t("pago anual") : t("pago mensual")}. {payNow ? t("Lo eliges de nuevo antes de pagar.") : t("Lo activas cuando termine tu prueba.")}</span>
               <Link href="/precios" className="tap font-semibold text-ink underline underline-offset-2">{t("Cambiar")}</Link>
             </p>
           )}

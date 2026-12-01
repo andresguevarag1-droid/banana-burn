@@ -1,5 +1,6 @@
 // Corrida del cron de recordatorios: carga usuarios por lotes, decide con `decide()` y envía push/correo/in-app.
 import "server-only";
+import { payNowFor } from "@/lib/card-required";
 // Idempotente: cada envío se "reclama" primero en notification_log (unique user_id+kind+local_day).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/supabase/admin";
@@ -1132,7 +1133,7 @@ export async function sendCardRescueEmails(admin: SupabaseClient, now: Date, sta
         if (!to) return;
         const goal = p.goal_type === "grasa" || p.goal_type === "recomp" || p.goal_type === "fuerza" ? p.goal_type : null;
         const unsubscribe = unsubscribeUrl(p.id, "recordatorios");
-        const msg = T.tarjetaRescate({ kind, goal, days: p.train_days, home: offersHomeFirst((p.equipment ?? "gym") as Equipment), unsubscribe, locale: langBy.get(p.id)?.locale });
+        const msg = T.tarjetaRescate({ kind, goal, days: p.train_days, home: offersHomeFirst((p.equipment ?? "gym") as Equipment), unsubscribe, locale: langBy.get(p.id)?.locale, payNow: payNowFor(p.created_at) });
         const r = await sendEmail(to, withLoginLinks(msg, p.id), { idempotencyKey: rescueIdemKey(p.id, kind), unsubscribe, tags: { kind } });
         if (r.ok) stats.email++;
         // Si Resend lo rechazó, se libera el turno para que la próxima corrida lo intente de nuevo.

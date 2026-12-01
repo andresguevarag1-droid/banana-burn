@@ -197,6 +197,17 @@ export const EMAIL: Record<string, string> = {
   "Tu primer entreno dura hasta 15 minutos, con las indicaciones de cada ejercicio en el celular. Para abrirlo solo falta dejar tu tarjeta.":
     "Your first workout takes up to 15 minutes, with the cues for each exercise on your phone. To open it, all that's left is adding your card.",
   "Dejar mi tarjeta": "Add my card",
+  // #357: rescate con pago desde el día 1.
+  "Empieza hoy: tu primer mes cuesta 50 % menos y tienes garantía de 7 días.": "Start today: your first month is 50% off and you get a 7-day guarantee.",
+  "Para empezar solo falta tu pago. Tu plan te espera en el mismo paso donde lo dejaste.": "All that's left is your payment. Your plan is waiting right where you left it.",
+  "Empieza hoy y hazlo también en casa.": "Start today, you can even do it at home.",
+  "Tu primer entreno dura 12 minutos y lo puedes hacer en casa. Se abre en cuanto empiezas tu plan.": "Your first workout takes 12 minutes and you can do it at home. It opens as soon as you start your plan.",
+  "Empieza hoy y hazlo hoy mismo.": "Start today and do it today.",
+  "Tu primer entreno dura hasta 15 minutos, con las indicaciones de cada ejercicio en el celular. Se abre en cuanto empiezas tu plan.": "Your first workout takes up to 15 minutes, with cues for every exercise on your phone. It opens as soon as you start your plan.",
+  "Empezar mi plan": "Start my plan",
+  "Hoy pagas tu primer mes con 50\u00a0% de descuento: {entreno} con Entreno o {completo} con Entreno + Nutrición (o el año a precio completo).": "Today you pay your first month at 50% off: {entreno} for Training or {completo} for Training + Nutrition (or the full year).",
+  "Garantía de 7 días: si no es para ti, pides tu devolución en Mi plan y te devolvemos el 100\u00a0%.": "7-day guarantee: if it's not for you, ask for your refund in My plan and we give you 100% back.",
+  "Recibes este correo porque armaste tu plan en Banana Burn sin terminar de empezarlo y tienes activados los recordatorios.": "You're getting this email because you built your plan on Banana Burn without starting it and you have reminders turned on.",
   "Hoy no se cobra nada. Tienes 7 días gratis y te avisamos 2 días antes del cobro.": "You won't be charged today. You get 7 free days and we'll remind you 2 days before the charge.",
   "El día 8 se cobra el primer mes de tu plan con 50\u00a0% de descuento: {entreno} con Entreno o {completo} con Entreno + Nutrición. Si eliges el plan anual, se cobra su precio completo.":
     "On day 8 we charge your plan's first month at 50\u00a0% off: {entreno} for Training or {completo} for Training + Nutrition. If you choose the yearly plan, we charge its full price.",

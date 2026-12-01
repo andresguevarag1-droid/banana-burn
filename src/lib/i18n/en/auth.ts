@@ -50,6 +50,8 @@ export const AUTH: Record<string, string> = {
   "Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tu plan queda listo para entrenar hoy.": "All you need is your email. Then you answer 7 quick questions and your plan is ready to train today.",
   "Crear mi plan": "Create my plan",
   "Crear mi cuenta": "Create my account",
+  "Tu plan trae todo incluido desde el primer día.": "Your plan includes everything from day one.",
+  "Lo eliges de nuevo antes de pagar.": "You'll confirm it before you pay.",
   "Entrar": "Sign in",
   "Enviarme un código": "Email me a code",
   "Tu plan en 2 minutos": "Your plan in 2 minutes",

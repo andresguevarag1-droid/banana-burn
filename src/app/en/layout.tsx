@@ -6,6 +6,7 @@ import { LocaleCookie } from "@/components/locale-cookie";
 import { LocaleProvider } from "@/lib/i18n/client";
 import { SITE_URL } from "@/lib/env";
 import { NAV_EN, SIGNIN_EN, SIGNUP_EN } from "./content";
+import { payNowNow } from "@/lib/card-required";
 
 // Portada pública en inglés (#287), fuera de (marketing) para tener su propio encabezado y pie. Misma regeneración por
 // hora que la portada en español: los textos de la oferta cambian solos con la fecha.
@@ -30,7 +31,7 @@ export default function EnglishLayout({ children }: { children: React.ReactNode 
           </div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <Link href={SIGNIN_EN} data-cta="nav-entrar" className="btn inline-flex h-11 px-2.5 sm:px-4 text-sm sm:text-[15px] text-ink hover:bg-white/70">Sign in</Link>
-            <Link href={SIGNUP_EN} data-cta="nav" className="btn-primary h-11 px-3.5 sm:px-4 text-sm whitespace-nowrap max-[400px]:px-2 max-[400px]:text-xs">Try 7 days free</Link>
+            <Link href={SIGNUP_EN} data-cta="nav" className="btn-primary h-11 px-3.5 sm:px-4 text-sm whitespace-nowrap max-[400px]:px-2 max-[400px]:text-xs">{payNowNow() ? "Start today" : "Try 7 days free"}</Link>
           </div>
         </nav>
       </header>

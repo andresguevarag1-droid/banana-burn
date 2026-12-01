@@ -117,11 +117,12 @@ describe("textos del hero", () => {
     }, 20_000);
   }
 
-  it("desde el 1 de diciembre la variante usa cardRequiredNow, como el resto de la landing", async () => {
+  it("desde el 1 de diciembre la variante usa la oferta del momento, como el resto de la landing", async () => {
     at(after);
     const t = text(await anuncio("reel_nadie_te_mira"));
-    expect(t).toContain("Hoy no se cobra nada");
-    expect(t).not.toMatch(/sin tarjeta/i);
+    // #357: pago desde el día 1 con garantía de 7 días: nada de "gratis" en botones ni "hoy no se cobra".
+    expect(t).toContain("Garantía de 7 días");
+    expect(t).not.toMatch(/sin tarjeta|Hoy no se cobra nada|días gratis|Crear mi plan gratis|Empezar gratis/i);
   }, 20_000);
 
   it("una variante desconocida en la ruta interna no existe", async () => {

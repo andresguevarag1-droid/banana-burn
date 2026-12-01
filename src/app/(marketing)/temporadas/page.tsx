@@ -10,6 +10,7 @@ import { Faq, Marker } from "../parts";
 import { faqJsonLd, ldScript, social } from "../seo";
 import { SIGNUP } from "../content";
 import { cardRequiredNow } from "@/lib/card-required";
+import { payNowNow } from "@/lib/card-required";
 
 
 // Página pública de las temporadas deportivas (0048). Fechas reales de la Temporada 1; sin contadores ni urgencia falsa.
@@ -81,7 +82,7 @@ export default function TemporadasLanding() {
 
       <section id="deportes" className="mx-auto max-w-6xl px-4 sm:px-6 py-12" aria-labelledby="elige-temporada">
         <h2 id="elige-temporada" className="text-3xl font-extrabold tracking-tight text-ink">Elige tu deporte</h2>
-        <p className="mt-3 text-body">Un pago único en USD por temporada. Necesitas un plan activo de Banana Burn o tu prueba gratis; la temporada se compra aparte.</p>
+        <p className="mt-3 text-body">Un pago único en USD por temporada. Necesitas un plan activo de Banana Burn{payNowNow() ? "" : " o tu prueba gratis"}; la temporada se compra aparte.</p>
         <div className="mt-5 rounded-3xl border border-line bg-banana-soft p-5 text-ink">
           <p className="font-extrabold">El plan anual incluye 1 temporada deportiva gratis</p>
           <p className="mt-1 text-sm">Por cada año pagado. Si ya tienes un plan anual vigente y no has usado tu temporada incluida, puedes elegirla sin pagar de nuevo.</p>
@@ -137,7 +138,7 @@ export default function TemporadasLanding() {
               </li>
             ))}
           </ol>
-          <p className="mt-8 max-w-2xl text-body text-pretty">Para entrenarla necesitas tu plan de Banana Burn o la prueba gratis. <b className="text-ink">El plan anual incluye 1 temporada deportiva gratis</b> por cada año pagado.</p>
+          <p className="mt-8 max-w-2xl text-body text-pretty">Para entrenarla necesitas tu plan de Banana Burn{payNowNow() ? "" : " o la prueba gratis"}. <b className="text-ink">El plan anual incluye 1 temporada deportiva gratis</b> por cada año pagado.</p>
         </div>
       </section>
 

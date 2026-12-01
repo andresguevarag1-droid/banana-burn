@@ -8,6 +8,7 @@
 //   (recordatorioCobro, 2 días antes): ese día va solo el aviso. Con el cobro cancelado, cobrado o en otro estado, nada.
 // - Respeta la baja: la pieza reemplaza al recordatorio del día, así que exige email_reminders.
 import { BETA_ENDS_AT } from "./plans";
+import { cardRequiredFor, payNowFor } from "./card-required";
 import { DAY_MS, reminderDue, signedUpInBeta, type TrialChargeRow } from "./trial";
 
 export type TrialStep = "prueba_d2" | "prueba_d4" | "prueba_d6";
@@ -64,6 +65,9 @@ export function inTrialAudience(i: TrialSequenceInput): boolean {
   const now = i.now ?? new Date();
   if (signedUpInBeta(i.createdAt, i.betaEndsAt) || !i.emailReminders) return false;
   if (i.staff || i.paid || i.comp || i.tester) return false;
+  // #357: desde el 23 nov sin tarjeta no hay prueba (y desde el 1 dic no hay prueba): les escribe el rescate del paso de la tarjeta.
+  if (cardRequiredFor(i.createdAt) && !i.charge) return false;
+  if (payNowFor(i.createdAt)) return false;
   if (i.profilePlan === "entreno" || i.profilePlan === "completo" || i.profilePlan === "pro") return false;
   if (i.charge) {
     if (i.charge.status !== "scheduled") return false;
