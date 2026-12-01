@@ -39,7 +39,7 @@ async function loadUsage(): Promise<TrialUsage | null> {
  * El acceso real lo valida el servidor: el middleware no ejecuta las secciones pagadas sin acceso (access-gate.ts), las acciones
  * piden `ent.app` y la base lo repite con RLS (has_app_access). Esto es la pantalla.
  */
-export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase = null, noTrial = false, children }: { locked: boolean; trialEndedOn: string | null; cardStep?: CardStep; chargePhase?: ChargePhase | null; /** #357: cuenta del pago desde el día 1 (sin prueba): por ejemplo, después de pedir la garantía. */ noTrial?: boolean; children: React.ReactNode }) {
+export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase = null, noTrial = false, pastDue = false, children }: { locked: boolean; /** #357: la renovación no pasó: sin acceso hasta pagar. */ pastDue?: boolean; trialEndedOn: string | null; cardStep?: CardStep; chargePhase?: ChargePhase | null; /** #357: cuenta del pago desde el día 1 (sin prueba): por ejemplo, después de pedir la garantía. */ noTrial?: boolean; children: React.ReactNode }) {
   const path = usePathname();
   const show = locked && !isAlwaysOpen(path);
   const [usage, setUsage] = useState<TrialUsage | null>(null);
@@ -52,7 +52,7 @@ export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase 
   // Tarjeta guardada (0026): cobro rechazado, cobro en curso o cuenta de la beta después del 1 de noviembre. Desde 0043 la
   // prueba no pide tarjeta, así que "trial" nunca llega bloqueado.
   if (chargePhase === "procesando") return <Processing />;
-  const failed = chargePhase === "reintento" || chargePhase === "fallido";
+  const failed = pastDue || chargePhase === "reintento" || chargePhase === "fallido";
   const line = usage ? progressLine(usage) : null;
   const rec = usage ? recommendPlan(usage) : "completo";
   const reason = usage ? (usage.glp1 ? "Incluye Banana Shield para acompañar tu entrenamiento" : usage.meals > 0 ? (noTrial ? "Incluye la nutrición que ya usaste" : "Incluye la nutrición que usaste en tu prueba") : noTrial ? "Lo que ya usaste: entreno y coach" : "Lo que usaste en tu prueba: entreno y coach") : undefined;
@@ -61,9 +61,9 @@ export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase 
     <div className="animate-enter space-y-4">
       <FunnelTracker view="plan_wall_view" />
       <header className="mx-auto max-w-2xl text-center">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink text-balance">{line || noTrial ? "Sigue con tu plan" : "Tu prueba gratis terminó"}</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink text-balance">{pastDue ? "Tu pago del mes no pasó" : line || noTrial ? "Sigue con tu plan" : "Tu prueba gratis terminó"}</h1>
         <p className="mt-2 text-sm text-muted text-pretty">
-          {noTrial ? "Tu plan no está activo. " : line ? `Tu prueba gratis terminó${trialEndedOn ? ` el ${trialEndedOn}` : ""}. ` : trialEndedOn ? `Terminó el ${trialEndedOn}. ` : ""}
+          {pastDue ? "Tu plan quedó en pausa hasta que se pague. " : noTrial ? "Tu plan no está activo. " : line ? `Tu prueba gratis terminó${trialEndedOn ? ` el ${trialEndedOn}` : ""}. ` : trialEndedOn ? `Terminó el ${trialEndedOn}. ` : ""}
           Activa un plan para seguir entrenando, registrar tu progreso y mantener tu racha.
         </p>
         {usage && (usage.workouts > 0 || (usage.firstKg != null && usage.lastKg != null)) && (

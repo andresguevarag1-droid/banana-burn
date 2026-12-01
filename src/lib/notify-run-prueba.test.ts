@@ -1,5 +1,8 @@
 // Secuencia de la prueba dentro de runReminders: a quién le llega, que no se repita y que reemplace al recordatorio del día.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
+// #357: desde el 1 dic 2026 nadie tiene prueba gratis (payNowFor). Estas pruebas cubren las reglas de antes: reloj del 29 nov.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]> = {};

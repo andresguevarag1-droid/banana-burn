@@ -1,7 +1,7 @@
 // Recuperación al terminar la prueba: las plantillas y el aviso dicen lo mismo que docs/emails/recuperacion.md,
 // y las reglas de fechas y audiencia (recuperacion.ts) cumplen "Fechas, audiencia y convivencia".
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RECOVERY_MAILS, recoveryProgressLine, recuperacionPrueba } from "@/lib/email/templates";
 import { RECOVERY_NOTICE, recoveryEligible, recoveryStep, recoveryStepAt, trialExpired, trialProgress } from "@/lib/recuperacion";
@@ -9,6 +9,9 @@ import { CARD_REQUIRED_FROM } from "@/lib/card-required";
 import { BETA_ENDS_AT } from "@/lib/plans";
 import { DAY_MS } from "@/lib/trial";
 import { RecoveryNoticeCard } from "@/components/recovery-notice";
+// #357: desde el 1 dic 2026 nadie tiene prueba gratis (payNowFor). Estas pruebas cubren las reglas de antes: reloj del 29 nov.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 const doc = readFileSync("docs/emails/recuperacion.md", "utf8");
 const pieces = doc.split(/^## /m).slice(1, 4);

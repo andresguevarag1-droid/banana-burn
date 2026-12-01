@@ -144,7 +144,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           : banner === "trial" && trial ? <HideOnPath path={FIRST_WORKOUT_PATH}><HideOnPath path={hoyAsk ? "/app" : ""}><TrialBanner daysLeft={trial.daysLeft} charge={charge && (charge.phase === "programado" || charge.phase === "cancelado") ? { amount: charge.amount, canceled: charge.phase === "cancelado" } : null} /></HideOnPath></HideOnPath>
           : recovery ? <RecoveryNotice account={v.id} />
           : null}
-        <PlanGate locked={locked} noTrial={payNowFor(newsState.createdAt)} trialEndedOn={ent.locked && ent.trialEndsAt ? fmtDay(ent.trialEndsAt, v.tz) : null} cardStep={cardStep} chargePhase={charge?.phase ?? null}>{children}</PlanGate>
+        <PlanGate locked={locked} pastDue={ent.status === "past_due"} noTrial={payNowFor(newsState.createdAt)} trialEndedOn={ent.locked && ent.trialEndsAt ? fmtDay(ent.trialEndsAt, v.tz) : null} cardStep={cardStep} chargePhase={charge?.phase ?? null}>{children}</PlanGate>
       </main>
       </GuideProvider>
     </div>

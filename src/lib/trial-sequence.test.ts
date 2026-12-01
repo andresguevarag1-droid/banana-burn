@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import { chargeReminderToday, trialSequenceStep, trialStepAt, type TrialSequenceInput } from "./trial-sequence";
+// #357: desde el 1 dic 2026 nadie tiene prueba gratis (payNowFor). Estas pruebas cubren las reglas de antes: reloj del 29 nov.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 const H = 3600_000;
 const SIGNUP = "2026-11-02T12:00:00.000Z"; // después del lanzamiento (BETA_ENDS_AT, 1 nov)

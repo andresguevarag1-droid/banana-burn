@@ -3,7 +3,10 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { prerender } from "react-dom/static.edge";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
+// #357: desde el 1 dic 2026 nadie tiene prueba gratis (payNowFor). Estas pruebas cubren las reglas de antes: reloj del 29 nov.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ STAFF: ["admin", "superadmin"], createClient: async () => ({}) }));
@@ -93,8 +96,9 @@ describe("acceso (entitlements) antes y después de la fecha", () => {
     expect(ent(JAN1_0000, at(JAN1_0000, 2), { trialCharge: canceled, card: { ...CARD, status: "disconnected" } })).toMatchObject({ access: "trial", locked: false });
     expect(ent(JAN1_0000, at(JAN1_0000, 7.1), { trialCharge: canceled, card: CARD })).toMatchObject({ locked: true, cardStep: "pay" });
   });
-  it("sin tarjeta después de sus 7 días: el muro (guardarla cobra en ese momento)", () => {
-    expect(ent(JAN1_0000, at(JAN1_0000, 8))).toMatchObject({ locked: true, cardStep: "pay" });
+  it("sin tarjeta después de sus 7 días: bloqueada y al paso de la tarjeta (guardarla cobra en ese momento)", () => {
+    // #357: una cuenta del pago desde el día 1 sin pagar vuelve siempre a la bienvenida a pagar ("card"), no al muro.
+    expect(ent(JAN1_0000, at(JAN1_0000, 8))).toMatchObject({ locked: true, cardStep: "card" });
     expect(kindFor({ createdAt: JAN1_0000, now: at(JAN1_0000, 8) })).toBe("inmediato");
   });
   it("con un plan o la cortesía de un condominio no hace falta: la regla es solo de la prueba", () => {

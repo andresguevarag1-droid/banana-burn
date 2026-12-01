@@ -1,6 +1,9 @@
 // Correos de activación A0, A1 y A2 (#225) dentro de runReminders: quién recibe cada uno (con y sin entreno, con y sin
 // email_reminders, ya recibió otro correo hoy), el destino del botón, que nunca se repitan y las estadísticas del cron.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
+// #357: desde el 1 dic 2026 nadie tiene prueba gratis (payNowFor). Estas pruebas cubren las reglas de antes: reloj del 29 nov.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-29T12:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); });
 
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]> = {};

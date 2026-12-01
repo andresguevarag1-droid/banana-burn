@@ -141,7 +141,7 @@ export function payNowRows(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): [string, s
     [t("Hoy"), first, t("Entrenas en el momento, con todo incluido.")],
     [t("Días 1 a {n}", { n: GUARANTEE_DAYS }), t("Garantía de {n} días", { n: GUARANTEE_DAYS }), t("Si no es para ti, pides tu devolución en Mi plan y te devolvemos el 100 %.")],
     c.billing === "mes"
-      ? [t("Desde el mes 2"), t("{full} al mes", { full: money2(full.mes) }), t("Cancelas en 2 toques desde Mi plan, sin llamadas.")]
+      ? [t("Desde el mes 2"), t("{full} al mes", { full: money2(full.mes) }), t("Se cobra solo cada mes. Si el cobro no pasa, el acceso se pausa hasta pagar. Cancelas en 2 toques desde Mi plan.")]
       : [t("En un año"), t("Se renueva a {full}", { full: money2(full.anual) }), t("Cancelas en 2 toques desde Mi plan, sin llamadas.")],
   ];
 }

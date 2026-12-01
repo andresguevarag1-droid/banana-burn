@@ -122,9 +122,13 @@ describe("plan del perfil según la suscripción", () => {
     expect(profilePlanFor({ ...base, status: "canceled", cancel_at_period_end: true }, new Date("2026-12-02T00:00:00Z"))).toBe("free");
     expect(profilePlanFor({ ...base, status: "canceled", cancel_at_period_end: false }, now)).toBe("free");
   });
-  it("pago fallido: gracia de 3 días", () => {
-    expect(profilePlanFor({ ...base, status: "past_due" }, new Date("2026-12-03T00:00:00Z"))).toBe("completo");
-    expect(profilePlanFor({ ...base, status: "past_due" }, new Date("2026-12-05T00:00:00Z"))).toBe("free");
+  it("pago fallido: sin gracia, el mes sin pagar no da acceso (#357)", () => {
+    expect(profilePlanFor({ ...base, status: "past_due" }, new Date(Date.parse(base.current_period_end!) - 60_000))).toBe("completo");
+    expect(profilePlanFor({ ...base, status: "past_due" }, new Date(Date.parse(base.current_period_end!) + 60_000))).toBe("free");
+  });
+  it("activa con el periodo vencido: 1 día para que corra la renovación", () => {
+    expect(profilePlanFor({ ...base, status: "active" }, new Date(Date.parse(base.current_period_end!) + 20 * 3600_000))).toBe("completo");
+    expect(profilePlanFor({ ...base, status: "active" }, new Date(Date.parse(base.current_period_end!) + 25 * 3600_000))).toBe("free");
   });
   it("activa vencida sin renovar → free", () => expect(profilePlanFor({ ...base, status: "active" }, new Date("2026-12-10T00:00:00Z"))).toBe("free"));
   it("plan desconocido → free", () => expect(profilePlanFor({ ...base, plan: "pro", status: "active" }, now)).toBe("free"));

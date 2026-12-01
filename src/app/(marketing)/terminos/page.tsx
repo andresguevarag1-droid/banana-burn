@@ -41,14 +41,14 @@ function trialSection(now = new Date()): LegalSection {
   if (payNowNow(now)) {
     const from = day(Date.parse(PAY_NOW_FROM)), cardFrom = day(Date.parse(CARD_REQUIRED_FROM));
     return { id: "prueba", t: `Primer cobro y garantía de ${GUARANTEE_DAYS} días`, p: [
-      `Desde el ${from}, al crear tu cuenta eliges tu plan y dejas tu tarjeta. Ese mismo día se cobra tu primer mes con ${PROMO_PCT} % de descuento (por ejemplo, ${money(promoPrice("entreno"))} en vez de ${money(ENTRENO.price.mes)}) o tu año, y empiezas a entrenar en el momento. No hay prueba gratis. ${PROMO_TERMS}`,
+      `Desde el ${from}, al crear tu cuenta eliges tu plan y dejas tu tarjeta. Ese mismo día se cobra tu primer mes con ${PROMO_PCT} % de descuento (por ejemplo, ${money(promoPrice("entreno"))} en vez de ${money(ENTRENO.price.mes)}) o tu año, y empiezas a entrenar en el momento. No hay prueba gratis. El ${PROMO_PCT} % de descuento aplica solo al primer mes del plan mensual, una vez por cuenta, si nunca pagaste un plan. Desde el segundo mes se cobra el precio normal. El plan anual no tiene este descuento.`,
       [
         `Garantía de ${GUARANTEE_DAYS} días: si en los ${GUARANTEE_DAYS} días siguientes a tu primer cobro decides que Banana Burn no es para ti, tocas Pedir mi devolución en Mi plan. Tu plan se cancela en ese momento y te devolvemos el 100 % de ese primer cobro a la misma tarjeta; según tu banco, puede tardar de 5 a 10 días hábiles en verse. La garantía es una por persona, aplica solo al primer cobro de una cuenta nueva y no reemplaza tu derecho de retracto.`,
         "Si el cobro no pasa, el plan no se activa y no se te cobra nada: puedes intentarlo con otra tarjeta.",
         "Desde el segundo mes se cobra el precio normal del plan y la suscripción se renueva cada mes o cada año hasta que la canceles. Cancelas en 2 toques desde Mi plan y mantienes el acceso hasta el final del periodo que ya pagaste.",
         promo[5],
       ],
-      `Las cuentas creadas antes del ${from} conservan sus reglas: desde el ${cardFrom}, ${TRIAL_DAYS} días de prueba gratis al dejar la tarjeta y el primer cobro al terminar la prueba; antes de esa fecha, ${TRIAL_DAYS} días de prueba sin tarjeta. ${beta}`,
+      `Desde el ${from} estas reglas aplican a todas las cuentas, también a las creadas antes: ya no hay prueba gratis. Hasta esa fecha hubo una prueba de ${TRIAL_DAYS} días (con tarjeta desde el ${cardFrom}).`,
     ] };
   }
   // #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse. Las cuentas de antes conservan sus reglas.
@@ -74,6 +74,22 @@ const DESCRIPTION = `Condiciones de uso de Banana Burn: servicio, salud, prueba 
 export const metadata = { title: "Términos y condiciones", description: DESCRIPTION, ...social({ title: "Términos y condiciones de Banana Burn", description: DESCRIPTION, path: "/terminos" }) };
 
 /** La sección "prueba" se arma en cada render con trialSection() (depende de la fecha). */
+/** #357: desde el 1 dic 2026 (sin prueba gratis para ninguna cuenta) estas secciones cambian su texto. */
+const PAY_NOW_SECTIONS: Record<string, LegalSection> = {
+  "cobro-recurrente": { id: "cobro-recurrente", t: "Cobro recurrente y cómo cancelar", p: [
+    "Antes de pagar ves, justo arriba del botón, el monto que se cobra hoy y el monto que se cobra después cada mes o cada año. Al tocar el botón autorizas el cobro de hoy y el cobro recurrente hasta que canceles en Mi plan.",
+    [`Plan mensual: hoy se cobra tu primer mes con ${PROMO_PCT} % de descuento si te toca (por ejemplo, ${money(promoPrice("entreno"))}), y luego se cobra ${money(ENTRENO.price.mes)} cada mes.`, `Plan anual: hoy se cobra el precio del año (por ejemplo, ${money(ENTRENO.price.anual)}) y luego se cobra lo mismo cada año.`, `Garantía de ${GUARANTEE_DAYS} días sobre tu primer cobro: la pides en Mi plan y te devolvemos el 100 %.`, "Cancelas cuando quieras desde Mi plan: conservas el acceso hasta el final del periodo pagado y no se te vuelve a cobrar. Si un cobro de renovación no pasa, el acceso se pausa hasta que se pague.", "Guardamos la fecha y la hora en que aceptaste, el plan, los montos y el país de tu conexión (nunca la dirección IP completa), como prueba de tu autorización."],
+  ] },
+  temporadas: { id: "temporadas", t: "Temporadas deportivas", p: [
+    "Las temporadas (running, raquetas y cross training) son programas de 8 semanas con fechas oficiales que se suman a tu plan. Se compran con un pago único por temporada, en dólares (USD), y no se renuevan solas.",
+    ["Cada temporada se compra una sola vez por cuenta y solo puedes tener una temporada activa a la vez.", "Las inscripciones abren antes de que empiece y cierran al terminar su segunda semana; las fechas exactas se muestran en la app y en la página de temporadas.", "Para entrenar la temporada necesitas un plan activo. Si tu plan termina, conservas la temporada y la retomas al reactivarlo, mientras siga dentro de sus fechas.", "Cada año pagado del plan anual incluye 1 temporada deportiva gratis, a elegir entre las que tengan inscripciones abiertas. Es una por periodo anual, no se acumula y se renueva con el plan. Si el plan anual se cancela o se reembolsa, la temporada ya elegida no se retira.", "El cuestionario de la temporada solo acomoda tus días y cambia ejercicios: no es una evaluación médica. Si tienes dolor o una lesión, consulta a un profesional."],
+  ] },
+  reembolsos: { id: "reembolsos", t: "Reembolsos y derecho de retracto", p: [
+    "Si contrataste a distancia puedes ejercer tu derecho de retracto dentro de los 8 días hábiles siguientes a la compra, conforme a la Ley N.º 7472 de Promoción de la Competencia y Defensa Efectiva del Consumidor, escribiendo a hola@bananaburn.app. Fuera de ese plazo no hacemos reembolsos proporcionales de periodos ya iniciados, salvo cuando la ley lo exija o por un error de cobro de nuestra parte.",
+    `Además, tu primer cobro tiene la garantía de ${GUARANTEE_DAYS} días, que se pide en Mi plan (ver «Primer cobro y garantía de ${GUARANTEE_DAYS} días»).`,
+  ] },
+};
+
 const SECTIONS: LegalSection[] = [
   { id: "servicio", t: "El servicio", p: [
     // TODO(dueño): agregar la cédula jurídica de Atlas Resources SRL cuando esté confirmada.
@@ -92,7 +108,7 @@ const SECTIONS: LegalSection[] = [
   { id: "prueba", t: "Prueba gratis", p: [] },
   { id: "planes", t: "Planes, pagos y renovación", p: [
     "Los planes y precios vigentes se muestran en la página de precios, en dólares estadounidenses (USD). Los pagos los procesa ONVO Pay (tarjetas de Costa Rica) o Tilopay (tarjetas de otros países). Si tu tarjeta es en otra moneda, tu banco hace la conversión y puede cobrar comisiones propias.",
-    ["Las suscripciones se renuevan automáticamente al final de cada periodo (mensual o anual) hasta que las canceles.", "Puedes cancelar cuando quieras en 2 toques desde Mi plan: tocas Cancelar mi plan y confirmas. Sigues con acceso hasta el final del periodo ya pagado y no se renueva. Te enviamos la confirmación por correo.", "Si un cobro de renovación falla, lo reintentaremos y te avisaremos. Si no se resuelve, el acceso se pausa hasta que actualices tu pago o elijas un plan; tus datos quedan guardados.", "Si cambiamos un precio, te avisaremos con al menos 30 días de anticipación y aplicará desde tu siguiente renovación."],
+    ["Las suscripciones se renuevan automáticamente al final de cada periodo (mensual o anual) hasta que las canceles.", "Puedes cancelar cuando quieras en 2 toques desde Mi plan: tocas Cancelar mi plan y confirmas. Sigues con acceso hasta el final del periodo ya pagado y no se renueva. Te enviamos la confirmación por correo.", (payNowNow() ? "Si un cobro de renovación no pasa, el acceso se pausa en ese momento hasta que se pague; te avisamos y lo reintentamos. Tus datos quedan guardados." : "Si un cobro de renovación falla, lo reintentaremos y te avisaremos. Si no se resuelve, el acceso se pausa hasta que actualices tu pago o elijas un plan; tus datos quedan guardados."), "Si cambiamos un precio, te avisaremos con al menos 30 días de anticipación y aplicará desde tu siguiente renovación."],
   ] },
   // #329: lo mismo que dice el texto de consentimiento arriba del botón que guarda la tarjeta (src/lib/billing-consent.ts).
   { id: "cobro-recurrente", t: "Cobro recurrente y cómo cancelar", p: [
@@ -132,6 +148,6 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function Page() {
-  const S = SECTIONS.map((x) => (x.id === "prueba" ? trialSection() : x));
+  const S = SECTIONS.map((x) => (x.id === "prueba" ? trialSection() : payNowNow() && PAY_NOW_SECTIONS[x.id] ? PAY_NOW_SECTIONS[x.id] : x));
   return <LegalPage title="Términos y condiciones" updated={payNowNow() ? "1 de diciembre de 2026" : "25 de octubre de 2026"} intro="Estas condiciones explican cómo funciona Banana Burn, qué puedes esperar de nosotros y qué esperamos de ti. Están escritas para leerse en cinco minutos." sections={S} />;
 }
