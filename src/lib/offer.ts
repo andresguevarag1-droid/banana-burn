@@ -7,7 +7,7 @@
 // 1 de noviembre. Nunca guardes estos textos en constantes de módulo: se calculan en cada render.
 import { betaLive } from "./plans";
 import { TRIAL_DAYS } from "./copy";
-import { PROMO_PCT } from "./trial";
+import { PROMO_PCT, promoPrice } from "./trial";
 import { cardRequiredNow, payNowNow } from "./card-required";
 import { GUARANTEE_DAYS } from "./garantia";
 
@@ -82,7 +82,8 @@ export function offer(now = new Date()): Offer {
       cardRequired: true,
       payNow: true,
       note: `Garantía de ${G} días: si no es para ti, te devolvemos el 100 %.`,
-      from: (p) => `Después, desde ${p} al mes.`,
+      // Lo que se paga hoy, a la vista junto al botón: la mitad del precio de entrada.
+      from: (p) => `Hoy desde $${promoPrice("entreno").toFixed(2)}. Después, desde ${p} al mes.`,
       faqCtaExtra: ` Tu primer mes cuesta ${PROMO_PCT} % menos y tienes garantía de ${G} días.`,
       seo: `Primer mes al ${PROMO_PCT} % con garantía de ${G} días.`,
       riskLine: `Garantía de ${G} días: si no es para ti, te devolvemos tu pago`,

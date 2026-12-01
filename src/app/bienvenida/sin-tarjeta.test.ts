@@ -12,7 +12,8 @@ describe("bienvenida sin oferta de tarjeta (#254)", () => {
   it("sin el paso de la tarjeta, Crear mi plan guarda y pregunta \"¿Entrenamos ahora?\"", () => {
     const w = readFileSync("src/app/bienvenida/wizard.tsx", "utf8");
     expect(w).toContain("if (cardOffer && !saved) { go(STEPS); return; }");
-    expect(w).toContain('router.replace(demo ? "/app?primera=1" : "/app/primer-entreno");');
+    // #357: con pago desde el día 1 se confirma el pago en la misma pantalla (?pago=1).
+    expect(w).toMatch(/router\.replace\(demo \? "\/app\?primera=1" : .*"\/app\/primer-entreno"\);/);
     const p = readFileSync("src/app/(app)/app/primer-entreno/now-or-later.tsx", "utf8");
     expect(p).toContain('href="/app/entreno?casa=1"');
     expect(p).toContain('href="/app/entreno"');

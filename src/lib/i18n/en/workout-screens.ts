@@ -51,6 +51,8 @@ export const SCREENS: Record<string, string> = {
   "{name}, {done} de {total} series": "{name}, {done} of {total} sets", ", completo": ", complete", "Subiste de nivel": "You leveled up",
   // ¿Entrenamos ahora? (/app/primer-entreno)
   "Tu primer entreno": "Your first workout", "¿Entrenamos ahora?": "Let's train now?",
+  "Pago recibido. Tu plan ya está activo.": "Payment received. Your plan is active.",
+  "Te enviamos el recibo a tu correo. Tienes garantía de 7 días: si no es para ti, la pides en Mi plan.": "We emailed you the receipt. You have a 7-day guarantee: if it's not for you, ask for it in My plan.",
   "Tu primer entreno es corto. Coach Banana te dice cada paso.": "Your first workout is short. Coach Banana walks you through every step.",
   "Sí, en casa": "Yes, at home", "Unos 12 min, sin equipo": "About 12 min, no equipment",
   "Sí, estoy en el gym": "Yes, I'm at the gym", "Tu entreno con las máquinas": "Your workout with the machines",

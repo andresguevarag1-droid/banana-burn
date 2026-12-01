@@ -69,7 +69,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
   const condoPending = condoDb ? await pendingCardCondo(condoDb, v.id).catch(() => null) : null;
   const promoOffer = condoDb && !charge ? await condoDb.from("promo_offers").select("expires_at").eq("user_id", v.id).maybeSingle().then(({ data, error }) => !error && offerActive(data as { expires_at: string } | null)) : false; // #332: campaña 50 %
   const payments = isOnvoConfigured() && !v.demo; const guarantee = await guaranteeView(v, sp.demo); // #357
-  const tlp = sp.tilopay && Object.hasOwn(TILOPAY_NOTICE, sp.tilopay) ? TILOPAY_NOTICE[sp.tilopay] : null;
+  const paidNow = sp.tilopay === "tarjeta_ok" && charge?.kind === "inmediato" && charge.phase === "cobrado"; /* #357: ya cobró */ const tlp = paidNow ? TILOPAY_NOTICE.pago_ok : sp.tilopay && Object.hasOwn(TILOPAY_NOTICE, sp.tilopay) ? TILOPAY_NOTICE[sp.tilopay] : null;
   const intent = parseIntent(sp.plan, sp.pago) ?? decodeIntent(jar.get(INTENT_COOKIE)?.value);
   // #331: la tarjeta de Tilopay empezó la prueba (?inicio=<event_id>): StartTrial del píxel con el mismo event_id que mandó el servidor.
   const trialStart = sp.tilopay === "tarjeta_ok" && isTrialEventId(sp.inicio) && charge?.phase === "programado" && charge.kind !== "inmediato"
@@ -125,7 +125,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
 
       <TrialCardNotice ent={ent} tz={v.tz} screen="suscripcion" />
       {trialStart && <StartTrialPixel {...trialStart} />}
-      {tlp && <TilopayNotice notice={tlp} motivo={sp.motivo} para={sp.para} plan={sp.plan} pago={sp.pago} demo={v.demo} />}
+      {tlp && <TilopayNotice notice={tlp} motivo={sp.motivo} para={sp.para} plan={sp.plan} pago={sp.pago} demo={v.demo} firstWorkout={paidNow} />}
       {condoPending && !charge && (
         <section className="rounded-2xl border-2 border-ink bg-banana-soft p-4 text-sm text-ink">
           <p className="font-extrabold">{condoPending.name}: sigue gratis hasta el {fmtDay(new Date(Date.parse(condoPending.freeUntil) - 1000).toISOString())}.</p>

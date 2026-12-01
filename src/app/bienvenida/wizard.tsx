@@ -335,7 +335,8 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
       // Una sola vez por cuenta: aquí, al terminar la bienvenida (la pantalla final no lo repite).
       trackOnce("onboarding_done", { goal: full?.goal ?? o.goal, trial: Boolean(trialEnd) || cardRequired, card: cardRequired });
       // Embudo (5 nov): la mitad llegaba a Hoy y no abría el entreno. Ahora se le pregunta "¿Entrenamos ahora?".
-      router.replace(demo ? "/app?primera=1" : "/app/primer-entreno");
+      // #357: con pago desde el día 1, la primera pantalla confirma el pago (recibo, garantía) antes de entrenar.
+      router.replace(demo ? "/app?primera=1" : payNow && card && card.outcome !== "rechazado" ? "/app/primer-entreno?pago=1" : "/app/primer-entreno");
       router.refresh();
     });
   }

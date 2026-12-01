@@ -94,7 +94,7 @@ describe("traducción (#287)", () => {
       const en = offerFor("en-US", now);
       const texts = [en.note, en.seo, en.riskLine, en.statLabel, en.pricingTrial, en.faqCancel, en.signupLine, en.ogLine, en.llms, ...en.guarantee, ...en.signupChecks, en.faqCtaExtra, en.from("$9.99"), en.pricingIntro(33), en.faqTrial("Training + Nutrition")];
       for (const s of texts) expect(s, s).not.toMatch(/[áéíóúñ¿]|días|tarjeta|gratis|\bcon\b/i);
-      expect(en.from("$9.99")).toBe("Then from $9.99/month.");
+      expect(en.from("$9.99")).toMatch(/Then from \$9\.99\/month\.$/);
       expect(en.pricingIntro(33)).toContain("save 33%");
     }
   });
