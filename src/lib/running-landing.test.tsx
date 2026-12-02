@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi, afterAll } from "vitest";
 import RunningLanding, { metadata } from "@/app/(marketing)/running/page";
 import { PLANS } from "@/lib/plans";
-import { SEASONS_T1 } from "@/lib/seasons";
+import { SEASONS_T2 } from "@/lib/seasons";
 import { usd2 } from "@/lib/num";
 import { SIGNUP } from "@/app/(marketing)/content";
 
@@ -15,7 +15,7 @@ afterAll(() => { vi.useRealTimers(); });
 
 const html = renderToStaticMarkup(<RunningLanding />);
 const doc = readFileSync("docs/running-conversion-131.md", "utf8");
-const running = SEASONS_T1.find((s) => s.sport === "running")!;
+const running = SEASONS_T2.find((s) => s.sport === "running")!;
 
 describe("/running: oferta y conversión (#131)", () => {
   it("ofrece GPS y fuerza antes del registro gratuito, con los tres CTA principales al registro", () => {
@@ -32,14 +32,12 @@ describe("/running: oferta y conversión (#131)", () => {
     expect(html).toContain("data-sticky-hide");
   });
 
-  it("muestra las fechas, el precio real y los dos anuales sin regalar la temporada en la prueba", () => {
-    for (const date of [running.startsOn, running.endsOn, running.enrollUntil]) {
-      expect(html).toContain(`dateTime="${date}"`);
-    }
-    expect(html).toContain(`US${usd2(running.priceMinor / 100)}`);
-    for (const plan of PLANS) expect(html).toContain(`US${usd2(plan.price.anual)}`);
-    expect(html).toContain("1 temporada deportiva gratis");
-    expect(html).toContain("La prueba no incluye la compra de la temporada.");
+  it("muestra las fechas de la Temporada 2, incluida en el plan, y los precios reales de los planes", () => {
+    for (const date of [running.startsOn, running.endsOn]) expect(html).toContain(`dateTime="${date}"`);
+    expect(html).toContain("Incluida en tu plan");
+    expect(html).not.toContain("pago único");
+    for (const plan of PLANS) { expect(html).toContain(`US${usd2(plan.price.anual)}`); expect(html).toContain(`US${usd2(plan.price.mes)}`); }
+    expect(html).not.toMatch(/1 temporada deportiva gratis/);
   });
 
   it("conserva capturas existentes y FAQ estructuradas con los límites del GPS", () => {

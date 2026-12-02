@@ -89,8 +89,11 @@ export const COACHES = {
   "platanita-running": withOutfit("platanita", "running"), "platanita-raquetas": withOutfit("platanita", "raquetas"), "platanita-cross": withOutfit("platanita", "cross"),
 } satisfies Record<CoachId, Coach>;
 
-/** Coach de una temporada: Platanita para quien eligió "mujer" en su perfil; si no, Coach Banana. Con la ropa del deporte. */
-export const seasonCoachId = (sport: "running" | "raquetas" | "cross", sex: string | null | undefined): CoachId => `${sex === "f" ? "platanita" : "banana"}-${sport}`;
+/** Coach de una temporada: Platanita para quien eligió "mujer" en su perfil; si no, Coach Banana. Con la ropa del deporte (Quema: la de siempre). */
+export const seasonCoachId = (sport: "running" | "raquetas" | "cross" | "quema", sex: string | null | undefined): CoachId => {
+  const who = sex === "f" ? "platanita" : "banana";
+  return sport === "quema" ? who : `${who}-${sport}`;
+};
 
 /** Coach de un programa (o Coach Banana sin programa / sin elección). */
 export const coachOf = (x: Pick<ProgramExperience, "coach"> | null | undefined): Coach => COACHES[x?.coach ?? "banana"] ?? COACHES.banana;

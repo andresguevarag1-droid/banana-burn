@@ -16,7 +16,7 @@ import { PLANS } from "@/lib/plans";
 import { TRIAL_DAYS, money } from "@/lib/copy";
 import { cardRequiredNow } from "@/lib/card-required";
 import { SIGNUP } from "./content";
-import { SEASON_PRICE_MINOR, SPORTS, SPORT_IDS, T1_START, longDate } from "@/lib/seasons";
+import { SPORTS, SPORT_IDS, T2_START, longDate } from "@/lib/seasons";
 
 const H2 = "text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] text-ink text-balance";
 const LEAD = "mt-5 text-lg sm:text-xl text-muted leading-relaxed text-pretty max-w-[58ch]";
@@ -99,25 +99,25 @@ export function PlatanitaSection() {
 export function SeasonsSection() {
   const src = shot("temporadas");
   if (!src) return null;
-  const SPORTS_LIST: [string, string, string][] = SPORT_IDS.map((id) => [SPORTS[id].name, money(SEASON_PRICE_MINOR[id] / 100), SPORTS[id].tagline]);
+  const SPORTS_LIST: [string, string][] = SPORT_IDS.map((id) => [SPORTS[id].name, SPORTS[id].tagline]);
   return (
     <section aria-labelledby="temporadas-t" className="pt-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="relative overflow-hidden rounded-[2.25rem] bg-ink p-7 text-white sm:p-12 lg:p-16">
           <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full bg-banana px-3.5 py-1.5 text-sm font-extrabold text-ink"><Medal weight="duotone" aria-hidden className="size-4" />Nuevo: Temporadas</p>
-              <h2 id="temporadas-t" className="mt-5 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] text-balance">Entrena para <span className="text-banana">tu deporte</span>.</h2>
-              <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-white/80 text-pretty">8 semanas en las que toda la app se enfoca en tu deporte: tus entrenamientos, tus consejos y tu coach con su ropa de deporte. Cada temporada llega mejorada con lo que más gustó en la anterior.</p>
+              <p className="inline-flex items-center gap-2 rounded-full bg-banana px-3.5 py-1.5 text-sm font-extrabold text-ink"><Medal weight="duotone" aria-hidden className="size-4" />Temporada 2, incluida en tu plan</p>
+              <h2 id="temporadas-t" className="mt-5 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] text-balance">8 semanas para <span className="text-banana">bajar grasa</span> o rendir en tu deporte.</h2>
+              <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-white/80 text-pretty">Toda la app se enfoca en tu temporada: tus entrenamientos, tus consejos y tu coach. Prueba en la semana 1 y la misma prueba en la semana 8, para ver cuánto avanzaste.</p>
               <ul className="mt-8 grid gap-3">
-                {SPORTS_LIST.map(([t, p, d]) => (
+                {SPORTS_LIST.map(([t, d]) => (
                   <li key={t} className="flex items-start justify-between gap-4 rounded-[1.25rem] bg-white/[.06] p-4">
                     <span><span className="block text-lg font-extrabold">{t}</span><span className="block text-sm text-white/70 text-pretty">{d}</span></span>
-                    <span className="shrink-0 text-right"><span className="block text-xl font-extrabold tabular-nums text-banana">{p}</span><span className="block text-xs text-white/60">pago único</span></span>
+                    <span className="shrink-0 text-right"><span className="block text-sm font-extrabold text-banana">Incluida</span></span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 text-sm font-semibold text-banana">Los planes anuales incluyen 1 temporada gratis. Temporada 1: desde el {longDate(T1_START)}.</p>
+              <p className="mt-4 text-sm font-semibold text-banana">Todos los planes incluyen la Temporada 2: desde el {longDate(T2_START)}.</p>
               <Link href="/temporadas" data-cta="temporadas" className="tap mt-5 inline-flex items-center gap-2 font-bold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">Ver las temporadas <ArrowRight weight="bold" className="size-4" /></Link>
             </div>
             <div className="relative mx-auto flex w-full max-w-[460px] justify-center gap-4">
@@ -189,7 +189,7 @@ export function ExtrasSection() {
   const seasons = shot("temporadas");
   const run = shot("correr");
   if (!seasons && !run) return null;
-  const list = SPORT_IDS.map((id) => `${SPORTS[id].name} ${money(SEASON_PRICE_MINOR[id] / 100)}`);
+  const list = SPORT_IDS.map((id) => SPORTS[id].name);
   return (
     <section aria-labelledby="extras-t" className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
       <h2 id="extras-t" className="text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-ink text-balance">Y si haces deporte, también te acompaña.</h2>
@@ -198,8 +198,8 @@ export function ExtrasSection() {
           <Link href="/temporadas" data-cta="temporadas" className="group flex gap-4 rounded-[1.75rem] bg-ink p-6 text-white transition-shadow duration-200 hover:shadow-lift">
             <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-banana text-ink"><Medal weight="duotone" aria-hidden className="size-7" /></span>
             <span>
-              <span className="block text-xl font-extrabold">Temporadas deportivas</span>
-              <span className="mt-1 block text-white/75 text-pretty">8 semanas enfocadas en tu deporte, desde el {longDate(T1_START)}. Pago único: {list.join(", ")}. El plan anual incluye 1 gratis.</span>
+              <span className="block text-xl font-extrabold">Temporada 2, incluida en tu plan</span>
+              <span className="mt-1 block text-white/75 text-pretty">8 semanas desde el {longDate(T2_START)}: {list.join(", ")}. Sin pagos extra.</span>
               <span className="mt-2 inline-flex items-center gap-1.5 font-bold text-banana">Ver las temporadas <ArrowRight weight="bold" className="size-4 transition-transform duration-200 group-hover:translate-x-1" /></span>
             </span>
           </Link>

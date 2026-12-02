@@ -55,7 +55,7 @@ export default async function PagoTemporada({ searchParams }: { searchParams: Pr
       </section>
       {annualPlan && <section className="card p-4" aria-labelledby="annual-title">
         <h2 id="annual-title" className="font-extrabold text-ink">Tu plan mensual también tiene opción anual</h2>
-        <p className="mt-2 text-sm text-body">{annualPlan.name}: <b className="tabular-nums">{usd2(annualPlan.price.anual)} USD al año</b>, en lugar de {usd2(annualPlan.price.mes)} al mes. Incluye 1 temporada deportiva gratis por año pagado. Ahorras {usd2(annualSaving(annualPlan))} frente a 12 pagos mensuales.</p>
+        <p className="mt-2 text-sm text-body">{annualPlan.name}: <b className="tabular-nums">{usd2(annualPlan.price.anual)} USD al año</b>, en lugar de {usd2(annualPlan.price.mes)} al mes. Ahorras {usd2(annualSaving(annualPlan))} frente a 12 pagos mensuales.</p>
         <p className="mt-2 text-xs text-muted">El precio anual es el total del plan, no un cargo adicional al mensual. Revisa el cambio en Mi plan antes de pagar esta temporada por separado.</p>
         <Link href={`/app/suscripcion?plan=${annualPlan.id}&pago=anual`} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-2">Revisar plan anual</Link>
       </section>}

@@ -18,7 +18,7 @@ describe("Elegir plan dentro de la app", () => {
       expect(html).toContain(money(annualSaving(p)));
       expect(html).toContain(`plan=${p.id}&amp;pago=anual`);
     }
-    expect(html).toContain("Incluye 1 temporada deportiva gratis");
+    expect(html).toContain("Incluye la Temporada 2");
     expect(html).toContain("Ver qué incluye");
     expect(html).toContain("No sustituye la indicación de tu médico.");
   });

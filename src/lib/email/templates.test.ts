@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FIRST_PAYMENT, SEASON_CLOSE, TRIAL_SEQUENCE, bienvenida, planListo, primerPago, regalo, reporteEquipo, secuenciaPrueba, temporadaCierre, testerAsignado, testerTerminado } from "./templates";
 import { usd2 } from "../num";
 import { PLANS } from "../plans";
-import { SEASON_PRICE_MINOR, SPORTS, SPORT_IDS } from "../seasons";
+import { SEASON_PRICE_MINOR, SPORTS, T1_SPORTS } from "../seasons";
 
 const base = { name: "Ana López", trainDays: 4, todayRoutine: "Pierna", goalWeight: 68, goalDate: "2027-03-01" };
 
@@ -278,7 +278,7 @@ describe("cierre de la Temporada 1 (docs/emails/temporada-1-cierre.md)", () => {
 
     it(`${day} de noviembre: precios iguales a seasons.ts y plans.ts`, () => {
       const body = SEASON_CLOSE[day].paragraphs.join(" ");
-      for (const s of SPORT_IDS) expect(body).toContain(`${SPORTS[s].name}${day === 16 ? " (" : " por "}${usd2(SEASON_PRICE_MINOR[s] / 100)}`);
+      for (const s of T1_SPORTS) expect(body).toContain(`${SPORTS[s].name}${day === 16 ? " (" : " por "}${usd2(SEASON_PRICE_MINOR[s] / 100)}`);
       for (const pl of PLANS) expect(body).toContain(`${pl.name} por ${usd2(pl.price.anual)}`);
     });
   }

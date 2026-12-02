@@ -10,7 +10,7 @@ import type { Viewer } from "@/lib/supabase/server";
 import { BillingError, getOrCreateCustomer } from "@/lib/billing";
 import { createPaymentIntent, isOnvoOneTimeReady } from "@/lib/onvo";
 import { consultOrder, createPaymentUrl, isTilopayConfigured } from "@/lib/tilopay";
-import { getEntitlements } from "@/lib/entitlements";
+import { getEntitlements, type Entitlements } from "@/lib/entitlements";
 import { todayFor } from "@/lib/today";
 import { canEnroll, canRedeemAnnual, purchaseBlock, type AnnualSub, type SeasonInfo } from "@/lib/seasons";
 import { getSeason } from "@/lib/seasons-server";
@@ -30,6 +30,7 @@ const owns = async (db: SupabaseClient, userId: string, slug: string) =>
 async function checkBuyable(db: SupabaseClient, v: Viewer, slug: string): Promise<SeasonInfo> {
   const s = await getSeason(false, slug);
   if (!s) throw new BillingError("Esta temporada no existe.", 404);
+  if (s.included) throw new BillingError("Esta temporada viene incluida en tu plan: no se paga aparte.", 409);
   const ent = await getEntitlements(v);
   const block = purchaseBlock(s, { owned: await owns(db, v.id, slug), today: todayFor(v).iso, hasAccess: ent.app });
   if (block) throw new BillingError(block, 409);
@@ -169,5 +170,31 @@ export async function redeemAnnualSeason(v: Viewer, slug: string): Promise<Redee
     return { ok: false, error: "No pudimos activar tu temporada. Intenta de nuevo.", status: 500 };
   }
   log("temporada canjeada con el plan anual", { userId: v.id, slug, sub: k.subId });
+  return { ok: true, slug };
+}
+
+// ───────────── Temporadas incluidas en el plan (desde la Temporada 2) ─────────────
+
+/** ¿Puede unirse a una temporada incluida? Plan pagado vigente (suscripción, cortesía o staff), sin contar pruebas. Pura. */
+export function canJoinIncluded(ent: Pick<Entitlements, "app" | "plan" | "trial">): boolean {
+  return ent.app && ent.plan !== "free" && !ent.trial;
+}
+
+/**
+ * Unirse a una temporada incluida en el plan. Se verifica en el servidor: temporada incluida y vigente, plan pagado y sin
+ * repetir. Queda como derecho de fuente 'plan' (monto 0), para el cuestionario y el panel. Si el plan se cae, la app se
+ * bloquea completa, temporada incluida.
+ */
+export async function joinIncludedSeason(v: Viewer, slug: string): Promise<RedeemResult> {
+  const db = admin();
+  const s = await getSeason(false, slug);
+  if (!s) return { ok: false, error: "Esta temporada no existe.", status: 404 };
+  if (!s.included) return { ok: false, error: "Esta temporada se compra aparte.", status: 409 };
+  if (!canEnroll(s, todayFor(v).iso)) return { ok: false, error: "Esta temporada ya terminó. Te avisamos cuando abra la próxima.", status: 409 };
+  if (await owns(db, v.id, slug)) return { ok: true, slug };
+  if (!canJoinIncluded(await getEntitlements(v))) return { ok: false, error: "La temporada viene incluida en tu plan. Activa tu plan para unirte.", status: 402 };
+  const { error } = await db.from("challenge_entitlements").upsert({ user_id: v.id, challenge_slug: slug, source: "plan", reason: "Incluida en el plan" }, { onConflict: "user_id,challenge_slug", ignoreDuplicates: true });
+  if (error) return { ok: false, error: "No pudimos sumarte a la temporada. Intenta de nuevo.", status: 500 };
+  log("temporada incluida: se unió", { userId: v.id, slug });
   return { ok: true, slug };
 }

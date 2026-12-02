@@ -6,7 +6,7 @@ import Image from "next/image";
 import { ArrowRight, Barbell, Egg, ShieldCheck, Drop } from "@/components/icons";
 import { Phone } from "@/components/phone";
 import { Pricing } from "@/components/pricing";
-import { ANNUAL_SEASON_NOTE, PLANS } from "@/lib/plans";
+import { PLANS } from "@/lib/plans";
 import { TRIAL_DAYS, money } from "@/lib/copy";
 import { offer } from "@/lib/offer";
 import { Faq } from "../parts";
@@ -93,7 +93,7 @@ export default function Glp1Landing() {
     <section id="planes" aria-labelledby="planes-title" className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <h2 id="planes-title" className="text-3xl font-extrabold tracking-tight text-ink">Prueba primero. Elige después.</h2>
       <p className="mt-3 text-body">Banana Shield está en {COMPLETO.name}. {o.pricingTrial}</p>
-      <p className="mt-4 mb-8 rounded-2xl bg-banana-soft p-4 font-bold text-ink">Anual: {ANNUAL_SEASON_NOTE.toLowerCase()} por cada año pagado.</p>
+      <p className="mt-4 mb-8 rounded-2xl bg-banana-soft p-4 font-bold text-ink">Todos los planes incluyen la Temporada 2, con Quema para bajar grasa.</p>
       <Pricing recommended="completo" trialGuarantee={o.guarantee} trialLabel={startCta()} />
       {!o.cardRequired && <Link href={SIGNUP_GLP1} data-cta="glp1-banda" className="tap mt-3 flex min-h-11 items-center justify-center font-semibold text-ink underline underline-offset-4">Continuar sin tarjeta</Link>}
       <p className="mt-3 text-sm font-semibold text-ink">{MEDICAL}</p>

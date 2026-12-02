@@ -1,4 +1,4 @@
-// Temporadas deportivas: 8 semanas con fechas oficiales (todos viven la misma Temporada 1) para mejorar en un deporte.
+// Temporadas deportivas: 8 semanas con fechas oficiales (todos viven la misma temporada) para mejorar en un deporte.
 // Módulo PURO (sin base ni servidor): fechas, inscripción, precios, cuestionario de inicio, armado de la semana alrededor
 // del deporte, ajustes por lesiones, equipo y minutos, y el resumen de lo que gustó para la próxima temporada.
 //
@@ -8,9 +8,17 @@
 //   - public.seasons guarda fechas, ventana de inscripción y precio (lo que la base hace cumplir). Aquí, la Temporada 1.
 //   - started_on de la persona = inicio oficial de la temporada: la semana sigue el calendario aunque la pause.
 //   - Una temporada no se repite: cada número se compra una sola vez. La siguiente se arma con lo que gustó (season_feedback).
+//   - Desde la Temporada 2 (4 de enero de 2027) la temporada viene incluida en todos los planes pagos (`included`): no se
+//     compra, se une con un toque, y la inscripción queda abierta toda la temporada (quien entra tarde arranca en la semana
+//     del calendario). La T2 suma Quema: 8 semanas para bajar grasa en el gym sin perder músculo.
 
-export type SportId = "running" | "raquetas" | "cross";
-export const SPORT_IDS: SportId[] = ["running", "raquetas", "cross"];
+export type SportId = "running" | "raquetas" | "cross" | "quema";
+/** Orden en la app: Quema primero (es lo que busca la mayoría); los deportes después. */
+export const SPORT_IDS: SportId[] = ["quema", "running", "raquetas", "cross"];
+/** Deportes de la Temporada 1 (Quema nace en la 2). */
+export const T1_SPORTS: SportId[] = ["running", "raquetas", "cross"];
+/** ¿Se entrena alrededor de un deporte (días clave)? Quema es solo gym. */
+export const hasSport = (s: SportId) => s !== "quema";
 
 export type SportInfo = {
   id: SportId;
@@ -45,10 +53,14 @@ export const SPORTS: Record<SportId, SportInfo> = {
     id: "cross", name: "Cross Training", mode: "Modo Cross Training", accent: "#475569", accentSoft: "#E2E8F0", icon: "bolt", verb: "entrenas en el box",
     daysLabel: "Días de box o clases", tagline: "Fuerza, técnica y acondicionamiento, con escalas para cada nivel.",
   },
+  quema: {
+    id: "quema", name: "Quema", mode: "Modo Quema", accent: "#BE123C", accentSoft: "#FFE4E6", icon: "trendDown", verb: "entrenas",
+    daysLabel: "Días que caminas o haces cardio", tagline: "Baja grasa sin perder músculo: fuerza, circuitos y pasos que se sostienen.",
+  },
 };
 
-/** Precio por temporada en centavos de USD. Lo pone el servidor, nunca el cliente. */
-export const SEASON_PRICE_MINOR: Record<SportId, number> = { running: 1499, raquetas: 1699, cross: 1899 };
+/** Precio de la Temporada 1 en centavos de USD (pago único). Desde la 2 vienen incluidas en el plan (0). Lo pone el servidor. */
+export const SEASON_PRICE_MINOR: Record<SportId, number> = { running: 1499, raquetas: 1699, cross: 1899, quema: 1499 };
 
 export type SeasonStatus = "preventa" | "activa" | "terminada";
 export type SeasonInfo = {
@@ -57,14 +69,17 @@ export type SeasonInfo = {
   startsOn: string;
   /** Domingo de la semana 8. */
   endsOn: string;
-  /** Último día para inscribirse (fin de la semana 2). */
+  /** Último día para inscribirse (T1: fin de la semana 2; incluidas: el último día de la temporada). */
   enrollUntil: string;
+  /** 0 cuando viene incluida en el plan. */
   priceMinor: number;
+  /** Incluida en todos los planes pagos (desde la Temporada 2): se une gratis con un plan activo. */
+  included: boolean;
 };
 
 export const SEASON_WEEKS = 8;
 export const seasonSlug = (sport: SportId, n: number) => `temporada-${sport}-${n}`;
-export const SEASON_SLUG = /^temporada-(running|raquetas|cross)-(\d{1,3})$/;
+export const SEASON_SLUG = /^temporada-(running|raquetas|cross|quema)-(\d{1,3})$/;
 export function parseSeasonSlug(slug: string): { sport: SportId; number: number } | null {
   const m = SEASON_SLUG.exec(slug);
   return m ? { sport: m[1] as SportId, number: Number(m[2]) } : null;
@@ -78,14 +93,21 @@ export const daysBetweenIso = (a: string, b: string) => Math.round((t(b) - t(a))
 
 /** Temporada 1: del lunes 9 de noviembre de 2026 al domingo 3 de enero de 2027 (8 semanas). */
 export const T1_START = "2026-11-09";
-export function makeSeason(sport: SportId, n: number, startsOn: string, title?: string): SeasonInfo {
+/** Temporada 2: del lunes 4 de enero al domingo 28 de febrero de 2027. Incluida en todos los planes pagos. */
+export const T2_START = "2027-01-04";
+export function makeSeason(sport: SportId, n: number, startsOn: string, o: { title?: string; included?: boolean } = {}): SeasonInfo {
+  const endsOn = addDaysIso(startsOn, SEASON_WEEKS * 7 - 1);
+  const included = !!o.included;
   return {
-    slug: seasonSlug(sport, n), sport, number: n, title: title ?? `Temporada ${n}: ${SPORTS[sport].name}`,
-    startsOn, endsOn: addDaysIso(startsOn, SEASON_WEEKS * 7 - 1), enrollUntil: addDaysIso(startsOn, 13), priceMinor: SEASON_PRICE_MINOR[sport],
+    slug: seasonSlug(sport, n), sport, number: n, title: o.title ?? `Temporada ${n}: ${SPORTS[sport].name}`,
+    startsOn, endsOn, enrollUntil: included ? endsOn : addDaysIso(startsOn, 13), priceMinor: included ? 0 : SEASON_PRICE_MINOR[sport], included,
   };
 }
-export const SEASONS_T1: SeasonInfo[] = SPORT_IDS.map((s) => makeSeason(s, 1, T1_START));
-export const SEASON_BY_SLUG: Record<string, SeasonInfo> = Object.fromEntries(SEASONS_T1.map((s) => [s.slug, s]));
+export const SEASONS_T1: SeasonInfo[] = T1_SPORTS.map((s) => makeSeason(s, 1, T1_START));
+export const SEASONS_T2: SeasonInfo[] = SPORT_IDS.map((s) => makeSeason(s, 2, T2_START, { included: true }));
+/** Todas las temporadas del código (respaldo sin base y demo). */
+export const ALL_SEASONS: SeasonInfo[] = [...SEASONS_T1, ...SEASONS_T2];
+export const SEASON_BY_SLUG: Record<string, SeasonInfo> = Object.fromEntries(ALL_SEASONS.map((s) => [s.slug, s]));
 
 export function seasonStatus(s: Pick<SeasonInfo, "startsOn" | "endsOn">, today: string): SeasonStatus {
   if (today < s.startsOn) return "preventa";
@@ -103,11 +125,16 @@ export function seasonWeek(s: Pick<SeasonInfo, "startsOn">, today: string) {
 /** Días que faltan para empezar (0 si ya empezó). */
 export const daysToStart = (s: Pick<SeasonInfo, "startsOn">, today: string) => Math.max(0, daysBetweenIso(today, s.startsOn));
 
-/** La temporada vigente o la próxima de un deporte (la de número mayor que todavía no terminó). */
+/**
+ * La temporada que se muestra de un deporte: la primera que no terminó y todavía acepta inscripciones; si ninguna la
+ * acepta, la primera que no terminó. Así la T2 aparece (en preventa) apenas cierra la inscripción de la T1.
+ */
 export function currentSeason(list: SeasonInfo[], sport: SportId, today: string): SeasonInfo | null {
   const mine = list.filter((s) => s.sport === sport && s.endsOn >= today).sort((a, b) => a.number - b.number);
-  return mine[0] ?? null;
+  return mine.find((s) => canEnroll(s, today)) ?? mine[0] ?? null;
 }
+/** Semana en la que entra quien se une hoy (1 antes de empezar). */
+export const joinWeek = (s: Pick<SeasonInfo, "startsOn">, today: string) => Math.max(1, Math.min(SEASON_WEEKS, seasonWeek(s, today) || 1));
 
 const fmt = new Intl.DateTimeFormat("es-419", { day: "numeric", month: "long", timeZone: "UTC" });
 export const longDate = (iso: string) => fmt.format(new Date(iso.slice(0, 10) + "T12:00:00Z"));
@@ -118,8 +145,8 @@ export type OwnedSeason = { slug: string; source: string };
 /** ¿Puede comprar esta temporada? Razón en texto si no. Sin repetir: cada número se compra una sola vez. */
 export function purchaseBlock(s: SeasonInfo, o: { owned: boolean; today: string; hasAccess: boolean }): string | null {
   if (o.owned) return "Ya tienes esta temporada.";
-  if (!canEnroll(s, o.today)) return "Las inscripciones de esta temporada cerraron. Te avisamos cuando abra la próxima.";
-  if (!o.hasAccess) return "Necesitas un plan activo o tu prueba gratis para sumar una temporada.";
+  if (!canEnroll(s, o.today)) return s.included ? "Esta temporada ya terminó. Te avisamos cuando abra la próxima." : "Las inscripciones de esta temporada cerraron. Te avisamos cuando abra la próxima.";
+  if (!o.hasAccess) return s.included ? "La temporada viene incluida en tu plan. Activa tu plan para unirte." : "Necesitas un plan activo para sumar una temporada.";
   return null;
 }
 
@@ -175,6 +202,9 @@ export const GOALS: Record<SportId, { id: string; label: string }[]> = {
   cross: [
     { id: "fuerza", label: "Ganar fuerza" }, { id: "tecnica", label: "Mejorar la técnica" }, { id: "motor", label: "Más resistencia en los WOD" }, { id: "gimnasticos", label: "Lograr movimientos gimnásticos" },
   ],
+  quema: [
+    { id: "grasa", label: "Bajar grasa" }, { id: "cintura", label: "Bajar cintura" }, { id: "definir", label: "Definir y marcar" }, { id: "constancia", label: "Agarrar constancia" },
+  ],
 };
 
 export type RunningAnswers = {
@@ -190,11 +220,21 @@ export type RacketAnswers = {
 export type CrossAnswers = {
   boxDays: number[]; oly: "nada" | "basica" | "solida"; gymnastics: "nada" | "basica" | "solida"; benchWod: string | null; squat1rm: number | null; avoid: AvoidId[];
 };
+export type QuemaCardio = "caminar" | "bici" | "eliptica" | "ninguno";
+export type QuemaAnswers = {
+  /** Pasos al día hoy, más o menos. */
+  steps: number;
+  /** Cardio que prefiere para los minutos al final de la sesión. */
+  cardio: QuemaCardio;
+};
+export const CARDIO_LABEL: Record<QuemaCardio, string> = { caminar: "Caminar", bici: "Bicicleta", eliptica: "Elíptica", ninguno: "Ninguno por ahora" };
 export type SeasonIntake = {
   level: Level; years: number; trainDays: number[]; time: TimeOfDay; sessions: 2 | 3 | 4; minutes: 30 | 45 | 60;
   place: Place; equipment: EquipmentItem[]; injuries: Area[]; goal: string; eventDate: string | null; eventType: string | null;
-  running?: RunningAnswers; raquetas?: RacketAnswers; cross?: CrossAnswers;
+  running?: RunningAnswers; raquetas?: RacketAnswers; cross?: CrossAnswers; quema?: QuemaAnswers;
 };
+/** Meta de pasos de la semana 1: unos 2.000 más de los que ya hace, entre 6.000 y 10.000. */
+export const stepGoal = (steps: number) => Math.max(6000, Math.min(10000, Math.round((steps + 2000) / 500) * 500));
 
 const DAYS = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) as number[])].sort((a, b) => a - b);
 const pick = <T extends string>(x: unknown, opts: readonly T[], d: T): T => (opts.includes(x as T) ? (x as T) : d);
@@ -241,6 +281,8 @@ export function parseIntake(x: unknown, sport: SportId): SeasonIntake | null {
       hand: pick(s.hand, ["derecha", "izquierda"] as const, "derecha"), category: str(s.category, 40), matchMin: num(s.matchMin, 30, 240, 90),
       pains: picks(s.pains, ["codo", "hombro", "muneca", "rodilla", "tobillo"] as const),
     };
+  } else if (sport === "quema") {
+    out.quema = { steps: num(s.steps, 0, 40000, 5000), cardio: pick(s.cardio, ["caminar", "bici", "eliptica", "ninguno"] as const, "caminar") };
   } else {
     out.cross = {
       boxDays: DAYS(s.boxDays), oly: pick(s.oly, ["nada", "basica", "solida"] as const, "nada"), gymnastics: pick(s.gymnastics, ["nada", "basica", "solida"] as const, "nada"),
@@ -278,6 +320,7 @@ export function sportDays(sport: SportId, i: SeasonIntake): { key: number[]; nor
     return { key, normal: i.raquetas.playDays.filter((d) => !key.includes(d)) };
   }
   if (sport === "cross" && i.cross) return { key: [], normal: i.cross.boxDays };
+  // Quema: no hay deporte alrededor; solo separa las sesiones pesadas.
   return { key: [], normal: [] };
 }
 
@@ -327,7 +370,7 @@ export function planWeek(sport: SportId, i: SeasonIntake): WeekPlan {
   const slots = chosen ? chosen.kinds.map((k, j) => ({ kind: k, dow: chosen.days[j] })) : [];
   const dropped = want.filter((k) => !slots.some((s) => s.kind === k));
   const warnings: string[] = [];
-  if (!slots.length) warnings.push("Con los días que elegiste no hay un día seguro para entrenar fuerza: todos caen el día de tu deporte o el anterior. Suma un día libre que no sea víspera de un día clave.");
+  if (!slots.length) warnings.push(sport === "quema" ? "Elige al menos un día para entrenar." : "Con los días que elegiste no hay un día seguro para entrenar fuerza: todos caen el día de tu deporte o el anterior. Suma un día libre que no sea víspera de un día clave.");
   else if (dropped.length) {
     const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => heavyOk(d) && !avail.includes(d));
     const tip = free.length ? ` Si puedes entrenar el ${DOW_LONG[free[0]]}, cabe completa.` : "";
@@ -435,17 +478,19 @@ export function intakeSummary(list: SeasonIntake[], sport: SportId) {
   };
   if (sport === "running") return { ...base, target: count(list.flatMap((i) => (i.running ? [i.running.target] : []))), watch: count(list.flatMap((i) => (i.running ? [i.running.watch] : []))) };
   if (sport === "raquetas") return { ...base, which: count(list.flatMap((i) => (i.raquetas ? [i.raquetas.which] : []))), pains: count(list.flatMap((i) => i.raquetas?.pains ?? [])) };
+  if (sport === "quema") return { ...base, cardio: count(list.flatMap((i) => (i.quema ? [i.quema.cardio] : []))) };
   return { ...base, oly: count(list.flatMap((i) => (i.cross ? [i.cross.oly] : []))), avoid: count(list.flatMap((i) => i.cross?.avoid ?? [])) };
 }
 
 /** Línea para el contexto de la coach (sin datos sensibles más allá de las respuestas de la propia persona). */
 export function intakeForCoach(sport: SportId, i: SeasonIntake, today: string): string {
-  const parts = [`Temporada de ${SPORTS[sport].name}. Nivel ${LEVEL_LABEL[i.level].toLowerCase()}, ${i.years} años practicándolo.`,
+  const parts = [sport === "quema" ? `Temporada Quema (bajar grasa sin perder músculo). Nivel ${LEVEL_LABEL[i.level].toLowerCase()}, ${i.years} años entrenando.` : `Temporada de ${SPORTS[sport].name}. Nivel ${LEVEL_LABEL[i.level].toLowerCase()}, ${i.years} años practicándolo.`,
     `Objetivo: ${GOALS[sport].find((g) => g.id === i.goal)?.label ?? i.goal}.`, `Entrena fuerza ${i.sessions} veces por semana, ${i.minutes} min, en ${PLACE_LABEL[i.place].toLowerCase()}.`];
   if (i.injuries.length) parts.push(`Molestias que reportó (no son diagnóstico, solo evita cargarlas): ${i.injuries.map((a) => AREA_LABEL[a].toLowerCase()).join(", ")}.`);
   if (i.eventDate) parts.push(`Próximo evento: ${i.eventType ?? "competencia"} el ${longDate(i.eventDate)}${i.eventDate >= today ? ` (faltan ${daysBetweenIso(today, i.eventDate)} días)` : ""}.`);
   if (sport === "running" && i.running) parts.push(`Corre ${i.running.runDays.map((d) => DOW_LONG[d]).join(", ") || "sin días fijos"}${i.running.longRunDay !== null ? `, carrera larga el ${DOW_LONG[i.running.longRunDay]}` : ""}; unos ${i.running.kmWeek} km por semana; prepara ${i.running.target.toUpperCase()}${i.running.paceTime ? `; su ${i.running.paceDist?.toUpperCase()} actual: ${i.running.paceTime}` : ""}.`);
   if (sport === "raquetas" && i.raquetas) parts.push(`Juega ${i.raquetas.which === "ambos" ? "tenis y pádel" : i.raquetas.which}, ${i.raquetas.playDays.map((d) => DOW_LONG[d]).join(", ") || "sin días fijos"}; mano ${i.raquetas.hand}; partidos de ${i.raquetas.matchMin} min${i.raquetas.pains.length ? `; molestias típicas: ${i.raquetas.pains.join(", ")}` : ""}.`);
+  if (sport === "quema" && i.quema) parts.push(`Hoy camina unos ${i.quema.steps} pasos al día; su meta de la semana 1 es ${stepGoal(i.quema.steps)}. Cardio preferido: ${CARDIO_LABEL[i.quema.cardio].toLowerCase()}.`);
   if (sport === "cross" && i.cross) parts.push(`Experiencia en olímpicos: ${i.cross.oly}; en gimnásticos: ${i.cross.gymnastics}${i.cross.avoid.length ? `; evita: ${i.cross.avoid.map((a) => AVOID_LABEL[a].toLowerCase()).join(", ")}` : ""}.`);
   return parts.join(" ");
 }

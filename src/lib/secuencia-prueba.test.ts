@@ -34,12 +34,9 @@ describe("secuencia de correos durante la prueba", () => {
   it("mantiene la promesa de temporadas alineada con ANNUAL_SEASON_NOTE", () => {
     for (const day of [4, 6]) {
       const body = field(emails.find((email) => email.day === day)!.text, "Cuerpo");
-      const sentence = body.match(/(?:cada año pagado de un plan anual|Cada año pagado) incluye [^.]+\./)?.[0];
+      const sentence = body.match(/Todos los planes incluyen [^.,]+/)?.[0];
       expect(sentence, `temporadas del día ${day}`).toBeDefined();
-      const canonical = sentence!
-        .replace(/^(?:cada año pagado de un plan anual|Cada año pagado) incluye una /, "Incluye 1 ")
-        .replace(/\.$/, "");
-      expect(canonical).toBe(ANNUAL_SEASON_NOTE);
+      expect(sentence!.replace(/^Todos los planes incluyen /, "Incluye ")).toBe(ANNUAL_SEASON_NOTE);
     }
   });
 

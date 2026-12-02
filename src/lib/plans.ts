@@ -43,7 +43,8 @@ export const PLANS: { id: PlanId; name: string; tagline: string; nutrition: bool
 
 /** Los retos Premium nunca vienen dentro de un plan: se compran aparte. */
 /** Plan anual (0048): cada año pagado incluye una temporada deportiva gratis. */
-export const ANNUAL_SEASON_NOTE = "Incluye 1 temporada deportiva gratis";
+/** Desde la Temporada 2 (4 de enero de 2027) las temporadas vienen en todos los planes pagos, mensual o anual. */
+export const ANNUAL_SEASON_NOTE = "Incluye la Temporada 2";
 export const PREMIUM_RETOS_NOTE = "Los retos Premium se compran aparte con un pago único, en cualquier plan. Subir de nivel te da descuento en ellos.";
 
 export const usd = (n: number) => `$${nfmt(n, 2, n % 1 ? 2 : 0)}`;

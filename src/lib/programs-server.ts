@@ -90,7 +90,7 @@ export const getProgramStates = cache(async (v: Viewer): Promise<ProgramState[]>
     // Demo: ?programa=no muestra la rutina normal del motor (sin programa activo) para revisar Hoy y Entrenar.
     const ds = await demoState();
     // Demo de temporada (?temporada=running|raquetas|cross): empezó hace 9 días (semana 2), sin esperar la fecha oficial.
-    if (ds.season) return [{ slug: `temporada-${ds.season}-1`, status: "activo", startedOn: addDays(today, -9), pausedOn: null, pausedDays: 0, completedAt: null }];
+    if (ds.season) return [{ slug: ds.season === "quema" ? "temporada-quema-2" : `temporada-${ds.season}-1`, status: "activo", startedOn: addDays(today, -9), pausedOn: null, pausedDays: 0, completedAt: null }];
     if (isDemoGirlProgram(ds.program)) return [girlDemoState(ds, today)];
     if ((await cookies()).get("bb_demo_programa")?.value === "no") return [{ slug: "abdomen-marcado", status: "completado", startedOn: addDays(today, -55), pausedOn: null, pausedDays: 0, completedAt: `${addDays(today, -12)}T19:00:00.000Z` }];
     // Antes del programa insignia, Andrés completó Abdomen marcado (6 semanas): su certificado sale en Retos y en su perfil.

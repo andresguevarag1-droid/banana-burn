@@ -17,8 +17,8 @@ export const OFFER: Record<string, string> = {
   [`${D} días gratis con todo incluido.`]: `${D} days free, everything included.`,
   "Cancela cuando quieras desde Mi plan.": "Cancel anytime from My plan.",
   "Pruebas todo antes de pagar": "Try everything before you pay",
-  [`Pruébalo ${D} días gratis con todo incluido. Después eliges tu plan; con el pago anual ahorras {pct} % e incluye 1 temporada deportiva gratis.`]:
-    `Try it free for ${D} days with everything included. Then pick your plan. Pay yearly and save {pct}%, plus 1 free sports season.`,
+  [`Pruébalo ${D} días gratis con todo incluido. Después eliges tu plan; con el pago anual ahorras {pct} %. Todos los planes incluyen la Temporada 2.`]:
+    `Try it free for ${D} days with everything included. Then pick your plan. Pay yearly and save {pct}%. Every plan includes Season 2.`,
   "En la prueba tienes todo incluido.": "Your trial includes everything.",
   [`Creas tu cuenta y tienes ${D} días con todo incluido: entreno, Coach Banana, nutrición y Banana Shield. Al terminar eliges Entreno o {plan}; si todavía no eliges, tu progreso queda guardado para cuando vuelvas.`]:
     `Create your account and get ${D} days with everything included: workouts, Coach Banana, nutrition and Banana Shield. When it ends, pick Training or {plan}. If you're not ready yet, your progress stays saved for when you come back.`,
@@ -32,8 +32,8 @@ export const OFFER: Record<string, string> = {
   [`${D} días gratis con todo incluido. Hoy no se cobra nada.`]: `${D} days free, everything included. You won't be charged today.`,
   [`Tu primer mes cuesta ${P} % menos.`]: `Your first month is ${P}% off.`,
   "Pruebas todo antes de pagar y te avisamos antes del cobro": "Try everything before you pay, and we'll remind you before any charge",
-  [`Pruébalo ${D} días gratis con todo incluido. Dejas tu tarjeta al registrarte, hoy no se cobra nada y tu primer mes cuesta ${P} % menos; con el pago anual ahorras {pct} % e incluye 1 temporada deportiva gratis.`]:
-    `Try it free for ${D} days with everything included. Add your card when you sign up, pay nothing today, and get ${P}% off your first month. Pay yearly and save {pct}%, plus 1 free sports season.`,
+  [`Pruébalo ${D} días gratis con todo incluido. Dejas tu tarjeta al registrarte, hoy no se cobra nada y tu primer mes cuesta ${P} % menos; con el pago anual ahorras {pct} %. Todos los planes incluyen la Temporada 2.`]:
+    `Try it free for ${D} days with everything included. Add your card when you sign up, pay nothing today, and get ${P}% off your first month. Pay yearly and save {pct}%. Every plan includes Season 2.`,
   [`En la prueba tienes todo incluido. Al terminar se cobra tu primer mes mensual con ${P} % de descuento, salvo que canceles antes.`]:
     `Your trial includes everything. When it ends, your first monthly payment is ${P}% off, unless you cancel before.`,
   [`Creas tu cuenta, dejas tu tarjeta con Entreno o {plan} y tienes ${D} días con todo incluido (entreno, Coach Banana, nutrición y Banana Shield). Hoy no te cobramos: te avisamos 2 días antes y el día ${D + 1} se cobra tu primer mes con ${P} % de descuento (plan mensual), salvo que canceles antes desde Mi plan.`]:
@@ -52,8 +52,8 @@ export const OFFER: Record<string, string> = {
   [`Prueba ${D} días gratis con todo incluido, sin tarjeta.`]: `Try it free for ${D} days, everything included. No card needed.`,
   "Pruebas todo antes de pagar, sin tarjeta": "Try everything before you pay, no card needed",
   "gratis, sin tarjeta": "free, no card needed",
-  [`Pruébalo ${D} días gratis con todo incluido, sin tarjeta. Si dejas tu tarjeta lista, tu primer mes cuesta ${P} % menos; con el pago anual ahorras {pct} % e incluye 1 temporada deportiva gratis.`]:
-    `Try it free for ${D} days with everything included, no card needed. Add your card early and your first month is ${P}% off. Pay yearly and save {pct}%, plus 1 free sports season.`,
+  [`Pruébalo ${D} días gratis con todo incluido, sin tarjeta. Si dejas tu tarjeta lista, tu primer mes cuesta ${P} % menos; con el pago anual ahorras {pct} %. Todos los planes incluyen la Temporada 2.`]:
+    `Try it free for ${D} days with everything included, no card needed. Add your card early and your first month is ${P}% off. Pay yearly and save {pct}%. Every plan includes Season 2.`,
   [`En la prueba tienes todo incluido, sin tarjeta. Si la dejas lista antes de que termine, tu primer mes mensual cuesta ${P} % menos.`]:
     `Your trial includes everything, no card needed. Add your card before it ends and your first monthly payment is ${P}% off.`,
   [`Creas tu cuenta y tienes ${D} días con todo incluido (entreno, Coach Banana, nutrición y Banana Shield), sin tarjeta. Si quieres, dejas tu tarjeta lista con Entreno o {plan} mensual: hoy no te cobramos, te avisamos 2 días antes y al terminar la prueba se cobra tu primer mes con ${P} % de descuento, salvo que canceles antes desde Mi plan. Si no la dejas, al terminar eliges tu plan y tu progreso queda guardado.`]:
@@ -72,8 +72,8 @@ export const OFFER: Record<string, string> = {
   [`Primer mes al ${P} % con garantía de ${D} días.`]: `First month ${P}% off with a ${D}-day guarantee.`,
   [`Garantía de ${D} días: si no es para ti, te devolvemos tu pago`]: `${D}-day guarantee: if it's not for you, we refund your payment`,
   "de garantía: si no es para ti, te devolvemos tu pago": "guarantee: if it's not for you, we refund your payment",
-  [`Empiezas hoy con tu primer mes al ${P} % y entrenas desde el primer minuto. Garantía de ${D} días: si no es para ti, te devolvemos el 100 %. Con el pago anual ahorras {pct} % e incluye 1 temporada deportiva gratis.`]:
-    `Start today with your first month ${P}% off and train from the first minute. ${D}-day guarantee: if it's not for you, we give you 100% back. Pay yearly and save {pct}%, plus 1 free sports season.`,
+  [`Empiezas hoy con tu primer mes al ${P} % y entrenas desde el primer minuto. Garantía de ${D} días: si no es para ti, te devolvemos el 100 %. Con el pago anual ahorras {pct} %. Todos los planes incluyen la Temporada 2.`]:
+    `Start today with your first month ${P}% off and train from the first minute. ${D}-day guarantee: if it's not for you, we give you 100% back. Pay yearly and save {pct}%. Every plan includes Season 2.`,
   [`Pagas hoy y entrenas hoy, con todo incluido. Si en ${D} días no es para ti, pides tu devolución en Mi plan.`]:
     `Pay today and train today, with everything included. If it's not for you within ${D} days, ask for your refund in My plan.`,
   [`En vez de prueba gratis tienes una garantía. Creas tu cuenta, eliges Entreno o {plan} y pagas tu primer mes con ${P} % de descuento (o el año). Entrenas ese mismo día, con todo incluido. Si en los ${D} días siguientes decides que no es para ti, tocas Pedir mi devolución en Mi plan y te devolvemos el 100 %.`]:
