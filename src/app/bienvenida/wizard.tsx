@@ -150,7 +150,9 @@ export function payNowRows(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): [string, s
   ];
 }
 
-export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "" }: {
+export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null }: {
+  /** #363: prueba social con números reales para la pantalla del plan listo (null: no se muestra). */
+  proof?: number | null;
   /** #358: /empezar, sin cuenta: las 7 preguntas, el plan listo y recién ahí el registro. Nada se guarda en el servidor. */
   anon?: boolean;
   /** #358: llegó del registro de /empezar (?borrador=1): toma las respuestas de este navegador, guarda el perfil y sigue al pago. */
@@ -401,7 +403,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   useEffect(() => { if (resuming && step === STEPS) setResuming(false); }, [resuming, step]);
 
   if (anon && step === STEPS && full && tg) {
-    return <AnonPlanReady locale={locale} units={units} full={full} tg={tg} week={week} pace={pace} priceLine={priceLine} onBack={() => go(6)} />;
+    return <AnonPlanReady locale={locale} units={units} full={full} tg={tg} week={week} pace={pace} priceLine={priceLine} proof={proof} onBack={() => go(6)} />;
   }
 
   if (resuming) {

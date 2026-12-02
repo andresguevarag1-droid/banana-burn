@@ -1,6 +1,6 @@
 "use client";
 import { Check } from "@/components/icons";
-import { ANNUAL_SEASON_NOTE, PLANS, annualSaving, annualSavingPct, usd, type Billing, type PlanId } from "@/lib/plans";
+import { ANNUAL_SEASON_NOTE, PLANS, annualSaving, annualSavingPct, perDayLine, usd, type Billing, type PlanId } from "@/lib/plans";
 import { money } from "@/lib/copy";
 import { PROMO_PCT, promoPrice } from "@/lib/trial";
 
@@ -40,11 +40,13 @@ export function PlanPicker({ value, onChange, disabled, promo = false }: { value
                     <span className="block text-xs text-muted tabular-nums"><s><span className="sr-only">Precio normal </span>{usd(p.price.mes)}</s></span>
                     <span className="block font-extrabold tabular-nums text-ink">{money(promoPrice(p.id))}</span>
                     <span className="block text-xs text-muted">tu primer mes</span>
+                    <span className="block text-xs font-semibold text-peel tabular-nums">{perDayLine(promoPrice(p.id), "mes")}</span>
                   </span>
                 ) : (
                   <span className="text-right shrink-0">
                     <span className="block font-extrabold tabular-nums text-ink">{usd(p.price[value.billing])}</span>
                     <span className="block text-xs text-muted">{value.billing === "anual" ? `al año, ahorras ${money(annualSaving(p))}` : "al mes"}</span>
+                    <span className="block text-xs font-semibold text-peel tabular-nums">{perDayLine(p.price[value.billing], value.billing)}</span>
                     {value.billing === "anual" && <span className="block text-xs font-semibold text-peel">{ANNUAL_SEASON_NOTE}</span>}
                   </span>
                 )}

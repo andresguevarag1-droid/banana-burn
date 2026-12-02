@@ -26,11 +26,14 @@ const SCENES: Record<string, string> = {
 const clip = (s: string | null, max: number, fallback: string) => (s ? s.replace(/\s+/g, " ").trim().slice(0, max) : fallback);
 
 /** Trae una imagen como data URL; si no responde a tiempo, devuelve null (la tarjeta se arma igual). */
-async function dataUrl(url: string, type: string, ms = 2500): Promise<string | null> {
+async function dataUrl(url: string, type: string, ms = 2500, headers?: Record<string, string>): Promise<string | null> {
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(ms), cache: "force-cache" });
+    const r = await fetch(url, { signal: AbortSignal.timeout(ms), cache: "force-cache", headers });
     if (!r.ok) return null;
-    return `data:${type};base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}`;
+    const ct = r.headers.get("content-type")?.split(";")[0].trim();
+    // La tarjeta solo dibuja PNG o JPEG: si el optimizador mandara WebP o AVIF, no sirve.
+    if (ct === "image/webp" || ct === "image/avif") return null;
+    return `data:${ct === "image/jpeg" ? ct : type};base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}`;
   } catch {
     return null;
   }
@@ -52,7 +55,10 @@ export async function GET(req: Request) {
     readFile(join(dir, "jakarta-600.woff")),
     readFile(join(pub, "icons/logo.svg"), "utf8"),
     readFile(join(pub, "brand/mascota.jpg")),
-    dataUrl(`${CDN}${scene}.png`, "image/png"),
+    // #363: la escena original pesa ~2.3 MB: no entraba en la caché y a veces no llegaba a tiempo (tarjeta sin foto al
+    // compartir). Se pide reducida al optimizador de imágenes del sitio (PNG de 828 px, unas 10 veces menos); si falla, la original.
+    dataUrl(`${new URL(req.url).origin}/_next/image?url=${encodeURIComponent(`${CDN}${scene}.png`)}&w=828&q=75`, "image/png", 2500, { Accept: "image/png" })
+      .then((d) => d ?? dataUrl(`${CDN}${scene}.png`, "image/png")),
   ]);
   const logoUrl = `data:image/svg+xml;base64,${Buffer.from(logo).toString("base64")}`;
   const mascotUrl = `data:image/jpeg;base64,${mascot.toString("base64")}`;

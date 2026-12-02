@@ -245,4 +245,7 @@ export const WIZARD: Record<string, string> = {
   "Guardar mi plan": "Save my plan",
   "Tus respuestas quedan solo en este teléfono.": "Your answers stay only on this phone.",
   "Hoy desde {price}": "Today from {price}",
+  "De {from} hoy a {to} el {date}": "From {from} today to {to} on {date}",
+  "Proyección con tu plan. Cada cuerpo avanza a su ritmo.": "Projection with your plan. Every body moves at its own pace.",
+  "Más de {n} entrenos completados esta semana en Banana Burn": "More than {n} workouts completed this week on Banana Burn",
 };
