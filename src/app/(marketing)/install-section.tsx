@@ -34,7 +34,7 @@ export async function InstallSection() {
             <Image src="/icons/icon-192.png" alt="" width={44} height={44} className="size-11 rounded-xl" />
             <p className="font-extrabold text-ink">Instala Banana Burn</p>
           </div>
-          <InstallHelper where="landing" qrSvg={qr} path="/entrar?modo=registro" />
+          <InstallHelper where="landing" qrSvg={qr} path="/empezar" />
         </div>
       </div>
     </section>

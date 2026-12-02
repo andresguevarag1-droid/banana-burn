@@ -6,6 +6,7 @@ import { ArrowLeft, Check, CircleNotch, Envelope, Eye, EyeSlash, Lock, MonkeyBan
 import { createClient } from "@/lib/supabase/client";
 import { safeNext } from "@/lib/security/redirect";
 import { INTENT_COOKIE, INTENT_MAX_AGE, encodeIntent, parseIntent } from "@/lib/checkout-intent";
+import { DRAFT_NEXT } from "@/lib/plan-borrador";
 import { PLANS } from "@/lib/plans";
 import { TRIAL_DAYS } from "@/lib/copy";
 import { NATIVE_AUTH, socialButtonsFor } from "@/lib/native/auth-options";
@@ -69,6 +70,8 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
   const t = useT();
   const isSignup = params.get("modo") === "registro";
   const next = safeNext(params.get("next"), "/app");
+  // #358: viene de /empezar con su plan ya armado (el borrador está en este navegador): el registro solo lo guarda.
+  const fromPlan = next.startsWith(DRAFT_NEXT);
   const programa = params.get("programa");
   const objetivo = params.get("objetivo");
   const intent = parseIntent(params.get("plan"), params.get("pago"));
@@ -243,8 +246,8 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
     <div className="animate-rise">
       {step === "email" && (
         <>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance">{isSignup ? t("Crea tu cuenta gratis") : t("Qué bueno verte")}</h1>
-          <p className="mt-2 text-muted text-pretty">{isSignup ? (payNow ? t("Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tu plan queda listo para entrenar hoy.") : t("Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tienes {n} días gratis con todo incluido.", { n: TRIAL_DAYS })) : t("Entra para ver qué te toca hoy.")}</p>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance">{isSignup ? (fromPlan ? t("Guarda tu plan") : payNow ? t("Crea tu cuenta") : t("Crea tu cuenta gratis")) : fromPlan ? t("Entra para guardar tu plan") : t("Qué bueno verte")}</h1>
+          <p className="mt-2 text-muted text-pretty">{isSignup ? (fromPlan ? t("Crea tu cuenta con tu correo. Tu plan ya está armado: en el siguiente paso lo activas y entrenas hoy.") : payNow ? t("Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tu plan queda listo para entrenar hoy.") : t("Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tienes {n} días gratis con todo incluido.", { n: TRIAL_DAYS })) : t("Entra para ver qué te toca hoy.")}</p>
           {isSignup && chosen && intent && (
             <p className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl bg-cream px-4 py-3 text-sm text-body">
               <span>{t("Elegiste")} <b className="text-ink">{t(chosen.name)}</b>, {intent.billing === "anual" ? t("pago anual") : t("pago mensual")}. {payNow ? t("Lo eliges de nuevo antes de pagar.") : t("Lo activas cuando termine tu prueba.")}</span>
@@ -272,7 +275,7 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
               </div>
               {isSignup && <p id="pw-hint" className="text-xs text-muted">{t("Mínimo 8 caracteres.")}</p>}
             </>)}
-            <button disabled={busy || !email || (method === "password" && !password)} data-cta={isSignup ? `registro-${method}` : `entrar-${method}`} className="btn-primary w-full h-13">{busy ? <CircleNotch weight="bold" className="size-5 animate-spin" /> : method === "password" ? <Lock weight="duotone" className="size-5" /> : <Envelope weight="duotone" className="size-5" />}{method === "password" ? (isSignup ? (payNow ? t("Crear mi plan") : t("Empezar mi prueba gratis")) : t("Entrar")) : t("Enviarme un código")}</button>
+            <button disabled={busy || !email || (method === "password" && !password)} data-cta={isSignup ? `registro-${method}` : `entrar-${method}`} className="btn-primary w-full h-13">{busy ? <CircleNotch weight="bold" className="size-5 animate-spin" /> : method === "password" ? <Lock weight="duotone" className="size-5" /> : <Envelope weight="duotone" className="size-5" />}{method === "password" ? (isSignup ? (fromPlan ? t("Guardar mi plan") : payNow ? t("Crear mi plan") : t("Empezar mi prueba gratis")) : t("Entrar")) : t("Enviarme un código")}</button>
             {isSignup && (
               <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 pt-1 text-xs font-semibold text-muted">
                 {signupChecks.map((s) => <li key={s} className="inline-flex items-center gap-1"><Check weight="bold" aria-hidden className="size-3.5 text-peel" />{s}</li>)}
@@ -294,7 +297,7 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
           )}
           {info && <p role="status" className="mt-4 rounded-2xl bg-peel/10 p-3 text-sm font-semibold text-peel">{t(info)}</p>}
           <p className="mt-6 text-sm text-muted text-center">
-            {isSignup ? <>{t("¿Ya tienes cuenta?")} <Link href="/entrar" className="tap font-semibold text-ink underline">{t("Entrar")}</Link></> : <>{t("¿Nuevo aquí?")} <Link href="/entrar?modo=registro" className="tap font-semibold text-ink underline">{payNow ? t("Crear mi cuenta") : t("Prueba gratis {n} días", { n: TRIAL_DAYS })}</Link></>}
+            {isSignup ? <>{t("¿Ya tienes cuenta?")} <Link href={fromPlan ? `/entrar?next=${encodeURIComponent(next)}` : "/entrar"} className="tap font-semibold text-ink underline">{t("Entrar")}</Link></> : <>{t("¿Nuevo aquí?")} <Link href={fromPlan ? `/entrar?modo=registro&next=${encodeURIComponent(next)}` : payNow ? "/empezar" : "/entrar?modo=registro"} className="tap font-semibold text-ink underline">{payNow ? t("Crear mi cuenta") : t("Prueba gratis {n} días", { n: TRIAL_DAYS })}</Link></>}
           </p>
         </>
       )}

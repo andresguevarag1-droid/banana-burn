@@ -1,0 +1,48 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { getViewer } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/env";
+import { INTENT_COOKIE, decodeIntent, parseIntent } from "@/lib/checkout-intent";
+import { Wizard } from "@/app/bienvenida/wizard";
+import type { Goal } from "@/app/bienvenida/goal";
+import { FunnelTracker } from "@/components/analytics";
+import { getPrefs } from "@/lib/i18n/server";
+import { LocaleProvider } from "@/lib/i18n/client";
+import { tr } from "@/lib/i18n/t";
+import { money } from "@/lib/copy";
+import { promoPrice } from "@/lib/trial";
+import { payNowNow } from "@/lib/card-required";
+import { GUARANTEE_DAYS } from "@/lib/garantia";
+
+// #358: plan antes del correo. Las 7 preguntas de la bienvenida sin cuenta; al final el plan listo y recién ahí el registro.
+// Las respuestas se quedan en el navegador (plan-borrador.ts) hasta que la bienvenida las guarda con la cuenta ya creada.
+export const metadata = { title: "Crea tu plan", robots: { index: false, follow: true } };
+export const dynamic = "force-dynamic";
+
+const GOALS: Goal[] = ["grasa", "recomp", "fuerza"];
+
+export default async function Empezar({ searchParams }: { searchParams: Promise<{ objetivo?: string; programa?: string; plan?: string; pago?: string }> }) {
+  const v = isSupabaseConfigured ? await getViewer() : null;
+  // Con cuenta ya no hace falta el borrador: la bienvenida de siempre (o la app si ya terminó).
+  if (v && !v.demo) redirect(v.onboarded ? "/app" : "/bienvenida");
+  const sp = await searchParams;
+  const jar = await cookies();
+  const g = sp.objetivo ?? jar.get("bb_objetivo")?.value;
+  const initialGoal = GOALS.includes(g as Goal) ? (g as Goal) : null;
+  const glp1 = (sp.programa ?? jar.get("bb_programa")?.value) === "glp1";
+  const intent = parseIntent(sp.plan ?? null, sp.pago ?? null) ?? decodeIntent(jar.get(INTENT_COOKIE)?.value);
+  const prefs = await getPrefs();
+  const t = tr(prefs.locale);
+  const priceLine = payNowNow()
+    ? `${t("Hoy desde {price}", { price: money(promoPrice("entreno")) })} · ${t("Garantía de {n} días", { n: GUARANTEE_DAYS })}`
+    : "";
+
+  return (
+    <>
+      <FunnelTracker view="page_view" props={{ screen: "empezar" }} />
+      <LocaleProvider locale={prefs.locale} units={prefs.units}>
+        <Wizard anon locale={prefs.locale} units={null} name="" demo={false} initialGoal={initialGoal} glp1={glp1} country={null} intent={intent} trialEndsAt={null} priceLine={priceLine} />
+      </LocaleProvider>
+    </>
+  );
+}
