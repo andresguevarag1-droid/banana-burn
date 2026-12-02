@@ -3,7 +3,7 @@
 // "Guardar mi plan". Lo que respondió ya está en este navegador (plan-borrador.ts); el registro vuelve a la bienvenida,
 // que lo guarda y sigue al pago.
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Barbell, BananaFlame, BrandIcon, Check, Egg, Lock, MonkeyBanana, Target, Timer } from "@/components/icons";
+import { ArrowLeft, ArrowRight, Barbell, BananaFlame, BrandIcon, Check, Egg, Lock, Target, Timer } from "@/components/icons";
 import { Logo } from "@/components/brand";
 import { FunnelTracker } from "@/components/analytics";
 import { DRAFT_NEXT } from "@/lib/plan-borrador";
@@ -14,12 +14,14 @@ import { dayName } from "@/lib/i18n/names";
 import type { planWeek } from "@/lib/engine";
 import type { Onboard } from "./actions";
 import type { Pace } from "./goal";
+import { ProgressCurve } from "./progress-curve";
+import { PROOF_TEXT } from "@/lib/prueba-social";
 
 const SIGNUP = `/entrar?modo=registro&next=${encodeURIComponent(DRAFT_NEXT)}`;
 const LOGIN = `/entrar?next=${encodeURIComponent(DRAFT_NEXT)}`;
 
-export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, onBack }: {
-  locale: Locale; units: Units; full: Onboard; tg: { kcal: number; protein: number }; week: ReturnType<typeof planWeek>; pace: Pace | null; priceLine: string; onBack: () => void;
+export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, proof = null, onBack }: {
+  locale: Locale; units: Units; full: Onboard; tg: { kcal: number; protein: number }; week: ReturnType<typeof planWeek>; pace: Pace | null; priceLine: string; proof?: number | null; onBack: () => void;
 }) {
   const t = tr(locale);
   const imperial = units === "imperial";
@@ -47,22 +49,22 @@ export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, 
         </div>
       </header>
 
-      <section className="flex-1 px-5 pt-6 pb-8">
+      <section className="flex-1 px-5 pt-4 pb-8">
         <div className="mx-auto max-w-md animate-rise">
-          <div className="flex items-center gap-3">
-            <span aria-hidden className="grid place-items-center size-14 shrink-0 rounded-[1.25rem] bg-banana-soft text-banana-ink"><MonkeyBanana className="size-10" /></span>
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-peel/10 px-3 py-1 text-sm font-bold text-peel"><Check weight="bold" aria-hidden className="size-4" />{t("Plan calculado")}</p>
-          </div>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-ink text-balance">{first ? t("{name}, tu plan está listo", { name: first }) : t("Tu plan está listo")}</h1>
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-peel/10 px-3 py-1 text-sm font-bold text-peel"><Check weight="bold" aria-hidden className="size-4" />{t("Plan calculado")}</p>
+          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-ink text-balance">{first ? t("{name}, tu plan está listo", { name: first }) : t("Tu plan está listo")}</h1>
           <p className="mt-2 text-muted text-pretty">{t("Hecho con tus respuestas. Guárdalo con tu correo y haz tu primer entreno hoy.")}</p>
 
-          <div className="mt-6 rounded-[1.5rem] bg-ink p-5 text-white">
+          <div className="mt-5 rounded-[1.5rem] bg-ink p-5 text-white">
             <p className="flex items-center gap-1.5 text-sm font-bold text-white/70"><Target weight="duotone" aria-hidden className="size-5 text-banana" />{t("Tu meta")}</p>
             <p className="mt-1 text-4xl font-extrabold tracking-tight tabular-nums">{fmtWeight(full.goalWeight, units, locale, imperial ? 0 : 1)}</p>
             <p className="font-semibold text-white/85">{t("para el {date}", { date })}</p>
+            <ProgressCurve from={full.weight} to={full.goalWeight} goalDate={full.goalDate} units={units} locale={locale} t={t} />
             {paceLine && <p className="mt-3 border-t border-white/15 pt-3 text-sm text-white/80 text-pretty">{paceLine}</p>}
           </div>
 
+
+          {proof && <p className="mt-3 flex items-center gap-2 rounded-2xl bg-cream px-4 py-3 text-sm font-bold text-ink text-pretty"><Barbell weight="duotone" aria-hidden className="size-5 shrink-0 text-banana-ink" />{t(PROOF_TEXT, { n: fmtNumber(proof, locale) })}</p>}
           <div className="mt-3 grid grid-cols-2 gap-3">
             {stats.map((s, i) => (
               <div key={s.l} className="card p-4 transition-[opacity,translate] duration-300 ease-[cubic-bezier(.23,1,.32,1)] starting:opacity-0 starting:translate-y-2" style={{ transitionDelay: `${120 + i * 50}ms` }}>

@@ -13,6 +13,8 @@ import { money } from "@/lib/copy";
 import { promoPrice } from "@/lib/trial";
 import { payNowNow } from "@/lib/card-required";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
+import { weeklyWorkouts } from "@/lib/shared-cache";
+import { proofCount } from "@/lib/prueba-social";
 
 // #358: plan antes del correo. Las 7 preguntas de la bienvenida sin cuenta; al final el plan listo y recién ahí el registro.
 // Las respuestas se quedan en el navegador (plan-borrador.ts) hasta que la bienvenida las guarda con la cuenta ya creada.
@@ -37,11 +39,14 @@ export default async function Empezar({ searchParams }: { searchParams: Promise<
     ? `${t("Hoy desde {price}", { price: money(promoPrice("entreno")) })} · ${t("Garantía de {n} días", { n: GUARANTEE_DAYS })}`
     : "";
 
+  // #363: solo con números reales y suficientes (si no, no se muestra nada).
+  const proof = isSupabaseConfigured ? proofCount(await weeklyWorkouts().catch(() => null)) : null;
+
   return (
     <>
       <FunnelTracker view="page_view" props={{ screen: "empezar" }} />
       <LocaleProvider locale={prefs.locale} units={prefs.units}>
-        <Wizard anon locale={prefs.locale} units={null} name="" demo={false} initialGoal={initialGoal} glp1={glp1} country={null} intent={intent} trialEndsAt={null} priceLine={priceLine} />
+        <Wizard anon locale={prefs.locale} units={null} name="" demo={false} initialGoal={initialGoal} glp1={glp1} country={null} intent={intent} trialEndsAt={null} priceLine={priceLine} proof={proof} />
       </LocaleProvider>
     </>
   );

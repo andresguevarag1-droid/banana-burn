@@ -43,3 +43,20 @@ export const activeAnnouncements = unstable_cache(
   ["anuncios-activos-v1"],
   { tags: [TAGS.announcements], revalidate: 120 },
 );
+
+/**
+ * #363: prueba social con números reales: entrenos terminados en los últimos 7 días (todas las cuentas, sin datos de nadie).
+ * Una hora en caché. Sin service_role o si la base falla: null y no se muestra nada.
+ */
+export const weeklyWorkouts = unstable_cache(
+  async (): Promise<number | null> => {
+    const db = adminClient();
+    if (!db) return null;
+    const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const { count, error } = await db.from("workouts").select("id", { count: "exact", head: true }).not("finished_at", "is", null).gte("finished_at", since);
+    if (error) throw Object.assign(new Error("entrenos-semana"), { code: error.code });
+    return count ?? 0;
+  },
+  ["entrenos-semana-v1"],
+  { revalidate: 3600 },
+);

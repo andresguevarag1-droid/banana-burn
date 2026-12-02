@@ -89,3 +89,15 @@ export const BETA_GRACE_UNTIL = betaGraceFor(BETA_ENDS_AT);
 export function hasNutrition(plan: string | null | undefined) {
   return plan === "completo" || plan === "pro";
 }
+
+/**
+ * #363: el precio llevado a días, para el paso del pago ("Menos de $0.17 al día"). Redondea hacia arriba al centavo, así
+ * nunca dice menos de lo que cuesta; si el día sale en centavos exactos, sin "menos de". Mes = 30 días; año = 365.
+ */
+export function perDayLine(amount: number, billing: Billing): string {
+  const days = billing === "anual" ? 365 : 30;
+  const cents = (amount * 100) / days;
+  const up = Math.ceil(cents - 1e-9);
+  const p = `$${(up / 100).toFixed(2)}`;
+  return Math.abs(cents - up) < 1e-9 ? `${p} al día` : `Menos de ${p} al día`;
+}
