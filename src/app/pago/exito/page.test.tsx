@@ -46,11 +46,15 @@ describe("pago confirmado: siguiente paso y ofertas", () => {
     mocks.ent.billing = billing;
     expect(await render()).not.toContain("exito-anual");
   });
-  it("muestra Temporada 1 hasta el cierre local y la retira al día siguiente", async () => {
+  it("muestra la Temporada 2 incluida hasta su último día en Costa Rica y la retira al día siguiente", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-11-23T05:59:59Z"));
+    vi.setSystemTime(new Date("2026-12-02T15:00:00Z"));
+    const html = await render();
+    expect(html).toContain("exito-temporadas");
+    expect(html).toContain("Tu plan incluye la Temporada 2");
+    vi.setSystemTime(new Date("2027-03-01T05:59:59Z"));
     expect(await render()).toContain("exito-temporadas");
-    vi.setSystemTime(new Date("2026-11-23T06:00:00Z"));
+    vi.setSystemTime(new Date("2027-03-01T06:00:00Z"));
     expect(await render()).not.toContain("exito-temporadas");
   });
   it.each(["incomplete", "canceled"])("no muestra ofertas con pago %s", async (status) => {

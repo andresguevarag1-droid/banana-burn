@@ -15,7 +15,7 @@ Copy de los correos de recuperación (issue #275), ya implementados en `src/lib/
 
 **Cuerpo:**
 
-Para seguir, elige tu plan en Mi plan. El anual aparece primero: Entreno cuesta $59.99 al año y Entreno + Nutrición, $89.99 al año. Cada año pagado incluye una temporada deportiva gratis. Si prefieres mes a mes, Entreno cuesta $9.99 y Entreno + Nutrición, $14.99.
+Para seguir, elige tu plan en Mi plan. El anual aparece primero: Entreno cuesta $59.99 al año y Entreno + Nutrición, $89.99 al año. Todos los planes incluyen la Temporada 2. Si prefieres mes a mes, Entreno cuesta $9.99 y Entreno + Nutrición, $14.99.
 
 Precios en USD, con IVA incluido. Revisa el plan y el total antes de confirmar el pago.
 

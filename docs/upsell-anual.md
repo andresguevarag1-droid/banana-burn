@@ -8,7 +8,7 @@ Ahora no guarda una fecha de silencio de 30 días por usuario en este navegador.
 
 ## Dinero y medición
 
-Precios de src/lib/plans.ts, USD e IVA incluido. El anual cobra 12 meses por adelantado e incluye una temporada deportiva gratis.
+Precios de src/lib/plans.ts, USD e IVA incluido. El anual cobra 12 meses por adelantado. Desde la Temporada 2, todos los planes (mensual y anual) incluyen las temporadas.
 
 | Plan | Mensual | 12 mensualidades | Anual adelantado | Ahorro anual | Adelanto frente a una mensualidad |
 | --- | ---: | ---: | ---: | ---: | ---: |

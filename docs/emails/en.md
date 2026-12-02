@@ -52,7 +52,7 @@ Keeping going lets you compare your strength, weight, measurements and photos in
 
 With Training + Nutrition you can also log your meals and check your calories and macros. Nutrition is included during your trial. After that, it depends on the plan you choose.
 
-Do you run too? Banana Run tracks your runs with GPS. For a guided running plan, check out the Running Season. Seasons are bought separately, and each paid year of a yearly plan includes one free sports season.
+Do you run too? Banana Run tracks your runs with GPS. For a guided running plan, check out the Running Season. Every plan includes Season 2, at no extra cost.
 
 Look at what you want to keep in your routine and which plan includes it.
 
@@ -72,7 +72,7 @@ Coach Banana
 
 See which option fits you.
 
-Yearly: Training costs $59.99 a year, so you save $59.89 compared with 12 monthly payments. Training + Nutrition costs $89.99 a year, so you save $89.89. Each paid year includes one free sports season.
+Yearly: Training costs $59.99 a year, so you save $59.89 compared with 12 monthly payments. Training + Nutrition costs $89.99 a year, so you save $89.89. Every plan includes Season 2.
 
 Monthly: Training costs $9.99 a month and Training + Nutrition costs $14.99 a month. Nutrition is only included in Training + Nutrition.
 
@@ -96,7 +96,7 @@ Coach Banana
 
 _First paragraph, with the account's numbers (see below)._
 
-To keep going, choose your plan in My plan. Yearly comes first: Training costs $59.99 a year and Training + Nutrition costs $89.99 a year. Each paid year includes one free sports season. If you'd rather pay month to month, Training costs $9.99 and Training + Nutrition costs $14.99.
+To keep going, choose your plan in My plan. Yearly comes first: Training costs $59.99 a year and Training + Nutrition costs $89.99 a year. Every plan includes Season 2. If you'd rather pay month to month, Training costs $9.99 and Training + Nutrition costs $14.99.
 
 Prices in USD, tax included. Check the plan and the total before you confirm the payment.
 

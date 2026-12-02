@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  AREAS, INJURY_SWAPS, SEASONS_T1, SEASON_PRICE_MINOR, SPORTS, SPORT_IDS, aggregateFeedback, annualPeriodKey, canEnroll, canRedeemAnnual, currentSeason, daysToStart,
+  AREAS, INJURY_SWAPS, SEASONS_T1, SEASONS_T2, joinWeek, stepGoal, SEASON_PRICE_MINOR, SPORTS, SPORT_IDS, aggregateFeedback, annualPeriodKey, canEnroll, canRedeemAnnual, currentSeason, daysToStart,
   intakeForCoach, intakeSummary, parseIntake, parseSeasonSlug, planWeek, purchaseBlock, retention, seasonStatus, seasonWeek, taperWeeks, toReplace,
   type SeasonIntake, type SportId,
 } from "./seasons";
@@ -37,8 +37,54 @@ describe("fechas de la Temporada 1", () => {
     expect(parseSeasonSlug("temporada-futbol-1")).toBeNull();
     expect(currentSeason(SEASONS_T1, "raquetas", "2026-12-01")?.slug).toBe("temporada-raquetas-1");
     expect(currentSeason(SEASONS_T1, "raquetas", "2027-02-01")).toBeNull();
-    expect(SEASON_PRICE_MINOR).toEqual({ running: 1499, raquetas: 1699, cross: 1899 });
-    for (const s of SEASONS_T1) expect(s.priceMinor).toBe(SEASON_PRICE_MINOR[s.sport]);
+    expect(SEASON_PRICE_MINOR).toMatchObject({ running: 1499, raquetas: 1699, cross: 1899 });
+    for (const s of SEASONS_T1) { expect(s.priceMinor).toBe(SEASON_PRICE_MINOR[s.sport]); expect(s.included).toBe(false); }
+  });
+});
+
+describe("Temporada 2: incluida en el plan", () => {
+  it("del lunes 4 de enero al domingo 28 de febrero de 2027, con Quema y los tres deportes", () => {
+    expect(SEASONS_T2.map((s) => s.slug)).toEqual(["temporada-quema-2", "temporada-running-2", "temporada-raquetas-2", "temporada-cross-2"]);
+    for (const s of SEASONS_T2) {
+      expect([s.startsOn, s.endsOn]).toEqual(["2027-01-04", "2027-02-28"]);
+      expect(s.included).toBe(true);
+      expect(s.priceMinor).toBe(0);
+      expect(s.enrollUntil).toBe(s.endsOn); // inscripción abierta toda la temporada
+    }
+    expect(parseSeasonSlug("temporada-quema-2")).toEqual({ sport: "quema", number: 2 });
+  });
+  it("aparece apenas cierra la inscripción de la T1, y deja de aparecer cuando termina", () => {
+    const all = [...SEASONS_T1, ...SEASONS_T2];
+    expect(currentSeason(all, "running", "2026-11-20")?.number).toBe(1);
+    expect(currentSeason(all, "running", "2026-12-02")?.number).toBe(2);
+    expect(currentSeason(all, "quema", "2026-12-02")?.slug).toBe("temporada-quema-2");
+    expect(currentSeason(all, "quema", "2027-03-01")).toBeNull();
+  });
+  it("quien entra tarde arranca en la semana del calendario", () => {
+    const s = SEASONS_T2[0];
+    expect(joinWeek(s, "2026-12-02")).toBe(1);
+    expect(joinWeek(s, "2027-01-04")).toBe(1);
+    expect(joinWeek(s, "2027-02-01")).toBe(5);
+    expect(joinWeek(s, "2027-02-28")).toBe(8);
+  });
+  it("sin plan pagado no se une; con plan sí; nunca dos veces", () => {
+    const s = SEASONS_T2[0];
+    expect(purchaseBlock(s, { owned: false, today: "2027-02-10", hasAccess: false })).toMatch(/incluida en tu plan/);
+    expect(purchaseBlock(s, { owned: false, today: "2027-02-10", hasAccess: true })).toBeNull();
+    expect(purchaseBlock(s, { owned: true, today: "2027-02-10", hasAccess: true })).toMatch(/Ya tienes/);
+    expect(purchaseBlock(s, { owned: false, today: "2027-03-01", hasAccess: true })).toMatch(/terminó/);
+  });
+  it("Quema: sin deporte alrededor, cuestionario con pasos y meta que sube poco a poco", () => {
+    const i = parseIntake({ trainDays: [0, 2, 4], sessions: 3, quema: { steps: 3000, cardio: "bici" } }, "quema")!;
+    expect(i.quema).toEqual({ steps: 3000, cardio: "bici" });
+    expect(stepGoal(3000)).toBe(6000);
+    expect(stepGoal(7000)).toBe(9000);
+    expect(stepGoal(15000)).toBe(10000);
+    const p = planWeek("quema", i);
+    expect(p.slots).toHaveLength(3);
+    expect(p.warnings).toEqual([]);
+    expect(p.days.every((d) => d.sport === null)).toBe(true);
+    expect(intakeForCoach("quema", i, "2027-01-04")).toMatch(/Quema.*meta de la semana 1 es 6000/);
   });
 });
 

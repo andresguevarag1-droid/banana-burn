@@ -5,13 +5,13 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, CheckCircle, CircleNotch, Warning } from "@/components/icons";
 import {
-  AREAS, AREA_LABEL, AVOID_LABEL, AVOID_OPTIONS, DOW_LONG, DOW_SHORT, EQUIPMENT, EQUIPMENT_LABEL, GOALS, LEVEL_LABEL, PLACE_LABEL, SPORTS, TIME_LABEL,
-  parseIntake, planWeek, type SeasonIntake, type SportId,
+  AREAS, AREA_LABEL, AVOID_LABEL, AVOID_OPTIONS, CARDIO_LABEL, DOW_LONG, DOW_SHORT, EQUIPMENT, EQUIPMENT_LABEL, GOALS, LEVEL_LABEL, PLACE_LABEL, SPORTS, TIME_LABEL,
+  parseIntake, planWeek, stepGoal, type SeasonIntake, type SportId,
 } from "@/lib/seasons";
 import { activateSeason, saveSeasonIntake } from "@/app/actions/temporadas";
 import { WeekSummary } from "./week-summary";
 
-type Draft = Record<string, unknown> & { running?: Record<string, unknown>; raquetas?: Record<string, unknown>; cross?: Record<string, unknown> };
+type Draft = Record<string, unknown> & { running?: Record<string, unknown>; raquetas?: Record<string, unknown>; cross?: Record<string, unknown>; quema?: Record<string, unknown> };
 
 const chip = (on: boolean) => `pressable min-h-12 px-4 rounded-2xl border-2 font-bold text-sm transition-[background-color,border-color,color,transform] ${on ? "border-ink bg-banana text-ink" : "border-line bg-white text-muted"}`;
 
@@ -37,7 +37,8 @@ const Label = ({ children }: { children: React.ReactNode }) => <p className="tex
 
 export function IntakeWizard({ slug, sport, initial, started, startsLabel }: { slug: string; sport: SportId; initial: SeasonIntake | null; started: boolean; startsLabel: string }) {
   const router = useRouter();
-  const [d, setD] = useState<Draft>(() => (initial ? (JSON.parse(JSON.stringify(initial)) as Draft) : { level: "recreativo", years: 1, trainDays: [], time: "tarde", sessions: 3, minutes: 45, place: "gym", equipment: [], injuries: [], goal: GOALS[sport][0].id, eventDate: null, eventType: null, [sport]: {} }));
+  const quema = sport === "quema";
+  const [d, setD] = useState<Draft>(() => (initial ? (JSON.parse(JSON.stringify(initial)) as Draft) : { level: quema ? "empezando" : "recreativo", years: quema ? 0 : 1, trainDays: [], time: "tarde", sessions: 3, minutes: 45, place: "gym", equipment: [], injuries: [], goal: GOALS[sport][0].id, eventDate: null, eventType: null, [sport]: quema ? { steps: 5000, cardio: "caminar" } : {} }));
   const sp = (d[sport] ?? {}) as Record<string, unknown>;
   const up = (p: Draft) => setD((x) => ({ ...x, ...p }));
   const upS = (p: Record<string, unknown>) => setD((x) => ({ ...x, [sport]: { ...((x[sport] as Record<string, unknown>) ?? {}), ...p } }));
@@ -51,9 +52,9 @@ export function IntakeWizard({ slug, sport, initial, started, startsLabel }: { s
   const steps = useMemo(() => {
     const s: { key: string; ok: () => boolean; node: () => React.ReactNode }[] = [];
     s.push({ key: "nivel", ok: () => true, node: () => (
-      <Q title={`¿Cuál es tu nivel en ${info.name.toLowerCase()}?`} sub="Con esto ajustamos la carga y las progresiones.">
-        <Chips label="Nivel" options={(["empezando", "recreativo", "competitivo"] as const).map((v) => ({ v, l: LEVEL_LABEL[v] }))} value={d.level as string} onChange={(level) => up({ level })} />
-        <Label>¿Cuántos años llevas practicándolo?</Label>
+      <Q title={quema ? "¿Cuánta experiencia tienes en el gym?" : `¿Cuál es tu nivel en ${info.name.toLowerCase()}?`} sub="Con esto ajustamos la carga y las progresiones.">
+        <Chips label="Nivel" options={(["empezando", "recreativo", "competitivo"] as const).map((v) => ({ v, l: quema ? ({ empezando: "Empezando", recreativo: "Entreno a veces", competitivo: "Entreno seguido" } as const)[v] : LEVEL_LABEL[v] }))} value={d.level as string} onChange={(level) => up({ level })} />
+        <Label>{quema ? "¿Cuánto tiempo llevas entrenando?" : "¿Cuántos años llevas practicándolo?"}</Label>
         <Chips label="Años" options={[{ v: 0, l: "Menos de 1" }, { v: 1, l: "1 a 2" }, { v: 3, l: "3 a 5" }, { v: 6, l: "Más de 5" }]} value={d.years as number} onChange={(years) => up({ years })} />
       </Q>
     ) });
@@ -107,6 +108,17 @@ export function IntakeWizard({ slug, sport, initial, started, startsLabel }: { s
         </Q>
       ) });
     }
+    if (quema) {
+      s.push({ key: "pasos", ok: () => true, node: () => (
+        <Q title="Tu día a día" sub="Los pasos cuentan tanto como el gym para bajar grasa. Tu meta sube poco a poco desde donde estás.">
+          <Label>¿Cuántos pasos das al día, más o menos?</Label>
+          <Chips label="Pasos" options={[{ v: 3000, l: "Menos de 4,000" }, { v: 5500, l: "4,000 a 7,000" }, { v: 8500, l: "7,000 a 10,000" }, { v: 11000, l: "Más de 10,000" }]} value={sp.steps as number} onChange={(steps) => upS({ steps })} />
+          <p className="rounded-2xl bg-[var(--sport-soft)] p-3 text-sm font-semibold text-ink">Tu meta de la semana 1: {stepGoal((sp.steps as number) ?? 5000).toLocaleString("es-419")} pasos al día.</p>
+          <Label>Cardio para el final de tus sesiones</Label>
+          <Chips label="Cardio" options={(["caminar", "bici", "eliptica", "ninguno"] as const).map((v) => ({ v, l: CARDIO_LABEL[v] }))} value={(sp.cardio as string) ?? "caminar"} onChange={(cardio) => upS({ cardio })} />
+        </Q>
+      ) });
+    }
     if (sport === "cross") {
       s.push({ key: "box", ok: () => true, node: () => (
         <Q title="¿Ya vas a un box o a clases?" sub="Marca los días. Si no vas, déjalo vacío: tu temporada es todo tu entreno.">
@@ -127,7 +139,7 @@ export function IntakeWizard({ slug, sport, initial, started, startsLabel }: { s
       ) });
     }
     s.push({ key: "dias", ok: () => arr(d.trainDays).length > 0, node: () => (
-      <Q title="¿Qué días puedes entrenar fuerza?" sub="Marca todos los que puedas. Elegimos los mejores alrededor de tu deporte.">
+      <Q title={quema ? "¿Qué días puedes entrenar?" : "¿Qué días puedes entrenar fuerza?"} sub={quema ? "Marca todos los que puedas. Separamos las sesiones para que cada músculo descanse." : "Marca todos los que puedas. Elegimos los mejores alrededor de tu deporte."}>
         <Days label="Días disponibles" value={arr(d.trainDays)} onChange={(trainDays) => up({ trainDays })} />
         <Label>¿Cuántas sesiones por semana quieres?</Label>
         <Chips label="Sesiones" options={[{ v: 2, l: "2" }, { v: 3, l: "3" }, { v: 4, l: "4" }]} value={d.sessions as number} onChange={(sessions) => up({ sessions })} />
@@ -159,9 +171,9 @@ export function IntakeWizard({ slug, sport, initial, started, startsLabel }: { s
       </Q>
     ) });
     s.push({ key: "evento", ok: () => true, node: () => (
-      <Q title="¿Tienes una competencia o un evento importante?" sub="Opcional. Si cae dentro de la temporada, bajamos el volumen los días antes para que llegues con energía.">
+      <Q title={quema ? "¿Tienes una fecha importante?" : "¿Tienes una competencia o un evento importante?"} sub={quema ? "Opcional. Un viaje, una boda o una meta con fecha: tu coach la tiene en cuenta." : "Opcional. Si cae dentro de la temporada, bajamos el volumen los días antes para que llegues con energía."}>
         <label className="block"><span className="text-sm font-bold text-ink">Fecha</span><input type="date" value={(d.eventDate as string) ?? ""} onChange={(e) => up({ eventDate: e.target.value || null })} className="input mt-1.5 h-12" /></label>
-        {d.eventDate ? <label className="block"><span className="text-sm font-bold text-ink">¿Qué es?</span><input value={(d.eventType as string) ?? ""} onChange={(e) => up({ eventType: e.target.value.slice(0, 60) })} placeholder={sport === "running" ? "Por ejemplo: 21K de mi ciudad" : sport === "raquetas" ? "Por ejemplo: torneo del club" : "Por ejemplo: competencia del box"} className="input mt-1.5 h-12" /></label> : null}
+        {d.eventDate ? <label className="block"><span className="text-sm font-bold text-ink">¿Qué es?</span><input value={(d.eventType as string) ?? ""} onChange={(e) => up({ eventType: e.target.value.slice(0, 60) })} placeholder={sport === "running" ? "Por ejemplo: 21K de mi ciudad" : sport === "raquetas" ? "Por ejemplo: torneo del club" : quema ? "Por ejemplo: un viaje o una boda" : "Por ejemplo: competencia del box"} className="input mt-1.5 h-12" /></label> : null}
         {d.eventDate ? <button type="button" onClick={() => up({ eventDate: null, eventType: null })} className="tap text-sm font-semibold text-muted underline underline-offset-4">No tengo un evento</button> : null}
       </Q>
     ) });
@@ -204,7 +216,7 @@ export function IntakeWizard({ slug, sport, initial, started, startsLabel }: { s
             <Q title="Así queda tu semana" sub={started ? "Confírmala o ajusta tus días. Puedes cambiarla cuando quieras desde la página de tu temporada." : `Tu temporada empieza el ${startsLabel}. Puedes cambiar tus respuestas antes y durante la temporada.`}>
               {plan && <WeekSummary sport={sport} plan={plan} />}
               {plan?.warnings.map((w) => <p key={w} role="alert" className="flex gap-2 rounded-2xl bg-ember/10 p-3 text-sm font-semibold text-ember-ink"><Warning weight="duotone" className="mt-0.5 size-5 shrink-0" />{w}</p>)}
-              {plan && !plan.warnings.length && <p className="flex gap-2 rounded-2xl bg-peel/10 p-3 text-sm font-semibold text-peel"><CheckCircle weight="duotone" className="mt-0.5 size-5 shrink-0" />Nada de piernas pesadas el día antes de tu {sport === "running" ? "carrera larga" : sport === "raquetas" ? "partido" : "box"}.</p>}
+              {plan && !plan.warnings.length && <p className="flex gap-2 rounded-2xl bg-peel/10 p-3 text-sm font-semibold text-peel"><CheckCircle weight="duotone" className="mt-0.5 size-5 shrink-0" />{quema ? "Piernas y tren superior en días separados, y el circuito lejos de tu día de piernas." : <>Nada de piernas pesadas el día antes de tu {sport === "running" ? "carrera larga" : sport === "raquetas" ? "partido" : "box"}.</>}</p>}
             </Q>
           </>
         )}

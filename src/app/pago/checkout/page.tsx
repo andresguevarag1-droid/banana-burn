@@ -81,7 +81,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
           </ul>
           {plan.excluded.length > 0 && <p className="mt-3 text-xs text-muted">No incluye: <span className="line-through">{plan.excluded.map(noBreakGlp1).join(", ")}</span>.</p>}
           <p className="mt-3 text-xs text-muted">{noBreakGlp1("Banana Shield para GLP-1: No sustituye la indicación de tu médico.")}</p>
-          {!annual && <p className="mt-2 text-xs text-muted">La temporada deportiva gratis está incluida solo en el plan anual.</p>}
+          <p className="mt-2 text-xs text-muted">Incluye la Temporada 2 (desde el 4 de enero), mensual o anual.</p>
         </details>
       </section>
     </div>

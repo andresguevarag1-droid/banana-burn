@@ -768,8 +768,8 @@ function localized<C extends { subject: string; preheader: string; paragraphs: s
 export type TrialStepDay = 2 | 4 | 6;
 
 const [ENTRENO, COMPLETO] = PLANS;
-/** "Cada año pagado incluye una temporada deportiva gratis", dicho desde ANNUAL_SEASON_NOTE. */
-const seasonLine = ANNUAL_SEASON_NOTE.replace(/^Incluye 1 /, "incluye una ");
+/** "Todos los planes incluyen la Temporada 2", dicho desde ANNUAL_SEASON_NOTE (desde la T2 vienen en el plan). */
+const seasonLine = `Todos los planes ${ANNUAL_SEASON_NOTE.replace(/^Incluye /, "incluyen ")}`;
 
 /** Copy de cada pieza. El último párrafo lo firma Coach Banana. */
 export const TRIAL_SEQUENCE: Record<TrialStepDay, { subject: string; preheader: string; paragraphs: string[]; cta: string; path: string; kind: BtnKind }> = {
@@ -789,7 +789,7 @@ export const TRIAL_SEQUENCE: Record<TrialStepDay, { subject: string; preheader: 
     paragraphs: [
       "Seguir te permite comparar tu fuerza, peso, medidas y fotos en Progreso. No todo el avance se ve en la báscula.",
       `Con ${COMPLETO.name} también puedes registrar tus comidas y consultar tus calorías y macros. La nutrición está incluida durante tu prueba; después depende del plan que elijas.`,
-      `¿También corres? Banana Run registra tus carreras con GPS. Para un plan de carrera guiado, explora la Temporada Running. Las temporadas se adquieren aparte; cada año pagado de un plan anual ${seasonLine}.`,
+      `¿También corres? Banana Run registra tus carreras con GPS. Para un plan de carrera guiado, explora la Temporada Running. ${seasonLine}, sin pagos extra.`,
       "Revisa qué quieres mantener en tu rutina y qué plan lo incluye.",
     ],
     cta: "Ver qué incluye mi plan", path: "/app/incluye", kind: "primary",
@@ -799,7 +799,7 @@ export const TRIAL_SEQUENCE: Record<TrialStepDay, { subject: string; preheader: 
     preheader: "Compara el ahorro anual y las opciones mensuales en Mi plan.",
     paragraphs: [
       "Revisa qué opción se adapta a ti.",
-      `Anual: ${ENTRENO.name} cuesta ${usd2(ENTRENO.price.anual)} al año; ahorras ${usd2(annualSaving(ENTRENO))} frente a 12 mensualidades. ${COMPLETO.name} cuesta ${usd2(COMPLETO.price.anual)} al año; ahorras ${usd2(annualSaving(COMPLETO))}. Cada año pagado ${seasonLine}.`,
+      `Anual: ${ENTRENO.name} cuesta ${usd2(ENTRENO.price.anual)} al año; ahorras ${usd2(annualSaving(ENTRENO))} frente a 12 mensualidades. ${COMPLETO.name} cuesta ${usd2(COMPLETO.price.anual)} al año; ahorras ${usd2(annualSaving(COMPLETO))}. ${seasonLine}.`,
       `Mensual: ${ENTRENO.name} cuesta ${usd2(ENTRENO.price.mes)} al mes y ${COMPLETO.name}, ${usd2(COMPLETO.price.mes)} al mes. Nutrición está incluida solo en ${COMPLETO.name}.`,
       "Estos son precios regulares en USD, con IVA incluido. El ahorro anual compara 12 meses a precio regular, sin promociones.",
       "En Mi plan puedes revisar tu elección y las condiciones que aplican a tu cuenta antes de confirmar cualquier cambio.",
@@ -1294,7 +1294,7 @@ export const RECOVERY_MAILS: Record<RecoveryDay, { subject: string; preheader: s
     subject: "Tu progreso te espera",
     preheader: "Tu prueba terminó. Elige tu plan y sigue donde quedaste.",
     paragraphs: [
-      `Para seguir, elige tu plan en Mi plan. El anual aparece primero: ${ENTRENO.name} cuesta ${usd2(ENTRENO.price.anual)} al año y ${COMPLETO.name}, ${usd2(COMPLETO.price.anual)} al año. Cada año pagado ${seasonLine}. Si prefieres mes a mes, ${ENTRENO.name} cuesta ${usd2(ENTRENO.price.mes)} y ${COMPLETO.name}, ${usd2(COMPLETO.price.mes)}.`,
+      `Para seguir, elige tu plan en Mi plan. El anual aparece primero: ${ENTRENO.name} cuesta ${usd2(ENTRENO.price.anual)} al año y ${COMPLETO.name}, ${usd2(COMPLETO.price.anual)} al año. ${seasonLine}. Si prefieres mes a mes, ${ENTRENO.name} cuesta ${usd2(ENTRENO.price.mes)} y ${COMPLETO.name}, ${usd2(COMPLETO.price.mes)}.`,
       "Precios en USD, con IVA incluido. Revisa el plan y el total antes de confirmar el pago.",
     ],
     cta: "Elegir mi plan", path: "/app/suscripcion",

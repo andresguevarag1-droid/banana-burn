@@ -9,7 +9,7 @@ import { FunnelTracker } from "@/components/analytics";
 import { purchaseEventId } from "@/lib/meta-pixel";
 
 import { usd2 } from "@/lib/num";
-import { canEnroll, longDate, SEASONS_T1 } from "@/lib/seasons";
+import { canEnroll, longDate, SEASONS_T2 } from "@/lib/seasons";
 import { todayFor } from "@/lib/today";
 import { REF_GROUP_SIZE, REF_BASE_MONTHS, REF_ANNUAL_MONTHS, REF_WINDOW_DAYS, REF_MAX_REWARDS_YEAR } from "@/lib/referrals";
 
@@ -78,7 +78,7 @@ export default async function Exito({ searchParams }: { searchParams: Promise<{ 
 
   const plan = PLANS.find((p) => p.name === planName);
   const nutrition = plan?.nutrition;
-  const season = SEASONS_T1[0];
+  const season = SEASONS_T2[0];
   const seasonOpen = canEnroll(season, todayFor(v).iso);
   return (
     <Card icon={<MonkeyBanana className="size-10" />} tone="ok" title={`${planName ?? "Tu plan"} ya está activo`} body="Todo lo que llevas sigue ahí. El siguiente paso es tu entreno de hoy.">
@@ -98,10 +98,9 @@ export default async function Exito({ searchParams }: { searchParams: Promise<{ 
           <Link href={`/app/suscripcion?plan=${plan.id}&pago=anual`} data-cta="exito-anual" className="tap inline-flex min-h-11 items-center font-bold text-sm text-ink underline underline-offset-4">Ver cambio a anual</Link>
         </section>}
         {seasonOpen && <section aria-labelledby="exito-temporada" className="rounded-3xl border border-line p-4 space-y-2">
-          <h2 id="exito-temporada" className="font-extrabold text-ink">Temporada 1: elige tu deporte</h2>
-          <p className="text-sm text-body">Running, Raquetas o Cross Training. Del {longDate(season.startsOn)} al {longDate(season.endsOn)}. Inscripciones hasta el {longDate(season.enrollUntil)}.</p>
-          <p className="text-sm text-muted">{billing === "anual" ? "Tu anual incluye 1 temporada por año pagado. Revisa si tienes el canje disponible." : "Se compra aparte o puedes usar la temporada incluida al cambiar a anual."}</p>
-          <Link href="/app/temporadas" data-cta="exito-temporadas" className="tap inline-flex min-h-11 items-center font-bold text-sm text-ink underline underline-offset-4">Ver Temporada 1</Link>
+          <h2 id="exito-temporada" className="font-extrabold text-ink">Tu plan incluye la Temporada 2</h2>
+          <p className="text-sm text-body">Quema, Running, Raquetas o Cross Training. Del {longDate(season.startsOn)} al {longDate(season.endsOn)}, sin pagos extra.</p>
+          <Link href="/app/temporadas" data-cta="exito-temporadas" className="tap inline-flex min-h-11 items-center font-bold text-sm text-ink underline underline-offset-4">Unirme a mi temporada</Link>
         </section>}
         <section aria-labelledby="exito-referidos" className="rounded-3xl border border-line p-4 space-y-2">
           <h2 id="exito-referidos" className="font-extrabold text-ink">Invita y gana meses gratis</h2>

@@ -6,8 +6,8 @@ import { ANNUAL_SEASON_NOTE, PLANS, annualSaving } from "@/lib/plans";
 import { usd2 } from "@/lib/num";
 
 const [ENTRENO, COMPLETO] = PLANS;
-const seasonEs = ANNUAL_SEASON_NOTE.replace(/^Incluye 1 /, "incluye una ");
-const SEASON = "includes one free sports season";
+const seasonEs = `Todos los planes ${ANNUAL_SEASON_NOTE.replace(/^Incluye /, "incluyen ")}`;
+const SEASON = "Every plan includes Season 2";
 const TRAINING = "Training", FULL = "Training + Nutrition";
 
 export const EMAIL: Record<string, string> = {
@@ -41,15 +41,15 @@ export const EMAIL: Record<string, string> = {
     "Keeping going lets you compare your strength, weight, measurements and photos in Progress. Not all progress shows up on the scale.",
   [`Con ${COMPLETO.name} también puedes registrar tus comidas y consultar tus calorías y macros. La nutrición está incluida durante tu prueba; después depende del plan que elijas.`]:
     `With ${FULL} you can also log your meals and check your calories and macros. Nutrition is included during your trial. After that, it depends on the plan you choose.`,
-  [`¿También corres? Banana Run registra tus carreras con GPS. Para un plan de carrera guiado, explora la Temporada Running. Las temporadas se adquieren aparte; cada año pagado de un plan anual ${seasonEs}.`]:
-    `Do you run too? Banana Run tracks your runs with GPS. For a guided running plan, check out the Running Season. Seasons are bought separately, and each paid year of a yearly plan ${SEASON}.`,
+  [`¿También corres? Banana Run registra tus carreras con GPS. Para un plan de carrera guiado, explora la Temporada Running. ${seasonEs}, sin pagos extra.`]:
+    `Do you run too? Banana Run tracks your runs with GPS. For a guided running plan, check out the Running Season. ${SEASON}, at no extra cost.`,
   "Revisa qué quieres mantener en tu rutina y qué plan lo incluye.": "Look at what you want to keep in your routine and which plan includes it.",
   "Ver qué incluye mi plan": "See what my plan includes",
   "Elige cómo quieres seguir": "Choose how you want to keep going",
   "Compara el ahorro anual y las opciones mensuales en Mi plan.": "Compare the yearly savings and the monthly options in My plan.",
   "Revisa qué opción se adapta a ti.": "See which option fits you.",
-  [`Anual: ${ENTRENO.name} cuesta ${usd2(ENTRENO.price.anual)} al año; ahorras ${usd2(annualSaving(ENTRENO))} frente a 12 mensualidades. ${COMPLETO.name} cuesta ${usd2(COMPLETO.price.anual)} al año; ahorras ${usd2(annualSaving(COMPLETO))}. Cada año pagado ${seasonEs}.`]:
-    `Yearly: ${TRAINING} costs ${usd2(ENTRENO.price.anual)} a year, so you save ${usd2(annualSaving(ENTRENO))} compared with 12 monthly payments. ${FULL} costs ${usd2(COMPLETO.price.anual)} a year, so you save ${usd2(annualSaving(COMPLETO))}. Each paid year ${SEASON}.`,
+  [`Anual: ${ENTRENO.name} cuesta ${usd2(ENTRENO.price.anual)} al año; ahorras ${usd2(annualSaving(ENTRENO))} frente a 12 mensualidades. ${COMPLETO.name} cuesta ${usd2(COMPLETO.price.anual)} al año; ahorras ${usd2(annualSaving(COMPLETO))}. ${seasonEs}.`]:
+    `Yearly: ${TRAINING} costs ${usd2(ENTRENO.price.anual)} a year, so you save ${usd2(annualSaving(ENTRENO))} compared with 12 monthly payments. ${FULL} costs ${usd2(COMPLETO.price.anual)} a year, so you save ${usd2(annualSaving(COMPLETO))}. ${SEASON}.`,
   [`Mensual: ${ENTRENO.name} cuesta ${usd2(ENTRENO.price.mes)} al mes y ${COMPLETO.name}, ${usd2(COMPLETO.price.mes)} al mes. Nutrición está incluida solo en ${COMPLETO.name}.`]:
     `Monthly: ${TRAINING} costs ${usd2(ENTRENO.price.mes)} a month and ${FULL} costs ${usd2(COMPLETO.price.mes)} a month. Nutrition is only included in ${FULL}.`,
   "Estos son precios regulares en USD, con IVA incluido. El ahorro anual compara 12 meses a precio regular, sin promociones.":
@@ -97,8 +97,8 @@ export const EMAIL: Record<string, string> = {
     "Your plan{days} is still ready in your account, with routines built from your details.",
   "Tu progreso te espera": "Your progress is waiting",
   "Tu prueba terminó. Elige tu plan y sigue donde quedaste.": "Your trial ended. Choose your plan and pick up where you left off.",
-  [`Para seguir, elige tu plan en Mi plan. El anual aparece primero: ${ENTRENO.name} cuesta ${usd2(ENTRENO.price.anual)} al año y ${COMPLETO.name}, ${usd2(COMPLETO.price.anual)} al año. Cada año pagado ${seasonEs}. Si prefieres mes a mes, ${ENTRENO.name} cuesta ${usd2(ENTRENO.price.mes)} y ${COMPLETO.name}, ${usd2(COMPLETO.price.mes)}.`]:
-    `To keep going, choose your plan in My plan. Yearly comes first: ${TRAINING} costs ${usd2(ENTRENO.price.anual)} a year and ${FULL} costs ${usd2(COMPLETO.price.anual)} a year. Each paid year ${SEASON}. If you'd rather pay month to month, ${TRAINING} costs ${usd2(ENTRENO.price.mes)} and ${FULL} costs ${usd2(COMPLETO.price.mes)}.`,
+  [`Para seguir, elige tu plan en Mi plan. El anual aparece primero: ${ENTRENO.name} cuesta ${usd2(ENTRENO.price.anual)} al año y ${COMPLETO.name}, ${usd2(COMPLETO.price.anual)} al año. ${seasonEs}. Si prefieres mes a mes, ${ENTRENO.name} cuesta ${usd2(ENTRENO.price.mes)} y ${COMPLETO.name}, ${usd2(COMPLETO.price.mes)}.`]:
+    `To keep going, choose your plan in My plan. Yearly comes first: ${TRAINING} costs ${usd2(ENTRENO.price.anual)} a year and ${FULL} costs ${usd2(COMPLETO.price.anual)} a year. ${SEASON}. If you'd rather pay month to month, ${TRAINING} costs ${usd2(ENTRENO.price.mes)} and ${FULL} costs ${usd2(COMPLETO.price.mes)}.`,
   "Precios en USD, con IVA incluido. Revisa el plan y el total antes de confirmar el pago.":
     "Prices in USD, tax included. Check the plan and the total before you confirm the payment.",
   "Elegir mi plan": "Choose my plan",

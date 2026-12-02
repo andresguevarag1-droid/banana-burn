@@ -9,11 +9,12 @@ import { isProgram, usd } from "@/lib/challenges";
 import { getProgramStates } from "@/lib/programs-server";
 import { getIntake, getSeason, getSeasonsView } from "@/lib/seasons-server";
 import { COACHES, seasonCoachId } from "@/lib/coaches";
-import { SPORTS, canEnroll, daysToStart, longDate, parseSeasonSlug, planWeek, seasonStatus, seasonWeek } from "@/lib/seasons";
+import { SPORTS, canEnroll, daysToStart, joinWeek, longDate, parseSeasonSlug, planWeek, seasonStatus, seasonWeek } from "@/lib/seasons";
 import { tilopayOfferedTo } from "@/lib/tilopay";
 import { providerFor } from "@/lib/pay-provider";
 import { SafeImage } from "@/components/safe-image";
 import { SeasonBuy } from "@/components/temporadas/season-buy";
+import { SeasonJoin } from "@/components/temporadas/season-join";
 import { SeasonActivate } from "@/components/temporadas/season-activate";
 import { WeekSummary } from "@/components/temporadas/week-summary";
 
@@ -22,7 +23,7 @@ type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ pago?: str
 export async function generateMetadata({ params }: P) {
   const { slug } = await params;
   const m = parseSeasonSlug(slug);
-  return { title: m ? `Temporada de ${SPORTS[m.sport].name}` : "Temporada" };
+  return { title: m ? (m.sport === "quema" ? `Temporada ${m.number}: Quema` : `Temporada de ${SPORTS[m.sport].name}`) : "Temporada" };
 }
 
 const PAGO: Record<string, string> = {
@@ -60,14 +61,14 @@ export default async function Temporada({ params, searchParams }: P) {
 
       <section className="card overflow-hidden md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="relative hidden md:block md:min-h-80 bg-[var(--sport-soft)]">
-          <SafeImage src={coach.hello} alt={`${coach.name} con ropa de ${info.name.toLowerCase()}`} fill priority sizes="(min-width: 768px) 45vw, 100vw" className="object-contain object-bottom p-4 mix-blend-multiply" />
+          <SafeImage src={coach.hello} alt={m.sport === "quema" ? `${coach.name} lista para entrenar` : `${coach.name} con ropa de ${info.name.toLowerCase()}`} fill priority sizes="(min-width: 768px) 45vw, 100vw" className="object-contain object-bottom p-4 mix-blend-multiply" />
         </div>
         <div className="space-y-4 p-5 sm:p-7">
           <span className="chip h-7 w-fit bg-[var(--sport)] text-white">{info.mode}</span>
           <h1 className="text-3xl font-extrabold tracking-tight text-ink text-balance">{s.title}</h1>
           <p className="text-body text-pretty">{info.tagline} {meta?.who}</p>
           <p className="flex items-center gap-2 text-sm font-semibold text-ink"><CalendarCheck weight="duotone" className="size-5 text-[var(--sport)]" />Del {longDate(s.startsOn)} al {longDate(s.endsOn)}</p>
-          <p className="text-sm font-semibold text-ink">Inscripciones hasta el {longDate(s.enrollUntil)}.</p>
+          <p className="text-sm font-semibold text-ink">{s.included ? "Incluida en tu plan. Te puedes unir durante toda la temporada." : `Inscripciones hasta el ${longDate(s.enrollUntil)}.`}</p>
           <p className="flex items-center gap-2 text-sm font-semibold text-ink"><Timer weight="duotone" className="size-5 text-[var(--sport)]" />{status === "preventa" ? `Empieza en ${daysToStart(s, view.today)} días` : status === "activa" ? `Semana ${seasonWeek(s, view.today)} de 8` : "Esta temporada terminó"}</p>
 
           {owned ? (
@@ -85,10 +86,11 @@ export default async function Temporada({ params, searchParams }: P) {
             </div>
           ) : canEnroll(s, view.today) ? (
             <div className="border-t border-line pt-4">
-              {view.access || v.demo ? <SeasonBuy slug={slug} price={usd(s.priceMinor)} annual={!!view.annual} tilopay={tilopay} suggested={suggested} /> : <Link href="/app/suscripcion" className="btn-primary w-full h-12">Activa tu plan para sumar una temporada</Link>}
+              {s.included ? (view.paid ? <SeasonJoin slug={slug} name={info.name} late={joinWeek(s, view.today)} /> : <Link href="/app/suscripcion" className="btn-primary w-full h-12">Activa tu plan para unirte</Link>)
+                : view.access || v.demo ? <SeasonBuy slug={slug} price={usd(s.priceMinor)} annual={!!view.annual} tilopay={tilopay} suggested={suggested} /> : <Link href="/app/suscripcion" className="btn-primary w-full h-12">Activa tu plan para sumar una temporada</Link>}
             </div>
           ) : (
-            <p className="rounded-2xl bg-cream p-3 text-sm text-body">Las inscripciones de esta temporada cerraron. La próxima temporada abre cuando esta termine y llega con ejercicios nuevos; te avisamos en Novedades.</p>
+            <p className="rounded-2xl bg-cream p-3 text-sm text-body">{s.included ? "Esta temporada terminó." : "Las inscripciones de esta temporada cerraron."} La próxima temporada llega con ejercicios nuevos; te avisamos en Novedades.</p>
           )}
         </div>
       </section>
@@ -116,9 +118,9 @@ export default async function Temporada({ params, searchParams }: P) {
             <h2 className="text-xl font-extrabold text-ink">Qué incluye</h2>
             <ul className="space-y-2">{meta.outcomes.map((o) => <li key={o} className="flex gap-2 text-body"><CheckCircle weight="duotone" className="mt-0.5 size-5 shrink-0 text-[var(--sport)]" />{o}</li>)}</ul>
             <ul className="space-y-2 border-t border-line pt-3 text-sm text-body">
-              <li>Tu coach con ropa de {info.name.toLowerCase()}, consejos y comida para tu deporte.</li>
+              <li>{m.sport === "quema" ? "Tu coach, consejos y comida pensados para bajar grasa sin perder músculo." : `Tu coach con ropa de ${info.name.toLowerCase()}, consejos y comida para tu deporte.`}</li>
               <li>2 a 4 sesiones por semana de 30, 45 o 60 minutos, en gimnasio o en casa.</li>
-              <li>Descarga en la semana 4 y antes de tu competencia.</li>
+              <li>{m.sport === "quema" ? "Descarga en la semana 4 y prueba de inicio y final para ver tu avance." : "Descarga en la semana 4 y antes de tu competencia."}</li>
             </ul>
           </div>
         </section>

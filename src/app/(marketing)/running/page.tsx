@@ -4,8 +4,7 @@ import { ArrowRight, CalendarCheck, CheckCircle, Flag, Medal, SpeakerHigh, Timer
 import { Phone } from "@/components/phone";
 import { SafeImage } from "@/components/safe-image";
 import { COACHES, seasonCoachId } from "@/lib/coaches";
-import { usd } from "@/lib/challenges";
-import { SEASONS_T1, longDate } from "@/lib/seasons";
+import { SEASONS_T2, longDate } from "@/lib/seasons";
 import { StickyCta } from "../sticky-cta";
 import { cardRequiredNow } from "@/lib/card-required";
 import { PLANS } from "@/lib/plans";
@@ -23,7 +22,7 @@ const DESCRIPTION = "Plan de carrera para 5K, 10K, 21K, 42K o trail, con tus rit
 export const metadata = { title: TITLE, description: DESCRIPTION, ...social({ title: `${TITLE} | Banana Burn`, description: DESCRIPTION, path: "/running", og: { t: "Ritmo con GPS y fuerza para correr", s: "Plan de carrera, ritmos, voz y fuerza para corredores." } }) };
 
 
-const RUN = SEASONS_T1.find((s) => s.sport === "running")!;
+const RUN = SEASONS_T2.find((s) => s.sport === "running")!;
 
 const FEATURES = [
   [CalendarCheck, "Tu plan hasta la línea de salida", "Eliges tu carrera y tu meta. Te armamos las semanas: base, construcción, pico y afinar, con fáciles, tempo, series y tu carrera larga."],
@@ -36,11 +35,11 @@ const FEATURES = [
 
 // #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse (card = cardRequiredNow()): sin "sin tarjeta".
 const faq = (card = cardRequiredNow()) => [
-  payNowNow() ? ["¿Qué incluye tu plan?", "Tu plan de entrenamiento con todo incluido desde el primer día, con garantía de 7 días: si no es para ti, te devolvemos el 100 %. La compra de la Temporada Running no está incluida: se paga aparte."] as const : ["¿Qué incluye la prueba de 7 días?", card ? "Puedes probar tu plan de entrenamiento con todo incluido. Dejas tu tarjeta al registrarte y hoy no se cobra nada. La compra de la Temporada Running no está incluida: se paga aparte. Al terminar se cobra el plan que elegiste, salvo que canceles antes desde Mi plan." : "Puedes probar tu plan de entrenamiento sin tarjeta. La compra de la Temporada Running no está incluida: se paga aparte. Al terminar, eliges tu plan desde Mi plan."] as const,
+  payNowNow() ? ["¿Qué incluye tu plan?", "Tu plan de entrenamiento con todo incluido desde el primer día, también la Temporada 2 de Running, con garantía de 7 días: si no es para ti, te devolvemos el 100 %."] as const : ["¿Qué incluye la prueba de 7 días?", card ? "Puedes probar tu plan de entrenamiento con todo incluido. Dejas tu tarjeta al registrarte y hoy no se cobra nada. La Temporada 2 viene incluida en los planes pagos. Al terminar se cobra el plan que elegiste, salvo que canceles antes desde Mi plan." : "Puedes probar tu plan de entrenamiento sin tarjeta. La Temporada 2 viene incluida en los planes pagos. Al terminar, eliges tu plan desde Mi plan."] as const,
   ["¿Sirve si ya tengo un plan de mi club o mi entrenador?", "Sí. Marcas \"Ya tengo plan de carrera\" y los días que haces series o tempo. Banana Burn solo arma tu fuerza, movilidad y técnica alrededor de esos días, sin chocar."],
   ["¿Necesito un reloj?", "No. Registras tus carreras con el GPS de tu teléfono, con la app abierta y la pantalla encendida. Tus recorridos son privados."],
-  ["¿Cuánto cuesta?", `La Temporada Running cuesta ${usd(RUN.priceMinor)}, pago único, y se suma a tu plan${payNowNow() ? "" : " o a tu prueba gratis"}. El plan anual incluye 1 temporada deportiva por año pagado. El GPS, tu historial y tus km de la semana vienen en todos los planes.`],
-  ["¿Cuándo empieza?", `La Temporada 1 va del ${longDate(RUN.startsOn)} al ${longDate(RUN.endsOn)}, con inscripciones hasta el ${longDate(RUN.enrollUntil)}. Tu plan de carrera arranca el día que eliges tu carrera.`],
+  ["¿Cuánto cuesta?", "La Temporada 2 de Running viene incluida en todos los planes de Banana Burn, sin pagos extra. El GPS, tu historial y tus km de la semana también vienen en todos los planes."],
+  ["¿Cuándo empieza?", `La Temporada 2 va del ${longDate(RUN.startsOn)} al ${longDate(RUN.endsOn)} de 2027 y te puedes unir durante toda la temporada. Tu plan de carrera arranca el día que eliges tu carrera.`],
   ["¿Para qué distancias?", "5K, 10K, medio maratón, maratón y trail. Desde tu primera carrera hasta bajar tu marca."],
   ["¿Y si me lesiono o me duele algo?", "Marcas tus molestias y cambiamos los ejercicios que cargan esa zona. Si algo duele de forma distinta a la fatiga normal, descansa y consulta a un profesional de salud."],
 ] as const;
@@ -64,7 +63,7 @@ export default function RunningLanding() {
           {card ? <p className="mt-2 text-sm text-ink">{todayLine()} Cancelas cuando quieras.</p> : <>
           <p className="mt-2 text-sm text-ink">Sin tarjeta. Cancelas cuando quieras.</p>
           <Link href={SIGNUP} data-cta="running-sin-tarjeta" className="tap flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">Continuar sin tarjeta</Link></>}
-          <p className="mt-2 text-sm font-semibold text-ink">Temporada Running: {usd(RUN.priceMinor)} pago único. El anual incluye 1 temporada deportiva por año pagado.</p>
+          <p className="mt-2 text-sm font-semibold text-ink">Temporada 2 de Running incluida en tu plan, desde el {longDate(RUN.startsOn)}.</p>
         </div>
         <div className="relative mx-auto flex w-full max-w-[480px] items-end justify-center gap-4">
           <Phone src="/landing/running-hub.webp" alt="Banana Run: empieza tu carrera con tu coach en ropa de correr" priority sizes="240px" className="w-[220px] sm:w-[250px]" />
@@ -107,30 +106,26 @@ export default function RunningLanding() {
             <ul className="mt-6 space-y-3 text-paper">
               {["Corres con tu club o tu entrenador: armamos la fuerza alrededor de tus días.", "Corres solo: te damos el plan completo con tus ritmos.", "Entrenas en casa o en el gimnasio: la fuerza se adapta a tu equipo.", "Cada carrera con GPS ajusta tu plan: si faltó la larga o te pasaste de km, lo acomodamos."].map((x) => <li key={x} className="flex gap-3"><CheckCircle weight="duotone" className="mt-0.5 size-5 shrink-0 text-banana" />{x}</li>)}
             </ul>
-            <p className="mt-6 text-sm font-semibold text-banana">Temporada Running {usd(RUN.priceMinor)}, pago único. El anual incluye 1 temporada deportiva por año pagado.</p>
+            <p className="mt-6 text-sm font-semibold text-banana">La Temporada 2 de Running viene incluida en tu plan.</p>
           </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6" aria-labelledby="precio-running">
-        <h2 id="precio-running" className="text-3xl font-extrabold text-ink text-balance">Una temporada o un año de entrenamiento</h2>
-        <p className="mt-3 text-body">Precios en USD, IVA incluido. El anual se paga completo. Para entrenar la temporada necesitas un plan activo{payNowNow() ? "" : " o tu prueba gratis"}.</p>
+        <h2 id="precio-running" className="text-3xl font-extrabold text-ink text-balance">Tu plan incluye la Temporada Running</h2>
+        <p className="mt-3 text-body">Precios en USD, IVA incluido. La temporada no se paga aparte: viene en todos los planes, mensual o anual.</p>
         <div className="mt-6 grid gap-5 md:grid-cols-2">
           <article className="card p-6">
-            <h3 className="text-xl font-extrabold text-ink">Temporada Running</h3>
-            <p className="mt-3 text-3xl font-extrabold tabular-nums text-ink">US{usd(RUN.priceMinor)} <span className="text-sm font-semibold">pago único</span></p>
-            <p className="mt-3 text-body">Del <time dateTime={RUN.startsOn}>{longDate(RUN.startsOn)}</time> al <time dateTime={RUN.endsOn}>{longDate(RUN.endsOn)}</time>.</p>
-            <p className="mt-2 text-sm text-body">Inscripciones hasta el <time dateTime={RUN.enrollUntil}>{longDate(RUN.enrollUntil)}</time>.</p>
-            <p className="mt-3 text-body">Incluye Banana Run completo y fuerza organizada alrededor de tus carreras.</p>
-            <p className="mt-2 text-sm text-muted"><s>Suscripción al plan de Banana Burn incluida</s></p>
+            <h3 className="text-xl font-extrabold text-ink">Temporada 2 de Running</h3>
+            <p className="mt-3 text-3xl font-extrabold text-ink">Incluida en tu plan</p>
+            <p className="mt-3 text-body">Del <time dateTime={RUN.startsOn}>{longDate(RUN.startsOn)}</time> al <time dateTime={RUN.endsOn}>{longDate(RUN.endsOn)}</time> de 2027. Te puedes unir durante toda la temporada.</p>
+            <p className="mt-3 text-body">Incluye Banana Run completo y fuerza organizada alrededor de tus carreras, con ejercicios nuevos.</p>
           </article>
           <article className="rounded-3xl bg-ink p-6 text-paper">
-            <h3 className="text-xl font-extrabold">Anual: 1 temporada deportiva gratis</h3>
-            <p className="mt-3 text-sm">Por cada año pagado. Puedes elegir Running si no has usado tu temporada incluida.</p>
-            {PLANS.map((plan) => <p key={plan.id} className="mt-4 font-bold">{plan.name}: <span className="tabular-nums">US{usd2(plan.price.anual)}</span> al año</p>)}
-            <p className="mt-4 text-sm">Entreno incluye fuerza y progreso. Entreno + Nutrición agrega calorías, macros y registro de comidas.</p>
-            <p className="mt-3 text-sm"><s>Nutrición en el plan Entreno</s></p>
-            <Link href="/precios" data-cta="running-precios" className="tap mt-3 inline-flex min-h-11 items-center text-banana underline underline-offset-4">Comparar los planes anuales</Link>
+            <h3 className="text-xl font-extrabold">Elige tu plan</h3>
+            {PLANS.map((plan) => <p key={plan.id} className="mt-4 font-bold">{plan.name}: <span className="tabular-nums">US{usd2(plan.price.mes)}</span> al mes o <span className="tabular-nums">US{usd2(plan.price.anual)}</span> al año</p>)}
+            <p className="mt-4 text-sm">Entreno incluye fuerza, progreso y temporadas. Entreno + Nutrición agrega calorías, macros y registro de comidas.</p>
+            <Link href="/precios" data-cta="running-precios" className="tap mt-3 inline-flex min-h-11 items-center text-banana underline underline-offset-4">Comparar los planes</Link>
           </article>
         </div>
       </section>

@@ -34,7 +34,7 @@ Banana Burn es una LinkApp (marca registrada en Costa Rica, usada con permiso): 
 ## Precios (USD)
 ${plans}
 - ${PREMIUM_RETOS_NOTE}
-- Temporadas: pago único de $14.99 (Running), $16.99 (Raquetas) o $18.99 (Cross Training), sobre un plan activo${o.payNow ? "" : " o la prueba gratis"}. El plan anual incluye 1 temporada deportiva gratis por cada año pagado.
+- Temporadas: programas de 8 semanas con fechas oficiales. La Temporada 2 (4 de enero al 28 de febrero de 2027) viene incluida en todos los planes pagos: Quema (bajar grasa), Running, Raquetas y Cross Training.
 - ${o.llms} Pago con tarjeta de crédito o débito (Visa o Mastercard). Se cancela cuando quieras.
 
 ## Enlaces

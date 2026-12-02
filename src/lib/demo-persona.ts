@@ -23,7 +23,7 @@ export type DemoState = {
   /** Persona del demo: Sofía (chica) o Andrés. */
   girl: boolean;
   /** Temporada activa del demo (?temporada=running|raquetas|cross): empezó hace 9 días, en la semana 2. */
-  season: "running" | "raquetas" | "cross" | null;
+  season: "running" | "raquetas" | "cross" | "quema" | null;
 };
 
 /** Valores que el middleware acepta para cada cookie (lo mismo se valida al leer). */
@@ -39,7 +39,7 @@ export function parseDemoState(get: (k: string) => string | undefined): DemoStat
   const per = get(DEMO_COOKIE.persona);
   const girl = per === "chica" ? true : per === "chico" ? false : isDemoGirlProgram(program);
   const se = get(DEMO_COOKIE.season);
-  const season = se === "running" || se === "raquetas" || se === "cross" ? se : null;
+  const season = se === "running" || se === "raquetas" || se === "cross" || se === "quema" ? se : null;
   return { program, day, status, girl, season };
 }
 

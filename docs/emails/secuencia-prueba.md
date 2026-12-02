@@ -36,7 +36,7 @@ Seguir te permite comparar tu fuerza, peso, medidas y fotos en Progreso. No todo
 
 Con Entreno + Nutrición también puedes registrar tus comidas y consultar tus calorías y macros. La nutrición está incluida durante tu prueba; después depende del plan que elijas.
 
-¿También corres? Banana Run registra tus carreras con GPS. Para un plan de carrera guiado, explora la Temporada Running. Las temporadas se adquieren aparte; cada año pagado de un plan anual incluye una temporada deportiva gratis.
+¿También corres? Banana Run registra tus carreras con GPS. Para un plan de carrera guiado, explora la Temporada Running. Todos los planes incluyen la Temporada 2, sin pagos extra.
 
 Revisa qué quieres mantener en tu rutina y qué plan lo incluye.
 
@@ -58,7 +58,7 @@ Referencias para revisión, sin agregar botones al correo: Progreso `/app/progre
 
 Revisa qué opción se adapta a ti.
 
-Anual: Entreno cuesta $59.99 al año; ahorras $59.89 frente a 12 mensualidades. Entreno + Nutrición cuesta $89.99 al año; ahorras $89.89. Cada año pagado incluye una temporada deportiva gratis.
+Anual: Entreno cuesta $59.99 al año; ahorras $59.89 frente a 12 mensualidades. Entreno + Nutrición cuesta $89.99 al año; ahorras $89.89. Todos los planes incluyen la Temporada 2.
 
 Mensual: Entreno cuesta $9.99 al mes y Entreno + Nutrición, $14.99 al mes. Nutrición está incluida solo en Entreno + Nutrición.
 

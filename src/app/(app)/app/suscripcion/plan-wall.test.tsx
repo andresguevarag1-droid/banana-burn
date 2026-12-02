@@ -29,13 +29,13 @@ describe("Muro de planes (#91)", () => {
     expect(html).toContain("No se borra nada mientras decides.");
   });
 
-  it("cada plan muestra el precio anual y el ahorro en dólares de plans.ts, con la temporada gratis", () => {
+  it("cada plan muestra el precio anual y el ahorro en dólares de plans.ts, con la Temporada 2 incluida", () => {
     const html = wall();
     for (const p of PLANS) {
       expect(html).toContain(`Ahorras ${money(annualSaving(p))} frente a ${money(p.price.mes)} al mes`);
       expect(html).toContain(money(p.price.anual));
     }
-    expect(html.match(/Incluye 1 temporada deportiva gratis/g)?.length).toBe(PLANS.length);
+    expect(html.match(/Incluye la Temporada 2/g)?.length).toBe(PLANS.length);
     expect(html).toContain("Precios en dólares (USD), IVA incluido.");
     expect(html).not.toMatch(/equivale/i);
   });
