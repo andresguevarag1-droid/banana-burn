@@ -10,7 +10,7 @@ import { track, trackStartTrial } from "@/components/analytics";
 import type { StartTrial } from "@/lib/meta-pixel";
 import { failKind, type FailKind } from "@/lib/pago-fallo";
 import type { CardAskWhere } from "@/app/api/track/event";
-import { chromeIntentUrl, detectInstallEnv, inAppOpenIn, payElsewherePath } from "@/lib/install-env";
+import { browserIntentUrl, detectInstallEnv, inAppOpenIn, payElsewherePath } from "@/lib/install-env";
 
 const ONVO_PAYMENT_METHODS = "https://api.onvopay.com/v1/payment-methods";
 /** #325: si ONVO tarda más que esto en responder, se ofrece Tilopay. */
@@ -105,20 +105,21 @@ export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeRedir
   useEffect(() => { if (tilopayHint && where) track("card_tilopay_hint", { where }); }, [tilopayHint, where]);
 
   // #362: dentro de Instagram o Facebook, la página de Tilopay (que sale del sitio y vuelve, a veces con la verificación del
-  // banco en otra ventana) se corta. Antes de salir se ofrece abrir el pago en Chrome o Safari; se puede seguir aquí igual.
+  // banco en otra ventana) se corta. Antes de salir se ofrece abrir el pago en el navegador predeterminado; se puede seguir aquí.
   const [openIn, setOpenIn] = useState<"Safari" | "Chrome" | null>(null);
   const [stay, setStay] = useState(false);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     try { setOpenIn(inAppOpenIn(detectInstallEnv(navigator.userAgent, { standalone: matchMedia("(display-mode: standalone)").matches, maxTouchPoints: navigator.maxTouchPoints }))); } catch { /* sin navegador */ }
   }, []);
+  const android = openIn === "Chrome";
   const askBrowser = tilopay && !!openIn && !stay;
   useEffect(() => { if (askBrowser && where) track("card_browser_ask", { where }); }, [askBrowser, where]);
   const resumeUrl = () => `${window.location.origin}${payElsewherePath(window.location.pathname)}`;
   async function openBrowser() {
     if (where) track("card_browser_open", { where });
     if (beforeRedirect && !(await beforeRedirect())) return;
-    if (openIn === "Chrome") { window.location.href = chromeIntentUrl(resumeUrl()); return; }
+    if (android) { window.location.href = browserIntentUrl(resumeUrl()); return; }
     try { await navigator.clipboard.writeText(resumeUrl()); setCopied(true); } catch { setCopied(true); }
   }
 
@@ -174,16 +175,16 @@ export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeRedir
         {err && <p role="alert" className="flex gap-2 rounded-2xl border border-bad/20 bg-bad/5 p-3 text-sm font-semibold text-bad"><WarningCircle weight="duotone" className="size-5 shrink-0" />{err}</p>}
         {askBrowser ? (
           <div data-pay-browser={openIn} className="space-y-3 rounded-[1.5rem] border-2 border-ink bg-banana-soft p-4">
-            <p className="text-base font-extrabold text-ink">Para pagar, ábrelo en {openIn}</p>
-            <p className="text-sm leading-relaxed text-body text-pretty">Desde Instagram la página de pago a veces se cierra antes de terminar. En {openIn} entras con tu correo y sigues justo aquí, con tu plan guardado.</p>
-            {openIn === "Chrome" ? (
-              <button type="button" onClick={openBrowser} data-cta="pago-abrir-chrome" className="btn-banana h-14 w-full text-base"><ArrowSquareOut weight="bold" className="size-5" />Abrir en Chrome</button>
+            <p className="text-base font-extrabold text-ink">Para pagar, ábrelo en tu navegador predeterminado</p>
+            <p className="text-sm leading-relaxed text-body text-pretty">Desde Instagram la página de pago a veces se cierra antes de terminar. En tu navegador entras con tu correo y sigues justo aquí, con tu plan guardado.</p>
+            {android ? (
+              <button type="button" onClick={openBrowser} data-cta="pago-abrir-navegador" className="btn-banana h-14 w-full text-base"><ArrowSquareOut weight="bold" className="size-5" />Abrir en mi navegador</button>
             ) : (
               <>
                 <button type="button" onClick={openBrowser} data-cta="pago-copiar-enlace" className="btn-banana h-14 w-full text-base">
                   {copied ? <><Check weight="bold" className="size-5" />Enlace copiado</> : <><Copy weight="bold" className="size-5" />Copiar enlace</>}
                 </button>
-                <p className="text-sm text-body text-pretty">{copied ? "Ahora toca ··· arriba a la derecha y elige «Abrir en el navegador externo», o pega el enlace en Safari." : "Después toca ··· arriba a la derecha y elige «Abrir en el navegador externo»."}</p>
+                <p className="text-sm text-body text-pretty">{copied ? "Ahora toca ··· arriba a la derecha y elige «Abrir en el navegador externo», o pega el enlace en tu navegador." : "Después toca ··· arriba a la derecha y elige «Abrir en el navegador externo»."}</p>
               </>
             )}
             <button type="button" onClick={() => { setStay(true); if (where) track("card_browser_stay", { where }); }} data-cta="pago-seguir-aqui" className="tap w-full text-center text-sm font-semibold text-muted underline underline-offset-4 hover:text-ink">Pagar aquí de todas formas</button>
