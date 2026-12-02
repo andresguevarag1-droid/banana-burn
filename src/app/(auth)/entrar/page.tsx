@@ -75,7 +75,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
                 <span className="grid place-items-center size-16 rounded-2xl bg-banana-soft text-banana-ink"><MonkeyBanana className="size-10" /></span>
                 <h1 className="mt-5 text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance">{t("Ya tienes la sesión abierta")}</h1>
                 <p className="mt-2 text-muted">{t("Entraste como")} <b className="text-ink break-all">{v.email}</b>.</p>
-                <Link href={v.onboarded ? "/app" : "/bienvenida"} className="btn-primary w-full h-13 mt-8">{v.onboarded ? t("Ir a mi cuenta") : t("Terminar de crear mi plan")}<ArrowRight className="size-5" /></Link>
+                <Link href={v.onboarded ? "/app" : "/bienvenida?borrador=1"} className="btn-primary w-full h-13 mt-8">{v.onboarded ? t("Ir a mi cuenta") : t("Terminar de crear mi plan")}<ArrowRight className="size-5" /></Link>
                 <form action="/auth/salir" method="post" className="mt-3">
                   <input type="hidden" name="next" value="/entrar" />
                   <button className="btn-ghost w-full h-13"><SignOut weight="bold" className="size-5" />{t("Entrar con otra cuenta")}</button>

@@ -11,7 +11,7 @@ import { PROMO_PCT } from "@/lib/trial";
 const ENTRENO = PLANS.find((p) => p.id === "entreno")!;
 
 /** Registro desde la portada en inglés: ?idioma=en deja el idioma en la cookie en el middleware. */
-export const SIGNUP_EN = "/entrar?modo=registro&idioma=en";
+export const SIGNUP_EN = "/empezar?idioma=en";
 export const SIGNIN_EN = "/entrar?idioma=en";
 export const FROM_EN = fmtMoney(ENTRENO.price.mes, "en-US");
 /** #357: desde el 1 dic 2026 no hay prueba gratis. Se calcula en cada render. */

@@ -40,7 +40,7 @@ function PlanCta({ plan, billing, name, hot, loggedIn, checkout, trialLabel = of
   if (!loggedIn) {
     // Sin sesión: registro con la prueba gratis. /entrar guarda el plan elegido en una cookie de intención
     // (sobrevive al onboarding) y la bienvenida la usa para el plan de la prueba (con tarjeta desde el fin de la beta).
-    const href = `/entrar?modo=registro&plan=${plan}&pago=${billing}`;
+    const href = `/empezar?plan=${plan}&pago=${billing}`;
     return <Link href={href} data-cta={cta} className={cls}>{trialLabel}<span className="sr-only">, luego {name}</span></Link>;
   }
   // Con sesión ya tiene plan de entreno: aquí solo activa el pago.

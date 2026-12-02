@@ -107,4 +107,9 @@ export const AUTH: Record<string, string> = {
   "Revisa que tu correo esté bien escrito.": "Check that your email is spelled right.",
   "Usa al menos 8 caracteres.": "Use at least 8 characters.",
   "Usa como máximo 72 caracteres.": "Use 72 characters at most.",
+  "Guarda tu plan": "Save your plan",
+  "Entra para guardar tu plan": "Sign in to save your plan",
+  "Crea tu cuenta": "Create your account",
+  "Crea tu cuenta con tu correo. Tu plan ya está armado: en el siguiente paso lo activas y entrenas hoy.": "Create your account with your email. Your plan is ready: in the next step you activate it and train today.",
+  "Guardar mi plan": "Save my plan",
 };

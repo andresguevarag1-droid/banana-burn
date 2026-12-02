@@ -48,7 +48,7 @@ function noStore(res: NextResponse) {
  * misma petición: así el registro sale en inglés aunque el botón se toque antes de que cargue el JavaScript.
  */
 export async function middleware(req: NextRequest) {
-  const lang = req.nextUrl.pathname === "/entrar" ? req.nextUrl.searchParams.get("idioma") : null;
+  const lang = req.nextUrl.pathname === "/entrar" || req.nextUrl.pathname === "/empezar" ? req.nextUrl.searchParams.get("idioma") : null;
   const locale = lang === "en" ? "en-US" : lang === "es" ? "es-419" : null;
   if (locale) req.cookies.set(LOCALE_COOKIE, locale);
   const res = await handle(req);
@@ -155,4 +155,4 @@ async function handle(req: NextRequest) {
   return noStore(res);
 }
 
-export const config = { matcher: ["/app/:path*", "/admin/:path*", "/bienvenida", "/entrar", "/registro", "/pago/:path*", "/api/:path*", "/og"] };
+export const config = { matcher: ["/app/:path*", "/admin/:path*", "/bienvenida", "/empezar", "/entrar", "/registro", "/pago/:path*", "/api/:path*", "/og"] };

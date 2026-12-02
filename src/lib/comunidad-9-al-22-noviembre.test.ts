@@ -9,7 +9,8 @@ import { PROMO_PCT } from "@/lib/trial";
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const DAYS = ["09", "10", "11", "12", "14", "15", "16", "17", "18", "19", "20", "21", "22"].map((d) => `2026-11-${d}`);
 const WEEKS = ["semana-2026-11-09.md", "semana-2026-11-16.md"];
-const SIGNUP = read("src/app/(marketing)/content.tsx").match(/export const SIGNUP = "([^"]+)"/)![1];
+// Contenido ya publicado: enlaza al registro de entonces (sigue funcionando; desde #358 la portada lleva a /empezar).
+const SIGNUP = "/entrar?modo=registro";
 const SIGNUP_URL = `https://bananaburn.app${SIGNUP}`;
 const doc = (date: string) => read(`marketing/comunidad/${date}.md`);
 const stories = (md: string) => md.slice(md.indexOf("## Historias"), md.indexOf("## Post del día"));

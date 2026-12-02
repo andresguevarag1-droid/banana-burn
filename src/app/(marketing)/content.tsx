@@ -16,9 +16,10 @@ export const [ENTRENO, COMPLETO] = PLANS;
 /** Precio de entrada: Entreno con pago anual, por mes. */
 /** Precio de entrada en la web: el mensual real de Entreno (sin "equivalentes" del anual). */
 export const FROM = money(ENTRENO.price.mes);
-export const SIGNUP = "/entrar?modo=registro";
+/** #358: primero el plan (las 7 preguntas sin cuenta) y recién después el correo. */
+export const SIGNUP = "/empezar";
 /** Registro con intención de Banana Shield: el plan que lo incluye queda elegido para después de la prueba. */
-export const SIGNUP_GLP1 = `${SIGNUP}&programa=glp1&plan=${COMPLETO.id}&pago=anual`;
+export const SIGNUP_GLP1 = `${SIGNUP}?programa=glp1&plan=${COMPLETO.id}&pago=anual`;
 /** CTA principal, orientado al resultado; la nota de la prueba va siempre justo debajo. */
 export const TRIAL_CTA = "Crear mi plan gratis";
 /** Técnicas con animación de Coach Banana (hojas de fotogramas en src/lib/exercise-frames.ts). */

@@ -19,7 +19,7 @@ export const metadata = { title: "Bienvenida", robots: { index: false, follow: f
 export const dynamic = "force-dynamic";
 
 
-export default async function Bienvenida({ searchParams }: { searchParams: Promise<{ vista?: string; tarjeta?: string; e?: string }> }) {
+export default async function Bienvenida({ searchParams }: { searchParams: Promise<{ vista?: string; tarjeta?: string; e?: string; borrador?: string }> }) {
   const v = await getViewer();
   if (!v) redirect("/entrar?next=/bienvenida");
 
@@ -79,11 +79,16 @@ export default async function Bienvenida({ searchParams }: { searchParams: Promi
   const startOnVoice = v.demo && vista === "lenguaje";
   // #287: idioma de la cuenta (o el de /en y el navegador); las unidades guardadas solo si ya terminó la bienvenida.
   const prefs = await getPrefs();
+  // #358: vuelve del registro de /empezar: la bienvenida toma el borrador de este navegador y sigue directo al pago.
+  // Una cuenta que ya tenía su plan guardado no lo reemplaza con un borrador.
+  const resume = params.borrador === "1" && (v.demo || !v.onboarded) && !resumeCard && !startOnCard;
+  // Ya tenía su plan y entró desde /empezar con su cuenta de antes: a la app, sin rehacer la bienvenida.
+  if (params.borrador === "1" && !v.demo && v.onboarded && !resumeCard) redirect("/app");
 
   return (
     <>
       <TzSync current={v.tz} />
-      <LocaleProvider locale={prefs.locale} units={prefs.units}><Wizard locale={prefs.locale} units={v.onboarded ? prefs.units : null} name={v.name} demo={v.demo} initialGoal={initialGoal} glp1={glp1} country={isCountry(v.country) ? v.country : null} intent={intent} trialEndsAt={trialEndsAt} trialBeta={trialBeta} nutrition={nutrition} cardOffer={startOnCard} cardRequired={cardRequired} onboarded={resumeCard} chargeAt={chargeAt} payments={isOnvoConfigured()} startOnCard={startOnCard || resumeCard} startOnVoice={startOnVoice} betaFirstPaid={betaDates().firstPaid} betaLastFree={betaDates().lastFree} emailClick={emailClick} payNow={payNow} /></LocaleProvider>
+      <LocaleProvider locale={prefs.locale} units={prefs.units}><Wizard locale={prefs.locale} units={v.onboarded ? prefs.units : null} name={v.name} demo={v.demo} initialGoal={initialGoal} glp1={glp1} country={isCountry(v.country) ? v.country : null} intent={intent} trialEndsAt={trialEndsAt} trialBeta={trialBeta} nutrition={nutrition} cardOffer={startOnCard} cardRequired={cardRequired} onboarded={resumeCard} chargeAt={chargeAt} payments={isOnvoConfigured()} startOnCard={startOnCard || resumeCard} startOnVoice={startOnVoice} betaFirstPaid={betaDates().firstPaid} betaLastFree={betaDates().lastFree} emailClick={emailClick} payNow={payNow} resume={resume} /></LocaleProvider>
     </>
   );
 }

@@ -12,6 +12,7 @@ import { Confetti } from "@/components/confetti";
 import { completeOnboarding, type Onboard } from "./actions";
 import { COUNTRIES, countryFromTz } from "@/lib/countries";
 import { intentPath, type CheckoutIntent } from "@/lib/checkout-intent";
+
 import { PLANS } from "@/lib/plans";
 import { TRIAL_DAYS } from "@/lib/copy";
 import { GOALS, goalError, paceFor, suggestDate, type Goal } from "./goal";
@@ -31,6 +32,9 @@ import { tr, type T } from "@/lib/i18n/t";
 import { DEFAULT_LOCALE, defaultUnits, type Locale, type Units } from "@/lib/i18n/locale";
 import { cmToFtIn, fmtNumber, fmtWeight, ftInToCm, kgToLb, lbToKg } from "@/lib/i18n/format";
 import { countryName, dayName, monthNames, planName } from "@/lib/i18n/names";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/plan-borrador";
+import { INTENT_COOKIE, INTENT_MAX_AGE, encodeIntent } from "@/lib/checkout-intent";
+import { AnonPlanReady } from "./plan-listo";
 
 const STEPS = 7;
 const nf = (n: number, d = 1) => n.toLocaleString("es-419", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -146,7 +150,13 @@ export function payNowRows(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): [string, s
   ];
 }
 
-export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false }: {
+export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "" }: {
+  /** #358: /empezar, sin cuenta: las 7 preguntas, el plan listo y recién ahí el registro. Nada se guarda en el servidor. */
+  anon?: boolean;
+  /** #358: llegó del registro de /empezar (?borrador=1): toma las respuestas de este navegador, guarda el perfil y sigue al pago. */
+  resume?: boolean;
+  /** #358: precio de hoy en una línea para la pantalla del plan listo (lo calcula el servidor). */
+  priceLine?: string;
   /** #357: cuenta del pago desde el día 1: el paso de la tarjeta cobra hoy el primer mes (50 %) o el año, con garantía de 7 días. */
   payNow?: boolean;
   /** Solo demo: abrir en el paso de experiencia (?vista=lenguaje). */
@@ -193,7 +203,9 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   const wlabel = (kg: number, d = 1) => fmtWeight(kg, units, locale, imperial ? 0 : d);
   const cardStep = cardOffer || cardRequired;
   const TOTAL = cardStep ? STEPS + 1 : STEPS;
-  const [step, setStep] = useState(startOnCard && cardStep ? STEPS : startOnVoice ? 3 : 0);
+  const [step, setStep] = useState(startOnCard && cardStep ? STEPS : startOnVoice ? 3 : resume ? 6 : 0);
+  // #358: retomando el borrador de /empezar: pantalla de "guardando" hasta que el perfil queda guardado (o falla y se ve el paso 6).
+  const [resuming, setResuming] = useState(resume);
   // #269: con la tarjeta obligatoria el plan se guarda antes de ese paso (o ya estaba guardado al volver).
   const [profileSaved, setProfileSaved] = useState(onboarded);
   const [choice, setChoice] = useState<PlanChoice>(intent ?? { plan: "completo", billing: "mes" });
@@ -202,7 +214,8 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   const go = (n: number) => { setDir(n > step ? 1 : -1); setStep(n); window.scrollTo({ top: 0 }); };
   useEffect(() => { if (emailClick) track("email_click", { kind: emailClick }); }, [emailClick]);
   // Embudo del registro (#236): un onboarding_step al entrar a cada paso 0 a 6 (la oferta de la tarjeta no cuenta aquí).
-  useEffect(() => { if (step < ONBOARDING_STEPS) track("onboarding_step", { step }); }, [step]);
+  // #358: en /empezar (sin cuenta) cuenta como quiz_step; al retomar el borrador no se repite el paso 6.
+  useEffect(() => { if (step >= ONBOARDING_STEPS || resuming) return; track(anon ? "quiz_step" : "onboarding_step", { step }); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   // #280: el pedido de la tarjeta de la bienvenida (opcional u obligatorio) cuenta como card_ask_view "bienvenida".
   // #325: card_step_view marca la llegada al paso de la tarjeta, sin quitar card_ask_view.
   // #308: aquí el formulario va dentro del pedido, así que card_form_view sale a la vez (si los pagos están activos).
@@ -230,6 +243,30 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* sin Intl */ }
     setO((x) => (x.country ? x : { ...x, country: countryFromTz(tz) }));
   }, [country]);
+
+  // #358: en /empezar lo que trajo el anuncio o la landing (meta, GLP-1, plan) queda en las mismas cookies que usa /entrar,
+  // para que la bienvenida y Mi plan lo encuentren después del registro.
+  useEffect(() => {
+    if (!anon) return;
+    const set = (k: string, v: string, age: number) => { try { document.cookie = `${k}=${encodeURIComponent(v)}; path=/; max-age=${age}; samesite=lax`; } catch { /* sin cookies */ } };
+    if (glp1) set("bb_programa", "glp1", 86400);
+    if (initialGoal) set("bb_objetivo", initialGoal, 86400);
+    if (intent) set(INTENT_COOKIE, encodeIntent(intent), INTENT_MAX_AGE);
+  }, [anon]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // #358: de vuelta del registro: las respuestas de /empezar (este navegador). Sin borrador, la bienvenida de siempre.
+  const [autoSave, setAutoSave] = useState(false);
+  useEffect(() => {
+    if (!resume) return;
+    const d = loadDraft<Draft>();
+    if (!d) { setResuming(false); setStep(0); return; }
+    setO((x) => ({ ...x, ...d.o, name: d.o.name || x.name, consent: true }));
+    setDob(d.dob);
+    setUnits(d.units);
+    setParq(d.parq);
+    setMedOk(d.medOk);
+    setAutoSave(true);
+  }, [resume]);
 
   const up = (p: Partial<Draft>) => setO((x) => {
     const n = { ...x, ...p };
@@ -294,6 +331,14 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   // "Crear mi plan" lleva primero a la oferta de la tarjeta (opcional). El perfil se guarda al dejarla lista o al seguir sin
   // tarjeta. #269: con la tarjeta obligatoria, el perfil se guarda antes de ese paso.
   function next() {
+    // #358: sin cuenta, el plan queda en este navegador y se muestra listo; el registro viene después.
+    if (anon) {
+      if (!full) return;
+      saveDraft({ o: { ...o, consent: true }, dob, units, parq, medOk });
+      track("plan_ready_view", { goal: full.goal });
+      go(STEPS);
+      return;
+    }
     if (cardRequired && !saved) {
       if (!full) return;
       setErr(null);
@@ -301,6 +346,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
         const r = await safeAction(completeOnboarding(full));
         if (!r.ok) return setErr(t(r.error ?? "No se pudo guardar tu plan. Intenta de nuevo."));
         setProfileSaved(true);
+        clearDraft();
         // #348: la cuenta quedó creada con su perfil. Meta la cuenta como registro aquí, antes de la tarjeta.
         trackOnce("profile_done", { goal: full.goal });
         go(STEPS);
@@ -317,6 +363,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
     setErr(null);
     const r = await safeAction(completeOnboarding(full));
     if (!r.ok) { setErr(t(r.error ?? "No se pudo guardar tu plan. Intenta de nuevo.")); return false; }
+    clearDraft();
     return true;
   }
 
@@ -327,6 +374,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
       if (!profileSaved && full) {
         const r = await safeAction(completeOnboarding(full));
         if (!r.ok) return setErr(t(r.error ?? "No se pudo guardar tu plan. Intenta de nuevo."));
+        clearDraft();
       }
       if (card) {
         setSaved(card);
@@ -339,6 +387,34 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
       router.replace(demo ? "/app?primera=1" : payNow && card && card.outcome !== "rechazado" ? "/app/primer-entreno?pago=1" : "/app/primer-entreno");
       router.refresh();
     });
+  }
+
+  // #358: con el borrador ya cargado, se guarda el perfil y sigue igual que al tocar "Crear mi plan" en el paso 6.
+  useEffect(() => {
+    if (!autoSave) return;
+    setAutoSave(false);
+    if (!full || !canNext) { setResuming(false); return; }
+    next();
+  }, [autoSave]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Si el guardado falló, se muestra el paso 6 con el error para reintentar.
+  useEffect(() => { if (err) setResuming(false); }, [err]);
+  useEffect(() => { if (resuming && step === STEPS) setResuming(false); }, [resuming, step]);
+
+  if (anon && step === STEPS && full && tg) {
+    return <AnonPlanReady locale={locale} units={units} full={full} tg={tg} week={week} pace={pace} priceLine={priceLine} onBack={() => go(6)} />;
+  }
+
+  if (resuming) {
+    return (
+      <main className="min-h-dvh bg-paper grid place-items-center px-6 text-center" aria-busy="true">
+        <div className="animate-rise">
+          <span className="mx-auto grid place-items-center size-20 rounded-[1.75rem] bg-banana-soft text-banana-ink"><MonkeyBanana className="size-12" /></span>
+          <p className="mt-5 text-xl font-extrabold text-ink">{t("Guardando tu plan")}</p>
+          <p className="mt-1 text-muted">{t("Un segundo, ya casi.")}</p>
+          <CircleNotch weight="bold" className="mx-auto mt-5 size-6 animate-spin text-muted" />
+        </div>
+      </main>
+    );
   }
 
   if (step === TOTAL && full && tg) {
@@ -396,7 +472,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
       <section key={step} className={`flex-1 px-5 py-8 transition-[opacity,translate] duration-250 ease-[cubic-bezier(.23,1,.32,1)] starting:opacity-0 ${dir > 0 ? "starting:translate-x-6" : "starting:-translate-x-6"} motion-reduce:starting:translate-x-0`}>
         <div className="mx-auto max-w-md space-y-6">
           {step === 0 && (<>
-            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué quieres lograr?")}</h1><p className="mt-2 text-muted">{t("Tu plan de entreno y comida cambia según tu meta.")}</p></div>
+            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué quieres lograr?")}</h1><p className="mt-2 text-muted text-pretty">{anon ? t("7 preguntas, un minuto. Ves tu plan antes de dejar tu correo.") : t("Tu plan de entreno y comida cambia según tu meta.")}</p></div>
             <div className="space-y-3">
               {GOALS.map((g) => <Choice key={g.id} on={o.goal === g.id} onClick={() => up({ goal: g.id })} icon={GOAL_ICON[g.id]} t={t(g.t)} d={t(g.d)} />)}
             </div>
@@ -610,7 +686,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
           {step < STEPS - 1 ? (
             <button disabled={!canNext} onClick={() => go(step + 1)} className="btn-primary w-full h-14 text-base">{t("Continuar")} <ArrowRight className="size-5" /></button>
           ) : step === STEPS - 1 ? (
-            <button disabled={!canNext || pending} onClick={next} className="btn-banana w-full h-14 text-base">{pending ? <><CircleNotch weight="bold" className="size-5 animate-spin" />{t("Calculando tu plan…")}</> : <>{cardStep ? t("Continuar") : t("Crear mi plan")} <ArrowRight className="size-5" /></>}</button>
+            <button disabled={!canNext || pending} onClick={next} data-cta={anon ? "empezar-ver-plan" : undefined} className="btn-banana w-full h-14 text-base">{pending ? <><CircleNotch weight="bold" className="size-5 animate-spin" />{t("Calculando tu plan…")}</> : <>{anon ? t("Ver mi plan") : cardStep ? t("Continuar") : t("Crear mi plan")} <ArrowRight className="size-5" /></>}</button>
           ) : step === STEPS && cardOffer && !cardRequired ? (
             <>
               <button data-cta="bienvenida-sin-tarjeta" disabled={pending} onClick={() => finish()} className="btn-primary w-full h-14 text-base">{t("Empezar gratis sin tarjeta")} <ArrowRight className="size-5" /></button>
