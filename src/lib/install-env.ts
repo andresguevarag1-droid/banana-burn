@@ -73,3 +73,16 @@ export function pushMomentReady(env: InstallEnv, a: { opens: number; trained: bo
   if (env === "android-inapp") return false;
   return a.trained || a.opens >= 2;
 }
+
+/**
+ * #362: Android, dentro de Instagram o Facebook: abre la URL en el navegador predeterminado del teléfono (intent:// sin
+ * paquete fijo; Android decide cuál). Si no puede, `browser_fallback_url`. La sesión no pasa de la WebView al navegador:
+ * allá se entra con la cuenta.
+ */
+export function browserIntentUrl(url: string): string {
+  const u = new URL(url);
+  return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=${encodeURIComponent(u.toString())};end`;
+}
+
+/** #362: adónde vuelve quien sale de Instagram para pagar: entra con su cuenta y sigue en la misma pantalla (sin datos en la URL). */
+export const payElsewherePath = (path: string) => `/entrar?desde=pago&next=${encodeURIComponent(path.startsWith("/") && !path.startsWith("//") ? path : "/app/suscripcion")}`;

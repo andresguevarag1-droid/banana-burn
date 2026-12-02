@@ -72,6 +72,8 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
   const next = safeNext(params.get("next"), "/app");
   // #358: viene de /empezar con su plan ya armado (el borrador está en este navegador): el registro solo lo guarda.
   const fromPlan = next.startsWith(DRAFT_NEXT);
+  // #362: salió de Instagram para pagar en Chrome o Safari: entra con su cuenta y sigue en el paso del pago.
+  const fromPay = params.get("desde") === "pago";
   const programa = params.get("programa");
   const objetivo = params.get("objetivo");
   const intent = parseIntent(params.get("plan"), params.get("pago"));
@@ -246,8 +248,8 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
     <div className="animate-rise">
       {step === "email" && (
         <>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance">{isSignup ? (fromPlan ? t("Guarda tu plan") : payNow ? t("Crea tu cuenta") : t("Crea tu cuenta gratis")) : fromPlan ? t("Entra para guardar tu plan") : t("Qué bueno verte")}</h1>
-          <p className="mt-2 text-muted text-pretty">{isSignup ? (fromPlan ? t("Crea tu cuenta con tu correo. Tu plan ya está armado: en el siguiente paso lo activas y entrenas hoy.") : payNow ? t("Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tu plan queda listo para entrenar hoy.") : t("Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tienes {n} días gratis con todo incluido.", { n: TRIAL_DAYS })) : t("Entra para ver qué te toca hoy.")}</p>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance">{isSignup ? (fromPlan ? t("Guarda tu plan") : payNow ? t("Crea tu cuenta") : t("Crea tu cuenta gratis")) : fromPlan ? t("Entra para guardar tu plan") : fromPay ? t("Entra para terminar tu pago") : t("Qué bueno verte")}</h1>
+          <p className="mt-2 text-muted text-pretty">{isSignup ? (fromPlan ? t("Crea tu cuenta con tu correo. Tu plan ya está armado: en el siguiente paso lo activas y entrenas hoy.") : payNow ? t("Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tu plan queda listo para entrenar hoy.") : t("Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tienes {n} días gratis con todo incluido.", { n: TRIAL_DAYS })) : fromPay ? t("Usa el mismo correo de tu cuenta. Sigues justo en el pago, con tu plan guardado.") : t("Entra para ver qué te toca hoy.")}</p>
           {isSignup && chosen && intent && (
             <p className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl bg-cream px-4 py-3 text-sm text-body">
               <span>{t("Elegiste")} <b className="text-ink">{t(chosen.name)}</b>, {intent.billing === "anual" ? t("pago anual") : t("pago mensual")}. {payNow ? t("Lo eliges de nuevo antes de pagar.") : t("Lo activas cuando termine tu prueba.")}</span>
