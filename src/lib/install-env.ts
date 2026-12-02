@@ -73,3 +73,15 @@ export function pushMomentReady(env: InstallEnv, a: { opens: number; trained: bo
   if (env === "android-inapp") return false;
   return a.trained || a.opens >= 2;
 }
+
+/**
+ * #362: Android, dentro de Instagram o Facebook: abre la URL en Chrome (intent://). Sin Chrome instalado, Android usa
+ * `browser_fallback_url` en el navegador que tenga. La sesión no pasa de la WebView a Chrome: allá se entra con la cuenta.
+ */
+export function chromeIntentUrl(url: string): string {
+  const u = new URL(url);
+  return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.toString())};end`;
+}
+
+/** #362: adónde vuelve quien sale de Instagram para pagar: entra con su cuenta y sigue en la misma pantalla (sin datos en la URL). */
+export const payElsewherePath = (path: string) => `/entrar?desde=pago&next=${encodeURIComponent(path.startsWith("/") && !path.startsWith("//") ? path : "/app/suscripcion")}`;

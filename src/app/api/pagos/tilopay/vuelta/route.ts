@@ -38,12 +38,15 @@ export async function GET(req: Request) {
   if (!v) {
     if (!memoryRateLimit(`tilopay:vuelta:${s.u}`, 12, 10 * 60_000)) return go("/entrar");
     const r = await handleTilopayReturnNoSession(s, params).catch((e) => { logError("pagos", "tilopay_return_failed", { kind: errCode(e), session: false }); return null; });
+    console.info(JSON.stringify({ scope: "tilopay", msg: "vuelta", userId: s.u, purpose: s.p, outcome: r?.outcome ?? "error", kind: r?.kind ?? null, session: false }));
     return go(`/entrar?next=${encodeURIComponent(r ? returnPath(r.outcome, s, r.kind, startTrial(req, r)) : "/app/suscripcion")}`);
   }
   if (v.id !== s.u) return go(returnPath("vencido", null, "vencido"));
   if (!memoryRateLimit(`tilopay:vuelta:${v.id}`, 12, 10 * 60_000)) return go(returnPath("error", s));
   try {
     const r = await handleTilopayReturn(v, s, params);
+    // #362: cada vuelta queda en los registros (sin datos de la tarjeta): separa "no volvió" de "volvió rechazada".
+    console.info(JSON.stringify({ scope: "tilopay", msg: "vuelta", userId: v.id, purpose: s.p, outcome: r.outcome, kind: r.kind ?? null }));
     return go(returnPath(r.outcome, s, r.kind, startTrial(req, r)));
   } catch (e) {
     if (e instanceof BillingError) {

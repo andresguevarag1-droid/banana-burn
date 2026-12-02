@@ -112,4 +112,6 @@ export const AUTH: Record<string, string> = {
   "Crea tu cuenta": "Create your account",
   "Crea tu cuenta con tu correo. Tu plan ya está armado: en el siguiente paso lo activas y entrenas hoy.": "Create your account with your email. Your plan is ready: in the next step you activate it and train today.",
   "Guardar mi plan": "Save my plan",
+  "Entra para terminar tu pago": "Sign in to finish your payment",
+  "Usa el mismo correo de tu cuenta. Sigues justo en el pago, con tu plan guardado.": "Use the same email as your account. You pick up right at the payment, with your plan saved.",
 };
