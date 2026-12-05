@@ -1,0 +1,105 @@
+"use client";
+// Pago de hoy con Stripe (0081): tarjetas de fuera de Costa Rica, Apple Pay y Google Pay. Cuenta de Atlas Solutions CR LLC.
+// El formulario es de Stripe (iframe): el número de la tarjeta nunca pasa por nuestro servidor. Flujo "intent diferido":
+//   1. El formulario se muestra con el monto del texto de consentimiento (sin crear nada todavía).
+//   2. Al tocar el botón: elements.submit() valida, el servidor crea el pago con el consentimiento (/api/pagos/stripe)
+//      y stripe.confirmPayment() lo confirma aquí mismo (la verificación del banco se abre encima, sin salir de la página).
+//   3. /api/pagos/stripe/confirmar lo CONSULTA en Stripe y activa el plan. El webhook hace lo mismo si se cierra la página.
+import { useMemo, useState } from "react";
+import { loadStripe, type Stripe } from "@stripe/stripe-js";
+import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
+import { CircleNotch, Lock } from "@/components/icons";
+import type { PlanChoice } from "./plan-picker";
+import type { CardSaved } from "./card-form";
+import { track } from "@/components/analytics";
+import { failKind, FAIL_MESSAGE } from "@/lib/pago-fallo";
+import type { CardAskWhere } from "@/app/api/track/event";
+
+const PK = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
+let stripePromise: Promise<Stripe | null> | null = null;
+const getStripe = () => (stripePromise ??= PK ? loadStripe(PK, { locale: "es-419" }) : Promise.resolve(null));
+
+/** Colores de la marca para el formulario de Stripe (sin emojis, tipografía del sistema). */
+const appearance = {
+  theme: "stripe" as const,
+  variables: { colorPrimary: "#1F1A0E", colorText: "#1F1A0E", colorDanger: "#B42318", borderRadius: "14px", fontSizeBase: "16px", spacingUnit: "4px" },
+  rules: { ".Input": { padding: "14px", border: "1px solid #E7DEC8" }, ".Label": { fontWeight: "600" } },
+};
+
+type Accepted = { consent?: { version: string; first_amount_minor: number; full_amount_minor: number } };
+
+export function StripePay(props: { choice: PlanChoice; amountMinor: number; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onPaid: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere; switcher?: React.ReactNode }) {
+  const stripe = useMemo(getStripe, []);
+  if (!PK) return <p className="text-sm text-muted">Este pago no está disponible por ahora.</p>;
+  return (
+    <Elements stripe={stripe} options={{ mode: "payment", amount: props.amountMinor, currency: "usd", setupFutureUsage: "off_session", appearance, locale: "es-419" }}>
+      <Inner {...props} />
+    </Elements>
+  );
+}
+
+function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFix, onStart, beforeStart, where, switcher }: Parameters<typeof StripePay>[0]) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const fail = (code: string | null | undefined, hint?: string | null) => {
+    const kind = failKind(code ?? "error", hint);
+    if (where) track("card_step_error", { where, reason: kind });
+    setErr(FAIL_MESSAGE[kind]);
+  };
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!stripe || !elements || busy) return;
+    setErr(null);
+    setBusy(true);
+    onStart?.();
+    try {
+      // 1. Validación del formulario (campos vacíos, número inválido) antes de crear nada.
+      const { error: invalid } = await elements.submit();
+      if (invalid) { setErr(invalid.message ?? "Revisa los datos de tu tarjeta."); setBusy(false); return; }
+      if (beforeStart && !(await beforeStart())) { setBusy(false); return; }
+      // 2. El servidor crea el pago con el consentimiento que se ve arriba del botón.
+      const r = await fetch("/api/pagos/stripe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: choice.plan, billing: choice.billing, ...accepted }) });
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; clientSecret?: string; error?: string; consent?: { promo?: boolean } };
+      if (!j.ok || !j.clientSecret) {
+        onConsentFix(j);
+        setErr(r.status >= 500 || !j.error ? "No pudimos abrir el pago. Intenta de nuevo en un momento." : j.error);
+        setBusy(false);
+        return;
+      }
+      // 3. Confirmación aquí mismo. La verificación del banco (3DS) se abre encima; solo algunos métodos salen y vuelven.
+      const { error, paymentIntent } = await stripe.confirmPayment({
+        elements, clientSecret: j.clientSecret, redirect: "if_required",
+        confirmParams: { return_url: `${window.location.origin}/api/pagos/stripe/vuelta` },
+      });
+      if (error) { fail(error.decline_code ?? error.code, error.message); setBusy(false); return; }
+      // 4. El servidor lo consulta en Stripe y activa el plan.
+      const c = await fetch("/api/pagos/stripe/confirmar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentIntent: paymentIntent?.id }) });
+      const cj = (await c.json().catch(() => ({}))) as { outcome?: string; kind?: string; error?: string };
+      if (cj.outcome === "pago_ok") { onPaid({ outcome: "enviado", charge: null }); return; }
+      if (cj.outcome === "confirmando") { setErr(FAIL_MESSAGE.sin_confirmar); setBusy(false); return; }
+      fail(cj.kind ?? "rechazada");
+    } catch {
+      if (where) track("card_step_error", { where, reason: "conexion" });
+      setErr(FAIL_MESSAGE.conexion);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="space-y-4">
+      <PaymentElement onReady={() => setReady(true)} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "auto" } } }} />
+      {consentText}
+      {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
+      <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
+        {busy ? <CircleNotch className="size-5 animate-spin" aria-hidden /> : null}
+        {busy ? "Procesando tu pago" : submitLabel}
+      </button>
+      <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Pago seguro procesado por Stripe para Atlas Solutions CR LLC. Banana Burn nunca ve el número de tu tarjeta.</p>
+      {switcher}
+    </form>
+  );
+}

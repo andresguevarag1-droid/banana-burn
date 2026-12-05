@@ -53,8 +53,9 @@ export async function requestGuarantee(v: Viewer, reason?: string | null, now = 
   const { data: rows } = await d.from("subscriptions").select(SUB_COLS).eq("id", g.sub.id).maybeSingle();
   const sub = rows as { id: number; provider: string; provider_subscription_id: string | null; plan: PlanId | null; billing: Billing | null } | null;
   if (!sub || !sub.plan || !sub.billing) throw new BillingError(NOT_READY, 500);
-  const provider = sub.provider === "tilopay" ? "tilopay" : "onvo";
-  const amountMinor = await paidAmount(d, v.id, sub.plan, sub.billing, sub.provider === "tilopay" ? sub.provider_subscription_id : null);
+  const provider = sub.provider === "tilopay" || sub.provider === "stripe" ? sub.provider : "onvo";
+  // Tilopay y Stripe (0081): el monto verificado de ese cobro. El equipo devuelve en el panel de ese procesador.
+  const amountMinor = await paidAmount(d, v.id, sub.plan, sub.billing, provider !== "onvo" ? sub.provider_subscription_id : null);
   const at = now.toISOString();
 
   // Primero la solicitud: si no queda registrada, no se corta nada (y la única por cuenta frena un doble toque).

@@ -280,7 +280,7 @@ async function firstSubscribe(db: SupabaseClient, row: SubscriptionRow, amountMi
  * tarjeta guardada o consulta de la orden). Valida el monto contra plans.ts, deja el evento en payment_events (idempotente
  * por `reference`), cancela los otros planes, cierra el cobro de la prueba, recalcula el plan y manda el recibo.
  */
-export async function activateVerified(db: SupabaseClient, row: SubscriptionRow, a: { periodStart: string; periodEnd: string; amountMinor: number | null; currency: string | null; reference: string; provider: "tilopay" | "onvo"; expectedMinor?: number | null; auto?: boolean }): Promise<{ ok: boolean; plan?: string; note?: string }> {
+export async function activateVerified(db: SupabaseClient, row: SubscriptionRow, a: { periodStart: string; periodEnd: string; amountMinor: number | null; currency: string | null; reference: string; provider: "tilopay" | "onvo" | "stripe"; expectedMinor?: number | null; auto?: boolean }): Promise<{ ok: boolean; plan?: string; note?: string }> {
   const check = checkPaidAmount(row, a.amountMinor, a.currency, a.expectedMinor);
   const key = `${a.provider}.charge.approved:${a.reference}`;
   const ins = await db.from("payment_events").insert({
@@ -324,16 +324,19 @@ async function firstPaidGuarantee(db: SupabaseClient, userId: string): Promise<s
   return paid <= 1 ? new Date(Date.now() + GUARANTEE_DAYS * 86_400_000).toISOString() : null;
 }
 
-async function notifyPaid(db: SupabaseClient, provider: "onvo" | "tilopay", row: SubscriptionRow, amountMinor: number | null, currency: string | null, periodEnd: string | null, reference: string, promoFull: number | null = null) {
+async function notifyPaid(db: SupabaseClient, provider: "onvo" | "tilopay" | "stripe", row: SubscriptionRow, amountMinor: number | null, currency: string | null, periodEnd: string | null, reference: string, promoFull: number | null = null) {
   const amount = amountMinor != null ? amountMinor / 100 : row.plan && row.billing ? expectedAmountMinor(row.plan, row.billing) / 100 : 0;
   // Comprobante electrónico (0074): en 'pendiente' una vez por cobro; solo se emite con ALEGRA_ENABLED. Nunca bloquea el cobro.
   try {
     // Solo quien crea la fila emite: un evento repetido del mismo cobro no manda otro POST a Alegra (reintento: etapa 2).
-    const queued = await enqueueBillingDocument(db, { userId: row.user_id, provider, reference, amountMinor: amountMinor ?? Math.round(amount * 100), currency: currency ?? "USD" });
-    if (queued === "creado") await issueBillingDocument(db, chargeIdFor(provider, reference));
+    // Stripe lo cobra Atlas Solutions CR LLC (Estados Unidos): no lleva comprobante de Hacienda (0081).
+    if (provider !== "stripe") {
+      const queued = await enqueueBillingDocument(db, { userId: row.user_id, provider, reference, amountMinor: amountMinor ?? Math.round(amount * 100), currency: currency ?? "USD" });
+      if (queued === "creado") await issueBillingDocument(db, chargeIdFor(provider, reference));
+    }
   } catch (e) { console.error(JSON.stringify({ scope: "pagos", msg: "comprobante electrónico", userId: row.user_id, reference, ...errInfo(e) })); }
   const guaranteeUntil = await firstPaidGuarantee(db, row.user_id).catch(() => null);
-  await sendPaymentReceipt({ userId: row.user_id, plan: planName(row.plan), amount, currency: currency ?? "USD", reference, nextCharge: periodEnd, promoFull, einvoice: alegraEnabled(), guaranteeUntil }).catch(() => {});
+  await sendPaymentReceipt({ userId: row.user_id, plan: planName(row.plan), amount, currency: currency ?? "USD", reference, nextCharge: periodEnd, promoFull, einvoice: alegraEnabled() && provider !== "stripe", guaranteeUntil }).catch(() => {});
   const { affiliateOnPaid } = await import("@/lib/affiliates-server");
   await affiliateOnPaid(db, { userId: row.user_id, provider, reference, amountMinor, currency, plan: row.plan, billing: row.billing }).catch(() => "error");
   // Aviso al dueño (0059): idempotente por referencia; nunca bloquea el cobro.

@@ -14,7 +14,7 @@
 //   base neta = bruto − impuesto − procesador (nunca menos de 0)
 //   comisión = base neta × % del nivel (redondeada hacia abajo al centavo)
 
-export type Provider = "onvo" | "tilopay";
+export type Provider = "onvo" | "tilopay" | "stripe";
 export type Tier = { min: number; rate: number };
 export type AffSettings = {
   onvo_fee_pct: number; onvo_fee_fixed_minor: number;
