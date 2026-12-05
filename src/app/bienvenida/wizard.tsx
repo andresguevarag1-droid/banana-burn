@@ -210,7 +210,8 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   const [resuming, setResuming] = useState(resume);
   // #269: con la tarjeta obligatoria el plan se guarda antes de ese paso (o ya estaba guardado al volver).
   const [profileSaved, setProfileSaved] = useState(onboarded);
-  const [choice, setChoice] = useState<PlanChoice>(intent ?? { plan: "completo", billing: "mes" });
+  // Precio del anuncio ($4.99 el primer mes): sin plan elegido antes, viene marcado Entreno; Nutrición queda para subir de plan.
+  const [choice, setChoice] = useState<PlanChoice>(intent ?? { plan: "entreno", billing: "mes" });
   const [saved, setSaved] = useState<CardSaved | null>(null);
   const [dir, setDir] = useState(1);
   const go = (n: number) => { setDir(n > step ? 1 : -1); setStep(n); window.scrollTo({ top: 0 }); };
