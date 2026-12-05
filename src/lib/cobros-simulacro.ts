@@ -95,7 +95,7 @@ export type SimulacroSummary = {
 
 export function summarize(list: PlannedCharge[], at: string): SimulacroSummary {
   const s: SimulacroSummary = {
-    at, cobros: 0, montoMinor: 0, porProcesador: { onvo: bucket(), tilopay: bucket() }, porOrigen: {}, primerMes50: {},
+    at, cobros: 0, montoMinor: 0, porProcesador: { onvo: bucket(), tilopay: bucket(), stripe: bucket() }, porOrigen: {}, primerMes50: {},
     mensual: bucket(), anual: bucket(), temporadasIncluidas: 0, conCortesia: 0, montoDistinto: 0, consultar: 0, omitidos: {}, duplicados: duplicateKeys(list).length,
   };
   for (const p of list) {

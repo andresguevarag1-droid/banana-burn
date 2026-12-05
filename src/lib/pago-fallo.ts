@@ -5,7 +5,7 @@
 /** Tipo de la fila en payment_events. /admin/pagos la lista con los cobros rechazados (type ilike %failed%). */
 export const PAYMENT_FAILED = "app.payment_failed";
 
-export type FailProvider = "onvo" | "tilopay";
+export type FailProvider = "onvo" | "tilopay" | "stripe";
 export const FAIL_PROVIDERS: readonly FailProvider[] = ["onvo", "tilopay"];
 
 /** Dónde se cayó: dejar la tarjeta, abrir el pago, la vuelta del banco (3D Secure) o la confirmación con el procesador. */
@@ -79,7 +79,7 @@ export const FAIL_LABEL: Record<FailKind, string> = {
 /** ¿Tiene sentido ofrecer reintentar ya? Sin confirmar, no: podría cobrarse dos veces. */
 export const canRetry = (k: FailKind) => k !== "sin_confirmar";
 
-const PROVIDER_NAME: Record<FailProvider, string> = { onvo: "ONVO", tilopay: "Tilopay" };
+const PROVIDER_NAME: Record<FailProvider, string> = { onvo: "ONVO", tilopay: "Tilopay", stripe: "Stripe" };
 const STAGE_NAME: Record<FailStage, string> = { tarjeta: "al dejar la tarjeta", checkout: "al abrir el pago", vuelta: "al volver del banco", confirmacion: "al confirmar" };
 
 /** Nota que se guarda en payment_events y se ve en /admin/pagos, p. ej. "Tilopay, al volver del banco: Banco rechazó (código 2)". */

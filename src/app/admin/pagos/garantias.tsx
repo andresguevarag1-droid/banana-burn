@@ -8,7 +8,7 @@ import { resolveRefund } from "@/app/admin/garantia-actions";
 
 type Row = { id: number; user_id: string; provider: string; reference: string | null; plan: string; billing: string; amount_minor: number; paid_at: string; reason: string | null; requested_at: string };
 const PLAN: Record<string, string> = { entreno: "Entreno", completo: "Entreno + Nutrición" };
-const PANEL: Record<string, [string, string]> = { onvo: ["ONVO", "https://dashboard.onvopay.com"], tilopay: ["Tilopay", "https://app.tilopay.com"] };
+const PANEL: Record<string, [string, string]> = { onvo: ["ONVO", "https://dashboard.onvopay.com"], tilopay: ["Tilopay", "https://app.tilopay.com"], stripe: ["Stripe", "https://dashboard.stripe.com/payments"] };
 
 export async function Garantias({ demo }: { demo: boolean }) {
   const db = demo ? null : adminClient();

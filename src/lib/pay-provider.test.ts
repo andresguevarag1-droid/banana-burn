@@ -31,3 +31,19 @@ describe("procesador según el país", () => {
     expect(normCountry(5)).toBeNull();
   });
 });
+
+describe("Stripe (0081)", () => {
+  it("fuera de Costa Rica va a Stripe si está encendido; Costa Rica sigue con ONVO", () => {
+    expect(providerFor({ country: "CO", tilopayReady: true, stripeReady: true })).toBe("stripe");
+    expect(providerFor({ country: "US", tilopayReady: false, stripeReady: true })).toBe("stripe");
+    expect(providerFor({ country: "CR", tilopayReady: true, stripeReady: true })).toBe("onvo");
+    expect(providerFor({ country: null, tilopayReady: true, stripeReady: true })).toBe("onvo");
+  });
+  it("sin Stripe, todo como antes; la elección de la persona manda solo si ese procesador está encendido", () => {
+    expect(providerFor({ country: "CO", tilopayReady: true, stripeReady: false })).toBe("tilopay");
+    expect(providerFor({ country: "CO", override: "stripe", tilopayReady: true, stripeReady: false })).toBe("tilopay");
+    expect(providerFor({ country: "CR", override: "stripe", tilopayReady: false, stripeReady: true })).toBe("stripe");
+    expect(providerFor({ country: "CO", override: "onvo", tilopayReady: false, stripeReady: true })).toBe("onvo");
+  });
+});
+

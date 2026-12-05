@@ -28,6 +28,10 @@ const ONVO = "https://*.onvopay.com";
 // Meta Pixel (anuncios de Instagram y Facebook): script, beacon /tr y la imagen de respaldo.
 const META_JS = "https://connect.facebook.net";
 const META_TR = "https://www.facebook.com";
+// Stripe (0081): formulario de pago, Apple Pay / Google Pay y verificación del banco (3DS), según la guía de CSP de Stripe.
+const STRIPE_JS = "https://js.stripe.com https://*.js.stripe.com";
+const STRIPE_API = "https://api.stripe.com";
+const STRIPE_HOOKS = "https://hooks.stripe.com";
 
 // Sentry (errores con stack): el navegador manda los eventos al host de ingesta del DSN. Sin DSN no se agrega nada.
 const SENTRY = origin(process.env.NEXT_PUBLIC_SENTRY_DSN);
@@ -39,13 +43,13 @@ const src = (...xs: (string | null | false | undefined)[]) => xs.filter(Boolean)
 
 const CSP = [
   `default-src 'self'`,
-  `script-src ${src("'self'", "'unsafe-inline'", isDev && "'unsafe-eval'", "https://sdk.onvopay.com", ONVO, META_JS, isPreview && "https://vercel.live")}`,
+  `script-src ${src("'self'", "'unsafe-inline'", isDev && "'unsafe-eval'", "https://sdk.onvopay.com", ONVO, META_JS, STRIPE_JS, isPreview && "https://vercel.live")}`,
   `style-src 'self' 'unsafe-inline'`,
-  `img-src ${src("'self'", "data:", "blob:", supabase, media, ONVO, META_TR, OSM_TILES, isPreview && "https://vercel.live https://vercel.com")}`,
+  `img-src ${src("'self'", "data:", "blob:", supabase, media, ONVO, "https://*.stripe.com", META_TR, OSM_TILES, isPreview && "https://vercel.live https://vercel.com")}`,
   `media-src ${src("'self'", "blob:", media)}`,
   `font-src ${src("'self'", "data:", isPreview && "https://vercel.live")}`,
-  `connect-src ${src("'self'", supabase, supabaseWs, ONVO, META_TR, META_JS, SENTRY, isDev && "ws:", isPreview && "https://vercel.live wss://ws-us3.pusher.com")}`,
-  `frame-src ${src(ONVO, isPreview && "https://vercel.live")}`,
+  `connect-src ${src("'self'", supabase, supabaseWs, ONVO, STRIPE_API, META_TR, META_JS, SENTRY, isDev && "ws:", isPreview && "https://vercel.live wss://ws-us3.pusher.com")}`,
+  `frame-src ${src(ONVO, STRIPE_JS, STRIPE_HOOKS, isPreview && "https://vercel.live")}`,
   `worker-src 'self' blob:`,
   `manifest-src 'self'`,
   `object-src 'none'`,

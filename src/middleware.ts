@@ -29,7 +29,7 @@ const DEMO_PARAMS: [string, string, RegExp][] = [
  */
 const BURST_MAX = (() => { const n = Number(process.env.MW_BURST_MAX ?? 900); return Number.isFinite(n) && n >= 0 ? n : 900; })();
 const burst = burstLimiter(BURST_MAX, 60_000);
-const EXEMPT = /^\/api\/(pagos\/webhook|cron\/)/;
+const EXEMPT = /^\/api\/(pagos\/webhook|pagos\/stripe\/webhook|cron\/)/;
 
 function tooFast(retryAfter: number) {
   return new NextResponse(JSON.stringify({ ok: false, error: "Demasiadas solicitudes seguidas. Espera un momento e intenta de nuevo." }), {

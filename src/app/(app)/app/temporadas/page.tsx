@@ -22,7 +22,9 @@ export default async function Temporadas({ searchParams }: { searchParams: Promi
   const included = !!first?.included;
   const annualPlan = PLANS.find((p) => p.id === (hasNutrition(v.plan) ? "completo" : "entreno"))!;
   const tilopay = tilopayOfferedTo(v.role);
-  const suggested = providerFor({ country: h.get("x-vercel-ip-country"), profileCountry: v.country, tilopayReady: tilopay });
+  const picked = providerFor({ country: h.get("x-vercel-ip-country"), profileCountry: v.country, tilopayReady: tilopay });
+  // Las temporadas todavía no se compran con Stripe (0081).
+  const suggested = picked === "stripe" ? "tilopay" : picked;
   return (
     <div className="space-y-4 animate-rise">
       <header className="space-y-2">

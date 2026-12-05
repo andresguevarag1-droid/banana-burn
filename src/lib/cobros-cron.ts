@@ -4,10 +4,11 @@ import "server-only";
 import { sweepTrialCharges, type SweepStats } from "@/lib/trial-billing";
 import { sweepTilopayRenewals, type RenewalStats } from "@/lib/tilopay-billing";
 import { sweepOnvoIntro, type IntroStats } from "@/lib/onvo-intro";
+import { sweepStripeRenewals, type StripeRenewalStats } from "@/lib/stripe-billing";
 import { errCode, logError } from "@/lib/log";
 import type { PlannedCharge } from "@/lib/cobros-simulacro";
 
-export type CobrosRun = { cobros: SweepStats | null; primerMes: IntroStats | null; renovaciones: RenewalStats | null };
+export type CobrosRun = { cobros: SweepStats | null; primerMes: IntroStats | null; renovaciones: RenewalStats | null; stripe?: StripeRenewalStats | null };
 
 export async function runCobros(now: Date, opts: { t0?: number; dryRun?: boolean } = {}): Promise<CobrosRun> {
   if (opts.dryRun) {
@@ -23,7 +24,9 @@ export async function runCobros(now: Date, opts: { t0?: number; dryRun?: boolean
   const cobros = await sweepTrialCharges(now, { deadline: t0 + 50_000, chargeBy, concurrency: 4, skipReminders: true, limit: 400 }).catch((e) => { logError("cron:cobros", "run_failed", { kind: errCode(e) }); return null; });
   const primerMes = await sweepOnvoIntro(now, { deadline: t0 + 54_000, chargeBy }).catch((e) => { logError("cron:cobros", "intro_failed", { kind: errCode(e) }); return null; });
   const renovaciones = await sweepTilopayRenewals(now, { deadline: t0 + 57_000, chargeBy }).catch((e) => { logError("cron:cobros", "renewals_failed", { kind: errCode(e) }); return null; });
-  return { cobros, primerMes, renovaciones };
+  // Stripe (0081): mismas renovaciones con nuestro motor. null si Stripe no está encendido.
+  const stripe = await sweepStripeRenewals(now, { deadline: t0 + 58_500, chargeBy }).catch((e) => { logError("cron:cobros", "stripe_renewals_failed", { kind: errCode(e) }); return null; });
+  return { cobros, primerMes, renovaciones, stripe };
 }
 
 /**
