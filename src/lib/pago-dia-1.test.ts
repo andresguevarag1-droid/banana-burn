@@ -270,7 +270,7 @@ describe("la bienvenida con pago desde el día 1", () => {
     const { Wizard } = await import("@/app/bienvenida/wizard");
     const html = renderToStaticMarkup(createElement(Wizard, props));
     expect(html).toContain("Tu plan está listo. Empieza hoy");
-    expect(html).toContain("Empezar hoy por $7.49");
+    expect(html).toContain("Empezar hoy por $4.99");
     expect(html).toContain("Garantía de 7 días");
     expect(html).toContain("Tu plan de entreno ya está guardado");
     expect(html).not.toMatch(/días gratis|Hoy no se cobra nada|sin tarjeta|ONVO|Tilopay/i);
