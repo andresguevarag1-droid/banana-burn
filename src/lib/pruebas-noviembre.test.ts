@@ -106,8 +106,8 @@ describe("tamaños de muestra y duración", () => {
 
 describe("cita el código como está hoy", () => {
   it("la pantalla de elegir plan marca el mensual y el muro de planes el anual", () => {
-    expect(readFileSync("src/app/bienvenida/wizard.tsx", "utf8")).toContain('{ plan: "completo", billing: "mes" }');
-    expect(readFileSync("src/app/(app)/app/suscripcion/page.tsx", "utf8")).toContain('{ plan: "completo", billing: "mes" }');
+    expect(readFileSync("src/app/bienvenida/wizard.tsx", "utf8")).toContain('{ plan: "entreno", billing: "mes" }');
+    expect(readFileSync("src/app/(app)/app/suscripcion/page.tsx", "utf8")).toContain('{ plan: "entreno", billing: "mes" }');
     expect(readFileSync("src/components/pricing.tsx", "utf8")).toContain('useState<Billing>("anual")');
     expect(doc).toContain('`{ plan: "completo", billing: "mes" }`');
   });

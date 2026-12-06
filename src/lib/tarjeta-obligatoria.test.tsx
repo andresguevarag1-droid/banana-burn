@@ -160,8 +160,8 @@ describe("bienvenida: el paso de la tarjeta obligatoria", () => {
     expect(t).toContain("Deja tu tarjeta para empezar tus 7 días gratis");
     // Los pasos del cobro, con la fecha y el monto (la línea completa queda como aria-label de la lista).
     expect(t).toMatch(/Hoy\s*\$0: empiezas tus 7 días gratis/);
-    expect(t).toMatch(/30 de noviembre\s*\$7\.49, tu primer mes al 50/);
-    expect(renderToStaticMarkup(<Wizard {...props} cardOffer cardRequired />)).toContain('aria-label="Hoy no se cobra nada. El 30 de noviembre se cobra $7.49');
+    expect(t).toMatch(/30 de noviembre\s*\$4\.99, tu primer mes al 50/);
+    expect(renderToStaticMarkup(<Wizard {...props} cardOffer cardRequired />)).toContain('aria-label="Hoy no se cobra nada. El 30 de noviembre se cobra $4.99');
     expect(t).not.toMatch(/sin tarjeta|opcional/i);
   });
   it("al volver con el plan ya guardado abre directo en la tarjeta, sin volver atrás", () => {

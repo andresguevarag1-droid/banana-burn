@@ -135,7 +135,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
       )}
       {!(condoPending && !charge) && (cardStep !== "none" || (charge && charge.phase !== "cobrado")) && (
         <CardPanel step={cardStep} charge={charge} card={ent.card ?? null} demo={v.demo} payments={payments} tz={v.tz} betaFirstPaid={betaDates().firstPaid} trialEndsAt={ent.trial && !ent.trial.beta ? ent.trial.endsAt : null} where={askWhere(sp.desde) ?? "mi-plan"} promoLost={sp.tilopay === "monto"} promoOffer={promoOffer}
-          initial={charge ? { plan: charge.plan, billing: charge.billing } : intent ?? { plan: "completo", billing: "mes" }} />
+          initial={charge ? { plan: charge.plan, billing: charge.billing } : intent ?? { plan: "entreno", billing: "mes" }} />
       )}
 
       <section className="card p-5 sm:p-6" aria-labelledby="plan-actual">

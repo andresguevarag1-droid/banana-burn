@@ -72,7 +72,7 @@ describe("pantallas: el texto va justo arriba del botón", () => {
   it("bienvenida con la tarjeta obligatoria", () => {
     const html = renderToStaticMarkup(<Wizard {...props} cardOffer cardRequired />);
     const t = text(html);
-    const consent = "Al tocar «Empezar mis 7 días gratis» autorizas que el 30 de noviembre se cobre $7.49 (Entreno + Nutrición) y luego $14.99 cada mes, hasta que canceles en Mi plan. Hoy no se cobra nada.";
+    const consent = "Al tocar «Empezar mis 7 días gratis» autorizas que el 30 de noviembre se cobre $4.99 (Entreno) y luego $9.99 cada mes, hasta que canceles en Mi plan. Hoy no se cobra nada.";
     expect(t).toContain(consent);
     const at = html.indexOf(`data-consent="${CONSENT_VERSION}"`);
     expect(at).toBeGreaterThan(0);
@@ -82,7 +82,7 @@ describe("pantallas: el texto va justo arriba del botón", () => {
 
   it("bienvenida en inglés", () => {
     const t = text(renderToStaticMarkup(<Wizard {...props} locale="en-US" cardOffer cardRequired />));
-    expect(t).toContain("you authorize a charge of $7.49 (Training + Nutrition) on November 30, then $14.99 every month, until you cancel in My plan.");
+    expect(t).toContain("you authorize a charge of $4.99 (Training) on November 30, then $9.99 every month, until you cancel in My plan.");
   });
 
   it("Mi plan con la tarjeta obligatoria (step card): mensual con el 50 %, como la bienvenida y el cobro programado; anual al precio normal", () => {
