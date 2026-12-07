@@ -631,7 +631,17 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
             {payments || demo ? (
               <>
                 {payNow ? (
-                  <CardForm choice={choice} demo={demo} payToday={money2(todayPrice(choice))} submitLabel={payNowLabel(choice, t)} onSaved={(r) => (r.outcome === "rechazado" ? setErr(t("Tu banco no aprobó el cobro. Prueba con otra tarjeta.")) : finish(r))} beforeRedirect={saveBeforeTilopay} where="bienvenida" note={null}
+                  <CardForm choice={choice} demo={demo} payToday={money2(todayPrice(choice))} submitLabel={payNowLabel(choice, t)} onSaved={(r) => (r.outcome === "rechazado" ? setErr(t("Tu banco no aprobó el cobro. Prueba con otra tarjeta.")) : finish(r))} beforeRedirect={saveBeforeTilopay} where="bienvenida"
+                    note={
+                      // Lo que más frena pagar, justo debajo del botón y sin hacer scroll: devolución, cancelar y una persona real.
+                      <ul data-pay-assurance aria-label={t("Tu compra está protegida")} className="space-y-1.5 rounded-2xl bg-banana-soft px-4 py-3 text-sm font-semibold text-ink">
+                        {[
+                          t("Garantía de {n} días: si no es para ti, te devolvemos el 100 %", { n: GUARANTEE_DAYS }),
+                          t("Cancelas en 2 toques desde Mi plan, sin llamadas"),
+                          t("Dudas: hola@bananaburn.app, te responde una persona"),
+                        ].map((l) => <li key={l} className="flex items-start gap-2"><Check weight="bold" aria-hidden className="mt-0.5 size-4 shrink-0 text-peel" /><span className="text-pretty">{l}</span></li>)}
+                      </ul>
+                    }
                     consent={(promo = true) => consentFor({ button: payNowLabel(choice, t), ...choice, promo, day: null, today: true }, t)} />
                 ) : (
                   <CardForm choice={choice} demo={demo} submitLabel={t("Empezar mis {n} días gratis", { n: TRIAL_DAYS })} onSaved={(r) => finish(r)} beforeRedirect={saveBeforeTilopay} where="bienvenida" note={null}

@@ -277,6 +277,17 @@ describe("la bienvenida con pago desde el día 1", () => {
     expect(html).not.toContain('aria-label="Atrás"');
   });
 
+  it("junto al botón de pago van la devolución, cancelar y una persona real, sin scroll", async () => {
+    const { Wizard } = await import("@/app/bienvenida/wizard");
+    const html = renderToStaticMarkup(createElement(Wizard, props));
+    const i = html.indexOf("data-pay-assurance");
+    expect(i).toBeGreaterThan(html.indexOf("Empezar hoy por $4.99"));
+    const block = html.slice(i, i + 2500);
+    expect(block).toContain("te devolvemos el 100 %");
+    expect(block).toContain("Cancelas en 2 toques");
+    expect(block).toContain("hola@bananaburn.app");
+  });
+
   it("textos del cobro: mensual con 50 % y anual a precio completo", async () => {
     const w = await import("@/app/bienvenida/wizard");
     expect(w.payNowLabel({ plan: "entreno", billing: "mes" })).toBe("Empezar hoy por $4.99");
