@@ -11,6 +11,7 @@ import type { StartTrial } from "@/lib/meta-pixel";
 import { failKind, type FailKind } from "@/lib/pago-fallo";
 import type { CardAskWhere } from "@/app/api/track/event";
 import { browserIntentUrl, detectInstallEnv, inAppOpenIn, payElsewherePath } from "@/lib/install-env";
+import { StripePay } from "./stripe-pay";
 
 const ONVO_PAYMENT_METHODS = "https://api.onvopay.com/v1/payment-methods";
 /** #325: si ONVO tarda más que esto en responder, se ofrece Tilopay. */
@@ -53,6 +54,21 @@ function useProvider(skip: boolean) {
   return [info, (p: Provider) => setInfo((x) => ({ ...x, provider: p }))] as const;
 }
 
+/** 0081: ¿Stripe para el pago de hoy, y lo sugiere el servidor por país (fuera de Costa Rica)? Sin respuesta: no. */
+function useStripeProvider(off: boolean) {
+  const [s, setS] = useState<{ available: boolean; on: boolean }>({ available: false, on: false });
+  useEffect(() => {
+    if (off) return;
+    let alive = true;
+    fetch("/api/pagos/stripe", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { available?: boolean; suggested?: string } | null) => { if (alive && j?.available) setS({ available: true, on: j.suggested === "stripe" }); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [off]);
+  return [s, (on: boolean) => setS((x) => ({ ...x, on }))] as const;
+}
+
 /**
  * Formulario de tarjeta. El número, el vencimiento y el CVV van del navegador DIRECTO a ONVO con la llave publicable
  * (POST /v1/payment-methods); a nuestro servidor solo llega el ID de la tarjeta que devuelve ONVO. Nada se guarda en el
@@ -84,7 +100,9 @@ export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeRedir
   const up = (p: Partial<CardInput>) => setC((x) => ({ ...x, ...p }));
   // Condominio con tarjeta (0066): solo tarjetas verificadas con ONVO (el token de Tilopay no se puede verificar).
   const [pay, setProvider] = useProvider(demo || !!condo);
-  const tilopay = pay.available && pay.provider === "tilopay";
+  // Stripe (0081) solo para el pago de hoy de una cuenta nueva (#357); cambiar la tarjeta sigue con ONVO o Tilopay.
+  const [str, setStripe] = useStripeProvider(demo || !!condo || payToday === null);
+  const tilopay = !(str.available && str.on) && pay.available && pay.provider === "tilopay";
   const [promoFix, setPromoFix] = useState<boolean | undefined>(undefined);
   const shown = consent?.(promoFix);
   const accepted = shown ? { consent: consentBody(shown) } : {};
@@ -144,11 +162,21 @@ export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeRedir
     setBusy(null);
   }
 
-  const switcher = pay.available && (
+  const switcher = str.available && shown && !tilopay ? (
+    <button type="button" onClick={() => { setErr(null); setStripe(true); }} className="tap text-sm font-semibold text-ink underline underline-offset-2">¿Tu tarjeta es de otro país? Paga con Apple Pay, Google Pay o tarjeta</button>
+  ) : pay.available && (
     <button type="button" onClick={() => { setErr(null); setProvider(tilopay ? "onvo" : "tilopay"); }} className="tap text-sm font-semibold text-ink underline underline-offset-2">
       {tilopay ? "¿Tu tarjeta es de Costa Rica?" : "¿Tu tarjeta es de otro país?"}
     </button>
   );
+
+  if (str.available && str.on && shown) {
+    return (
+      <StripePay choice={choice} amountMinor={shown.firstMinor} submitLabel={submitLabel} accepted={accepted as { consent: ReturnType<typeof consentBody> }} consentText={consentText}
+        onPaid={onSaved} onConsentFix={fixConsent} onStart={() => { startOnce(); onStart?.(); }} beforeStart={beforeRedirect} where={where}
+        switcher={<button type="button" onClick={() => { setErr(null); setStripe(false); setProvider("onvo"); }} className="tap text-sm font-semibold text-ink underline underline-offset-2">¿Tu tarjeta es de Costa Rica?</button>} />
+    );
+  }
 
   if (tilopay) {
     return (

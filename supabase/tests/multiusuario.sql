@@ -2518,7 +2518,7 @@ select bbtest.fails('0062: el reintento tampoco se reserva dos veces',
 select bbtest.fails('0062: periodo con formato libre rechazado',
   $q$insert into public.charge_keys (user_id, periodo, procesador, origen, referencia) values (bbtest.u('A'), 'noviembre', 'onvo', 'renovacion', 'x')$q$, '23514');
 select bbtest.fails('0062: procesador desconocido rechazado',
-  $q$insert into public.charge_keys (user_id, periodo, procesador, origen, referencia) values (bbtest.u('A'), 'primer_cobro', 'stripe', 'primer_cobro', 'x')$q$, '23514');
+  $q$insert into public.charge_keys (user_id, periodo, procesador, origen, referencia) values (bbtest.u('A'), 'primer_cobro', 'paypal', 'primer_cobro', 'x')$q$, '23514');
 select bbtest.fails('0062: liberada sin fecha rechazada',
   $q$update public.charge_keys set estado = 'liberado' where user_id = bbtest.u('B')$q$, '23514');
 delete from public.charge_keys;
@@ -2558,6 +2558,14 @@ insert into auth.users (id, email) values ('ab000000-0000-4000-8000-0000000000c1
 select bbtest.card_trial('ab000000-0000-4000-8000-0000000000c2');
 select bbtest.ok('0073: cuenta nueva sin tarjeta no tiene la app', not public._has_app_access('ab000000-0000-4000-8000-0000000000c1')) where now() >= timestamptz '2026-11-23 06:00:00+00';
 select bbtest.ok('0073: cuenta nueva con tarjeta y cobro programado tiene la app', public._has_app_access('ab000000-0000-4000-8000-0000000000c2')) where now() >= timestamptz '2026-11-23 06:00:00+00';
+
+-- 0081: Stripe como tercer procesador (tarjetas de fuera de Costa Rica, Atlas Solutions CR LLC).
+select bbtest.ok('0081: payment_methods acepta stripe', pg_get_constraintdef((select oid from pg_constraint where conname = 'payment_methods_provider_ok')) like '%stripe%');
+select bbtest.ok('0081: subscriptions acepta stripe', pg_get_constraintdef((select oid from pg_constraint where conname = 'subscriptions_provider_ok')) like '%stripe%');
+select bbtest.ok('0081: charge_keys acepta stripe', pg_get_constraintdef((select oid from pg_constraint where conname = 'charge_keys_procesador_ok')) like '%stripe%');
+select bbtest.ok('0081: billing_consents acepta stripe', pg_get_constraintdef((select oid from pg_constraint where conname = 'billing_consents_processor_ok')) like '%stripe%');
+select bbtest.fails('0081: procesador desconocido sigue rechazado',
+  $q$insert into public.charge_keys (user_id, periodo, procesador, origen, referencia) values (bbtest.u('A'), 'primer_cobro', 'paypal', 'primer_cobro', 'x')$q$, '23514');
 
 -- ───────────── Resumen ─────────────
 select bbtest.ok('aislamiento: ninguna fila de B quedó modificada por A', (select count(*) = 1 from public.weights where user_id = bbtest.u('B')));

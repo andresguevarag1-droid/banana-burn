@@ -51,7 +51,9 @@ export default async function Temporada({ params, searchParams }: P) {
   const plan = intake ? planWeek(m.sport, intake.answers) : null;
   const h = await headers();
   const tilopay = tilopayOfferedTo(v.role);
-  const suggested = providerFor({ country: h.get("x-vercel-ip-country"), profileCountry: v.country, tilopayReady: tilopay });
+  const picked = providerFor({ country: h.get("x-vercel-ip-country"), profileCountry: v.country, tilopayReady: tilopay });
+  // Las temporadas todavía no se compran con Stripe (0081).
+  const suggested = picked === "stripe" ? "tilopay" : picked;
 
   return (
     <div className="space-y-6 animate-rise" style={{ ["--sport" as string]: info.accent, ["--sport-soft" as string]: info.accentSoft }}>
