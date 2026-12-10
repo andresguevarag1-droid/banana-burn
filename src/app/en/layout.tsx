@@ -50,7 +50,7 @@ export default function EnglishLayout({ children }: { children: React.ReactNode 
             <Link className={LINK} href="/" hrefLang="es-419" lang="es-419" data-cta="idioma-es">Español</Link>
           </nav>
         </div>
-        <p className="mx-auto max-w-6xl px-4 sm:px-6 pb-10 text-xs text-muted text-pretty">© {new Date().getFullYear()} Atlas Resources SRL. Banana Burn, made in Costa Rica. Not medical advice.</p>
+        <p className="mx-auto max-w-6xl px-4 sm:px-6 pb-10 text-xs text-muted text-pretty">© {new Date().getFullYear()} Atlas Solutions CR LLC. Banana Burn, made in Costa Rica. Not medical advice.</p>
       </footer>
     </LocaleProvider>
   );

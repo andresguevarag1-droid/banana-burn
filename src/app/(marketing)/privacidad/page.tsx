@@ -10,7 +10,7 @@ export const metadata = { title: "Política de privacidad", description: DESCRIP
 const S: LegalSection[] = [
   { id: "responsable", t: "Quién es responsable de tus datos", p: [
     // TODO(dueño): agregar la cédula jurídica de Atlas Resources SRL cuando esté confirmada (p. ej. "cédula jurídica 3-102-…").
-    "El responsable de la base de datos es Atlas Resources SRL, sociedad costarricense con domicilio en San José, Costa Rica, que opera la aplicación Banana Burn. Para cualquier asunto de privacidad escríbenos a hola@bananaburn.app.",
+    "Banana Burn es una marca de Atlas Solutions CR LLC, la empresa que cobra los planes. El responsable de la base de datos es Atlas Resources SRL, sociedad costarricense con domicilio en San José, Costa Rica, que opera la aplicación. Para cualquier asunto de privacidad escríbenos a hola@bananaburn.app.",
   ] },
   { id: "datos", t: "Qué datos recopilamos", p: [
     "Solo pedimos lo necesario para crear tu plan y acompañarte:",

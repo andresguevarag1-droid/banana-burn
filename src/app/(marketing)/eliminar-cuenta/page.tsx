@@ -42,7 +42,7 @@ const S: LegalSection[] = [
     ],
   ] },
   { id: "quien", t: "Quién responde", p: [
-    "Banana Burn es una marca de Atlas Resources SRL (Costa Rica), responsable de tus datos. En App Store y Google Play la publica Atlas Solutions LLC. Para cualquier duda sobre tus datos escríbenos a hola@bananaburn.app.",
+    "Banana Burn es una marca de Atlas Solutions CR LLC, la empresa que cobra los planes. La aplicación la opera Atlas Resources SRL (Costa Rica), responsable de tus datos. En App Store y Google Play la publica Atlas Solutions LLC. Para cualquier duda sobre tus datos escríbenos a hola@bananaburn.app.",
   ] },
 ];
 

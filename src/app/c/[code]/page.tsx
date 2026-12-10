@@ -97,7 +97,7 @@ export default async function CondoLink({ params, searchParams }: { params: Prom
         </main>
         <footer className="border-t border-line">
           <div className={`mx-auto flex ${wide} flex-col gap-3 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6`}>
-            <p>Banana Burn es un producto de Atlas Resources SRL, Costa Rica.</p>
+            <p>Banana Burn es un producto de Atlas Solutions CR LLC.</p>
             <p className="flex gap-4"><Link href="/privacidad" className="tap underline underline-offset-2">Privacidad</Link><Link href="/terminos" className="tap underline underline-offset-2">Términos</Link></p>
           </div>
         </footer>
@@ -197,7 +197,7 @@ export default async function CondoLink({ params, searchParams }: { params: Prom
       </main>
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>Banana Burn es un producto de Atlas Resources SRL, Costa Rica.</p>
+          <p>Banana Burn es un producto de Atlas Solutions CR LLC.</p>
           <p className="flex gap-4"><Link href="/privacidad" className="tap underline underline-offset-2">Privacidad</Link><Link href="/terminos" className="tap underline underline-offset-2">Términos</Link></p>
         </div>
       </footer>

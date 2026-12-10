@@ -173,8 +173,7 @@ export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeRedir
   if (str.available && str.on && shown) {
     return (
       <StripePay choice={choice} amountMinor={shown.firstMinor} submitLabel={submitLabel} accepted={accepted as { consent: ReturnType<typeof consentBody> }} consentText={consentText}
-        onPaid={onSaved} onConsentFix={fixConsent} onStart={() => { startOnce(); onStart?.(); }} beforeStart={beforeRedirect} where={where}
-        switcher={<button type="button" onClick={() => { setErr(null); setStripe(false); setProvider("onvo"); }} className="tap text-sm font-semibold text-ink underline underline-offset-2">¿Tu tarjeta es de Costa Rica?</button>} />
+        onPaid={onSaved} onConsentFix={fixConsent} onStart={() => { startOnce(); onStart?.(); }} beforeStart={beforeRedirect} where={where} />
     );
   }
 

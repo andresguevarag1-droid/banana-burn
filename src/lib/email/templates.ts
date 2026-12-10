@@ -193,7 +193,7 @@ function layout(o: LayoutOpts) {
 ${heroBlock(o.hero, site)}
 <tr><td style="padding:26px 24px 24px;">${o.body}${o.coach ? coachNote(o.coach, site, !o.hero.mascot) : ""}</td></tr>
 </table>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;"><tr><td style="padding:20px 12px 0;font-size:12px;line-height:20px;color:${C.faint};text-align:center;">${links}<br>${reason}<br>${t("Banana Burn, tu entrenador personal en el celular.")} Atlas Resources SRL.</td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;"><tr><td style="padding:20px 12px 0;font-size:12px;line-height:20px;color:${C.faint};text-align:center;">${links}<br>${reason}<br>${t("Banana Burn, tu entrenador personal en el celular.")} Atlas Solutions CR LLC.</td></tr></table>
 </td></tr></table></body></html>`;
 }
 

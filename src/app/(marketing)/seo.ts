@@ -29,7 +29,7 @@ export function orgJsonLd() {
     "@type": "Organization",
     "@id": `${SITE_URL}/#org`,
     name: "Banana Burn",
-    legalName: "Atlas Resources SRL",
+    legalName: "Atlas Solutions CR LLC",
     url: SITE_URL,
     logo: { "@type": "ImageObject", url: `${SITE_URL}/icons/icon-512.png`, width: 512, height: 512 },
     image: `${SITE_URL}/brand/mascota.jpg`,

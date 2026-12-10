@@ -93,7 +93,7 @@ const PAY_NOW_SECTIONS: Record<string, LegalSection> = {
 const SECTIONS: LegalSection[] = [
   { id: "servicio", t: "El servicio", p: [
     // TODO(dueño): agregar la cédula jurídica de Atlas Resources SRL cuando esté confirmada.
-    "Banana Burn es una aplicación web de entrenamiento y nutrición con un entrenador basado en inteligencia artificial, operada por Atlas Resources SRL, sociedad costarricense con domicilio en San José, Costa Rica. Te da rutinas, cargas sugeridas, metas de calorías y proteína, recetas, retos y una comunidad. Al crear una cuenta aceptas estos términos y la Política de privacidad.",
+    "Banana Burn es una aplicación web de entrenamiento y nutrición con un entrenador basado en inteligencia artificial, Es una marca de Atlas Solutions CR LLC, la empresa que cobra los planes. La aplicación la opera Atlas Resources SRL, sociedad costarricense con domicilio en San José, Costa Rica, que también responde por tus datos. Te da rutinas, cargas sugeridas, metas de calorías y proteína, recetas, retos y una comunidad. Al crear una cuenta aceptas estos términos y la Política de privacidad.",
   ] },
   { id: "salud", t: "Salud y seguridad", p: [
     "Banana Burn no es un servicio médico ni sustituye la consulta con un profesional de salud. La información es general y educativa.",
@@ -107,7 +107,7 @@ const SECTIONS: LegalSection[] = [
   ] },
   { id: "prueba", t: "Prueba gratis", p: [] },
   { id: "planes", t: "Planes, pagos y renovación", p: [
-    "Los planes y precios vigentes se muestran en la página de precios, en dólares estadounidenses (USD). Los pagos los procesa ONVO Pay (tarjetas de Costa Rica), o Stripe o Tilopay (tarjetas de otros países). Los pagos con Stripe se cobran a nombre de Atlas Solutions CR LLC, la empresa que representa a Banana Burn para esos pagos. Si tu tarjeta es en otra moneda, tu banco hace la conversión y puede cobrar comisiones propias.",
+    "Los planes y precios vigentes se muestran en la página de precios, en dólares estadounidenses (USD). Los pagos los procesa Stripe y se cobran a nombre de Atlas Solutions CR LLC. Algunos cobros, como las renovaciones de planes anteriores, los procesan ONVO Pay o Tilopay a nombre de Atlas Resources SRL. Si tu tarjeta es en otra moneda, tu banco hace la conversión y puede cobrar comisiones propias.",
     ["Las suscripciones se renuevan automáticamente al final de cada periodo (mensual o anual) hasta que las canceles.", "Puedes cancelar cuando quieras en 2 toques desde Mi plan: tocas Cancelar mi plan y confirmas. Sigues con acceso hasta el final del periodo ya pagado y no se renueva. Te enviamos la confirmación por correo.", (payNowNow() ? "Si un cobro de renovación no pasa, el acceso se pausa en ese momento hasta que se pague; te avisamos y lo reintentamos. Tus datos quedan guardados." : "Si un cobro de renovación falla, lo reintentaremos y te avisaremos. Si no se resuelve, el acceso se pausa hasta que actualices tu pago o elijas un plan; tus datos quedan guardados."), "Si cambiamos un precio, te avisaremos con al menos 30 días de anticipación y aplicará desde tu siguiente renovación."],
   ] },
   // #329: lo mismo que dice el texto de consentimiento arriba del botón que guarda la tarjeta (src/lib/billing-consent.ts).
