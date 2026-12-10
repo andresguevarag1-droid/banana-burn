@@ -1,7 +1,7 @@
 // Qué procesador cobra a cada persona. Pura y testeada (sin "server-only": la usan servidor y pruebas).
-//   - Costa Rica: ONVO Pay (como siempre).
-//   - Cualquier otro país: Stripe (0081, STRIPE_ENABLED) si está encendido; si no, Tilopay (TILOPAY_ENABLED=1); si no, ONVO.
-//   - La persona puede cambiarlo en el formulario de tarjeta ("¿Tu tarjeta es de otro país?"): esa elección manda.
+//   - Con Stripe encendido (0081, STRIPE_ENABLED) cobra Stripe a todos los países, Costa Rica incluida.
+//   - Sin Stripe: Costa Rica y país desconocido, ONVO Pay (como siempre); otro país, Tilopay (TILOPAY_ENABLED=1) o, si no, ONVO.
+//   - La persona puede cambiarlo en el formulario de tarjeta ("¿Tu tarjeta es de Costa Rica?" / "¿…de otro país?"): esa elección manda.
 // El país sale de la IP (cabecera x-vercel-ip-country) y, si no llega, del país elegido en la bienvenida.
 
 export type PayProvider = "onvo" | "tilopay" | "stripe";
@@ -18,11 +18,12 @@ export function normCountry(x: unknown): string | null {
 export function providerFor(i: { country?: string | null; profileCountry?: string | null; override?: unknown; tilopayReady: boolean; stripeReady?: boolean }): PayProvider {
   if (!i.tilopayReady && !i.stripeReady) return "onvo";
   if (isPayProvider(i.override) && (i.override !== "stripe" || i.stripeReady) && (i.override !== "tilopay" || i.tilopayReady)) return i.override;
+  // Stripe predeterminado para todos los países (cuando está encendido para esta persona).
+  if (i.stripeReady) return "stripe";
   const c = normCountry(i.country) ?? normCountry(i.profileCountry);
   // Sin país conocido: ONVO, que es lo que funciona hoy.
   if (!c || c === "CR") return "onvo";
-  // 0081: fuera de Costa Rica, Stripe (cuenta de Atlas Solutions CR LLC) si está encendido; si no, Tilopay como antes.
-  return i.stripeReady ? "stripe" : i.tilopayReady ? "tilopay" : "onvo";
+  return i.tilopayReady ? "tilopay" : "onvo";
 }
 
 /** Temporadas y compras sueltas todavía no van por Stripe: Stripe cae en Tilopay (o ONVO). */

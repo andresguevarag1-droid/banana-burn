@@ -33,11 +33,19 @@ describe("procesador según el país", () => {
 });
 
 describe("Stripe (0081)", () => {
-  it("fuera de Costa Rica va a Stripe si está encendido; Costa Rica sigue con ONVO", () => {
+  it("con Stripe encendido va a Stripe en todos los países, Costa Rica y país desconocido incluidos", () => {
     expect(providerFor({ country: "CO", tilopayReady: true, stripeReady: true })).toBe("stripe");
     expect(providerFor({ country: "US", tilopayReady: false, stripeReady: true })).toBe("stripe");
-    expect(providerFor({ country: "CR", tilopayReady: true, stripeReady: true })).toBe("onvo");
-    expect(providerFor({ country: null, tilopayReady: true, stripeReady: true })).toBe("onvo");
+    expect(providerFor({ country: "CR", tilopayReady: true, stripeReady: true })).toBe("stripe");
+    expect(providerFor({ country: null, tilopayReady: true, stripeReady: true })).toBe("stripe");
+    expect(providerFor({ country: "CR", tilopayReady: false, stripeReady: true })).toBe("stripe");
+  });
+  it("con Stripe encendido, quien elige ONVO (tarjeta de Costa Rica) sigue pudiendo pagar con ONVO", () => {
+    expect(providerFor({ country: "CR", override: "onvo", tilopayReady: false, stripeReady: true })).toBe("onvo");
+  });
+  it("sin Stripe, Costa Rica y país desconocido siguen con ONVO", () => {
+    expect(providerFor({ country: "CR", tilopayReady: true, stripeReady: false })).toBe("onvo");
+    expect(providerFor({ country: null, tilopayReady: true, stripeReady: false })).toBe("onvo");
   });
   it("sin Stripe, todo como antes; la elección de la persona manda solo si ese procesador está encendido", () => {
     expect(providerFor({ country: "CO", tilopayReady: true, stripeReady: false })).toBe("tilopay");

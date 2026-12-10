@@ -117,8 +117,9 @@ describe("la regla y el reporte", () => {
     expect(rows.map((r) => r[0])).toEqual(["Costa Rica", "Colombia"]);
     expect(rows[0][3]).toBe("G de Costa Rica ÷ N de ONVO");
     expect(rows[1][3]).toBe("G de Colombia ÷ N de Tilopay");
-    // 0081: fuera de Costa Rica cobra Stripe si está encendido; si no, Tilopay como antes.
-    expect(readFileSync("src/lib/pay-provider.ts", "utf8")).toMatch(/if \(!c \|\| c === "CR"\) return "onvo";[\s\S]{0,200}return i\.stripeReady \? "stripe" : i\.tilopayReady \? "tilopay" : "onvo";/);
+    // Stripe predeterminado: con Stripe encendido cobra a todos los países; sin Stripe, Costa Rica va a ONVO y fuera de Costa Rica a Tilopay (o ONVO).
+    const src = readFileSync("src/lib/pay-provider.ts", "utf8");
+    expect(src).toMatch(/if \(i\.stripeReady\) return "stripe";[\s\S]{0,300}if \(!c \|\| c === "CR"\) return "onvo";[\s\S]{0,200}return i\.tilopayReady \? "tilopay" : "onvo";/);
   });
 
   it("la plantilla trae gasto, pagos por plan, ingresos, CAC, margen y decisión, sin cifras inventadas", () => {
