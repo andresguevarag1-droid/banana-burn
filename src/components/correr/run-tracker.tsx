@@ -14,6 +14,7 @@ import { kmCue, type Guide } from "@/lib/run-guide";
 import { GAP_MS, acceptPoint, haversine, currentPace, fmtDuration, fmtKm, fmtPace, runStats, type GeoPoint, type Track } from "@/lib/runs";
 import { hasNativePlugin, nativePlatform } from "@/lib/platform";
 import type { Fix } from "@/lib/native/gps";
+import { Tp } from "@/components/tp";
 
 type Saved = { clientId: string; segments: Track; startedAt: number; activeMs: number };
 type Phase = "intro" | "denied" | "unsupported" | "waiting" | "running" | "paused" | "saving" | "error";
@@ -246,7 +247,7 @@ export function RunTracker({ coachSrc, coachName, guide = null }: { coachSrc: st
           <div className="relative aspect-[4/3] md:aspect-auto md:min-h-72 bg-[var(--run-soft)]"><SafeImage src={coachSrc} alt={`${coachName} con ropa de correr`} fill priority sizes="(min-width: 768px) 40vw, 100vw" className="object-contain object-bottom p-3 mix-blend-multiply" /></div>
           <div className="space-y-4 p-5 sm:p-7">
             <p className="text-xs font-extrabold uppercase tracking-[.16em] text-[var(--run)]">Banana Run</p>
-            <h1 className="text-3xl font-extrabold tracking-tight text-ink text-balance">Sal a correr. Nosotros medimos.</h1>
+            <h1 className="text-3xl font-extrabold tracking-tight text-ink text-balance"><Tp>Sal a correr. Nosotros medimos.</Tp></h1>
             <p className="text-body text-pretty">Distancia, tiempo y ritmo por kilómetro con el GPS de tu teléfono. Tu recorrido es privado: solo tú lo ves.</p>
             <ul className="space-y-2 text-sm text-body">
               <li className="flex gap-2"><MapPin weight="duotone" className="mt-0.5 size-5 shrink-0 text-[var(--run)]" />Al empezar te pedimos tu ubicación. Elige permitirla mientras usas la app.</li>

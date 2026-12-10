@@ -20,6 +20,7 @@ import { cardRequiredDemo, cardRequiredNow } from "@/lib/card-required";
 import { isDemoMode } from "@/lib/env";
 import { Faq, Marker } from "../(marketing)/parts";
 import { LeadForm } from "./lead-form";
+import { Tp } from "@/components/tp";
 
 export const metadata: Metadata = {
   title: { absolute: "Banana Burn para condominios" },
@@ -114,9 +115,9 @@ export default async function Condominios({ searchParams }: { searchParams: Prom
             <div>
               <p className="inline-flex items-center gap-2 rounded-full bg-ink px-3 py-1.5 text-[13px] font-bold text-banana"><Buildings weight="fill" className="size-4" />Condominios en Costa Rica</p>
               {condo && <p className="mt-5 text-lg font-bold text-ink">Hola, administración de {condo}.</p>}
-              <h1 className={`${condo ? "mt-2" : "mt-5"} text-[2rem] font-extrabold leading-[1.04] tracking-tight text-ink text-balance sm:text-5xl lg:text-[3.4rem]`}>
+              <h1 className={`${condo ? "mt-2" : "mt-5"} text-[2rem] font-extrabold leading-[1.04] tracking-tight text-ink text-balance sm:text-5xl lg:text-[3.4rem]`}><Tp>
                 Dale uso al gimnasio de tu condominio.
-              </h1>
+              </Tp></h1>
               <p className="mt-4 max-w-[34rem] text-base leading-relaxed text-ink/85 text-pretty">
                 Cada residente recibe una rutina con el equipo que ya tienen y la técnica de cada ejercicio en su celular. La administración y el condominio nunca pagan nada.
               </p>
@@ -139,7 +140,7 @@ export default async function Condominios({ searchParams }: { searchParams: Prom
           <div className="grid items-start gap-10 lg:grid-cols-1 lg:gap-14">
             <div>
               <Eyebrow>Cómo funciona</Eyebrow>
-              <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink text-balance sm:text-4xl">Del primer correo a residentes entrenando, en 4 pasos.</h2>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink text-balance sm:text-4xl"><Tp>Del primer correo a residentes entrenando, en 4 pasos.</Tp></h2>
               <ol className="mt-8 space-y-5">
                 {steps(card).map(([t, d], i) => (
                   <li key={t} className="flex gap-4">
@@ -166,7 +167,7 @@ export default async function Condominios({ searchParams }: { searchParams: Prom
           <div className="grid items-center gap-10 lg:grid-cols-1 lg:gap-14">
             <div>
               <Eyebrow>El reto de todo condominio</Eyebrow>
-              <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink text-balance sm:text-4xl">El gimnasio está ahí. <Marker>Ayuda a que sepan usarlo.</Marker></h2>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink text-balance sm:text-4xl"><Tp>El gimnasio está ahí. <Marker>Ayuda a que sepan usarlo.</Marker></Tp></h2>
               <div className="mt-7 space-y-4">
                 {PROBLEMS.map(([I, t, d]) => (
                   <div key={t} className="flex gap-4">
@@ -183,7 +184,7 @@ export default async function Condominios({ searchParams }: { searchParams: Prom
         <section className="mt-20 bg-ink py-20 text-white sm:mt-24 sm:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <p className="text-[12px] font-bold uppercase tracking-[.14em] text-banana">Lo que recibe cada residente</p>
-            <h2 className="mt-2 max-w-3xl text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">Una guía para saber qué entrenar y cómo hacerlo.</h2>
+            <h2 className="mt-2 max-w-3xl text-3xl font-extrabold tracking-tight text-balance sm:text-4xl"><Tp>Una guía para saber qué entrenar y cómo hacerlo.</Tp></h2>
             <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map(([I, t, d]) => (
                 <li key={t} className="rounded-[1.5rem] bg-white/[.06] p-5 ring-1 ring-white/10">
@@ -205,7 +206,7 @@ export default async function Condominios({ searchParams }: { searchParams: Prom
           <div className="grid items-center gap-10 lg:grid-cols-1 lg:gap-14">
             <div>
               <Eyebrow>Para la administración</Eyebrow>
-              <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink text-balance sm:text-4xl">Nosotros preparamos el material. Tú lo compartes.</h2>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink text-balance sm:text-4xl"><Tp>Nosotros preparamos el material. Tú lo compartes.</Tp></h2>
               <ul className="mt-8 grid gap-3 sm:grid-cols-2">
                 {ADMIN_BENEFITS.map(([I, t, d]) => (
                   <li key={t} className="card p-5">
@@ -224,7 +225,7 @@ export default async function Condominios({ searchParams }: { searchParams: Prom
           <div className="rounded-[2rem] bg-cream p-6 ring-1 ring-line sm:p-10">
             <div className="max-w-3xl">
               <Eyebrow>Inversión</Eyebrow>
-              <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink text-balance sm:text-4xl">El primer mes es gratis para todos. Después, cada residente decide.</h2>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink text-balance sm:text-4xl"><Tp>El primer mes es gratis para todos. Después, cada residente decide.</Tp></h2>
             </div>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               <div className="rounded-[1.5rem] bg-banana p-6">
@@ -252,7 +253,7 @@ export default async function Condominios({ searchParams }: { searchParams: Prom
         <section id="reunion" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-20 pt-20 sm:px-6 sm:pt-24">
           <div className="grid gap-8 rounded-[2rem] bg-banana p-6 sm:p-10 lg:grid-cols-[.9fr_1.1fr] lg:gap-12">
             <div>
-              <h2 className="text-3xl font-extrabold tracking-tight text-ink text-balance sm:text-4xl">Agenda una reunión virtual de 30 minutos.</h2>
+              <h2 className="text-3xl font-extrabold tracking-tight text-ink text-balance sm:text-4xl"><Tp>Agenda una reunión virtual de 30 minutos.</Tp></h2>
               <p className="mt-4 text-lg text-ink/85 text-pretty">Déjanos tus datos y el día y la hora que prefieres. Te confirmamos en menos de 24 horas hábiles y te enviamos el enlace de la videollamada.</p>
               <ul className="mt-6 space-y-3 font-semibold text-ink">
                 <li className="flex gap-2.5"><DeviceMobile weight="duotone" className="size-6 shrink-0" />Te mostramos el sistema y cómo se implementa</li>

@@ -8,7 +8,7 @@ describe("registro sin contraseña (auditoría 10 dic 2026)", () => {
   });
   it("se enciende con 1, true, si, sí o yes, sin importar mayúsculas ni espacios", () => {
     for (const v of ["1", "true", "TRUE", "si", "sí", "yes", " 1 "])
-      expect(registroSinClave({ REGISTRO_SIN_CLAVE: v } as NodeJS.ProcessEnv)).toBe(true);
+      expect(registroSinClave({ REGISTRO_SIN_CLAVE: v } as unknown as NodeJS.ProcessEnv)).toBe(true);
   });
   it("solo pide contraseña a quien quedó marcado, y nunca por un valor parecido", () => {
     expect(necesitaClave({ [SIN_CLAVE]: true })).toBe(true);

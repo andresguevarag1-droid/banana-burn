@@ -17,6 +17,7 @@ import { ctaEn, FROM_EN, SIGNIN_EN, SIGNUP_EN, homeFaqEn } from "./content";
 import { payNowNow } from "@/lib/card-required";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
 import { PROMO_PCT } from "@/lib/trial";
+import { Tp } from "@/components/tp";
 
 // Portada en inglés para Estados Unidos (#287). Pública e igual para todos: ISR, se regenera cada hora.
 export const revalidate = 3600;
@@ -86,7 +87,7 @@ export default function EnglishHome() {
             <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-1.5 text-[13px] font-bold text-banana sm:text-sm">
               <Barbell weight="duotone" aria-hidden className="size-4" />For anyone who lost weight fast
             </p>
-            <h1 className="text-[2.5rem] leading-[1.03] sm:text-6xl lg:text-[4.25rem] font-extrabold tracking-[-0.04em] text-ink text-balance">You lost the weight. Now keep your muscle.</h1>
+            <h1 className="text-[2.5rem] leading-[1.03] sm:text-6xl lg:text-[4.25rem] font-extrabold tracking-[-0.04em] text-ink text-balance"><Tp>You lost the weight. Now keep your muscle.</Tp></h1>
             <p className="mt-4 max-w-[34rem] text-[17px] sm:text-xl leading-relaxed text-ink/85 text-pretty"><b className="text-ink">Your personal trainer in your pocket.</b> It tells you what to train today, how much weight to use and how to do every exercise, even if you&apos;ve never trained before.</p>
             <div data-sticky-anchor className="mt-6">
               <Link href={SIGNUP_EN} data-cta="hero" className={CTA_CLASS}>{ctaEn()} <ArrowRight weight="bold" className="size-5" /></Link>
@@ -122,7 +123,7 @@ export default function EnglishHome() {
 
       <section id="how-it-works" aria-labelledby="how-t" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="flex items-end justify-between gap-4">
-          <h2 id="how-t" className={`${H2} max-w-3xl`}>Here&apos;s how it works.</h2>
+          <h2 id="how-t" className={`${H2} max-w-3xl`}><Tp>Here&apos;s how it works.</Tp></h2>
           <Image src={POSE.saluda} alt="Coach Banana waving with a phone in hand" width={360} height={360} sizes="(min-width: 640px) 176px, 96px" className="-mb-4 w-24 shrink-0 sm:w-44" />
         </div>
         <ol className="mt-8 grid gap-3 lg:grid-cols-3">
@@ -149,7 +150,7 @@ export default function EnglishHome() {
           <div className="relative overflow-hidden rounded-[2.25rem] bg-ink p-6 text-white sm:p-12 lg:p-16">
             <Image src={POSE.barra} alt="" width={420} height={420} sizes="224px" className="pointer-events-none absolute right-8 top-8 hidden w-44 lg:block xl:right-12 xl:top-10 xl:w-56" />
             <p className="w-fit rounded-full bg-banana px-3.5 py-1.5 text-sm font-extrabold text-ink">The method</p>
-            <h2 id="method" className="mt-5 max-w-3xl lg:max-w-[calc(100%-12rem)] xl:max-w-3xl text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] text-balance">Less fat, <span className="text-banana">more muscle</span>, at the same time.</h2>
+            <h2 id="method" className="mt-5 max-w-3xl lg:max-w-[calc(100%-12rem)] xl:max-w-3xl text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] text-balance"><Tp>Less fat, <span className="text-banana">more muscle</span>, at the same time.</Tp></h2>
             <ol className="mt-8 grid gap-3 lg:grid-cols-3">
               {PILLARS.map((p) => (
                 <li key={p.n} className="rounded-[1.5rem] bg-white/[.06] p-5 sm:p-6">
@@ -165,7 +166,7 @@ export default function EnglishHome() {
 
       <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="rounded-[2rem] bg-cream p-6 sm:p-12">
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance">I built it because I needed it.</h2>
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance"><Tp>I built it because I needed it.</Tp></h2>
           <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-ink/80 text-pretty">I&apos;m Andrés, the founder, and I&apos;m user number 1. My goal: from 207 to 187 lb by December 31, without losing muscle. No app told me exactly what to do at the gym today, with the food I actually eat.</p>
           <p className="mt-3 max-w-[60ch] leading-relaxed text-ink/80 text-pretty">Write to me at <a href="mailto:hola@bananaburn.app" className="tap font-bold text-ink underline underline-offset-2">hola@bananaburn.app</a> and it comes straight to me.</p>
           {card && <p className="mt-3 max-w-[60ch] text-sm font-semibold text-ink text-pretty">{card.company}</p>}
@@ -174,7 +175,7 @@ export default function EnglishHome() {
 
       <section id="pricing" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="mx-auto mb-10 max-w-3xl text-center">
-          <h2 className={H2}>Less than one session with a trainer.</h2>
+          <h2 className={H2}><Tp>Less than one session with a trainer.</Tp></h2>
           <p className="mt-4 text-lg text-muted text-pretty">{o.pricingIntro(SAVE)}</p>
         </div>
         <Pricing trialGuarantee={o.guarantee} trialLabel={ctaEn()} />
@@ -184,7 +185,7 @@ export default function EnglishHome() {
 
       <section data-sticky-hide className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="relative overflow-hidden rounded-[2.25rem] bg-banana px-6 pb-6 pt-12 text-center sm:px-16 sm:pb-8 sm:pt-16">
-          <h2 className={`${H2} mx-auto max-w-3xl`}>Your new body starts with your first workout.</h2>
+          <h2 className={`${H2} mx-auto max-w-3xl`}><Tp>Your new body starts with your first workout.</Tp></h2>
           <Link href={SIGNUP_EN} data-cta="final" className={`${CTA_CLASS} mt-8`}>{ctaEn()} <ArrowRight weight="bold" className="size-5" /></Link>
           <p className="mt-4 text-sm font-semibold text-ink/80">{card ? card.underCta : o.note} {o.from(FROM_EN)}</p>
           {card && <SecurePay trust={card} className="mx-auto mt-4 max-w-xl" />}
