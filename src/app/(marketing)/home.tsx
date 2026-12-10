@@ -25,6 +25,7 @@ import { GENERAL_VARIANT, HERO_VARIANTS, type HeroVariantKey } from "@/lib/landi
 import { VariantView } from "./variant-view";
 import { cardTrust } from "@/lib/card-trust";
 import { SecurePay, TrialTimeline, UnderCta } from "@/components/card-trust";
+import { Tp } from "@/components/tp";
 
 // Cuerpo de la portada (page.tsx) y de sus variantes por anuncio (anuncio/[variante]/page.tsx, #285): solo cambia el hero.
 
@@ -124,9 +125,9 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
                 <Barbell weight="duotone" aria-hidden className="size-4" />Para quien bajó de peso rápido
               </p>
             )}
-            <h1 className="text-[2.5rem] leading-[1.03] sm:text-6xl lg:text-[4.25rem] font-extrabold tracking-[-0.04em] text-ink text-balance">
+            <h1 className="text-[2.5rem] leading-[1.03] sm:text-6xl lg:text-[4.25rem] font-extrabold tracking-[-0.04em] text-ink text-balance"><Tp>
               {v ? v.title : "Bajaste de peso. Ahora no pierdas tu músculo."}
-            </h1>
+            </Tp></h1>
             <p className="mt-4 max-w-[34rem] text-[17px] sm:text-xl leading-relaxed text-ink/85 text-pretty">
               {v ? v.sub : <><b className="text-ink">Tu entrenador personal en el celular.</b> Te dice qué entrenar hoy, con cuánto peso y cómo se hace cada ejercicio, aunque nunca hayas entrenado.</>}
             </p>
@@ -177,7 +178,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
       {/* 3. CÓMO FUNCIONA: 3 pasos */}
       <section id="como-funciona" aria-labelledby="como-t" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="flex items-end justify-between gap-4">
-          <h2 id="como-t" className={`${H2} max-w-3xl`}>Así de fácil funciona.</h2>
+          <h2 id="como-t" className={`${H2} max-w-3xl`}><Tp>Así de fácil funciona.</Tp></h2>
           <Image src={POSE.saluda} alt="Coach Banana saludando con el celular en la mano" width={360} height={360} sizes="(min-width: 640px) 176px, 96px" className="-mb-4 w-24 shrink-0 sm:w-44" />
         </div>
         <ol className="mt-8 grid gap-3 lg:grid-cols-3">
@@ -200,7 +201,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
 
       {/* 5. LA APP POR DENTRO: recorrido con capturas reales y técnica animada */}
       <section id="por-dentro" aria-labelledby="por-dentro-t" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
-        <h2 id="por-dentro-t" className={`${H2} max-w-3xl`}>Mira Banana Burn por dentro.</h2>
+        <h2 id="por-dentro-t" className={`${H2} max-w-3xl`}><Tp>Mira Banana Burn por dentro.</Tp></h2>
         <p className={LEAD}>Todo lo que haría un entrenador personal, en tu bolsillo. Toca cada pantalla.</p>
         <AppTour />
         <p className="mt-3 text-sm text-muted">Capturas reales de la app en modo demostración, con datos de ejemplo.</p>
@@ -212,9 +213,9 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
           <div className="relative overflow-hidden rounded-[2.25rem] bg-ink p-6 text-white sm:p-12 lg:p-16">
             <Image src={POSE.barra} alt="" width={420} height={420} sizes="224px" className="pointer-events-none absolute right-8 top-8 hidden w-44 lg:block xl:right-12 xl:top-10 xl:w-56" />
             <p className="w-fit rounded-full bg-banana px-3.5 py-1.5 text-sm font-extrabold text-ink">El método</p>
-            <h2 id="metodo" className="mt-5 max-w-3xl lg:max-w-[calc(100%-12rem)] xl:max-w-3xl text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] text-balance">
+            <h2 id="metodo" className="mt-5 max-w-3xl lg:max-w-[calc(100%-12rem)] xl:max-w-3xl text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] text-balance"><Tp>
               Menos grasa, <span className="text-banana">más músculo</span>, al mismo tiempo.
-            </h2>
+            </Tp></h2>
             <ol className="mt-8 grid gap-3 lg:grid-cols-3">
               {PILLARS.map((p) => (
                 <li key={p.n} className="rounded-[1.5rem] bg-white/[.06] p-5 sm:p-6">
@@ -235,7 +236,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
       <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="grid items-center gap-6 rounded-[2rem] bg-cream p-6 sm:p-12 lg:grid-cols-[1.6fr_1fr] lg:gap-14">
           <div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance">La hice porque yo la necesitaba.</h2>
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance"><Tp>La hice porque yo la necesitaba.</Tp></h2>
             <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-ink/80 text-pretty">Soy Andrés, el fundador, y soy el usuario número 1. Mi meta: de 94 a 85 kg antes del 31 de diciembre, sin perder músculo. Ninguna app me decía qué hacer hoy en el gym, en español y con la comida que como todos los días.</p>
             <p className="mt-3 max-w-[60ch] leading-relaxed text-ink/80 text-pretty">Lo que me escribas a <a href="mailto:hola@bananaburn.app" className="tap font-bold text-ink underline underline-offset-2">hola@bananaburn.app</a> me llega directo.</p>
             {trust && <p className="mt-3 max-w-[60ch] text-sm font-semibold text-ink text-pretty">{v ? trust.companyShort : trust.company}</p>}
@@ -253,7 +254,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
       {/* 10. PRECIOS */}
       <section id="precios" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="mx-auto mb-10 max-w-3xl text-center">
-          <h2 className={H2}>Menos que una sesión con un entrenador.</h2>
+          <h2 className={H2}><Tp>Menos que una sesión con un entrenador.</Tp></h2>
           <p className="mt-4 text-lg text-muted text-pretty">{o.pricingIntro(SAVE)}</p>
         </div>
         <Pricing trialGuarantee={o.guarantee} />
@@ -270,7 +271,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
       {/* 12. CTA FINAL con el mono */}
       <section data-sticky-hide className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="relative overflow-hidden rounded-[2.25rem] bg-banana px-6 pb-6 pt-12 text-center sm:px-16 sm:pb-8 sm:pt-16">
-          <h2 className={`${H2} mx-auto max-w-3xl`}>Tu cuerpo nuevo empieza con el primer entreno.</h2>
+          <h2 className={`${H2} mx-auto max-w-3xl`}><Tp>Tu cuerpo nuevo empieza con el primer entreno.</Tp></h2>
           <Link href={SIGNUP} data-cta="final" className="pressable mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black sm:w-auto">{cta()} <ArrowRight weight="bold" className="size-5" /></Link>
           <p className="mt-4 text-sm font-semibold text-ink/80">{trust ? trust.underCta : o.note} {o.from(FROM)}</p>
           {trust && <SecurePay trust={trust} className="mx-auto mt-4 max-w-xl" />}

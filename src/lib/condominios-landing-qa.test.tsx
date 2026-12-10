@@ -15,7 +15,9 @@ beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20
 afterAll(() => { vi.useRealTimers(); });
 
 const report = readFileSync("marketing/condominios/revision-landing-149.md", "utf8");
-const render = async (c?: string) => renderToStaticMarkup(await Condominios({ searchParams: Promise.resolve({ c }) }));
+// Los títulos envuelven su punto final (components/tp.tsx) para acercarlo a la letra; el texto es el mismo.
+const unpunct = (html: string) => html.replace(/<span class="punct">([.,])<\/span>/g, "$1");
+const render = async (c?: string) => unpunct(renderToStaticMarkup(await Condominios({ searchParams: Promise.resolve({ c }) })));
 
 describe("landing para administraciones: QA #149", () => {
   it("ofrece la reunión desde el encabezado y apunta al formulario", async () => {

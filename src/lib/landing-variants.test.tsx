@@ -11,7 +11,8 @@ const { cleanEvent } = await import("@/app/api/track/event");
 const Home = await import("@/app/(marketing)/page");
 const Anuncio = await import("@/app/(marketing)/anuncio/[variante]/page");
 
-const text = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/\s+/g, " ");
+// Los títulos envuelven su punto final (components/tp.tsx) para acercarlo a la letra; el texto es el mismo.
+const text = (html: string) => html.replace(/<span class="punct">([.,])<\/span>/g, "$1").replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/\s+/g, " ");
 const render = async (el: React.ReactElement) => { const { prelude } = await prerender(el); return new Response(prelude).text(); };
 const GENERAL_H1 = "Bajaste de peso. Ahora no pierdas tu músculo.";
 
@@ -105,7 +106,7 @@ describe("textos del hero", () => {
       const v = HERO_VARIANTS[k];
       const html = await anuncio(k);
       const t = text(html);
-      expect(html).toMatch(new RegExp(`<h1[^>]*>${v.title.replace(/[?¿]/g, (c) => `\\${c}`)}</h1>`));
+      expect(html.replace(/<span class="punct">([.,])<\/span>/g, "$1")).toMatch(new RegExp(`<h1[^>]*>${v.title.replace(/[?¿]/g, (c) => `\\${c}`)}</h1>`));
       expect(t).toContain(v.sub);
       expect(html).toContain(encodeURIComponent(v.shot));
       expect(t).not.toContain(GENERAL_H1);

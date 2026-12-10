@@ -13,6 +13,7 @@ import { Faq } from "../parts";
 import { faqJsonLd, ldScript, social } from "../seo";
 import { SIGNUP } from "../content";
 import { payNowNow } from "@/lib/card-required";
+import { Tp } from "@/components/tp";
 
 // Landing para corredores (anuncios de running). Fechas y precio reales de la Temporada Running; capturas reales de la app.
 export const revalidate = 3600;
@@ -55,7 +56,7 @@ export default function RunningLanding() {
       <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 pt-6 pb-10 sm:px-6 sm:pt-16 lg:grid-cols-[1.15fr_1fr]">
         <div>
           <p className="chip h-8 w-fit bg-ink text-banana">Banana Run</p>
-          <h1 className="mt-4 text-[2.4rem] leading-[1.05] sm:text-6xl font-extrabold tracking-[-0.035em] text-ink text-balance">Tu ritmo por kilómetro. Fuerza para correr.</h1>
+          <h1 className="mt-4 text-[2.4rem] leading-[1.05] sm:text-6xl font-extrabold tracking-[-0.035em] text-ink text-balance"><Tp>Tu ritmo por kilómetro. Fuerza para correr.</Tp></h1>
           <p className="mt-4 max-w-2xl text-base sm:text-xl text-body leading-relaxed text-pretty">Mide tu ritmo con el GPS del celular y trabaja fuerza para cuidar tus piernas, en casa o en el gimnasio.</p>
           <div data-sticky-anchor className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link href={SIGNUP} data-cta="running-hero" className="btn-primary h-14 px-7 text-base w-full sm:w-auto">{startCta()} <ArrowRight aria-hidden className="size-5" /></Link>
@@ -102,7 +103,7 @@ export default function RunningLanding() {
         <div className="grid items-center gap-8 overflow-hidden rounded-[2.25rem] bg-ink p-7 text-white sm:p-12 lg:grid-cols-[1fr_1.2fr]">
           <div className="relative mx-auto aspect-square w-full max-w-[320px] rounded-[2rem] bg-banana-soft"><SafeImage src={coach.hello} alt={`${coach.name} con ropa de correr`} fill sizes="320px" className="object-contain object-bottom p-4 mix-blend-multiply" /></div>
           <div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-balance">Se suma a tu entrenamiento, no lo reemplaza</h2>
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-balance"><Tp>Se suma a tu entrenamiento, no lo reemplaza</Tp></h2>
             <ul className="mt-6 space-y-3 text-paper">
               {["Corres con tu club o tu entrenador: armamos la fuerza alrededor de tus días.", "Corres solo: te damos el plan completo con tus ritmos.", "Entrenas en casa o en el gimnasio: la fuerza se adapta a tu equipo.", "Cada carrera con GPS ajusta tu plan: si faltó la larga o te pasaste de km, lo acomodamos."].map((x) => <li key={x} className="flex gap-3"><CheckCircle weight="duotone" className="mt-0.5 size-5 shrink-0 text-banana" />{x}</li>)}
             </ul>
@@ -133,7 +134,7 @@ export default function RunningLanding() {
       <section data-sticky-hide className="mx-auto max-w-3xl px-4 pb-36 sm:px-6 md:pb-16">
         <Faq items={FAQ} id="faq-running" />
         <div className="mt-8 rounded-3xl bg-banana p-6">
-          <h2 className="text-2xl font-extrabold text-ink text-balance">Empieza con tu fuerza. Después elige tu temporada.</h2>
+          <h2 className="text-2xl font-extrabold text-ink text-balance"><Tp>Empieza con tu fuerza. Después elige tu temporada.</Tp></h2>
           <Link href={SIGNUP} data-cta="running-final" className="btn-primary mt-5 min-h-12">{startCta()}<ArrowRight aria-hidden className="size-5" /></Link>
           {card ? <p className="mt-3 text-sm text-ink">{todayLine()} El plan no incluye la compra de la temporada.</p> : <>
           <p className="mt-3 text-sm text-ink">Sin tarjeta. La prueba no incluye la compra de la temporada.</p>

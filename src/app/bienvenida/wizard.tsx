@@ -67,7 +67,7 @@ function Num({ id, label, value, onChange, step, unit, min, max, d = 1, hint, le
   const parse = (s: string) => { const n = Number(s.replace(",", ".")); return s.trim() !== "" && Number.isFinite(n) ? n : null; };
   const bump = (dir: 1 | -1) => { onChange(clamp((value ?? hint) + dir * step)); try { navigator.vibrate?.(8); } catch { /* sin vibración */ } };
   return (
-    <div className={`flex items-center rounded-3xl bg-white border h-20 transition-[border-color,box-shadow] duration-150 focus-within:border-ink focus-within:ring-4 focus-within:ring-banana/40 ${value == null ? "border-dashed border-ink/30" : "border-line"}`}>
+    <div className={`flex items-center rounded-3xl border h-20 transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-ink focus-within:ring-4 focus-within:ring-banana/40 ${value == null ? "border-line bg-white/70" : "border-ink/20 bg-white shadow-soft"}`}>
       <button type="button" onClick={() => bump(-1)} className="pressable grid place-items-center w-16 h-full rounded-l-3xl text-muted active:text-ink active:bg-cream" aria-label={`${less} ${nf(step, step % 1 ? 1 : 0)} ${unit}`}><Minus weight="bold" className="size-6" /></button>
       <label htmlFor={id} className="flex-1 min-w-0 h-full flex items-center justify-center gap-1 cursor-text">
         <input

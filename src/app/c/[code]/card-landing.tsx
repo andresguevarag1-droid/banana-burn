@@ -11,6 +11,7 @@ import { CONDO_TRY_DAYS } from "@/lib/condos";
 import { TECHNIQUE_COUNT } from "@/lib/exercise-frames";
 import { PLANS, usd } from "@/lib/plans";
 import { CondoCard } from "./condo-card";
+import { Tp } from "@/components/tp";
 
 const UGC = "https://d8j0ntlcm91z4.cloudfront.net/user_3KlOTMXim7g88SAyF4A03SG6JZ6/";
 /** Escenas en un gimnasio de condominio (9:16). */
@@ -82,9 +83,9 @@ export function CardCondoLanding({ code, name, freeDay, chargeDay, viewer, cardR
             <p className="inline-flex items-center gap-2 rounded-full bg-ink px-3 py-1.5 text-[13px] font-bold text-banana"><Buildings weight="fill" className="size-4" />Solo para vecinos de {name}</p>
             {trying ? (
               <>
-                <h1 className="mt-5 text-[2.3rem] font-extrabold leading-[1.04] tracking-tight text-ink text-balance sm:text-5xl">
+                <h1 className="mt-5 text-[2.3rem] font-extrabold leading-[1.04] tracking-tight text-ink text-balance sm:text-5xl"><Tp>
                   {trying.until ? <>Ya estás dentro. Pruébalo gratis hasta el {trying.until}.</> : <>Tu prueba terminó. Sigue gratis hasta el {freeDay}.</>}
-                </h1>
+                </Tp></h1>
                 <p className="mt-4 text-lg leading-relaxed text-ink/85 text-pretty">
                   {trying.until
                     ? <>Entrena hoy en el gimnasio del condominio. Si te gusta, deja tu tarjeta y <b className="text-ink">sigues gratis con todo incluido hasta el {freeDay}</b>. Hoy no se cobra nada.</>
@@ -98,9 +99,9 @@ export function CardCondoLanding({ code, name, freeDay, chargeDay, viewer, cardR
               </>
             ) : (
               <>
-                <h1 className="mt-5 text-[2.3rem] font-extrabold leading-[1.04] tracking-tight text-ink text-balance sm:text-5xl">
+                <h1 className="mt-5 text-[2.3rem] font-extrabold leading-[1.04] tracking-tight text-ink text-balance sm:text-5xl"><Tp>
                   El gimnasio del condominio, ahora con entrenador.
-                </h1>
+                </Tp></h1>
                 <p className="mt-4 text-lg leading-relaxed text-ink/85 text-pretty">
                   Banana Burn es tu entrenador personal en el celular. <b className="text-ink">Pruébalo {CONDO_TRY_DAYS} días gratis, sin tarjeta.</b> Si te gusta, dejas tu tarjeta y sigues gratis hasta el {freeDay}.
                 </p>
@@ -126,7 +127,7 @@ export function CardCondoLanding({ code, name, freeDay, chargeDay, viewer, cardR
         <Scene src={SCENE.perdido} alt="El Nuevo, con su mochila, usando una máquina del gimnasio al revés" className="order-2 mx-auto aspect-[4/5] w-full max-w-[340px] md:order-1" />
         <div className="order-1 md:order-2">
           <p className="inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-banana-ink"><Question weight="bold" className="size-4" />Te presentamos a El Nuevo</p>
-          <h2 className={`${H2} mt-2`}>Tienes gimnasio en el condominio y no sabes por dónde empezar.</h2>
+          <h2 className={`${H2} mt-2`}><Tp>Tienes gimnasio en el condominio y no sabes por dónde empezar.</Tp></h2>
           <p className={LEAD}>Lo pagas en el mantenimiento, bajas un par de veces y no sabes qué máquina usar ni cuánto peso poner. Te pasa a ti y le pasaba a El Nuevo.</p>
           <Ticks pain items={["Copias rutinas de videos que no son para ti", "No sabes si lo estás haciendo bien", "Vas una semana y lo dejas"]} />
         </div>
@@ -136,7 +137,7 @@ export function CardCondoLanding({ code, name, freeDay, chargeDay, viewer, cardR
       <section className="mt-16 grid items-center gap-8 md:grid-cols-[1.1fr_0.9fr]">
         <div>
           <p className="inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-banana-ink"><Sparkle weight="bold" className="size-4" />Entonces llegó Coach Banana</p>
-          <h2 className={`${H2} mt-2`}>Abres la app y sabes exactamente qué hacer hoy.</h2>
+          <h2 className={`${H2} mt-2`}><Tp>Abres la app y sabes exactamente qué hacer hoy.</Tp></h2>
           <ol className="mt-6 space-y-4">
             {[
               ["Le cuentas tu meta", "Bajar de peso, ganar músculo o las dos. Y dónde entrenas: el gimnasio del condominio, tu casa o sin equipo."],
@@ -155,14 +156,14 @@ export function CardCondoLanding({ code, name, freeDay, chargeDay, viewer, cardR
 
       {/* Recorrido real */}
       <section className="mt-16">
-        <h2 className={H2}>Así se ve por dentro.</h2>
+        <h2 className={H2}><Tp>Así se ve por dentro.</Tp></h2>
         <p className={LEAD}>Pantallas reales de la app. Toca cada una.</p>
         <div className="mt-8"><AppTour /></div>
       </section>
 
       {/* Qué incluye */}
       <section className="mt-16">
-        <h2 className={H2}>Todo incluido, desde el primer día.</h2>
+        <h2 className={H2}><Tp>Todo incluido, desde el primer día.</Tp></h2>
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
           {PERKS.map(([I, t, d]) => (
             <li key={t} className="card flex gap-4 p-5">

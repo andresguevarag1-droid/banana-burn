@@ -17,6 +17,7 @@ import { TRIAL_DAYS, money } from "@/lib/copy";
 import { cardRequiredNow } from "@/lib/card-required";
 import { SIGNUP } from "./content";
 import { SPORTS, SPORT_IDS, T2_START, longDate } from "@/lib/seasons";
+import { Tp } from "@/components/tp";
 
 const H2 = "text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] text-ink text-balance";
 const LEAD = "mt-5 text-lg sm:text-xl text-muted leading-relaxed text-pretty max-w-[58ch]";
@@ -49,7 +50,7 @@ export function LearnSection() {
       <div className="grid items-center gap-10 lg:grid-cols-[1fr_1fr] lg:gap-14">
         <div>
           <p className="inline-flex items-center gap-2 rounded-full bg-banana px-3.5 py-1.5 text-sm font-extrabold text-ink"><GraduationCap weight="duotone" aria-hidden className="size-4" />Aunque nunca hayas entrenado</p>
-          <h2 id="aprende-t" className={`${H2} mt-5`}>Te enseñamos a entrenar desde cero.</h2>
+          <h2 id="aprende-t" className={`${H2} mt-5`}><Tp>Te enseñamos a entrenar desde cero.</Tp></h2>
           <p className={LEAD}>Al entrar, Tus primeros pasos te lleva a cada pantalla con un toque, y tu primer entreno es guiado. Antes de cada ejercicio ves tu plan: cuántas series, cuántas repeticiones, dónde lo vas a sentir y cómo hacerlo en 3 pasos. En Aprende a entrenar tienes 10 lecciones de 30 segundos, sin palabras raras.</p>
           <Points items={["Tu plan de cada ejercicio antes de empezar", "Cuánto peso usar y cuánto descansar", "Cómo ver la técnica de cada ejercicio", "Cómo te hace progresar la app"]} />
         </div>
@@ -77,7 +78,7 @@ export function PlatanitaSection() {
         <div className="grid items-center gap-10 overflow-hidden rounded-[2.25rem] bg-[var(--plat)] p-7 sm:p-12 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
           <div>
             <p className="w-fit rounded-full bg-[var(--plat-ink)] px-3.5 py-1.5 text-sm font-extrabold text-white">Para ellas</p>
-            <h2 id="platanita-t" className={`${H2} mt-5`}>Conoce a Coach Platanita.</h2>
+            <h2 id="platanita-t" className={`${H2} mt-5`}><Tp>Conoce a Coach Platanita.</Tp></h2>
             <p className={`${LEAD} !text-ink/85`}>En los programas para chicas te acompaña Coach Platanita: te da la bienvenida, te enseña cada ejercicio y te responde en el chat. Glúteos, abdomen, postura y Pilates en casa con poco equipo.</p>
             <Points dot="bg-[var(--plat-ink)] text-white" items={["Pilates en casa en 30 días", "Glúteos y espalda esculpidos", "Ejercicios con técnica guiada por ella"]} />
             <div className="mt-6 flex items-center gap-3 rounded-[1.5rem] bg-[var(--plat-tint)] p-3">
@@ -107,7 +108,7 @@ export function SeasonsSection() {
           <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
             <div>
               <p className="inline-flex items-center gap-2 rounded-full bg-banana px-3.5 py-1.5 text-sm font-extrabold text-ink"><Medal weight="duotone" aria-hidden className="size-4" />Temporada 2, incluida en tu plan</p>
-              <h2 id="temporadas-t" className="mt-5 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] text-balance">8 semanas para <span className="text-banana">bajar grasa</span> o rendir en tu deporte.</h2>
+              <h2 id="temporadas-t" className="mt-5 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] text-balance"><Tp>8 semanas para <span className="text-banana">bajar grasa</span> o rendir en tu deporte.</Tp></h2>
               <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-white/80 text-pretty">Toda la app se enfoca en tu temporada: tus entrenamientos, tus consejos y tu coach. Prueba en la semana 1 y la misma prueba en la semana 8, para ver cuánto avanzaste.</p>
               <ul className="mt-8 grid gap-3">
                 {SPORTS_LIST.map(([t, d]) => (
@@ -144,7 +145,7 @@ export function RunSection() {
         </div>
         <div className="order-1 lg:order-2">
           <p className="inline-flex items-center gap-2 rounded-full bg-banana px-3.5 py-1.5 text-sm font-extrabold text-ink"><PersonSimpleRun weight="duotone" aria-hidden className="size-4" />Banana Run</p>
-          <h2 id="correr-t" className={`${H2} mt-5`}>Corre más rápido y sin lesiones.</h2>
+          <h2 id="correr-t" className={`${H2} mt-5`}><Tp>Corre más rápido y sin lesiones.</Tp></h2>
           <p className={LEAD}>Registra tus carreras con el GPS de tu teléfono. Con la Temporada Running: tu plan de carrera semana a semana, tus ritmos, sesiones guiadas con voz y tu tabla de ritmos para el día de la carrera.</p>
           <ul className="mt-6 space-y-2 text-ink">{["Para 5K, 10K, 21K, 42K o trail", "Se acomoda a tu club o tu entrenador", "Fuerza en casa o en el gimnasio que no choca con tus carreras"].map((x) => <li key={x} className="flex gap-2"><Check weight="bold" className="mt-1 size-4 shrink-0" />{x}</li>)}</ul>
           <Link href="/running" data-cta="running" className="tap mt-6 inline-flex items-center gap-2 font-bold text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink">Conoce Banana Run <ArrowRight weight="bold" className="size-4" /></Link>
@@ -162,7 +163,7 @@ export function OfferBand() {
     <section aria-labelledby="oferta-t" className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
       <div className="grid items-center gap-8 rounded-[2.25rem] bg-banana p-7 sm:p-12 lg:grid-cols-[1.3fr_1fr]">
         <div>
-          <h2 id="oferta-t" className="text-4xl sm:text-5xl font-extrabold tracking-[-0.03em] text-ink text-balance">Tu primer mes a mitad de precio.</h2>
+          <h2 id="oferta-t" className="text-4xl sm:text-5xl font-extrabold tracking-[-0.03em] text-ink text-balance"><Tp>Tu primer mes a mitad de precio.</Tp></h2>
           <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-ink/85 text-pretty">{payNowNow() /* #357 */ ? <>Empiezas hoy con tu primer mes del plan mensual al {PROMO_PCT} % (o el año) y entrenas ese mismo día. Garantía de {GUARANTEE_DAYS} días: si no es para ti, te devolvemos el 100 %.</> : cardRequiredNow() /* #269 */ ? <>Pruebas {TRIAL_DAYS} días gratis. Dejas tu tarjeta al registrarte y tu primer mes del plan mensual cuesta {PROMO_PCT} % menos. Hoy no se cobra nada y te avisamos 2 días antes.</> : <>Pruebas gratis, con o sin tarjeta. Si dejas tu tarjeta lista antes de tu primer cobro, tu primer mes del plan mensual cuesta {PROMO_PCT} % menos. Ese día no se cobra nada y te avisamos 2 días antes.</>}</p>
           <dl className="mt-6 grid grid-cols-2 gap-3 max-w-md">
             {[[entreno.name, entreno.price.mes, promoPrice("entreno")], [completo.name, completo.price.mes, promoPrice("completo")]].map(([n, full, half]) => (
@@ -192,7 +193,7 @@ export function ExtrasSection() {
   const list = SPORT_IDS.map((id) => SPORTS[id].name);
   return (
     <section aria-labelledby="extras-t" className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
-      <h2 id="extras-t" className="text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-ink text-balance">Y si haces deporte, también te acompaña.</h2>
+      <h2 id="extras-t" className="text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-ink text-balance"><Tp>Y si haces deporte, también te acompaña.</Tp></h2>
       <div className="mt-6 grid gap-3 lg:grid-cols-2">
         {seasons && (
           <Link href="/temporadas" data-cta="temporadas" className="group flex gap-4 rounded-[1.75rem] bg-ink p-6 text-white transition-shadow duration-200 hover:shadow-lift">

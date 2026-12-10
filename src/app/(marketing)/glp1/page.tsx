@@ -14,6 +14,7 @@ import { StickyCta } from "../sticky-cta";
 import { cardRequiredNow } from "@/lib/card-required";
 import { faqJsonLd, ldScript, social } from "../seo";
 import { SIGNUP_GLP1 } from "../content";
+import { Tp } from "@/components/tp";
 
 export const revalidate = 3600;
 const TITLE = "Banana Shield: fuerza para quienes bajan con GLP-1";
@@ -91,7 +92,7 @@ export default function Glp1Landing() {
     </section>
 
     <section id="planes" aria-labelledby="planes-title" className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <h2 id="planes-title" className="text-3xl font-extrabold tracking-tight text-ink">Prueba primero. Elige después.</h2>
+      <h2 id="planes-title" className="text-3xl font-extrabold tracking-tight text-ink"><Tp>Prueba primero. Elige después.</Tp></h2>
       <p className="mt-3 text-body">Banana Shield está en {COMPLETO.name}. {o.pricingTrial}</p>
       <p className="mt-4 mb-8 rounded-2xl bg-banana-soft p-4 font-bold text-ink">Todos los planes incluyen la Temporada 2, con Quema para bajar grasa.</p>
       <Pricing recommended="completo" trialGuarantee={o.guarantee} trialLabel={startCta()} />
