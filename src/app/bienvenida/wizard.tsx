@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useEffect, useState, useTransition } from "react";
 import { track, trackOnce, FunnelTracker } from "@/components/analytics";
 import { ONBOARDING_STEPS, type EmailClickKind } from "@/app/api/track/event";
@@ -8,7 +9,7 @@ import { ArrowLeft, ArrowRight, ArrowsLeftRight, Banana, BananaFlame, CircleNotc
 import { ageOn, planWeek, scheduleFor, targets } from "@/lib/engine";
 import { MEDS, glp1Targets } from "@/lib/glp1";
 import { Logo } from "@/components/brand";
-import { Confetti } from "@/components/confetti";
+
 import { completeOnboarding, type Onboard } from "./actions";
 import { COUNTRIES, countryFromTz } from "@/lib/countries";
 import { intentPath, type CheckoutIntent } from "@/lib/checkout-intent";
@@ -35,6 +36,9 @@ import { countryName, dayName, monthNames, planName } from "@/lib/i18n/names";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/plan-borrador";
 import { INTENT_COOKIE, INTENT_MAX_AGE, encodeIntent } from "@/lib/checkout-intent";
 import { AnonPlanReady } from "./plan-listo";
+
+// El confeti solo aparece al terminar: no entra en la primera carga.
+const Confetti = dynamic(() => import("@/components/confetti").then((m) => m.Confetti), { ssr: false });
 
 const STEPS = 7;
 const nf = (n: number, d = 1) => n.toLocaleString("es-419", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -219,6 +223,10 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   // Embudo del registro (#236): un onboarding_step al entrar a cada paso 0 a 6 (la oferta de la tarjeta no cuenta aquí).
   // #358: en /empezar (sin cuenta) cuenta como quiz_step; al retomar el borrador no se repite el paso 6.
   useEffect(() => { if (step >= ONBOARDING_STEPS || resuming) return; track(anon ? "quiz_step" : "onboarding_step", { step }); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Stripe se descarga aparte (no entra en la primera carga de /empezar), pero se trae en segundo plano dos pasos
+  // antes de que haga falta: quien llega a la tarjeta ya lo tiene en memoria y no ve ningún "cargando".
+  useEffect(() => { if (step >= STEPS - 2) void import("@/components/pagos/stripe-pay"); }, [step]);
   // #280: el pedido de la tarjeta de la bienvenida (opcional u obligatorio) cuenta como card_ask_view "bienvenida".
   // #325: card_step_view marca la llegada al paso de la tarjeta, sin quitar card_ask_view.
   // #308: aquí el formulario va dentro del pedido, así que card_form_view sale a la vez (si los pagos están activos).

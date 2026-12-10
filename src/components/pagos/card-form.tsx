@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowCounterClockwise, ArrowSquareOut, Check, CircleNotch, Copy, CreditCard, Globe, Info, Lock, ShieldCheck, WarningCircle } from "@/components/icons";
 import { cardInputErrors, formatCardNumber, formatExp, onlyDigits, onvoCardBody, onvoCardError, type CardErrors, type CardInput } from "@/lib/card-input";
@@ -11,7 +12,13 @@ import type { StartTrial } from "@/lib/meta-pixel";
 import { failKind, type FailKind } from "@/lib/pago-fallo";
 import type { CardAskWhere } from "@/app/api/track/event";
 import { browserIntentUrl, detectInstallEnv, inAppOpenIn, payElsewherePath } from "@/lib/install-env";
-import { StripePay } from "./stripe-pay";
+// Stripe (@stripe/stripe-js + @stripe/react-stripe-js) solo se descarga cuando de verdad se va a pagar. Antes entraba
+// en la primera carga de /empezar, donde nadie paga todavía: son las 7 preguntas del cuestionario.
+const StripePay = dynamic(() => import("./stripe-pay").then((m) => m.StripePay), {
+  ssr: false,
+  loading: () => <p className="grid h-40 place-items-center text-sm font-semibold text-muted">Abriendo el pago seguro…</p>,
+});
+// StripePay sí va sin ssr: monta Elements de Stripe, que solo existe en el navegador.
 
 const ONVO_PAYMENT_METHODS = "https://api.onvopay.com/v1/payment-methods";
 /** #325: si ONVO tarda más que esto en responder, se ofrece Tilopay. */
