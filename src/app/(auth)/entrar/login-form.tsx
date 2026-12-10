@@ -275,7 +275,7 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
                 <input id="password" type={show ? "text" : "password"} required minLength={isSignup ? 8 : 1} autoComplete={isSignup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="input h-13 pr-14" aria-describedby={isSignup ? "pw-hint" : undefined} />
                 <button type="button" onClick={() => setShow((v) => !v)} className="absolute right-1 top-1/2 -translate-y-1/2 grid place-items-center size-11 rounded-full text-muted hover:text-ink" aria-label={show ? t("Ocultar contraseña") : t("Mostrar contraseña")}>{show ? <EyeSlash weight="bold" className="size-5" /> : <Eye weight="bold" className="size-5" />}</button>
               </div>
-              {isSignup && <p id="pw-hint" className="text-xs text-muted">{t("Mínimo 8 caracteres.")}</p>}
+              {isSignup && <p id="pw-hint" className="text-xs text-muted">{t("Mínimo 8 caracteres. Una frase que recuerdes sirve.")}</p>}
             </>)}
             <button disabled={busy || !email || (method === "password" && !password)} data-cta={isSignup ? `registro-${method}` : `entrar-${method}`} className="btn-primary w-full h-13">{busy ? <CircleNotch weight="bold" className="size-5 animate-spin" /> : method === "password" ? <Lock weight="duotone" className="size-5" /> : <Envelope weight="duotone" className="size-5" />}{method === "password" ? (isSignup ? (fromPlan ? t("Guardar mi plan") : payNow ? t("Crear mi plan") : t("Empezar mi prueba gratis")) : t("Entrar")) : t("Enviarme un código")}</button>
             {isSignup && (
@@ -285,7 +285,12 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
               </ul>
             )}
           </form>
-          <button type="button" onClick={() => { setMethod(method === "password" ? "code" : "password"); setErr(null); setInfo(null); }} className="tap mt-3 w-full text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline">{method === "password" ? t("Prefiero recibir un código por correo") : t("Prefiero usar contraseña")}</button>
+          {/* La salida sin contraseña era un enlace de texto y casi nadie la veía: ahora es un botón del mismo tamaño
+              que el de arriba. Quien llega de un anuncio no quiere inventarse una clave para ver su plan. */}
+          <div className="my-4 flex items-center gap-3 text-xs font-semibold text-faint"><span className="h-px flex-1 bg-line" />{t("o")}<span className="h-px flex-1 bg-line" /></div>
+          <button type="button" onClick={() => { setMethod(method === "password" ? "code" : "password"); setErr(null); setInfo(null); }} data-cta={isSignup ? `registro-cambiar-${method === "password" ? "code" : "password"}` : `entrar-cambiar-${method === "password" ? "code" : "password"}`} className="btn-ghost w-full h-13">
+            {method === "password" ? <><Envelope weight="duotone" className="size-5" />{t("Sin contraseña, mándame un código")}</> : <><Lock weight="duotone" className="size-5" />{t("Usar mi contraseña")}</>}
+          </button>
           {googleElsewhere && (
             <div className="mt-2 text-center">
               <button type="button" onClick={() => setOpenHelp((o) => !o)} aria-expanded={openHelp} data-cta={isSignup ? "registro-google-fuera" : "entrar-google-fuera"} className="tap text-xs font-semibold text-muted underline underline-offset-4 hover:text-ink">{t("¿Prefieres Google? Ábrelo en {browser}", { browser: openIn ?? "" })}</button>

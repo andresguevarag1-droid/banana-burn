@@ -52,3 +52,17 @@ describe("login dentro de otra app (#235)", () => {
     } finally { navigation.query = "modo=registro"; }
   });
 });
+
+describe("salir sin contraseña (auditoría 10 dic 2026)", () => {
+  it("el código por correo es un botón del mismo tamaño, no un enlace de texto", () => {
+    const html = renderToStaticMarkup(<LoginForm configured />);
+    expect(html).toContain("Sin contraseña, mándame un código");
+    // Mismo alto que el botón principal: deja de ser una salida escondida.
+    const i = html.indexOf("Sin contraseña, mándame un código");
+    expect(html.slice(Math.max(0, i - 700), i)).toContain("btn-ghost w-full h-13");
+    expect(html).not.toContain("Prefiero recibir un código por correo");
+  });
+  it("la pista de la contraseña no asusta", () => {
+    expect(renderToStaticMarkup(<LoginForm configured />)).toContain("Una frase que recuerdes sirve.");
+  });
+});
