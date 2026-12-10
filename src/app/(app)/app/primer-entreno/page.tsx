@@ -3,6 +3,8 @@
 // recordatorio, para que nadie se vaya sin decidir.
 import type { Metadata } from "next";
 import { getT } from "@/lib/i18n/server";
+import { createClient } from "@/lib/supabase/server";
+import { necesitaClave } from "@/lib/registro-sin-clave";
 import { NowOrLater } from "./now-or-later";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,6 +13,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PrimerEntreno({ searchParams }: { searchParams: Promise<{ pago?: string }> }) {
+  const paid = (await searchParams).pago === "1";
+  // REGISTRO_SIN_CLAVE: la cuenta se creó solo con el correo. Se le pide la contraseña aquí, con la sesión abierta.
+  const { data } = await (await createClient()).auth.getUser();
+  const sinClave = necesitaClave(data.user?.user_metadata);
   // #357: viene de pagar en la bienvenida: confirma el pago antes de preguntar si entrena ahora.
-  return <NowOrLater paid={(await searchParams).pago === "1"} />;
+  return <NowOrLater paid={paid} clavePara={sinClave ? data.user?.email ?? null : null} />;
 }

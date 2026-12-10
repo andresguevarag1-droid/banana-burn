@@ -66,3 +66,31 @@ describe("salir sin contraseña (auditoría 10 dic 2026)", () => {
     expect(renderToStaticMarkup(<LoginForm configured />)).toContain("Una frase que recuerdes sirve.");
   });
 });
+
+describe("registro sin contraseña (REGISTRO_SIN_CLAVE)", () => {
+  const DESDE_PLAN = "modo=registro&next=%2Fbienvenida%3Fborrador%3D1";
+  it("quien llega con su plan listo solo ve el correo", () => {
+    navigation.query = DESDE_PLAN;
+    const html = renderToStaticMarkup(<LoginForm configured sinClave />);
+    expect(html).toContain("Guardar mi plan");
+    expect(html).not.toContain('id="password"');
+    expect(html).not.toContain("Sin contraseña, mándame un código");
+    expect(html).toContain("registro-sin-clave");
+  });
+  it("apagada la variable, la contraseña vuelve", () => {
+    navigation.query = DESDE_PLAN;
+    const html = renderToStaticMarkup(<LoginForm configured />);
+    expect(html).toContain('id="password"');
+    expect(html).toContain("Sin contraseña, mándame un código");
+  });
+  it("encendida pero sin venir del plan (entrar normal), la contraseña sigue ahí", () => {
+    navigation.query = "modo=registro";
+    const html = renderToStaticMarkup(<LoginForm configured sinClave />);
+    expect(html).toContain('id="password"');
+  });
+  it("no se aplica al login de quien ya tiene cuenta", () => {
+    navigation.query = "next=%2Fbienvenida%3Fborrador%3D1";
+    const html = renderToStaticMarkup(<LoginForm configured sinClave />);
+    expect(html).toContain('id="password"');
+  });
+});

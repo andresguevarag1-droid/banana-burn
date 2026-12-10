@@ -7,10 +7,12 @@ import { safeAction } from "@/lib/action-client";
 import { TRAIN_SLOTS, reminderTimeFor, type TrainSlot } from "@/lib/train-slot";
 import { REMINDER_PROMPT_KEY } from "@/components/hoy/reminder-prompt";
 import { useT } from "@/lib/i18n/client";
+import { ClavePrimeraVez } from "./clave-primera-vez";
 
 const WHEN: Record<TrainSlot, string> = { manana: "en la mañana", mediodia: "al mediodía", tarde: "en la tarde", noche: "en la noche" };
 
-export function NowOrLater({ paid = false }: { paid?: boolean }) {
+export function NowOrLater({ paid = false, clavePara = null }: { paid?: boolean;
+  /** Correo de quien todavía no tiene contraseña (REGISTRO_SIN_CLAVE); null si ya tiene. */ clavePara?: string | null }) {
   const t = useT();
   const [later, setLater] = useState(false);
   const [done, setDone] = useState<TrainSlot | null>(null);
@@ -37,6 +39,7 @@ export function NowOrLater({ paid = false }: { paid?: boolean }) {
           <p className="mt-2 flex items-start gap-2 text-sm text-white/80"><ShieldCheck weight="duotone" className="mt-0.5 size-5 shrink-0 text-banana" />{t("Te enviamos el recibo a tu correo. Tienes garantía de 7 días: si no es para ti, la pides en Mi plan.")}</p>
         </div>
       )}
+      {clavePara && !later && <ClavePrimeraVez email={clavePara} />}
       {!later ? (
         <>
           <h1 className="text-3xl font-extrabold tracking-tight text-ink text-balance">{t("¿Entrenamos ahora?")}</h1>
