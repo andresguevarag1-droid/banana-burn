@@ -104,7 +104,7 @@ describe("páginas públicas antes y después de la fecha", () => {
   }
   it("quién está detrás: completa en la portada, corta en el anuncio, solo desde la fecha", async () => {
     clock(before);
-    expect(text(await PAGES[0][1]())).not.toContain("Atlas Resources SRL");
+    expect(text(await PAGES[0][1]())).not.toContain("Atlas Solutions CR LLC");
     clock(after);
     expect(text(await PAGES[0][1]())).toContain(trustCopy().company);
     const ad = text(await PAGES[1][1]());

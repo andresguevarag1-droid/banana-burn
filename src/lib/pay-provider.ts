@@ -1,7 +1,8 @@
 // Qué procesador cobra a cada persona. Pura y testeada (sin "server-only": la usan servidor y pruebas).
 //   - Con Stripe encendido (0081, STRIPE_ENABLED) cobra Stripe a todos los países, Costa Rica incluida.
 //   - Sin Stripe: Costa Rica y país desconocido, ONVO Pay (como siempre); otro país, Tilopay (TILOPAY_ENABLED=1) o, si no, ONVO.
-//   - La persona puede cambiarlo en el formulario de tarjeta ("¿Tu tarjeta es de Costa Rica?" / "¿…de otro país?"): esa elección manda.
+//   - Override: en la pantalla de Stripe ya no se ofrece cambiar de procesador. El override sigue valiendo para las
+//     renovaciones y los cobros que ya existen con ONVO o Tilopay, y para temporadas (notStripe).
 // El país sale de la IP (cabecera x-vercel-ip-country) y, si no llega, del país elegido en la bienvenida.
 
 export type PayProvider = "onvo" | "tilopay" | "stripe";
