@@ -1,4 +1,5 @@
 "use server";
+import { randomBytes } from "node:crypto";
 import { headers } from "next/headers";
 import { createClient as createSupabase } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/supabase/admin";
@@ -8,6 +9,8 @@ import { hitLimit } from "@/lib/security/limits";
 import { attributeNewAccount } from "@/lib/attribution-server";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { sendWelcomeEmail } from "@/lib/email";
+import { logError } from "@/lib/log";
+import { SIN_CLAVE, registroSinClave } from "@/lib/registro-sin-clave";
 import { loginOutcome, normEmail, requireEmailConfirm, signupError } from "./validate";
 
 // Acceso sin correo de confirmación: si producción no tiene SMTP, el correo de confirmación nunca llega y la persona
@@ -75,6 +78,58 @@ export async function signUpConfirmed(email: string, password: string): Promise<
   if (/already|registered|exists/i.test(error.message)) return { ok: false, error: "Ya existe una cuenta con ese correo. Entra con tu contraseña." };
   if (/password/i.test(error.message)) return { ok: false, error: "Esa contraseña es muy débil. Usa al menos 8 caracteres, con letras y números." };
   return { ok: false, error: "No pudimos crear tu cuenta. Intenta de nuevo en un momento." };
+}
+
+/**
+ * Registro sin contraseña (REGISTRO_SIN_CLAVE): crea la cuenta ya confirmada con una contraseña aleatoria que nadie ve
+ * y abre la sesión aquí mismo, con el mismo camino que usa /auth/correo (generateLink + verifyOtp): no se manda ningún
+ * correo. Queda marcada con sin_clave para pedirle su contraseña después de pagar, con la sesión abierta.
+ * Si el correo ya tiene cuenta no se toca nada y se le pide entrar: así nadie se mete en la cuenta de otro.
+ */
+export async function signUpWithoutPassword(email: string): Promise<AuthResult> {
+  const mail = normEmail(email);
+  if (!mail || mail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return { ok: false, error: "Revisa que tu correo esté bien escrito." };
+  const admin = adminClient();
+  if (!admin || !registroSinClave() || requireEmailConfirm()) return { ok: false, error: "", fallback: true };
+  if (await limited("registro", mail)) return { ok: false, error: TOO_MANY };
+
+  const { data, error } = await admin.auth.admin.createUser({
+    email: mail,
+    password: randomBytes(32).toString("base64url"),
+    email_confirm: true,
+    user_metadata: { [SIN_CLAVE]: true },
+  });
+  if (error || !data.user) {
+    if (error && /already|registered|exists/i.test(error.message)) return { ok: false, error: "Ya existe una cuenta con ese correo. Entra para guardar tu plan." };
+    logError("registro", "sin_clave_create_failed");
+    return { ok: false, error: "No pudimos crear tu cuenta. Intenta de nuevo en un momento." };
+  }
+  await attributeNewAccount(data.user.id, mail).catch(() => {});
+
+  // Sesión sin contraseña ni correo: el mismo generateLink + verifyOtp de /auth/correo.
+  const { data: link, error: linkErr } = await admin.auth.admin.generateLink({ type: "magiclink", email: mail });
+  const hash = link?.properties?.hashed_token;
+  if (linkErr || !hash) { logError("registro", "sin_clave_link_failed"); return { ok: false, error: "Tu cuenta quedó creada, pero no pudimos abrir tu sesión. Entra con tu correo." }; }
+  const sb = await createServerClient();
+  const { error: vErr } = await sb.auth.verifyOtp({ token_hash: hash, type: "email" });
+  if (vErr) { logError("registro", "sin_clave_verify_failed"); return { ok: false, error: "Tu cuenta quedó creada, pero no pudimos abrir tu sesión. Entra con tu correo." }; }
+  return { ok: true };
+}
+
+/** Elige la contraseña después de pagar (quita la marca sin_clave). La sesión ya está abierta. */
+export async function setFirstPassword(password: string): Promise<AuthResult> {
+  if (typeof password !== "string" || password.length < 8) return { ok: false, error: "Usa al menos 8 caracteres." };
+  if (password.length > 72) return { ok: false, error: "Usa como máximo 72 caracteres." };
+  const sb = await createServerClient();
+  const { data } = await sb.auth.getUser();
+  if (!data.user) return { ok: false, error: "Tu sesión se cerró. Entra de nuevo." };
+  const { error } = await sb.auth.updateUser({ password, data: { [SIN_CLAVE]: false } });
+  if (error) {
+    if (/password/i.test(error.message)) return { ok: false, error: "Esa contraseña es muy débil. Usa al menos 8 caracteres, con letras y números." };
+    logError("registro", "set_first_password_failed");
+    return { ok: false, error: "No pudimos guardar tu contraseña. Intenta de nuevo." };
+  }
+  return { ok: true };
 }
 
 /**

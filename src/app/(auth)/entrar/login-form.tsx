@@ -12,7 +12,7 @@ import { TRIAL_DAYS } from "@/lib/copy";
 import { NATIVE_AUTH, socialButtonsFor } from "@/lib/native/auth-options";
 import type { AppPlatform } from "@/lib/platform";
 import { CopyLink } from "@/components/install/install-helper";
-import { afterSocialSignIn, confirmAndCheck, signUpConfirmed } from "./actions";
+import { afterSocialSignIn, confirmAndCheck, signUpConfirmed, signUpWithoutPassword } from "./actions";
 import { signupError, signupReason } from "./validate";
 import { track } from "@/components/analytics";
 import { useT } from "@/lib/i18n/client";
@@ -64,7 +64,8 @@ function AppleLogo() {
  * `openIn`: dentro de Instagram o Facebook, el navegador donde abrirla ("Safari" o "Chrome"). Ahí Google no deja entrar,
  * así que no se muestra su botón y queda un enlace para copiar la página.
  */
-export function LoginForm({ configured, googleEnabled = false, signupChecks = ["7 días gratis", "Todo incluido"], platform = "web", openIn = null, payNow = false }: { configured: boolean; googleEnabled?: boolean; signupChecks?: [string, string]; platform?: AppPlatform; openIn?: "Safari" | "Chrome" | null; /** #357: desde el 1 dic se paga al registrarse (garantía de 7 días). */ payNow?: boolean }) {
+export function LoginForm({ configured, googleEnabled = false, signupChecks = ["7 días gratis", "Todo incluido"], platform = "web", openIn = null, payNow = false, sinClave = false }: { configured: boolean; googleEnabled?: boolean; signupChecks?: [string, string]; platform?: AppPlatform; openIn?: "Safari" | "Chrome" | null; /** #357: desde el 1 dic se paga al registrarse (garantía de 7 días). */ payNow?: boolean;
+  /** REGISTRO_SIN_CLAVE: quien llega con su plan listo deja solo el correo; la contraseña se elige después de pagar. */ sinClave?: boolean }) {
   const params = useSearchParams();
   const router = useRouter();
   const t = useT();
@@ -72,6 +73,8 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
   const next = safeNext(params.get("next"), "/app");
   // #358: viene de /empezar con su plan ya armado (el borrador está en este navegador): el registro solo lo guarda.
   const fromPlan = next.startsWith(DRAFT_NEXT);
+  // Solo correo: quien ya vio su plan y toca "Guardar mi plan". En el resto del sitio nada cambia.
+  const soloCorreo = sinClave && isSignup && fromPlan;
   // #362: salió de Instagram para pagar en Chrome o Safari: entra con su cuenta y sigue en el paso del pago.
   const fromPay = params.get("desde") === "pago";
   const programa = params.get("programa");
@@ -166,6 +169,23 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
     setBusy(false);
     if (error) return fail("Código incorrecto o vencido.", "bad_code");
     go();
+  }
+
+  /** Solo correo: la cuenta se crea sin contraseña y la sesión se abre en el servidor. */
+  async function withEmailOnly(e: React.FormEvent) {
+    e.preventDefault();
+    track("signup_submit", { method: "sin_clave" });
+    setBusy(true); setErr(null); setInfo(null);
+    const mail = email.trim().toLowerCase();
+    try {
+      const r = await signUpWithoutPassword(mail);
+      if (r.ok) return go();
+      // Sin service_role o con la variable apagada: se sigue con el camino de siempre, con contraseña.
+      if (r.fallback) { setBusy(false); setMethod("password"); return; }
+      return fail(r.error, signupReason(r.error));
+    } catch {
+      return fail("Sin conexión. Revisa tu internet e intenta de nuevo.", "network");
+    }
   }
 
   async function withPassword(e: React.FormEvent) {
@@ -263,10 +283,10 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
             </div>
             <div className="my-6 flex items-center gap-3 text-xs font-semibold text-faint"><span className="h-px flex-1 bg-line" />{t("o con tu correo")}<span className="h-px flex-1 bg-line" /></div>
           </>) : <div className="mt-8" />}
-          <form onSubmit={method === "password" ? withPassword : sendCode} className="space-y-3">
+          <form onSubmit={soloCorreo ? withEmailOnly : method === "password" ? withPassword : sendCode} className="space-y-3">
             <label className="block text-sm font-semibold text-ink" htmlFor="email">{t("Correo electrónico")}</label>
             <input id="email" type="email" required autoComplete="email" inputMode="email" placeholder={t("tucorreo@gmail.com")} value={email} onChange={(e) => setEmail(e.target.value)} className="input h-13" />
-            {method === "password" && (<>
+            {method === "password" && !soloCorreo && (<>
               <div className="flex items-end justify-between pt-1">
                 <label className="block text-sm font-semibold text-ink" htmlFor="password">{t("Contraseña")}</label>
                 {!isSignup && <button type="button" onClick={() => { setStep("reset"); setErr(null); setInfo(null); }} className="tap text-sm font-semibold text-muted underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline">{t("¿Olvidaste tu contraseña?")}</button>}
@@ -277,7 +297,7 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
               </div>
               {isSignup && <p id="pw-hint" className="text-xs text-muted">{t("Mínimo 8 caracteres. Una frase que recuerdes sirve.")}</p>}
             </>)}
-            <button disabled={busy || !email || (method === "password" && !password)} data-cta={isSignup ? `registro-${method}` : `entrar-${method}`} className="btn-primary w-full h-13">{busy ? <CircleNotch weight="bold" className="size-5 animate-spin" /> : method === "password" ? <Lock weight="duotone" className="size-5" /> : <Envelope weight="duotone" className="size-5" />}{method === "password" ? (isSignup ? (fromPlan ? t("Guardar mi plan") : payNow ? t("Crear mi plan") : t("Empezar mi prueba gratis")) : t("Entrar")) : t("Enviarme un código")}</button>
+            <button disabled={busy || !email || (method === "password" && !soloCorreo && !password)} data-cta={soloCorreo ? "registro-sin-clave" : isSignup ? `registro-${method}` : `entrar-${method}`} className="btn-primary w-full h-13">{busy ? <CircleNotch weight="bold" className="size-5 animate-spin" /> : method === "password" ? <Lock weight="duotone" className="size-5" /> : <Envelope weight="duotone" className="size-5" />}{soloCorreo ? t("Guardar mi plan") : method === "password" ? (isSignup ? (fromPlan ? t("Guardar mi plan") : payNow ? t("Crear mi plan") : t("Empezar mi prueba gratis")) : t("Entrar")) : t("Enviarme un código")}</button>
             {isSignup && (
               <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 pt-1 text-xs font-semibold text-muted">
                 {signupChecks.map((s) => <li key={s} className="inline-flex items-center gap-1"><Check weight="bold" aria-hidden className="size-3.5 text-peel" />{s}</li>)}
@@ -287,10 +307,12 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
           </form>
           {/* La salida sin contraseña era un enlace de texto y casi nadie la veía: ahora es un botón del mismo tamaño
               que el de arriba. Quien llega de un anuncio no quiere inventarse una clave para ver su plan. */}
+          {!soloCorreo && (<>
           <div className="my-4 flex items-center gap-3 text-xs font-semibold text-faint"><span className="h-px flex-1 bg-line" />{t("o")}<span className="h-px flex-1 bg-line" /></div>
           <button type="button" onClick={() => { setMethod(method === "password" ? "code" : "password"); setErr(null); setInfo(null); }} data-cta={isSignup ? `registro-cambiar-${method === "password" ? "code" : "password"}` : `entrar-cambiar-${method === "password" ? "code" : "password"}`} className="btn-ghost w-full h-13">
             {method === "password" ? <><Envelope weight="duotone" className="size-5" />{t("Sin contraseña, mándame un código")}</> : <><Lock weight="duotone" className="size-5" />{t("Usar mi contraseña")}</>}
           </button>
+          </>)}
           {googleElsewhere && (
             <div className="mt-2 text-center">
               <button type="button" onClick={() => setOpenHelp((o) => !o)} aria-expanded={openHelp} data-cta={isSignup ? "registro-google-fuera" : "entrar-google-fuera"} className="tap text-xs font-semibold text-muted underline underline-offset-4 hover:text-ink">{t("¿Prefieres Google? Ábrelo en {browser}", { browser: openIn ?? "" })}</button>

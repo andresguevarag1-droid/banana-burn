@@ -74,8 +74,10 @@ describe("/entrar: un evento por vista o acción, sin datos personales", () => {
   });
 
   it("cada forma de crear la cuenta manda un solo signup_submit con su método, y solo en modo registro", () => {
-    expect(count(src, /track\("signup_submit"/g)).toBe(4);
+    expect(count(src, /track\("signup_submit"/g)).toBe(5);
     expect(count(body(src, "async function withPassword("), /track\("signup_submit", \{ method: "password" \}\)/g)).toBe(1);
+    // REGISTRO_SIN_CLAVE: solo el correo, desde la pantalla del plan.
+    expect(count(body(src, "async function withEmailOnly("), /track\("signup_submit", \{ method: "sin_clave" \}\)/g)).toBe(1);
     expect(count(body(src, "async function google("), /track\("signup_submit", \{ method: "google" \}\)/g)).toBe(1);
     expect(count(body(src, "async function nativeSocial("), /track\("signup_submit", \{ method: provider \}\)/g)).toBe(1);
     // El código: solo el primer envío desde el formulario, no "Reenviar código".
@@ -91,7 +93,7 @@ describe("/entrar: un evento por vista o acción, sin datos personales", () => {
     // Todo lo que el formulario manda al embudo: un método fijo o un motivo de signupReason, nada más (el servidor rechaza el resto).
     const args = [...src.matchAll(/track\("signup_(?:view|submit|error)"(.*?)\);/g)].map((m) => m[1]).sort();
     expect(args).toEqual([
-      ', { method: "code" }', ', { method: "google" }', ', { method: "password" }', ", { method: provider }",
+      ', { method: "code" }', ', { method: "google" }', ', { method: "password" }', ', { method: "sin_clave" }', ", { method: provider }",
       ', { reason: rate ? "rate_limit" : signupReason(error.message) }', ", { reason }",
     ].sort());
     // fail() es el único camino de error del registro además del código, y manda el motivo una vez antes de mostrarlo.

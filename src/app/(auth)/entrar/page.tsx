@@ -8,6 +8,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { blockedSession, getViewer } from "@/lib/supabase/server";
 import { cookies, headers } from "next/headers";
 import { REF_COOKIE, normalizeCode } from "@/lib/referrals";
+import { registroSinClave } from "@/lib/registro-sin-clave";
 import { LoginForm } from "./login-form";
 import { offer } from "@/lib/offer";
 import { requestPlatform } from "@/lib/platform-server";
@@ -84,7 +85,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
             ) : (
               <>
                 {invited && <p className="mb-5 flex items-center gap-2 rounded-2xl bg-banana-soft px-4 py-3 text-sm font-semibold text-banana-ink"><Banana weight="fill" aria-hidden className="size-5 shrink-0" />{t("Llegaste con una invitación. Crea tu cuenta y entrena gratis {n} días.", { n: TRIAL_DAYS })}</p>}
-                <LocaleProvider locale={locale}><Suspense><LoginForm configured={isSupabaseConfigured} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1"} signupChecks={o.signupChecks} platform={await requestPlatform()} openIn={openIn} payNow={!condo && o.payNow} /></Suspense></LocaleProvider>
+                <LocaleProvider locale={locale}><Suspense><LoginForm configured={isSupabaseConfigured} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1"} signupChecks={o.signupChecks} platform={await requestPlatform()} openIn={openIn} payNow={!condo && o.payNow} sinClave={registroSinClave()} /></Suspense></LocaleProvider>
                 {trust && <SecurePay trust={trust} className="mt-5" />}
               </>
             )}

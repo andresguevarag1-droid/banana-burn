@@ -86,7 +86,7 @@ export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
 export const ONCE_PER_ACCOUNT: ReadonlySet<FunnelEvent> = new Set<FunnelEvent>(["onboarding_done", "profile_done", "plan_wall_exit_offer"]);
 
 /** Cómo se intenta crear la cuenta en /entrar?modo=registro. */
-export const SIGNUP_METHODS = ["password", "code", "google", "apple"] as const;
+export const SIGNUP_METHODS = ["password", "code", "google", "apple", "sin_clave"] as const;
 export type SignupMethod = (typeof SIGNUP_METHODS)[number];
 /** Motivo corto de un registro fallido (ver signupReason en src/app/(auth)/entrar/validate.ts). */
 export const SIGNUP_ERRORS = ["invalid_email", "weak_password", "email_taken", "rate_limit", "bad_code", "network", "oauth_blocked", "other"] as const;
