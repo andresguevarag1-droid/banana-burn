@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
 
 const GOALS: Goal[] = ["grasa", "recomp", "fuerza"];
 
-export default async function Empezar({ searchParams }: { searchParams: Promise<{ objetivo?: string; programa?: string; plan?: string; pago?: string }> }) {
+export default async function Empezar({ searchParams }: { searchParams: Promise<{ objetivo?: string; programa?: string; plan?: string; pago?: string; utm_source?: string }> }) {
   const v = isSupabaseConfigured ? await getViewer() : null;
   // Con cuenta ya no hace falta el borrador: la bienvenida de siempre (o la app si ya terminó).
   if (v && !v.demo) redirect(v.onboarded ? "/app" : "/bienvenida");
@@ -46,7 +46,7 @@ export default async function Empezar({ searchParams }: { searchParams: Promise<
     <>
       <FunnelTracker view="page_view" props={{ screen: "empezar" }} />
       <LocaleProvider locale={prefs.locale} units={prefs.units}>
-        <Wizard anon locale={prefs.locale} units={null} name="" demo={false} initialGoal={initialGoal} glp1={glp1} country={null} intent={intent} trialEndsAt={null} priceLine={priceLine} proof={proof} />
+        <Wizard anon locale={prefs.locale} units={null} name="" demo={false} initialGoal={initialGoal} glp1={glp1} country={null} intent={intent} trialEndsAt={null} priceLine={priceLine} proof={proof} fromAd={["meta", "facebook", "instagram", "fb", "ig"].includes((sp.utm_source ?? "").toLowerCase())} />
       </LocaleProvider>
     </>
   );

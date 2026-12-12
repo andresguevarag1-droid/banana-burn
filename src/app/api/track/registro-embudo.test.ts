@@ -185,3 +185,17 @@ describe("docs/metas/embudo-registro.sql sobre funnel_events (0061)", () => {
     }
   });
 });
+
+describe("#374: salida del cuestionario sin cuenta", () => {
+  it("quiz_exit acepta solo el paso y los segundos", () => {
+    expect(cleanEvent({ name: "quiz_exit", props: { path: "/empezar", step: 0, secs: 12 } })).toEqual({ name: "quiz_exit", props: { path: "/empezar", step: 0, secs: 12 } });
+    expect(cleanEvent({ name: "quiz_exit", props: { path: "/empezar", step: 9, secs: 12 } })).toBeNull();
+    expect(cleanEvent({ name: "quiz_exit", props: { path: "/empezar", step: 1 } })).toBeNull();
+    expect(cleanEvent({ name: "quiz_exit", props: { path: "/empezar", step: 1, secs: 5, correo: "a@b.co" } })).toEqual({ name: "quiz_exit", props: { path: "/empezar", step: 1, secs: 5 } });
+  });
+  it("el cuestionario avisa al ocultarse la pestaña, una vez por paso", () => {
+    const src = readFileSync("src/app/bienvenida/wizard.tsx", "utf8");
+    expect(src).toContain('document.addEventListener("visibilitychange", bye)');
+    expect(src).toContain('track("quiz_exit", { step, secs:');
+  });
+});

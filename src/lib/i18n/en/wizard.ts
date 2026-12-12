@@ -226,6 +226,7 @@ export const WIZARD: Record<string, string> = {
   "No se pudo guardar tu meta.": "We couldn't save your goal.",
   "No se pudo guardar tu plan. Intenta de nuevo.": "We couldn't save your plan. Try again.",
   "7 preguntas, un minuto. Ves tu plan antes de dejar tu correo.": "7 questions, one minute. You see your plan before giving your email.",
+  "Viniste por el reto: en un minuto tienes tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo.": "You came for the challenge: in one minute you get your plan for your level, with your first 12-minute workout. You see your plan before giving your email.",
   "Ver mi plan": "See my plan",
   "Guardando tu plan": "Saving your plan",
   "Un segundo, ya casi.": "One second, almost there.",
