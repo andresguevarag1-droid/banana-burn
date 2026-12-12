@@ -76,6 +76,8 @@ export const FUNNEL_EVENTS = [
   "onboarding_step",
   // #358: /empezar, el plan antes del correo: cada pregunta sin cuenta (0 a 6) y la pantalla del plan listo.
   "quiz_step",
+  // #374: se fue del cuestionario sin cuenta: en qué paso y a los cuántos segundos.
+  "quiz_exit",
   "plan_ready_view",
   // Correos de regreso (#320): entró por el botón del correo (?e=regreso_rN en /app/entreno). Solo el kind del correo.
   "email_click",
@@ -125,6 +127,7 @@ const STRICT: Partial<Record<string, Rule>> = {
   email_click: { key: "kind", ok: (v) => isComebackKind(v) || isEmailClickKind(v) },
   onboarding_step: { key: "step", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < ONBOARDING_STEPS },
   quiz_step: { key: "step", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < ONBOARDING_STEPS },
+  quiz_exit: { key: "step", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < ONBOARDING_STEPS, also: { key: "secs", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 3600 } },
 };
 
 export type FunnelProps = Record<string, string | number | boolean>;

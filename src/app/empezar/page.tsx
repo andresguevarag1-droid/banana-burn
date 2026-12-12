@@ -15,6 +15,7 @@ import { payNowNow } from "@/lib/card-required";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
 import { weeklyWorkouts } from "@/lib/shared-cache";
 import { proofCount } from "@/lib/prueba-social";
+import { adPromise } from "@/lib/promesa-anuncio";
 
 // #358: plan antes del correo. Las 7 preguntas de la bienvenida sin cuenta; al final el plan listo y recién ahí el registro.
 // Las respuestas se quedan en el navegador (plan-borrador.ts) hasta que la bienvenida las guarda con la cuenta ya creada.
@@ -23,7 +24,7 @@ export const dynamic = "force-dynamic";
 
 const GOALS: Goal[] = ["grasa", "recomp", "fuerza"];
 
-export default async function Empezar({ searchParams }: { searchParams: Promise<{ objetivo?: string; programa?: string; plan?: string; pago?: string }> }) {
+export default async function Empezar({ searchParams }: { searchParams: Promise<{ objetivo?: string; programa?: string; plan?: string; pago?: string; utm_source?: string; utm_campaign?: string }> }) {
   const v = isSupabaseConfigured ? await getViewer() : null;
   // Con cuenta ya no hace falta el borrador: la bienvenida de siempre (o la app si ya terminó).
   if (v && !v.demo) redirect(v.onboarded ? "/app" : "/bienvenida");
@@ -46,7 +47,7 @@ export default async function Empezar({ searchParams }: { searchParams: Promise<
     <>
       <FunnelTracker view="page_view" props={{ screen: "empezar" }} />
       <LocaleProvider locale={prefs.locale} units={prefs.units}>
-        <Wizard anon locale={prefs.locale} units={null} name="" demo={false} initialGoal={initialGoal} glp1={glp1} country={null} intent={intent} trialEndsAt={null} priceLine={priceLine} proof={proof} />
+        <Wizard anon locale={prefs.locale} units={null} name="" demo={false} initialGoal={initialGoal} glp1={glp1} country={null} intent={intent} trialEndsAt={null} priceLine={priceLine} proof={proof} adPromise={adPromise(sp.utm_source, sp.utm_campaign)} />
       </LocaleProvider>
     </>
   );

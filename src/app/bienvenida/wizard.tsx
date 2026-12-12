@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import type { AdPromise } from "@/lib/promesa-anuncio";
 import { track, trackOnce, FunnelTracker } from "@/components/analytics";
 import { ONBOARDING_STEPS, type EmailClickKind } from "@/app/api/track/event";
 import Link from "next/link";
@@ -154,9 +155,11 @@ export function payNowRows(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): [string, s
   ];
 }
 
-export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null }: {
+export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null }: {
   /** #363: prueba social con números reales para la pantalla del plan listo (null: no se muestra). */
   proof?: number | null;
+  /** #374: /empezar llegó desde un anuncio: el subtítulo del primer paso repite la promesa de ese anuncio (promesa-anuncio.ts). */
+  adPromise?: AdPromise | null;
   /** #358: /empezar, sin cuenta: las 7 preguntas, el plan listo y recién ahí el registro. Nada se guarda en el servidor. */
   anon?: boolean;
   /** #358: llegó del registro de /empezar (?borrador=1): toma las respuestas de este navegador, guarda el perfil y sigue al pago. */
@@ -218,11 +221,35 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   const [choice, setChoice] = useState<PlanChoice>(intent ?? { plan: "entreno", billing: "mes" });
   const [saved, setSaved] = useState<CardSaved | null>(null);
   const [dir, setDir] = useState(1);
+  // #374: la promesa del anuncio que trajo a la persona, en sus palabras (cada texto es una clave de i18n).
+  const promise = (p: AdPromise) => ({
+    reto: t("Viniste por el reto: en un minuto tienes tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
+    condominio: t("Ya tienes gym en tu condominio: en un minuto tienes tu plan para usarlo, con qué máquina, cuánto peso y cuántas repeticiones. Ves tu plan antes de dejar tu correo."),
+    perdido: t("Se acabó no saber qué hacer en el gym: en un minuto tienes tu plan, con qué máquina, cuánto peso y cuántas repeticiones. Ves tu plan antes de dejar tu correo."),
+    garantia: t("Tu plan en un minuto, con garantía de 7 días: si no es para ti, te devolvemos el 100 %. Ves tu plan antes de dejar tu correo."),
+    enero: t("No esperes al 1 de enero: en un minuto tienes tu plan y hoy mismo tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
+    neutra: t("En un minuto tienes tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
+  })[p];
   const go = (n: number) => { setDir(n > step ? 1 : -1); setStep(n); window.scrollTo({ top: 0 }); };
   useEffect(() => { if (emailClick) track("email_click", { kind: emailClick }); }, [emailClick]);
   // Embudo del registro (#236): un onboarding_step al entrar a cada paso 0 a 6 (la oferta de la tarjeta no cuenta aquí).
   // #358: en /empezar (sin cuenta) cuenta como quiz_step; al retomar el borrador no se repite el paso 6.
   useEffect(() => { if (step >= ONBOARDING_STEPS || resuming) return; track(anon ? "quiz_step" : "onboarding_step", { step }); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+  // #374: sin cuenta, dónde y a los cuántos segundos se va la gente (la pestaña se oculta: cerró, volvió a Instagram o cambió
+  // de app). Un aviso por paso; solo el número de paso y los segundos, nunca lo que escribió.
+  const stepAt = useRef(0);
+  useEffect(() => {
+    if (!anon || step >= ONBOARDING_STEPS) return;
+    stepAt.current = Date.now();
+    let sent = false;
+    const bye = () => {
+      if (sent || document.visibilityState !== "hidden") return;
+      sent = true;
+      track("quiz_exit", { step, secs: Math.min(3600, Math.max(0, Math.round((Date.now() - stepAt.current) / 1000))) });
+    };
+    document.addEventListener("visibilitychange", bye);
+    return () => document.removeEventListener("visibilitychange", bye);
+  }, [step, anon]);
 
   // Stripe se descarga aparte (no entra en la primera carga de /empezar), pero se trae en segundo plano dos pasos
   // antes de que haga falta: quien llega a la tarjeta ya lo tiene en memoria y no ve ningún "cargando".
@@ -483,7 +510,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
       <section key={step} className={`flex-1 px-5 py-8 transition-[opacity,translate] duration-250 ease-[cubic-bezier(.23,1,.32,1)] starting:opacity-0 ${dir > 0 ? "starting:translate-x-6" : "starting:-translate-x-6"} motion-reduce:starting:translate-x-0`}>
         <div className="mx-auto max-w-md space-y-6">
           {step === 0 && (<>
-            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué quieres lograr?")}</h1><p className="mt-2 text-muted text-pretty">{anon ? t("7 preguntas, un minuto. Ves tu plan antes de dejar tu correo.") : t("Tu plan de entreno y comida cambia según tu meta.")}</p></div>
+            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué quieres lograr?")}</h1><p className="mt-2 text-muted text-pretty">{anon ? (adPromise ? promise(adPromise) : t("7 preguntas, un minuto. Ves tu plan antes de dejar tu correo.")) : t("Tu plan de entreno y comida cambia según tu meta.")}</p></div>
             <div className="space-y-3">
               {GOALS.map((g) => <Choice key={g.id} on={o.goal === g.id} onClick={() => up({ goal: g.id })} icon={GOAL_ICON[g.id]} t={t(g.t)} d={t(g.d)} />)}
             </div>

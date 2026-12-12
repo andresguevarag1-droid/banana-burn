@@ -2,6 +2,15 @@
 
 Cada vez que sale una versión con cambios que la persona nota, Banana Burn le muestra **"Lo nuevo en Banana Burn"** al entrar a Hoy: todo lo que cambió desde su última visita (si se perdió varias versiones, las ve juntas, la más nueva arriba), filtrado por su plan, con el beneficio de cada cambio y un enlace para probarlo. El historial completo queda en `/app/novedades`.
 
+## Regla de Andrés (12 dic 2026): siempre avisar y mostrar
+
+Toda actualización mediana o grande que la persona nota y que le cambia algo (una pantalla nueva, un flujo que cambia de lugar, un botón que ya no está donde estaba, una función que ahora puede usar) sale con **las dos cosas**:
+
+1. **Su entrada en Novedades** (abajo): "Lo nuevo en Banana Burn" al entrar a Hoy.
+2. **Un recorrido guiado** con `page-tour` (`src/components/primeros-pasos/page-tour.tsx`) por lo nuevo en la pantalla donde está, que se muestra una sola vez a quien ya usaba la app.
+
+No hace falta en cambios que la persona no ve o no la afectan: arreglos internos, velocidad, textos de anuncios, o pantallas para quien todavía no tiene cuenta (como /empezar). Si dudas si es "mediano", pregúntale a Andrés en el PR.
+
 ## Para cada versión con cambios visibles
 
 1. Abre `src/lib/novedades.ts` y agrega una entrada **arriba** de `NOVEDADES`:
