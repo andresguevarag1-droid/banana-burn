@@ -8,6 +8,7 @@ import { createClient, getViewer } from "@/lib/supabase/server";
 import { getEntitlements, type Entitlements } from "@/lib/entitlements";
 import { isOnvoConfigured } from "@/lib/onvo";
 import { PLANS, usd } from "@/lib/plans";
+import { PROMO_ID, firstChargeMinor } from "@/lib/trial";
 import { INTENT_COOKIE, decodeIntent, parseIntent } from "@/lib/checkout-intent";
 import { SubscriptionManager } from "./manager";
 import { FunnelTracker, StartTrialPixel } from "@/components/analytics";
@@ -148,7 +149,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
           <span className={`chip shrink-0 ${st.cls}`}>{st.label}</span>
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
-          {ent.renewsAt && <Item k="Próxima renovación" v={fmtDate(ent.renewsAt)} />}
+          {ent.renewsAt && (ent.status === "trialing" && ent.plan !== "free" && ent.billing ? <Item k="Primer cobro" v={`${fmtDate(ent.renewsAt)} · ${usd(firstChargeMinor(ent.plan, ent.billing, PROMO_ID) / 100)}`} /> : <Item k="Próxima renovación" v={fmtDate(ent.renewsAt)} />)}
           {ent.endsAt && <Item k={ent.status === "past_due" ? "Acceso hasta (aprox.)" : ent.status === "canceling" ? "Acceso hasta" : "Terminó"} v={fmtDate(ent.endsAt)} />}
           <Item k="Nutrición y Banana Shield" v={ent.nutrition ? (ent.trial ? "Incluidas en la prueba" : "Incluidas") : <s>No incluidas</s>} />
           <Item k="Retos Premium" v="Aparte, con pago único" />
@@ -156,6 +157,8 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
         </dl>
         {ent.status === "past_due" && <p role="alert" className="mt-4 rounded-2xl bg-bad/5 border border-bad/20 p-3 text-sm text-bad font-semibold">No pudimos cobrar tu renovación. Cambia tu tarjeta aquí abajo y lo intentamos de nuevo en ese momento, o revisa que tu tarjeta tenga fondos.</p>}
         {ent.status === "past_due" && payments && ent.plan !== "free" && ent.billing && <PastDueCard choice={{ plan: ent.plan, billing: ent.billing }} />}
+        {/* 0082: prueba de un socio (H2U): hoy no se cobró nada; el primer cobro es al terminar los días gratis. */}
+        {ent.status === "trialing" && ent.renewsAt && ent.plan !== "free" && ent.billing && <p className="mt-4 rounded-2xl bg-banana-soft p-3 text-sm font-semibold text-ink text-pretty">Estás en tus días gratis. El {fmtDate(ent.renewsAt)} se cobra tu primer mes ({usd(firstChargeMinor(ent.plan, ent.billing, PROMO_ID) / 100)}) y luego {usd(PLANS.find((p) => p.id === ent.plan)!.price[ent.billing])} {ent.billing === "anual" ? "al año" : "al mes"}. Si no quieres seguir, cancela antes de esa fecha y no se cobra nada.</p>}
         {ent.status === "canceling" && <p className="mt-4 text-sm text-muted">Cancelaste tu plan. Sigues con acceso hasta el {fmtDate(ent.endsAt)}. No se renueva.</p>}
         {ent.access === "comp" && <p className="mt-4 text-sm text-muted">Es un plan regalado{ent.compEndsAt ? ` hasta el ${fmtDay(ent.compEndsAt)}` : ""}; no tiene cobros automáticos.</p>}
         {(ent.access === "manual" || ent.access === "staff") && !v.demo && <p className="mt-4 text-sm text-muted">Este plan fue asignado por el equipo de Banana Burn; no tiene cobros automáticos.</p>}

@@ -155,7 +155,10 @@ export function payNowRows(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): [string, s
   ];
 }
 
-export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null }: {
+export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null, socio = null }: {
+  /** 0082: llegó con el enlace de un socio (H2U) y su cuenta puede usar la prueba: el paso de la tarjeta guarda la tarjeta con
+   * Stripe sin cobrar y empieza los días gratis (el servidor ya lo revisó en socioTrialOffer). */
+  socio?: { id: string; name: string; trialDays: number } | null;
   /** #363: prueba social con números reales para la pantalla del plan listo (null: no se muestra). */
   proof?: number | null;
   /** #374: /empezar llegó desde un anuncio: el subtítulo del primer paso repite la promesa de ese anuncio (promesa-anuncio.ts). */
@@ -227,6 +230,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
     condominio: t("Ya tienes gym en tu condominio: en un minuto tienes tu plan para usarlo, con qué máquina, cuánto peso y cuántas repeticiones. Ves tu plan antes de dejar tu correo."),
     perdido: t("Se acabó no saber qué hacer en el gym: en un minuto tienes tu plan, con qué máquina, cuánto peso y cuántas repeticiones. Ves tu plan antes de dejar tu correo."),
     garantia: t("Tu plan en un minuto, con garantía de 7 días: si no es para ti, te devolvemos el 100 %. Ves tu plan antes de dejar tu correo."),
+    h2u: t("Tu regalo de H2U: 7 días gratis de Banana Burn. En un minuto tienes tu plan según tu nivel. Ves tu plan antes de dejar tu correo."),
     enero: t("No esperes al 1 de enero: en un minuto tienes tu plan y hoy mismo tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
     neutra: t("En un minuto tienes tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
   })[p];
@@ -422,7 +426,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
       trackOnce("onboarding_done", { goal: full?.goal ?? o.goal, trial: Boolean(trialEnd) || cardRequired, card: cardRequired });
       // Embudo (5 nov): la mitad llegaba a Hoy y no abría el entreno. Ahora se le pregunta "¿Entrenamos ahora?".
       // #357: con pago desde el día 1, la primera pantalla confirma el pago (recibo, garantía) antes de entrenar.
-      router.replace(demo ? "/app?primera=1" : payNow && card && card.outcome !== "rechazado" ? "/app/primer-entreno?pago=1" : "/app/primer-entreno");
+      router.replace(demo ? "/app?primera=1" : payNow && card && card.outcome !== "rechazado" ? "/app/primer-entreno?pago=1" : card?.outcome === "prueba" ? "/app/primer-entreno?prueba=1" : "/app/primer-entreno");
       router.refresh();
     });
   }
@@ -654,7 +658,8 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
           {step === STEPS && cardRequired && (<>
             {/* #269: desde el 23 de noviembre de 2026 la tarjeta es obligatoria para empezar la prueba. Hoy no se cobra nada. */}
             <div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{payNow ? t("Tu plan está listo. Empieza hoy") : t("Deja tu tarjeta para empezar tus {n} días gratis", { n: TRIAL_DAYS })}</h1>
+              {socio && !payNow && <p data-socio={socio.id} className="mb-2 inline-flex rounded-full bg-banana-soft px-3 py-1 text-xs font-bold uppercase tracking-wide text-banana-ink">{t("Regalo de {socio}", { socio: socio.name })}</p>}
+              <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{payNow ? t("Tu plan está listo. Empieza hoy") : t("Deja tu tarjeta para empezar tus {n} días gratis", { n: socio?.trialDays ?? TRIAL_DAYS })}</h1>
               <p className="mt-2 text-muted text-pretty">{payNow ? t("Entreno, Coach Banana, nutrición y Banana Shield desde el primer minuto.") : t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>
             </div>
             {/* #357: lo que ya armamos para esta persona, justo antes de pagar (las ganas se refuerzan con su propio plan). */}
@@ -679,7 +684,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
                     }
                     consent={(promo = true) => consentFor({ button: payNowLabel(choice, t), ...choice, promo, day: null, today: true }, t)} />
                 ) : (
-                  <CardForm choice={choice} demo={demo} submitLabel={t("Empezar mis {n} días gratis", { n: TRIAL_DAYS })} onSaved={(r) => finish(r)} beforeRedirect={saveBeforeTilopay} where="bienvenida" note={null}
+                  <CardForm choice={choice} demo={demo} stripeTrial={!!socio} submitLabel={t("Empezar mis {n} días gratis", { n: TRIAL_DAYS })} onSaved={(r) => finish(r)} beforeRedirect={saveBeforeTilopay} where="bienvenida" note={null}
                     consent={(promo = true) => consentFor({ button: t("Empezar mis {n} días gratis", { n: TRIAL_DAYS }), ...choice, promo, day: chargeDay }, t)} />
                 )}
                 {/* #323: quién guarda la tarjeta y qué garantizamos, pegado al formulario. */}

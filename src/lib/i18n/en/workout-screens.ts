@@ -52,6 +52,8 @@ export const SCREENS: Record<string, string> = {
   // ¿Entrenamos ahora? (/app/primer-entreno)
   "Tu primer entreno": "Your first workout", "¿Entrenamos ahora?": "Let's train now?",
   "Pago recibido. Tu plan ya está activo.": "Payment received. Your plan is active.",
+  "Tus días gratis empezaron. Hoy no se cobró nada.": "Your free days have started. Nothing was charged today.",
+  "Te avisamos por correo 2 días antes del primer cobro. Si no quieres seguir, cancelas antes en Mi plan y no pagas nada.": "We email you 2 days before the first charge. If you don't want to continue, cancel before then in My plan and you pay nothing.",
   "Te enviamos el recibo a tu correo. Tienes garantía de 7 días: si no es para ti, la pides en Mi plan.": "We emailed you the receipt. You have a 7-day guarantee: if it's not for you, ask for it in My plan.",
   "Tu primer entreno es corto. Coach Banana te dice cada paso.": "Your first workout is short. Coach Banana walks you through every step.",
   "Sí, en casa": "Yes, at home", "Unos 12 min, sin equipo": "About 12 min, no equipment",

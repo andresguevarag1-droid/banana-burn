@@ -12,11 +12,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("Tu primer entreno") };
 }
 
-export default async function PrimerEntreno({ searchParams }: { searchParams: Promise<{ pago?: string }> }) {
-  const paid = (await searchParams).pago === "1";
+export default async function PrimerEntreno({ searchParams }: { searchParams: Promise<{ pago?: string; prueba?: string }> }) {
+  const sp = await searchParams;
+  const paid = sp.pago === "1";
+  // 0082: empezó los días gratis de un socio (H2U): confirma que hoy no se cobró nada.
+  const trial = sp.prueba === "1";
   // REGISTRO_SIN_CLAVE: la cuenta se creó solo con el correo. Se le pide la contraseña aquí, con la sesión abierta.
   const { data } = await (await createClient()).auth.getUser();
   const sinClave = necesitaClave(data.user?.user_metadata);
   // #357: viene de pagar en la bienvenida: confirma el pago antes de preguntar si entrena ahora.
-  return <NowOrLater paid={paid} clavePara={sinClave ? data.user?.email ?? null : null} />;
+  return <NowOrLater paid={paid} trial={trial} clavePara={sinClave ? data.user?.email ?? null : null} />;
 }

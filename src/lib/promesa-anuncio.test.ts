@@ -22,3 +22,10 @@ describe("adPromise (#374)", () => {
     expect(adPromise("Instagram", "")).toBe("neutra");
   });
 });
+
+describe("promesa del enlace de H2U (0082)", () => {
+  it("el enlace de WhatsApp de H2U muestra su regalo", () => {
+    expect(adPromise("h2u", "h2u_7dias")).toBe("h2u");
+    expect(adPromise("H2U", null)).toBe("h2u");
+  });
+});

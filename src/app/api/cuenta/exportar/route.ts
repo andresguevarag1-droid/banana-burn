@@ -62,6 +62,7 @@ export async function GET() {
     out.email_login_uses = "Cuando entras con el botón de un correo, anotamos que ese enlace ya se usó (un código al azar y la fecha) para que no sirva dos veces.";
     out.funnel_events = "Para saber dónde se traba la app guardamos eventos de uso: cuándo abres un entreno, haces tu primera serie, ves el resumen, lo guardas o sales. No guardamos nada que escribas.";
     out.signup_attribution = "Si llegaste por un anuncio o un enlace con parámetros de campaña (utm o fbclid), guardamos esos parámetros, la página donde entraste y la fecha, para saber qué anuncio funciona. No guardamos tu IP ni tu navegador.";
+    out.partner_trials = "Si activaste días gratis con el enlace de un socio (como H2U), guardamos el socio, la fecha de inicio y fin de tu prueba, del aviso antes del cobro y del primer cobro, y un identificador de tu tarjeta en Stripe para que la prueba sea una por tarjeta. No es el número de tu tarjeta.";
     out.charge_keys = "Antes de cada cobro guardamos una llave interna (tu cuenta, el periodo y el procesador) para no cobrarte dos veces el mismo periodo. Tus cobros van completos en suscripciones y pagos.";
     out.coach_quota_tickets = "Por cada pregunta a Coach Banana guardamos un comprobante interno (fecha, sin el texto) por 2 días, para devolverte la pregunta si la respuesta falla. Tus conteos están en coach_usage.";
     const photos = (out.progress_photos as { path?: string }[] | undefined) ?? [];

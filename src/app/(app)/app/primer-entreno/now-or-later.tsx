@@ -11,7 +11,8 @@ import { ClavePrimeraVez } from "./clave-primera-vez";
 
 const WHEN: Record<TrainSlot, string> = { manana: "en la mañana", mediodia: "al mediodía", tarde: "en la tarde", noche: "en la noche" };
 
-export function NowOrLater({ paid = false, clavePara = null }: { paid?: boolean;
+export function NowOrLater({ paid = false, trial = false, clavePara = null }: { paid?: boolean;
+  /** 0082: empezó los días gratis de un socio (H2U): hoy no se cobró nada. */ trial?: boolean;
   /** Correo de quien todavía no tiene contraseña (REGISTRO_SIN_CLAVE); null si ya tiene. */ clavePara?: string | null }) {
   const t = useT();
   const [later, setLater] = useState(false);
@@ -37,6 +38,12 @@ export function NowOrLater({ paid = false, clavePara = null }: { paid?: boolean;
         <div role="status" className="mb-6 rounded-[1.5rem] bg-ink p-4 text-left text-white">
           <p className="flex items-center gap-2 font-extrabold"><CheckCircle weight="fill" className="size-6 shrink-0 text-banana" />{t("Pago recibido. Tu plan ya está activo.")}</p>
           <p className="mt-2 flex items-start gap-2 text-sm text-white/80"><ShieldCheck weight="duotone" className="mt-0.5 size-5 shrink-0 text-banana" />{t("Te enviamos el recibo a tu correo. Tienes garantía de 7 días: si no es para ti, la pides en Mi plan.")}</p>
+        </div>
+      )}
+      {trial && !paid && !later && (
+        <div role="status" className="mb-6 rounded-[1.5rem] bg-ink p-4 text-left text-white">
+          <p className="flex items-center gap-2 font-extrabold"><CheckCircle weight="fill" className="size-6 shrink-0 text-banana" />{t("Tus días gratis empezaron. Hoy no se cobró nada.")}</p>
+          <p className="mt-2 flex items-start gap-2 text-sm text-white/80"><ShieldCheck weight="duotone" className="mt-0.5 size-5 shrink-0 text-banana" />{t("Te avisamos por correo 2 días antes del primer cobro. Si no quieres seguir, cancelas antes en Mi plan y no pagas nada.")}</p>
         </div>
       )}
       {clavePara && !later && <ClavePrimeraVez email={clavePara} />}
