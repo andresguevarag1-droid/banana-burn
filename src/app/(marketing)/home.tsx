@@ -33,16 +33,16 @@ const SAVE = Math.max(...PLANS.map(annualSavingPct));
 /** #357: desde el 1 dic se paga al registrarse: el plan se arma gratis, pero el botón ya no promete "gratis". */
 const cta = () => (payNowNow() ? "Crear mi plan" : "Crear mi plan gratis");
 
-const TITLE = "Banana Burn: reconstruye tu cuerpo después de bajar de peso";
+const TITLE = "Banana Burn: tu entrenador personal en el celular";
 /** Descripción según la fecha (offer.ts): la prueba nunca pide tarjeta; dejarla lista da 50 % del primer mes. */
-const description = () => `La app de recomposición corporal que reemplaza a tu entrenador personal: rutina exacta, el peso de cada serie y ejercicios con técnica animada. ${offer().seo}`;
+const description = () => `La app que reemplaza a tu entrenador personal: qué hacer hoy, con cuánto peso y cuántas repeticiones, con cada ejercicio animado. ${offer().seo}`;
 
 export function homeMetadata(): Metadata {
   const d = description();
   return {
     title: { absolute: TITLE },
     description: d,
-    ...social({ title: TITLE, description: d, path: "/", og: { t: "Bajaste de peso. Ahora reconstruye tu cuerpo.", s: "Tu entrenador personal en el celular, con rutina de recomposición corporal.", v: "gym" } }),
+    ...social({ title: TITLE, description: d, path: "/", og: { t: "Llega al gym sabiendo exactamente qué hacer.", s: "Tu entrenador personal en el celular: qué hacer, con cuánto peso y cuántas repeticiones.", v: "gym" } }),
   };
 }
 
@@ -78,10 +78,10 @@ const STEPS: [string, string][] = [
 ];
 
 const FOR_WHO: { icon: typeof Syringe; t: string; d: string }[] = [
-  { icon: Scales, t: "Estás bajando de peso rápido", d: "Con dieta o con Ozempic o Mounjaro. Quieres que lo que bajes sea grasa, no tu músculo." },
   { icon: Barbell, t: "Nunca has entrenado", d: "No sabes qué hacer en el gym ni cuánto peso usar. Te lo enseñamos paso a paso." },
   { icon: Timer, t: "Tienes poco tiempo", d: "Sesiones de 15 a 60 minutos, y entrenos exprés de 10 minutos para los días apretados." },
   { icon: House, t: "Entrenas en casa o en el gym", d: "El plan usa lo que tienes: gym, mancuernas, bandas o sin equipo." },
+  { icon: Scales, t: "Estás bajando de peso rápido", d: "Con dieta o con Ozempic o Mounjaro. Quieres que lo que bajes sea grasa, no tu músculo." },
 ];
 
 const risk = (): [typeof Lock, string][] => [
@@ -119,17 +119,17 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
         <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 size-[28rem] rounded-full bg-white/25 blur-3xl" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 pb-12 pt-6 sm:px-6 sm:pt-12 lg:grid-cols-[1.15fr_1fr] lg:gap-6 lg:pb-20 lg:pt-16">
           <div className="animate-rise">
-            {/* Con variante, el hero repite el anuncio: sin la etiqueta de "bajó de peso", que es de la portada general. */}
+            {/* Con variante, el hero repite el anuncio. 13 dic: la portada general habla a quien quiere empezar (los anuncios de retos), no solo a GLP-1. */}
             {!v && (
               <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-1.5 text-[13px] font-bold text-banana sm:text-sm">
-                <Barbell weight="duotone" aria-hidden className="size-4" />Para quien bajó de peso rápido
+                <Barbell weight="duotone" aria-hidden className="size-4" />Tu plan según tu nivel
               </p>
             )}
             <h1 className="text-[2.5rem] leading-[1.03] sm:text-6xl lg:text-[4.25rem] font-extrabold tracking-[-0.04em] text-ink text-balance"><Tp>
-              {v ? v.title : "Bajaste de peso. Ahora no pierdas tu músculo."}
+              {v ? v.title : "Llega al gym sabiendo exactamente qué hacer."}
             </Tp></h1>
             <p className="mt-4 max-w-[34rem] text-[17px] sm:text-xl leading-relaxed text-ink/85 text-pretty">
-              {v ? v.sub : <><b className="text-ink">Tu entrenador personal en el celular.</b> Te dice qué entrenar hoy, con cuánto peso y cómo se hace cada ejercicio, aunque nunca hayas entrenado.</>}
+              {v ? v.sub : <><b className="text-ink">Tu entrenador personal en el celular.</b> Te dice qué hacer hoy, con cuánto peso y cuántas repeticiones, y cómo se hace cada ejercicio, aunque nunca hayas entrenado.</>}
             </p>
             <div data-sticky-anchor className="mt-6">
               <Link href={SIGNUP} data-cta="hero" className="pressable inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black sm:w-auto">{cta()} <ArrowRight weight="bold" className="size-5" /></Link>

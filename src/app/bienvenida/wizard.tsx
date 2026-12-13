@@ -75,7 +75,7 @@ function Num({ id, label, value, onChange, step, unit, min, max, d = 1, hint, le
       <label htmlFor={id} className="flex-1 min-w-0 h-full flex items-center justify-center gap-1 cursor-text">
         <input
           id={id} inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={label}
-          value={text} placeholder={fmt(hint)}
+          value={text} placeholder="—"
           onFocus={(e) => { setEditing(true); e.currentTarget.select(); }}
           onChange={(e) => {
             const s = e.target.value.replace(/[^\d.,]/g, "").slice(0, 5);
@@ -245,7 +245,9 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
     enero: t("No esperes al 1 de enero: en un minuto tienes tu plan y hoy mismo tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
     neutra: t("En un minuto tienes tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
   })[p];
-  const go = (n: number) => { setDir(n > step ? 1 : -1); setStep(n); window.scrollTo({ top: 0 }); };
+  const go = (n: number) => { setDir(n > step ? 1 : -1); setStep(n); setShowMissing(false); window.scrollTo({ top: 0 }); };
+  /** Pasos de una sola opción: con un toque elige y avanza. */
+  const pickAndGo = (patch: Partial<Draft>, n: number) => { up(patch); window.setTimeout(() => go(n), 220); };
   useEffect(() => { if (emailClick) track("email_click", { kind: emailClick }); }, [emailClick]);
   // Embudo del registro (#236): un onboarding_step al entrar a cada paso 0 a 6 (la oferta de la tarjeta no cuenta aquí).
   // #358: en /empezar (sin cuenta) cuenta como quiz_step; al retomar el borrador no se repite el paso 6.
@@ -284,6 +286,9 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   }));
   const [dob, setDob] = useState<Dob>(startOnCard ? { d: 27, m: 1, y: 1999 } : { d: null, m: null, y: null });
   const [touchedDate, setTouchedDate] = useState(false);
+  // Revisión UX 13 dic: país y unidades en una línea si ya los sabemos; "Continuar" dice qué falta en vez de quedar gris.
+  const [locOpen, setLocOpen] = useState(false);
+  const [showMissing, setShowMissing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [parq, setParq] = useState<boolean[]>([false, false, false, false]);
   const [medOk, setMedOk] = useState(false);
@@ -380,6 +385,16 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
     o.level != null, true, true,
     Boolean(full) && o.consent && (!parqYes || medOk),
   ][step];
+  /** Lo que falta para seguir, en palabras (el botón ya no queda gris sin explicar por qué). */
+  const missing: string[] = [
+    [],
+    [!o.name.trim() && t("tu nombre"), o.sex == null && t("tu sexo biológico"), age == null && t("tu fecha de nacimiento"), o.heightCm == null && t("tu estatura"), !o.country && t("tu país")],
+    [o.weight == null && t("tu peso actual"), o.goalWeight == null && t("tu peso meta")],
+    [o.level == null && t("tu nivel")], [], [],
+    [!o.consent && t("marcar la autorización de tus datos"), parqYes && !medOk && t("confirmar que tu médico te autorizó")],
+  ][step]?.filter((x): x is string => Boolean(x)) ?? [];
+  const missingLine = missing.length ? t("Te falta: {lista}.", { lista: missing.length > 1 ? `${missing.slice(0, -1).join(", ")} ${t("y")} ${missing[missing.length - 1]}` : missing[0] }) : null;
+  const tryNext = (fn: () => void) => { if (canNext) fn(); else setShowMissing(true); };
 
   // "Crear mi plan" lleva primero a la oferta de la tarjeta (opcional). El perfil se guarda al dejarla lista o al seguir sin
   // tarjeta. #269: con la tarjeta obligatoria, el perfil se guarda antes de ese paso.
@@ -573,8 +588,15 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
               </div>
               {age != null && <span className={`mt-1 block text-xs ${age < 18 ? "font-semibold text-bad" : "text-muted"}`} role={age < 18 ? "alert" : undefined}>{age < 18 ? t("Banana Burn es para personas mayores de 18 años.") : t("{n} años", { n: age })}</span>}
             </fieldset>
+            {o.country && !locOpen && COUNTRIES.some(([c]) => c === o.country) ? (
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-3 text-sm">
+                <span className="text-body"><b className="text-ink">{(() => { const c = COUNTRIES.find(([k]) => k === o.country)!; return countryName(c[0], c[1], locale); })()}</b> · {t(imperial ? "lb y ft/in" : "kg y cm")}</span>
+                <button type="button" onClick={() => setLocOpen(true)} className="tap font-bold text-ink underline underline-offset-4">{t("Cambiar")}</button>
+              </div>
+            ) : (<>
             <label className="block"><span className="text-sm font-bold text-ink">{t("¿Dónde vives?")}</span><select value={o.country ?? ""} onChange={(e) => up({ country: e.target.value })} className="input mt-1.5 h-14 text-lg" autoComplete="country"><option value="" disabled>{t("Elige tu país")}</option>{COUNTRIES.map(([c, n]) => <option key={c} value={c}>{countryName(c, n, locale)}</option>)}</select><span className="mt-1 block text-xs text-muted">{t("Para tu horario, tus recordatorios y comidas de tu país.")}</span></label>
             <div role="group" aria-labelledby="unidades"><span id="unidades" className="text-sm font-bold text-ink">{t("Unidades")}</span><div className="mt-1.5 grid grid-cols-2 gap-2">{([["metric", "kg y cm"], ["imperial", "lb y ft/in"]] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setUnits(k)} className={`pressable h-12 rounded-2xl border-2 font-bold transition-[background-color,border-color,color,transform] ${units === k ? "border-ink bg-banana text-ink" : "border-line bg-white text-muted"}`} aria-pressed={units === k}>{t(l)}</button>)}</div></div>
+            </>)}
             {imperial ? (
               <fieldset><legend className="text-sm font-bold text-ink">{t("Estatura")}</legend>
                 <div className="mt-1.5 grid grid-cols-2 gap-2">
@@ -597,7 +619,15 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
             <div><label htmlFor="peso" className="text-sm font-bold text-ink">{t("Peso actual")}</label><div className="mt-1.5">{imperial ? <Num id="peso" label={t("Peso actual en libras")} value={o.weight != null ? Math.round(kgToLb(o.weight)) : null} onChange={(n) => up({ weight: Math.round(lbToKg(n) * 10) / 10 })} step={1} unit="lb" min={90} max={550} d={0} hint={165} less={t("Menos")} more={t("Más")} /> : <Num id="peso" label={t("Peso actual en kilos")} value={o.weight} onChange={(n) => up({ weight: n })} step={0.5} unit="kg" min={40} max={250} hint={75} less={t("Menos")} more={t("Más")} />}</div></div>
             <div><label htmlFor="meta" className="text-sm font-bold text-ink">{t("Peso meta")}</label><div className="mt-1.5">{imperial ? <Num id="meta" label={t("Peso meta en libras")} value={o.goalWeight != null ? Math.round(kgToLb(o.goalWeight)) : null} onChange={(n) => up({ goalWeight: Math.round(lbToKg(n) * 10) / 10 })} step={1} unit="lb" min={90} max={550} d={0} hint={o.weight != null ? Math.round(kgToLb(o.weight)) : 165} less={t("Menos")} more={t("Más")} /> : <Num id="meta" label={t("Peso meta en kilos")} value={o.goalWeight} onChange={(n) => up({ goalWeight: n })} step={0.5} unit="kg" min={40} max={250} hint={o.weight ?? 75} less={t("Menos")} more={t("Más")} />}</div>
               <p className="mt-1.5 text-xs text-muted">{t(o.goal === "fuerza" ? "Puede ser igual o mayor a tu peso actual." : o.goal === "recomp" ? "En recomposición suele quedar cerca de tu peso actual." : "Toca el número para escribirlo, o ajusta con − y +.")}</p></div>
-            <label className="block"><span className="text-sm font-bold text-ink">{t("¿Para cuándo?")}</span><input type="date" value={o.goalDate} min={iso(new Date())} disabled={o.weight == null || o.goalWeight == null} onChange={(e) => { setTouchedDate(true); up({ goalDate: e.target.value }); }} className="input mt-1.5 h-14 text-lg disabled:opacity-60" /></label>
+            <div><span className="text-sm font-bold text-ink">{t("¿Para cuándo?")}</span>
+              {o.goalDate ? (
+                <label className="relative mt-1.5 flex h-14 cursor-pointer items-center justify-between rounded-2xl border-2 border-line bg-white px-4">
+                  <span className="text-lg font-bold text-ink">{new Date(o.goalDate + "T12:00:00").toLocaleDateString(dateLocale, { day: "numeric", month: "long", year: "numeric" })}</span>
+                  <span className="text-sm font-bold text-ink underline underline-offset-4">{t("Cambiar")}</span>
+                  <input type="date" aria-label={t("Fecha meta")} value={o.goalDate} min={iso(new Date())} onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* sin selector */ } }} onChange={(e) => { if (!e.target.value) return; setTouchedDate(true); up({ goalDate: e.target.value }); }} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+                </label>
+              ) : <p className="mt-1.5 rounded-2xl bg-cream px-4 py-3 text-sm text-muted">{t("Escribe tu peso actual y tu meta, y te sugerimos una fecha realista.")}</p>}
+            </div>
             {goalErr ? <p role="alert" className="rounded-3xl bg-bad/10 p-4 text-sm font-semibold text-bad">{goalErr}</p> : pace && (
               <div className={`rounded-3xl p-4 ${pace.tooFast ? "bg-ember/10" : "bg-peel/10"}`}>
                 <p className={`flex items-center gap-1.5 font-extrabold ${pace.tooFast ? "text-ember-ink" : "text-peel"}`}>{pace.tooFast ? <Warning weight="duotone" className="size-5 shrink-0" /> : <CheckCircle weight="duotone" className="size-5 shrink-0" />}{t(pace.title)}{pace.direction !== "mantiene" && (imperial ? t(": {n} lb por semana", { n: fmtNumber(kgToLb(pace.kgPerWeek), locale, 1, 1) }) : `: ${nf(pace.kgPerWeek, 2)} kg por semana`)}</p>
@@ -610,9 +640,9 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
           {step === 3 && (<>
             <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Cuánta experiencia tienes?")}</h1><p className="mt-2 text-muted">{t("Ajustamos ejercicios, series y descansos a tu nivel.")}</p></div>
             <div className="space-y-3">
-              <Choice on={o.level === "principiante"} onClick={() => up({ level: "principiante" })} icon={<WeekIcon name="plant" />} t={t("Principiante")} d={t("Nunca o casi nunca he entrenado con pesas. Te lo explicamos paso a paso.")} />
-              <Choice on={o.level === "intermedio"} onClick={() => up({ level: "intermedio" })} icon={<Banana />} t={t("Intermedio")} d={t("Entreno hace meses y conozco los básicos")} />
-              <Choice on={o.level === "avanzado"} onClick={() => up({ level: "avanzado" })} icon={<Gorilla />} t={t("Avanzado")} d={t("Más de 2 años entrenando en serio")} />
+              <Choice on={o.level === "principiante"} onClick={() => pickAndGo({ level: "principiante" }, 4)} icon={<WeekIcon name="plant" />} t={t("Principiante")} d={t("Nunca o casi nunca he entrenado con pesas. Te lo explicamos paso a paso.")} />
+              <Choice on={o.level === "intermedio"} onClick={() => pickAndGo({ level: "intermedio" }, 4)} icon={<Banana />} t={t("Intermedio")} d={t("Entreno hace meses y conozco los básicos")} />
+              <Choice on={o.level === "avanzado"} onClick={() => pickAndGo({ level: "avanzado" }, 4)} icon={<Gorilla />} t={t("Avanzado")} d={t("Más de 2 años entrenando en serio")} />
             </div>
           </>)}
 
@@ -630,20 +660,16 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
           {step === 5 && (<>
             <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Dónde entrenas?")}</h1><p className="mt-2 text-muted">{t("Elegimos los ejercicios según tu equipo.")}</p></div>
             <div className="space-y-3">
-              <Choice on={o.equipment === "gym"} onClick={() => up({ equipment: "gym" })} icon={<Barbell weight="duotone" />} t={t("Gimnasio")} d={t("Barras, mancuernas, poleas y máquinas")} />
-              <Choice on={o.equipment === "mixto"} onClick={() => up({ equipment: "mixto" })} icon={<ArrowsLeftRight weight="duotone" />} t={t("Gym y casa")} d={t("A veces voy, a veces entreno en casa")} />
-              <Choice on={o.equipment === "casa"} onClick={() => up({ equipment: "casa" })} icon={<House weight="duotone" />} t={t("En casa con mancuernas")} d={t("Un par de mancuernas o bandas")} />
-              <Choice on={o.equipment === "ninguno"} onClick={() => up({ equipment: "ninguno" })} icon={<PersonSimpleRun weight="duotone" />} t={t("Sin equipo")} d={t(imperial ? "Solo tu cuerpo y un espacio de 6 × 6 ft" : "Solo tu cuerpo y un espacio de 2 × 2 m")} />
+              <Choice on={o.equipment === "gym"} onClick={() => pickAndGo({ equipment: "gym" }, 6)} icon={<Barbell weight="duotone" />} t={t("Gimnasio")} d={t("Barras, mancuernas, poleas y máquinas")} />
+              <Choice on={o.equipment === "mixto"} onClick={() => pickAndGo({ equipment: "mixto" }, 6)} icon={<ArrowsLeftRight weight="duotone" />} t={t("Gym y casa")} d={t("A veces voy, a veces entreno en casa")} />
+              <Choice on={o.equipment === "casa"} onClick={() => pickAndGo({ equipment: "casa" }, 6)} icon={<House weight="duotone" />} t={t("En casa con mancuernas")} d={t("Un par de mancuernas o bandas")} />
+              <Choice on={o.equipment === "ninguno"} onClick={() => pickAndGo({ equipment: "ninguno" }, 6)} icon={<PersonSimpleRun weight="duotone" />} t={t("Sin equipo")} d={t(imperial ? "Solo tu cuerpo y un espacio de 6 × 6 ft" : "Solo tu cuerpo y un espacio de 2 × 2 m")} />
             </div>
           </>)}
 
           {step === 6 && (<>
             <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("Un último detalle")}</h1><p className="mt-2 text-muted">{t("Tus datos de salud son tuyos y solo los usamos para personalizar tu plan.")}</p></div>
-            <div className="card p-5 space-y-2 text-sm text-body">
-              {["Cifrados y privados: nadie más ve tu peso ni tus fotos.", "Puedes exportarlos o borrar tu cuenta cuando quieras.", "Nunca vendemos tus datos."].map((x) => (
-                <p key={x} className="flex items-start gap-2"><CheckCircle weight="duotone" className="size-5 shrink-0 text-peel" />{t(x)}</p>
-              ))}
-            </div>
+            <p className="flex items-start gap-2 rounded-2xl bg-cream p-4 text-sm text-body"><CheckCircle weight="duotone" className="size-5 shrink-0 text-peel" />{t("Cifrados y privados. Nunca los vendemos y puedes borrarlos cuando quieras.")}</p>
             <fieldset className="card p-5">
               <legend className="sr-only">{t("Antes de empezar")}</legend>
               <p className="text-sm font-bold text-ink">{t("Antes de empezar, ¿alguna aplica a ti?")}</p>
@@ -663,7 +689,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
             <div className="rounded-3xl bg-white border-2 border-line p-4 has-[:checked]:border-ink">
               <label className="flex gap-3 items-start cursor-pointer">
                 <input type="checkbox" checked={o.consent} onChange={(e) => up({ consent: e.target.checked })} className="mt-1 size-5 shrink-0 accent-ink" aria-describedby="consent-ley" />
-                <span className="text-sm text-body">{t("Autorizo a Banana Burn a procesar mis datos de salud (peso, medidas, alimentación) para personalizar mi plan.")}</span>
+                <span className="text-sm text-body">{t("Autorizo a Banana Burn a procesar mis datos de salud para armar mi plan.")}</span>
               </label>
               <p id="consent-ley" className="mt-2 pl-8 text-xs text-muted text-pretty">
                 {t("Según la Ley 8968 de Costa Rica, donde está la empresa. Lee la")}{" "}
@@ -764,10 +790,12 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
           pregunta de /empezar no hace falta (un toque en la meta avanza) y tapaba la última opción; vuelve si marca GLP-1. */}
       <footer hidden={anon && step === 0 && !o.glp1} className="sticky bottom-0 z-10 border-t border-line/60 bg-paper/95 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur">
         <div className="mx-auto max-w-md">
-          {step < STEPS - 1 ? (
-            <button disabled={!canNext} onClick={() => go(step + 1)} className="btn-primary w-full h-14 text-base">{t("Continuar")} <ArrowRight className="size-5" /></button>
+          {step < STEPS - 1 ? (<>
+            {showMissing && missingLine && !canNext && <p role="alert" className="mb-2 text-center text-sm font-semibold text-bad">{missingLine}</p>}
+            <button aria-disabled={!canNext} onClick={() => tryNext(() => go(step + 1))} className="btn-primary w-full h-14 text-base">{t("Continuar")} <ArrowRight className="size-5" /></button></>
           ) : step === STEPS - 1 ? (
-            <button disabled={!canNext || pending} onClick={next} data-cta={anon ? "empezar-ver-plan" : undefined} className="btn-banana w-full h-14 text-base">{pending ? <><CircleNotch weight="bold" className="size-5 animate-spin" />{t("Calculando tu plan…")}</> : <>{anon ? t("Ver mi plan") : cardStep ? t("Continuar") : t("Crear mi plan")} <ArrowRight className="size-5" /></>}</button>
+            <>{showMissing && missingLine && !canNext && <p role="alert" className="mb-2 text-center text-sm font-semibold text-bad">{missingLine}</p>}
+            <button disabled={pending} aria-disabled={!canNext} onClick={() => tryNext(next)} data-cta={anon ? "empezar-ver-plan" : undefined} className="btn-banana w-full h-14 text-base">{pending ? <><CircleNotch weight="bold" className="size-5 animate-spin" />{t("Calculando tu plan…")}</> : <>{anon ? t("Ver mi plan") : cardStep ? t("Continuar") : t("Crear mi plan")} <ArrowRight className="size-5" /></>}</button></>
           ) : step === STEPS && cardOffer && !cardRequired ? (
             <>
               <button data-cta="bienvenida-sin-tarjeta" disabled={pending} onClick={() => finish()} className="btn-primary w-full h-14 text-base">{t("Empezar gratis sin tarjeta")} <ArrowRight className="size-5" /></button>
