@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
+import { isDemoMode } from "@/lib/env";
 import { necesitaClave } from "@/lib/registro-sin-clave";
 import { NowOrLater } from "./now-or-later";
 
@@ -18,7 +19,8 @@ export default async function PrimerEntreno({ searchParams }: { searchParams: Pr
   // 0082: empezó los días gratis de un socio (H2U): confirma que hoy no se cobró nada.
   const trial = sp.prueba === "1";
   // REGISTRO_SIN_CLAVE: la cuenta se creó solo con el correo. Se le pide la contraseña aquí, con la sesión abierta.
-  const { data } = await (await createClient()).auth.getUser();
+  // En modo demo no hay Supabase: la pantalla se muestra sin pedir contraseña.
+  const data = isDemoMode ? { user: null } : (await (await createClient()).auth.getUser()).data;
   const sinClave = necesitaClave(data.user?.user_metadata);
   // #357: viene de pagar en la bienvenida: confirma el pago antes de preguntar si entrena ahora.
   return <NowOrLater paid={paid} trial={trial} clavePara={sinClave ? data.user?.email ?? null : null} />;
