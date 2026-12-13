@@ -5,7 +5,7 @@
 //   2. Al tocar el botón: elements.submit() valida, el servidor crea el pago con el consentimiento (/api/pagos/stripe)
 //      y stripe.confirmPayment() lo confirma aquí mismo (la verificación del banco se abre encima, sin salir de la página).
 //   3. /api/pagos/stripe/confirmar lo CONSULTA en Stripe y activa el plan. El webhook hace lo mismo si se cierra la página.
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { CircleNotch, Lock } from "@/components/icons";
@@ -28,7 +28,7 @@ const appearance = {
 
 type Accepted = { consent?: { version: string; first_amount_minor: number; full_amount_minor: number } };
 
-export function StripePay(props: { choice: PlanChoice; amountMinor: number; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onPaid: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere; switcher?: React.ReactNode }) {
+export function StripePay(props: { choice: PlanChoice; amountMinor: number; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onPaid: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; onFirstInput?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere; switcher?: React.ReactNode }) {
   const stripe = useMemo(getStripe, []);
   if (!PK) return <p className="text-sm text-muted">Este pago no está disponible por ahora.</p>;
   return (
@@ -38,7 +38,8 @@ export function StripePay(props: { choice: PlanChoice; amountMinor: number; subm
   );
 }
 
-function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFix, onStart, beforeStart, where, switcher }: Parameters<typeof StripePay>[0]) {
+function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFix, onStart, onFirstInput, beforeStart, where, switcher }: Parameters<typeof StripePay>[0]) {
+  const watch = useCardWatch(where, onFirstInput);
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
@@ -55,6 +56,7 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
     if (!stripe || !elements || busy) return;
     setErr(null);
     setBusy(true);
+    watch.submitted();
     onStart?.();
     try {
       // 1. Validación del formulario (campos vacíos, número inválido) antes de crear nada.
@@ -91,7 +93,7 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <PaymentElement onReady={() => setReady(true)} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "auto" } } }} />
+      <PaymentElement onReady={() => setReady(true)} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "auto" } } }} />
       {consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
@@ -110,7 +112,23 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
  *   3. stripe.confirmSetup() aquí mismo (la verificación del banco se abre encima). 4. /api/pagos/stripe/prueba/confirmar lo
  *   consulta en Stripe y empieza los 7 días. El día 8 el cron cobra el primer mes con la tarjeta guardada.
  */
-export function StripeTrialPay(props: { choice: PlanChoice; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onSaved: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere }) {
+/**
+ * Lo que la persona hace en el formulario de Stripe, sin ningún dato de la tarjeta: tocó el primer campo (card_form_start,
+ * por onFirstInput, el mismo contador del pedido), lo llenó completo (card_complete) y tocó el botón (card_submit). Una vez cada uno.
+ */
+function useCardWatch(where: CardAskWhere | undefined, onFirstInput?: () => void) {
+  const seen = useRef({ touched: false, complete: false, submit: false });
+  return useMemo(() => ({
+    touched: () => { if (seen.current.touched) return; seen.current.touched = true; onFirstInput?.(); },
+    changed: (e: { empty?: boolean; complete?: boolean }) => {
+      if (!e.empty && !seen.current.touched) { seen.current.touched = true; onFirstInput?.(); }
+      if (e.complete && !seen.current.complete) { seen.current.complete = true; if (where) track("card_complete", { where }); }
+    },
+    submitted: () => { if (seen.current.submit) return; seen.current.submit = true; if (where) track("card_submit", { where }); },
+  }), [where, onFirstInput]);
+}
+
+export function StripeTrialPay(props: { choice: PlanChoice; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onSaved: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; onFirstInput?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere }) {
   const stripe = useMemo(getStripe, []);
   if (!PK) return <p className="text-sm text-muted">Este beneficio no está disponible por ahora.</p>;
   return (
@@ -120,7 +138,8 @@ export function StripeTrialPay(props: { choice: PlanChoice; submitLabel: string;
   );
 }
 
-function TrialInner({ choice, submitLabel, accepted, consentText, onSaved, onConsentFix, onStart, beforeStart, where }: Parameters<typeof StripeTrialPay>[0]) {
+function TrialInner({ choice, submitLabel, accepted, consentText, onSaved, onConsentFix, onStart, onFirstInput, beforeStart, where }: Parameters<typeof StripeTrialPay>[0]) {
+  const watch = useCardWatch(where, onFirstInput);
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
@@ -137,6 +156,7 @@ function TrialInner({ choice, submitLabel, accepted, consentText, onSaved, onCon
     if (!stripe || !elements || busy) return;
     setErr(null);
     setBusy(true);
+    watch.submitted();
     onStart?.();
     try {
       const { error: invalid } = await elements.submit();
@@ -170,7 +190,7 @@ function TrialInner({ choice, submitLabel, accepted, consentText, onSaved, onCon
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <PaymentElement onReady={() => setReady(true)} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "auto" } } }} />
+      <PaymentElement onReady={() => setReady(true)} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "auto" } } }} />
       {consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">

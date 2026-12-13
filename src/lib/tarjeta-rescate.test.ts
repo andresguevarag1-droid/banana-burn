@@ -202,3 +202,11 @@ it("accepts the required card_step_view event without personal data (#325)", () 
   expect(cleanEvent({ name: "card_step_view", props: { where: "bienvenida", email: "private@example.test" } }))
     .toEqual({ name: "card_step_view", props: { where: "bienvenida" } });
 });
+
+describe("formulario de Stripe: llenó la tarjeta y tocó pagar (dic 2026)", () => {
+  it("card_complete y card_submit con el `where` del pedido, nada más", () => {
+    expect(cleanEvent({ name: "card_complete", props: { where: "bienvenida", last4: "4242" } })).toEqual({ name: "card_complete", props: { where: "bienvenida" } });
+    expect(cleanEvent({ name: "card_submit", props: { where: "bienvenida" } })).toEqual({ name: "card_submit", props: { where: "bienvenida" } });
+    expect(cleanEvent({ name: "card_submit", props: {} })).toBeNull();
+  });
+});

@@ -17,7 +17,7 @@ import { CONDO_COOKIE, normalizeCondoCode } from "@/lib/condos";
 import { getLocale } from "@/lib/i18n/server";
 import { offerFor } from "@/lib/i18n/offer";
 import { tr } from "@/lib/i18n/t";
-import { LocaleProvider } from "@/lib/i18n/client";
+import { LocaleProvider } from "@/lib/i18n/provider";
 import { cardTrust } from "@/lib/card-trust";
 import { SecurePay } from "@/components/card-trust";
 

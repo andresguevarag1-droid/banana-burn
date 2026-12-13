@@ -79,6 +79,16 @@ const BUILD_ENV = {
 };
 
 const nextConfig: NextConfig = {
+  // El diccionario de inglés (src/lib/i18n/en, ~60 KB comprimido) no va al navegador: ahí ./en se cambia por un archivo vacío y
+  // quien usa la app en inglés lo recibe del servidor (src/lib/i18n/provider.tsx). Casi todo el tráfico es en español.
+  webpack(config, { isServer, webpack }) {
+    if (!isServer) {
+      config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^\.\/en$/, (res: { context?: string; request: string }) => {
+        if (/[\\/]lib[\\/]i18n$/.test(res.context ?? "")) res.request = "./en/client-stub";
+      }));
+    }
+    return config;
+  },
   poweredByHeader: false,
   // Producción: JavaScript minificado y SIN mapas de fuente públicos (es el valor por defecto; explícito para que nadie
   // lo active sin querer). Con Sentry, los mapas se generan ocultos (sin comentario sourceMappingURL), se suben y se

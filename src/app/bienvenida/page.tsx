@@ -13,7 +13,7 @@ import { betaDates } from "@/components/beta-notice";
 import { cardRequiredDemo, payNowDemo, payNowFor } from "@/lib/card-required";
 import { isEmailClickKind } from "@/app/api/track/event";
 import { getPrefs } from "@/lib/i18n/server";
-import { LocaleProvider } from "@/lib/i18n/client";
+import { LocaleProvider } from "@/lib/i18n/provider";
 import { SOCIO_COOKIE, socioTrialEnd, type Socio } from "@/lib/socios";
 import { socioTrialOffer } from "@/lib/stripe-billing";
 

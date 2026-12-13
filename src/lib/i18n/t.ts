@@ -13,8 +13,18 @@ const fill = (s: string, vars?: Vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k: 
 const key = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 const normalized = (d: Record<string, string>) => Object.fromEntries(Object.entries(d).map(([k, v]) => [key(k), v]));
 
-/** Diccionario de un idioma: es-419 es la identidad (el texto fuente); en-US, la traducción. */
+/**
+ * Diccionario de un idioma: es-419 es la identidad (el texto fuente); en-US, la traducción. En el servidor viene de ./en; en
+ * el navegador ./en es un archivo vacío (next.config.ts) y el diccionario llega del servidor por el LocaleProvider, solo a
+ * quien usa la app en inglés (registerDictionary).
+ */
 export const DICTIONARIES: Record<Locale, Readonly<Record<string, string>>> = { "es-419": {}, "en-US": normalized(EN) };
+
+/** El LocaleProvider del navegador guarda aquí el diccionario que le mandó el servidor (una vez). */
+export function registerDictionary(locale: Locale, dict: Readonly<Record<string, string>>) {
+  if (locale === DEFAULT_LOCALE || Object.keys(DICTIONARIES[locale]).length) return;
+  DICTIONARIES[locale] = normalized(dict);
+}
 
 export function translate(locale: Locale, es: string, vars?: Vars): string {
   return fill(locale === DEFAULT_LOCALE ? es : (DICTIONARIES[locale][key(es)] ?? es), vars);
