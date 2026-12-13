@@ -121,7 +121,7 @@ describe("inventario: cada entrada que se puede abusar tiene su freno", async ()
   // Por qué cada ruta sin límite propio está bien así (cambiar esta lista exige pensarlo).
   const EXEMPT: Record<string, string> = {
     "api/version/route.ts": "solo devuelve el id del despliegue, sin base ni costo (cubierto por el freno del middleware)",
-    "h2u/route.ts": "enlace del socio H2U (0082): solo deja una cookie y redirige al cuestionario, sin base ni costo",
+    "h2u/empezar/route.ts": "botón de la portada del socio H2U (0082): solo deja una cookie y redirige al cuestionario, sin base ni costo",
     "auth/callback/route.ts": "verifyOtp: Supabase Auth limita los enlaces; un token sirve una vez",
     "auth/salir/route.ts": "cierra la sesión propia",
     "llms.txt/route.ts": "estático (ISR)",

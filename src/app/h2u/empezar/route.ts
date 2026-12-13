@@ -4,8 +4,9 @@ import { SOCIOS, SOCIO_COOKIE, SOCIO_COOKIE_DAYS, socioLanding } from "@/lib/soc
 export const dynamic = "force-dynamic";
 
 /**
- * 0082: el enlace que H2U manda por WhatsApp a cada cliente que compra una botella (bananaburn.app/h2u). Deja la cookie del
- * socio (la bienvenida la lee para ofrecer los 7 días gratis con la tarjeta guardada) y abre el cuestionario con su promesa.
+ * 0082: el botón "Activar mis 7 días gratis" de la portada de H2U (bananaburn.app/h2u, el enlace que H2U manda por WhatsApp).
+ * Deja la cookie del socio (la bienvenida la lee para ofrecer los 7 días gratis con la tarjeta guardada) y abre el
+ * cuestionario con su promesa.
  */
 export function GET(req: Request) {
   const s = SOCIOS.h2u;
