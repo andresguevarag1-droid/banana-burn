@@ -94,13 +94,16 @@ function Num({ id, label, value, onChange, step, unit, min, max, d = 1, hint, le
   );
 }
 
-function Choice({ on, onClick, icon, t, d }: { on: boolean; onClick: () => void; icon: React.ReactNode; t: string; d?: string }) {
+function Choice({ on, onClick, icon, t, d, href }: { on: boolean; onClick: () => void; icon: React.ReactNode; t: string; d?: string; href?: string }) {
+  // `href`: la primera pregunta de /empezar funciona aunque el JavaScript todavía no haya cargado (en el navegador de
+  // Instagram tarda 2 s o más): sin JavaScript el toque navega a la pregunta 2 con la respuesta; con JavaScript, avanza aquí.
+  const Tag = href ? "a" : "button";
   return (
-    <button type="button" onClick={onClick} className={`pressable w-full flex items-center gap-4 rounded-3xl border-2 p-4 text-left transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[.98] ${on ? "border-ink bg-banana" : "border-line bg-white hover:border-ink/40"}`} aria-pressed={on}>
+    <Tag {...(href ? { href, onClick: (e: React.MouseEvent) => { e.preventDefault(); onClick(); } } : { type: "button" as const, onClick })} className={`pressable w-full flex items-center gap-4 rounded-3xl border-2 p-4 text-left transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[.98] ${on ? "border-ink bg-banana" : "border-line bg-white hover:border-ink/40"}`} aria-pressed={on}>
       <span className={`grid place-items-center size-12 shrink-0 rounded-2xl [&>svg]:size-7 ${on ? "bg-white/70 text-ink" : "bg-banana-soft text-banana-ink"}`}>{icon}</span>
       <span className="flex-1 min-w-0"><span className="block font-extrabold text-ink">{t}</span>{d && <span className="block text-sm text-ink/70">{d}</span>}</span>
       <span aria-hidden className={`grid place-items-center size-6 shrink-0 rounded-full border-2 transition-colors duration-150 ${on ? "bg-ink border-ink text-white" : "border-line"}`}><Check weight="bold" className={`size-4 transition-[opacity,transform] duration-200 ease-[cubic-bezier(.23,1,.32,1)] ${on ? "opacity-100 scale-100" : "opacity-0 scale-50"}`} /></span>
-    </button>
+    </Tag>
   );
 }
 
@@ -157,7 +160,11 @@ export function payNowRows(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): [string, s
   ];
 }
 
-export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null, socio = null }: {
+export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null, socio = null, goalHref = null, fromGoalLink = false }: {
+  /** /empezar: enlace de cada respuesta de la primera pregunta, con "__GOAL__" donde va la meta (funciona sin JavaScript). */
+  goalHref?: string | null;
+  /** /empezar?paso=2: llegó tocando una respuesta antes de que cargara el JavaScript; sigue en la pregunta 2. */
+  fromGoalLink?: boolean;
   /** 0082: llegó con el enlace de un socio (H2U) y su cuenta puede usar la prueba: el paso de la tarjeta guarda la tarjeta con
    * Stripe sin cobrar y empieza los días gratis (el servidor ya lo revisó en socioTrialOffer). */
   socio?: { id: string; name: string; trialDays: number } | null;
@@ -217,7 +224,9 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   const wlabel = (kg: number, d = 1) => fmtWeight(kg, units, locale, imperial ? 0 : d);
   const cardStep = cardOffer || cardRequired;
   const TOTAL = cardStep ? STEPS + 1 : STEPS;
-  const [step, setStep] = useState(startOnCard && cardStep ? STEPS : startOnVoice ? 3 : resume ? 6 : 0);
+  const [step, setStep] = useState(startOnCard && cardStep ? STEPS : startOnVoice ? 3 : resume ? 6 : anon && fromGoalLink && initialGoal ? 1 : 0);
+  // En /empezar ninguna meta aparece marcada hasta que la persona toca una (antes "Bajar grasa" salía elegida de entrada).
+  const [goalPicked, setGoalPicked] = useState(!anon || !!initialGoal);
   // #358: retomando el borrador de /empezar: pantalla de "guardando" hasta que el perfil queda guardado (o falla y se ve el paso 6).
   const [resuming, setResuming] = useState(resume);
   // #269: con la tarjeta obligatoria el plan se guarda antes de ese paso (o ya estaba guardado al volver).
@@ -518,7 +527,14 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
           {step === 0 && (<>
             <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué quieres lograr?")}</h1><p className="mt-2 text-muted text-pretty">{anon ? (adPromise ? promise(adPromise) : t("7 preguntas, un minuto. Ves tu plan antes de dejar tu correo.")) : t("Tu plan de entreno y comida cambia según tu meta.")}</p></div>
             <div className="space-y-3">
-              {GOALS.map((g) => <Choice key={g.id} on={o.goal === g.id} onClick={() => up({ goal: g.id })} icon={GOAL_ICON[g.id]} t={t(g.t)} d={t(g.d)} />)}
+              {GOALS.map((g) => <Choice key={g.id} on={goalPicked && o.goal === g.id} icon={GOAL_ICON[g.id]} t={t(g.t)} d={t(g.d)}
+                href={anon && goalHref ? goalHref.replace("__GOAL__", g.id) : undefined}
+                onClick={() => {
+                  up({ goal: g.id });
+                  setGoalPicked(true);
+                  // Un toque basta: en /empezar la meta avanza sola a la pregunta 2 (salvo que marque GLP-1, que pide más datos aquí).
+                  if (anon && !o.glp1) setTimeout(() => go(1), 220);
+                }} />)}
             </div>
             <div className={`rounded-3xl border-2 p-4 ${o.glp1 ? "border-ink bg-white" : "border-dashed border-line"}`}>
               <label className="flex items-center gap-3 cursor-pointer">
@@ -744,8 +760,9 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
         </div>
       </section>
 
-      {/* Fijo abajo: en pantallas bajas el botón siempre queda a la vista, sin tener que buscarlo con scroll. */}
-      <footer className="sticky bottom-0 z-10 border-t border-line/60 bg-paper/95 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur">
+      {/* Fijo abajo: en pantallas bajas el botón siempre queda a la vista, sin tener que buscarlo con scroll. En la primera
+          pregunta de /empezar no hace falta (un toque en la meta avanza) y tapaba la última opción; vuelve si marca GLP-1. */}
+      <footer hidden={anon && step === 0 && !o.glp1} className="sticky bottom-0 z-10 border-t border-line/60 bg-paper/95 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur">
         <div className="mx-auto max-w-md">
           {step < STEPS - 1 ? (
             <button disabled={!canNext} onClick={() => go(step + 1)} className="btn-primary w-full h-14 text-base">{t("Continuar")} <ArrowRight className="size-5" /></button>

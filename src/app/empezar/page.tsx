@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 const GOALS: Goal[] = ["grasa", "recomp", "fuerza"];
 
-export default async function Empezar({ searchParams }: { searchParams: Promise<{ objetivo?: string; programa?: string; plan?: string; pago?: string; utm_source?: string; utm_campaign?: string }> }) {
+export default async function Empezar({ searchParams }: { searchParams: Promise<{ objetivo?: string; programa?: string; plan?: string; pago?: string; utm_source?: string; utm_campaign?: string; paso?: string } & Record<string, string | undefined>> }) {
   const v = isSupabaseConfigured ? await getViewer() : null;
   // Con cuenta ya no hace falta el borrador: la bienvenida de siempre (o la app si ya terminó).
   if (v && !v.demo) redirect(v.onboarded ? "/app" : "/bienvenida");
@@ -35,6 +35,12 @@ export default async function Empezar({ searchParams }: { searchParams: Promise<
   const initialGoal = GOALS.includes(g as Goal) ? (g as Goal) : null;
   const glp1 = (sp.programa ?? jar.get("bb_programa")?.value) === "glp1";
   const intent = parseIntent(sp.plan ?? null, sp.pago ?? null) ?? decodeIntent(jar.get(INTENT_COOKIE)?.value);
+  // Cada respuesta de la primera pregunta es también un enlace (funciona antes de que cargue el JavaScript), con los mismos
+  // parámetros del anuncio para no perder la promesa ni la atribución.
+  const keep = new URLSearchParams(Object.entries(sp).filter(([k, v]) => typeof v === "string" && k !== "objetivo" && k !== "paso") as [string, string][]);
+  keep.set("objetivo", "__GOAL__");
+  keep.set("paso", "2");
+  const goalHref = `/empezar?${keep.toString()}`;
   const prefs = await getPrefs();
   const t = tr(prefs.locale);
   // 0082: con el enlace de un socio (H2U) la línea del plan listo dice su regalo: hoy no se cobra nada.
@@ -52,7 +58,7 @@ export default async function Empezar({ searchParams }: { searchParams: Promise<
     <>
       <FunnelTracker view="page_view" props={{ screen: "empezar" }} />
       <LocaleProvider locale={prefs.locale} units={prefs.units}>
-        <Wizard anon locale={prefs.locale} units={null} name="" demo={false} initialGoal={initialGoal} glp1={glp1} country={null} intent={intent} trialEndsAt={null} priceLine={priceLine} proof={proof} adPromise={adPromise(sp.utm_source, sp.utm_campaign)} />
+        <Wizard anon locale={prefs.locale} units={null} name="" demo={false} initialGoal={initialGoal} glp1={glp1} country={null} intent={intent} trialEndsAt={null} priceLine={priceLine} proof={proof} adPromise={adPromise(sp.utm_source, sp.utm_campaign)} goalHref={goalHref} fromGoalLink={sp.paso === "2"} />
       </LocaleProvider>
     </>
   );
