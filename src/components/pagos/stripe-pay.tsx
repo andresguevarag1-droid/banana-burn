@@ -103,3 +103,81 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
     </form>
   );
 }
+
+/**
+ * Prueba de un socio (0082, H2U): guarda la tarjeta con Stripe SIN cobrar (SetupIntent, "intent diferido" igual que arriba).
+ *   1. elements.submit() valida. 2. /api/pagos/stripe/prueba crea el SetupIntent con el consentimiento de arriba del botón.
+ *   3. stripe.confirmSetup() aquí mismo (la verificación del banco se abre encima). 4. /api/pagos/stripe/prueba/confirmar lo
+ *   consulta en Stripe y empieza los 7 días. El día 8 el cron cobra el primer mes con la tarjeta guardada.
+ */
+export function StripeTrialPay(props: { choice: PlanChoice; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onSaved: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere }) {
+  const stripe = useMemo(getStripe, []);
+  if (!PK) return <p className="text-sm text-muted">Este beneficio no está disponible por ahora.</p>;
+  return (
+    <Elements stripe={stripe} options={{ mode: "setup", currency: "usd", setupFutureUsage: "off_session", appearance, locale: "es-419" }}>
+      <TrialInner {...props} />
+    </Elements>
+  );
+}
+
+function TrialInner({ choice, submitLabel, accepted, consentText, onSaved, onConsentFix, onStart, beforeStart, where }: Parameters<typeof StripeTrialPay>[0]) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const fail = (code: string | null | undefined, hint?: string | null) => {
+    const kind = failKind(code ?? "error", hint);
+    if (where) track("card_step_error", { where, reason: kind });
+    setErr(FAIL_MESSAGE[kind]);
+  };
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!stripe || !elements || busy) return;
+    setErr(null);
+    setBusy(true);
+    onStart?.();
+    try {
+      const { error: invalid } = await elements.submit();
+      if (invalid) { setErr(invalid.message ?? "Revisa los datos de tu tarjeta."); setBusy(false); return; }
+      if (beforeStart && !(await beforeStart())) { setBusy(false); return; }
+      const r = await fetch("/api/pagos/stripe/prueba", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: choice.plan, billing: choice.billing, ...accepted }) });
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; clientSecret?: string; error?: string; consent?: { promo?: boolean } };
+      if (!j.ok || !j.clientSecret) {
+        onConsentFix(j);
+        setErr(r.status >= 500 || !j.error ? "No pudimos abrir el formulario. Intenta de nuevo en un momento." : j.error);
+        setBusy(false);
+        return;
+      }
+      const { error, setupIntent } = await stripe.confirmSetup({
+        elements, clientSecret: j.clientSecret, redirect: "if_required",
+        confirmParams: { return_url: `${window.location.origin}/api/pagos/stripe/vuelta` },
+      });
+      if (error) { fail(error.decline_code ?? error.code, error.message); setBusy(false); return; }
+      const c = await fetch("/api/pagos/stripe/prueba/confirmar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ setupIntent: setupIntent?.id }) });
+      const cj = (await c.json().catch(() => ({}))) as { outcome?: string; kind?: string; error?: string };
+      if (cj.outcome === "prueba_ok") { onSaved({ outcome: "prueba" }); return; }
+      if (cj.outcome === "confirmando") { setErr(FAIL_MESSAGE.sin_confirmar); setBusy(false); return; }
+      if (cj.outcome === "tarjeta_usada" && cj.error) { if (where) track("card_step_error", { where, reason: "error" }); setErr(cj.error); setBusy(false); return; }
+      fail(cj.kind ?? "rechazada");
+    } catch {
+      if (where) track("card_step_error", { where, reason: "conexion" });
+      setErr(FAIL_MESSAGE.conexion);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="space-y-4">
+      <PaymentElement onReady={() => setReady(true)} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "auto" } } }} />
+      {consentText}
+      {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
+      <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
+        {busy ? <CircleNotch className="size-5 animate-spin" aria-hidden /> : null}
+        {busy ? "Guardando tu tarjeta" : submitLabel}
+      </button>
+      <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Hoy no se cobra nada. Tu tarjeta la guarda Stripe para Atlas Solutions CR LLC. Banana Burn nunca ve su número.</p>
+    </form>
+  );
+}

@@ -33,7 +33,9 @@ export const EXPORT_BY_USER = [
  * se traba la app; sin texto escrito por la persona.
  * charge_keys (0062) va descrita: la llave interna que evita cobrar dos veces el mismo periodo; los cobros ya van completos
  * en subscriptions, payment_events y trial_charges, y nadie la lee por la API.
+ * partner_trials (0082) va descrita: la prueba gratis de un socio (H2U): socio, fechas de la prueba, del aviso y del primer
+ * cobro. La huella de la tarjeta no sale (es un identificador de Stripe, no el número) y nadie la lee por la API.
  * signup_attribution (0069) va descrita: los parámetros utm/fbclid de la URL, la página y la fecha de la primera visita;
  * sin IP ni user agent, y la persona no la lee por la API (solo el staff para el embudo).
  */
-export const EXPORT_SPECIAL = ["push_subscriptions", "native_push_tokens", "referral_signals", "payment_methods", "coach_quota_tickets", "card_fingerprints", "affiliates", "affiliate_payout_methods", "affiliate_referrals", "admin_events", "email_login_uses", "funnel_events", "charge_keys", "signup_attribution"] as const;
+export const EXPORT_SPECIAL = ["push_subscriptions", "native_push_tokens", "referral_signals", "payment_methods", "coach_quota_tickets", "card_fingerprints", "affiliates", "affiliate_payout_methods", "affiliate_referrals", "admin_events", "email_login_uses", "funnel_events", "charge_keys", "signup_attribution", "partner_trials"] as const;

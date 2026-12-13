@@ -16,6 +16,7 @@ import { GUARANTEE_DAYS } from "@/lib/garantia";
 import { weeklyWorkouts } from "@/lib/shared-cache";
 import { proofCount } from "@/lib/prueba-social";
 import { adPromise } from "@/lib/promesa-anuncio";
+import { SOCIO_COOKIE, socioOf } from "@/lib/socios";
 
 // #358: plan antes del correo. Las 7 preguntas de la bienvenida sin cuenta; al final el plan listo y recién ahí el registro.
 // Las respuestas se quedan en el navegador (plan-borrador.ts) hasta que la bienvenida las guarda con la cuenta ya creada.
@@ -36,7 +37,11 @@ export default async function Empezar({ searchParams }: { searchParams: Promise<
   const intent = parseIntent(sp.plan ?? null, sp.pago ?? null) ?? decodeIntent(jar.get(INTENT_COOKIE)?.value);
   const prefs = await getPrefs();
   const t = tr(prefs.locale);
-  const priceLine = payNowNow()
+  // 0082: con el enlace de un socio (H2U) la línea del plan listo dice su regalo: hoy no se cobra nada.
+  const socio = socioOf(jar.get(SOCIO_COOKIE)?.value ?? (sp.utm_source === "h2u" ? "h2u" : null));
+  const priceLine = socio
+    ? `${t("{n} días gratis, regalo de {socio}", { n: socio.trialDays, socio: socio.name })} · ${t("Hoy $0")}`
+    : payNowNow()
     ? `${t("Hoy desde {price}", { price: money(promoPrice("entreno")) })} · ${t("Garantía de {n} días", { n: GUARANTEE_DAYS })}`
     : "";
 

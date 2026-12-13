@@ -110,21 +110,22 @@ export async function sendPaymentFailed(r: Recipient & Pay & { retryDate?: strin
 type ChargeMail = Omit<T.ChargeMailData, "name">;
 
 /** Al guardar la tarjeta (prueba de 7 días o fin de la beta). Una vez por cobro programado (`chargeId`). */
-export async function sendTrialStarted(r: Recipient & ChargeMail & { chargeId: number }): Promise<SendResult> {
+export async function sendTrialStarted(r: Recipient & ChargeMail & { chargeId: number; key?: string }): Promise<SendResult> {
   const to = await resolve(r);
   if (!to) return skip();
-  const { userId: _u, to: _t, name: _n, chargeId, ...d } = r;
+  // `key`: la prueba de un socio (0082) usa su propia llave para no chocar con los ids de trial_charges.
+  const { userId: _u, to: _t, name: _n, chargeId, key, ...d } = r;
   void _u; void _t; void _n;
-  return sendEmail(to.to, T.pruebaIniciada({ ...d, name: to.name }), { idempotencyKey: `prueba_iniciada/${chargeId}`, tags: { kind: "prueba_iniciada" } });
+  return sendEmail(to.to, T.pruebaIniciada({ ...d, name: to.name }), { idempotencyKey: key ? `prueba_iniciada/${key}` : `prueba_iniciada/${chargeId}`, tags: { kind: "prueba_iniciada" } });
 }
 
 /** Día 5: "En 2 días se cobra tu plan". Idempotente por cobro (`chargeId`); el cron además lo reclama con reminder_sent_at. */
-export async function sendChargeReminder(r: Recipient & ChargeMail & { chargeId: number }): Promise<SendResult> {
+export async function sendChargeReminder(r: Recipient & ChargeMail & { chargeId: number; key?: string }): Promise<SendResult> {
   const to = await resolve(r);
   if (!to) return skip();
-  const { userId: _u, to: _t, name: _n, chargeId, ...d } = r;
+  const { userId: _u, to: _t, name: _n, chargeId, key, ...d } = r;
   void _u; void _t; void _n;
-  return sendEmail(to.to, T.recordatorioCobro({ ...d, name: to.name }), { idempotencyKey: `recordatorio_cobro/${chargeId}/${String(d.chargeAt).slice(0, 10)}`, tags: { kind: "recordatorio_cobro" } });
+  return sendEmail(to.to, T.recordatorioCobro({ ...d, name: to.name }), { idempotencyKey: `recordatorio_cobro/${key ?? chargeId}/${String(d.chargeAt).slice(0, 10)}`, tags: { kind: "recordatorio_cobro" } });
 }
 
 /** Canceló el cobro programado antes de que llegara. */

@@ -127,7 +127,8 @@ export async function cancelAtPeriodEndFor(userId: string, reason?: string): Pro
   for (const r of subs) {
     // Tilopay y el primer mes con 50 % de ONVO: la renovación la hacemos nosotros, así que cancelar es solo no cobrar el
     // próximo periodo.
-    if (r.provider_subscription_id && r.provider !== "tilopay" && !isIntroSub(r.provider_subscription_id)) {
+    // Stripe (0081, y la prueba de un socio, 0082) tampoco: no es una suscripción de ONVO, solo se deja de cobrar.
+    if (r.provider_subscription_id && r.provider !== "tilopay" && r.provider !== "stripe" && !isIntroSub(r.provider_subscription_id)) {
       try {
         await cancelSubscription(r.provider_subscription_id);
       } catch (e) {
@@ -192,7 +193,7 @@ async function cancelOthers(db: SupabaseClient, keep: SubscriptionRow) {
       console.error(JSON.stringify({ scope: "pagos", msg: "ALERTA plan pagado hace menos de 3 días reemplazado por otro: revisar reembolso", userId: keep.user_id, replaced: r.provider_subscription_id, by: keep.provider_subscription_id }));
       recordServerError("pagos/reembolso", "refund_review");
     }
-    if (r.provider_subscription_id && r.provider !== "tilopay" && !isIntroSub(r.provider_subscription_id)) await cancelSubscription(r.provider_subscription_id).catch((e) => log("no se pudo cancelar plan anterior en ONVO", { id: r.provider_subscription_id, error: errInfo(e) }));
+    if (r.provider_subscription_id && r.provider !== "tilopay" && r.provider !== "stripe" && !isIntroSub(r.provider_subscription_id)) await cancelSubscription(r.provider_subscription_id).catch((e) => log("no se pudo cancelar plan anterior en ONVO", { id: r.provider_subscription_id, error: errInfo(e) }));
     await db.from("subscriptions").update({ status: r.status === "incomplete" ? "expired" : "canceled", cancel_at_period_end: false, canceled_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", r.id);
     log("plan anterior reemplazado", { userId: keep.user_id, replaced: r.provider_subscription_id, by: keep.provider_subscription_id });
   }

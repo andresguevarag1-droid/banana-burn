@@ -148,6 +148,34 @@ export async function chargeSavedCard(i: { customerId: string; paymentMethodId: 
   }
 }
 
+// ───────────────────────── Prueba de socio (0082): guardar la tarjeta sin cobrar ─────────────────────────
+//   Guardar    POST /v1/setup_intents   { customer, usage:"off_session", automatic_payment_methods[enabled]:true, metadata[...] }
+//   Consultar  GET  /v1/setup_intents/:id?expand[]=payment_method
+// El cobro del día 8 es una renovación normal (chargeSavedCard, off_session) con la tarjeta que dejó aquí.
+
+export type StripeSetupIntent = {
+  id: string; status: string; customer?: string | null; client_secret?: string | null; usage?: string | null;
+  payment_method?: string | StripePaymentMethod | null; metadata?: Record<string, string>;
+  last_setup_error?: { code?: string | null; decline_code?: string | null; message?: string | null } | null;
+};
+
+export function createTrialSetupIntent(i: { customerId: string; order: string; userId: string; plan: string; billing: string; socio: string }, opts?: { fetcher?: FetchLike; env?: NodeJS.ProcessEnv }) {
+  return call<StripeSetupIntent>("POST", "/v1/setup_intents", {
+    customer: i.customerId, usage: "off_session", "automatic_payment_methods[enabled]": true,
+    description: `Banana Burn: prueba ${i.socio} (${i.plan})`,
+    metadata: { user_id: i.userId, order: i.order, plan: i.plan, billing: i.billing, socio: i.socio, kind: "prueba_socio" },
+  }, { idempotencyKey: `si-${i.order}`, ...opts });
+}
+
+export function getSetupIntent(id: string, opts?: { fetcher?: FetchLike; env?: NodeJS.ProcessEnv }) {
+  return call<StripeSetupIntent>("GET", `/v1/setup_intents/${encodeURIComponent(id)}?expand[]=payment_method`, null, opts);
+}
+
+/** Tarjeta guardada por el SetupIntent (expandida), con su huella para "una prueba por tarjeta". */
+export function setupCardOf(si: StripeSetupIntent): SavedStripeCard | null {
+  return cardOf({ id: si.id, status: si.status, amount: 0, currency: "usd", payment_method: si.payment_method ?? null });
+}
+
 export function refundPaymentIntent(paymentIntentId: string, reason: string, opts?: { fetcher?: FetchLike; env?: NodeJS.ProcessEnv }) {
   return call<{ id: string; status: string }>("POST", "/v1/refunds", { payment_intent: paymentIntentId, metadata: { reason } }, { idempotencyKey: `refund-${paymentIntentId}`, ...opts });
 }
@@ -217,6 +245,9 @@ export const orderFromSubId = (subId: string | null | undefined) => (subId?.star
 /** Orden del pago de hoy: "bbs-<nonce>" (o "bbsp-" con el 50 % del primer mes). */
 export const payTodayOrder = (nonce: string, promo: boolean) => `${promo ? "bbsp" : "bbs"}-${nonce}`;
 export const isPromoOrder = (order: string) => order.startsWith("bbsp-");
+/** Orden de la prueba de un socio: "bbt-<nonce>" (0082). Su primer cobro, el día 8, lleva el 50 % del primer mes. */
+export const trialOrder = (nonce: string) => `bbt-${nonce}`;
+export const isTrialOrder = (order: string | null | undefined) => !!order && order.startsWith("bbt-");
 /** Orden de una renovación: estable por fila, periodo e intento (un reintento es otra orden; repetir la misma no cobra dos veces). */
 export function renewalOrder(subRowId: number, periodEnd: string, attempt: number): string {
   const day = periodEnd.slice(0, 10).replace(/-/g, "");

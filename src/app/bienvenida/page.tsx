@@ -14,6 +14,8 @@ import { cardRequiredDemo, payNowDemo, payNowFor } from "@/lib/card-required";
 import { isEmailClickKind } from "@/app/api/track/event";
 import { getPrefs } from "@/lib/i18n/server";
 import { LocaleProvider } from "@/lib/i18n/client";
+import { SOCIO_COOKIE, socioTrialEnd, type Socio } from "@/lib/socios";
+import { socioTrialOffer } from "@/lib/stripe-billing";
 
 export const metadata = { title: "Bienvenida", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -41,6 +43,7 @@ export default async function Bienvenida({ searchParams }: { searchParams: Promi
   let cardRequired = false;
   // #357: cuenta desde el 1 dic 2026: el paso de la tarjeta cobra hoy (garantía de 7 días). Solo demo: ?tarjeta=pago.
   let payNow = false;
+  let socio: Socio | null = null;
   if (v.demo) {
     // Demo igual que una cuenta real: la beta hasta su fin, o una cuenta nueva con sus 7 días.
     const beta = betaLive();
@@ -62,6 +65,12 @@ export default async function Bienvenida({ searchParams }: { searchParams: Promi
     cardOffer = ent.cardStep === "trial" || ent.cardStep === "beta";
     if (ent.trial) { trialEndsAt = ent.trial.endsAt; trialBeta = Boolean(ent.trial.beta); }
     chargeAt = cardOffer ? (ent.cardStep === "beta" ? BETA_GRACE_UNTIL : trialEndsAt) : cardRequired ? ent.trialEndsAt ?? null : null;
+    // 0082: llegó con el enlace de un socio (H2U) y su cuenta nunca tuvo un plan: días gratis con la tarjeta guardada en Stripe
+    // en vez del pago de hoy. El primer cobro es al terminar esos días (desde que guarda la tarjeta).
+    if (cardRequired) {
+      socio = await socioTrialOffer(v, jar.get(SOCIO_COOKIE)?.value);
+      if (socio) { payNow = false; chargeAt = socioTrialEnd(socio, new Date()).toISOString(); }
+    }
   }
   // #254: la bienvenida ya no ofrece la tarjeta. Primero el primer entreno (el resumen muestra la oferta, #199) y la tarjeta
   // siempre está en Mi plan. El paso solo se abre en la demo con ?vista=tarjeta, para revisarlo.
@@ -88,7 +97,7 @@ export default async function Bienvenida({ searchParams }: { searchParams: Promi
   return (
     <>
       <TzSync current={v.tz} />
-      <LocaleProvider locale={prefs.locale} units={prefs.units}><Wizard locale={prefs.locale} units={v.onboarded ? prefs.units : null} name={v.name} demo={v.demo} initialGoal={initialGoal} glp1={glp1} country={isCountry(v.country) ? v.country : null} intent={intent} trialEndsAt={trialEndsAt} trialBeta={trialBeta} nutrition={nutrition} cardOffer={startOnCard} cardRequired={cardRequired} onboarded={resumeCard} chargeAt={chargeAt} payments={isOnvoConfigured()} startOnCard={startOnCard || resumeCard} startOnVoice={startOnVoice} betaFirstPaid={betaDates().firstPaid} betaLastFree={betaDates().lastFree} emailClick={emailClick} payNow={payNow} resume={resume} /></LocaleProvider>
+      <LocaleProvider locale={prefs.locale} units={prefs.units}><Wizard locale={prefs.locale} units={v.onboarded ? prefs.units : null} name={v.name} demo={v.demo} initialGoal={initialGoal} glp1={glp1} country={isCountry(v.country) ? v.country : null} intent={intent} trialEndsAt={trialEndsAt} trialBeta={trialBeta} nutrition={nutrition} cardOffer={startOnCard} cardRequired={cardRequired} onboarded={resumeCard} chargeAt={chargeAt} payments={isOnvoConfigured()} startOnCard={startOnCard || resumeCard} startOnVoice={startOnVoice} betaFirstPaid={betaDates().firstPaid} betaLastFree={betaDates().lastFree} emailClick={emailClick} payNow={payNow} resume={resume} socio={socio ? { id: socio.id, name: socio.name, trialDays: socio.trialDays } : null} /></LocaleProvider>
     </>
   );
 }

@@ -19,6 +19,10 @@ const StripePay = dynamic(() => import("./stripe-pay").then((m) => m.StripePay),
   loading: () => <p className="grid h-40 place-items-center text-sm font-semibold text-muted">Abriendo el pago seguro…</p>,
 });
 // StripePay sí va sin ssr: monta Elements de Stripe, que solo existe en el navegador.
+const StripeTrialPay = dynamic(() => import("./stripe-pay").then((m) => m.StripeTrialPay), {
+  ssr: false,
+  loading: () => <p className="grid h-40 place-items-center text-sm font-semibold text-muted">Abriendo el formulario seguro…</p>,
+});
 
 const ONVO_PAYMENT_METHODS = "https://api.onvopay.com/v1/payment-methods";
 /** #325: si ONVO tarda más que esto en responder, se ofrece Tilopay. */
@@ -87,7 +91,9 @@ function useStripeProvider(off: boolean) {
  * cobro que ya existe). Si el servidor cobraría otro monto (p. ej. la tarjeta ya usó el 50 %), responde 409 con `promo`:
  * se vuelve a pedir el texto con ese valor y la persona toca otra vez.
  */
-export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeRedirect, condo, onStart, consent, where, payToday = null }: {
+export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeRedirect, condo, onStart, consent, where, payToday = null, stripeTrial = false }: {
+  /** 0082: prueba de un socio (H2U). La tarjeta se guarda con Stripe sin cobrar; el servidor ya revisó que la cuenta puede usarla. */
+  stripeTrial?: boolean;
   /** #357: pago desde el día 1: la página de Tilopay cobra este monto hoy (texto ya formateado, p. ej. "$4.99"), sin verificación de centavos. */
   payToday?: string | null;
   choice: PlanChoice; demo: boolean; submitLabel: string; note: React.ReactNode; onSaved: (r: CardSaved) => void; beforeRedirect?: () => Promise<boolean>; condo?: string;
@@ -176,6 +182,13 @@ export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeRedir
       {tilopay ? "¿Tu tarjeta es de Costa Rica?" : "¿Tu tarjeta es de otro país?"}
     </button>
   );
+
+  if (stripeTrial && shown && !demo) {
+    return (
+      <StripeTrialPay choice={choice} submitLabel={submitLabel} accepted={accepted as { consent: ReturnType<typeof consentBody> }} consentText={consentText}
+        onSaved={onSaved} onConsentFix={fixConsent} onStart={() => { startOnce(); onStart?.(); }} beforeStart={beforeRedirect} where={where} />
+    );
+  }
 
   if (str.available && str.on && shown) {
     return (
