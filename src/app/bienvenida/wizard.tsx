@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { AdPromise } from "@/lib/promesa-anuncio";
@@ -658,7 +659,16 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
           {step === STEPS && cardRequired && (<>
             {/* #269: desde el 23 de noviembre de 2026 la tarjeta es obligatoria para empezar la prueba. Hoy no se cobra nada. */}
             <div>
-              {socio && !payNow && <p data-socio={socio.id} className="mb-2 inline-flex rounded-full bg-banana-soft px-3 py-1 text-xs font-bold uppercase tracking-wide text-banana-ink">{t("Regalo de {socio}", { socio: socio.name })}</p>}
+              {socio && !payNow && (
+                <div data-socio={socio.id} className="mb-3 flex items-center gap-3 rounded-3xl bg-banana-soft p-3">
+                  {/* 0082: Coach Banana con la botella Water H de H2U (imagen de la alianza). */}
+                  <Image src={`/socios/${socio.id}-coach.webp`} alt={t("Coach Banana con la botella de {socio}", { socio: socio.name })} width={72} height={72} className="size-18 shrink-0 rounded-2xl" />
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wide text-banana-ink">{t("Regalo de {socio}", { socio: socio.name })}</p>
+                    <p className="text-sm font-semibold text-ink text-pretty">{t("Hoy no se cobra nada. Te avisamos 2 días antes del primer cobro.")}</p>
+                  </div>
+                </div>
+              )}
               <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{payNow ? t("Tu plan está listo. Empieza hoy") : t("Deja tu tarjeta para empezar tus {n} días gratis", { n: socio?.trialDays ?? TRIAL_DAYS })}</h1>
               <p className="mt-2 text-muted text-pretty">{payNow ? t("Entreno, Coach Banana, nutrición y Banana Shield desde el primer minuto.") : t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>
             </div>
