@@ -7,7 +7,8 @@ import { track, trackOnce, FunnelTracker } from "@/components/analytics";
 import { ONBOARDING_STEPS, type EmailClickKind } from "@/app/api/track/event";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, ArrowsLeftRight, Banana, BananaFlame, CircleNotch, Barbell, BrandIcon, Check, CheckCircle, Egg, Gorilla, House, MonkeyBanana, Minus, PersonSimpleRun, Plus, Scales, Syringe, Target, Timer, Warning, Info } from "@/components/icons";
+import { ArrowLeft, ArrowRight, ArrowsLeftRight, Banana, BananaFlame, CircleNotch, Barbell, Check, CheckCircle, Egg, Gorilla, House, MonkeyBanana, Minus, PersonSimpleRun, Plus, Scales, Syringe, Target, Timer, Warning, Info } from "@/components/icons";
+import { WeekIcon } from "@/components/icons/week-icon";
 import { ageOn, planWeek, scheduleFor, targets } from "@/lib/engine";
 import { MEDS, glp1Targets } from "@/lib/glp1";
 import { Logo } from "@/components/brand";
@@ -593,7 +594,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
           {step === 3 && (<>
             <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Cuánta experiencia tienes?")}</h1><p className="mt-2 text-muted">{t("Ajustamos ejercicios, series y descansos a tu nivel.")}</p></div>
             <div className="space-y-3">
-              <Choice on={o.level === "principiante"} onClick={() => up({ level: "principiante" })} icon={<BrandIcon name="plant" />} t={t("Principiante")} d={t("Nunca o casi nunca he entrenado con pesas. Te lo explicamos paso a paso.")} />
+              <Choice on={o.level === "principiante"} onClick={() => up({ level: "principiante" })} icon={<WeekIcon name="plant" />} t={t("Principiante")} d={t("Nunca o casi nunca he entrenado con pesas. Te lo explicamos paso a paso.")} />
               <Choice on={o.level === "intermedio"} onClick={() => up({ level: "intermedio" })} icon={<Banana />} t={t("Intermedio")} d={t("Entreno hace meses y conozco los básicos")} />
               <Choice on={o.level === "avanzado"} onClick={() => up({ level: "avanzado" })} icon={<Gorilla />} t={t("Avanzado")} d={t("Más de 2 años entrenando en serio")} />
             </div>
@@ -606,7 +607,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
               <p className="mt-2 text-xs text-muted">{t("¿Un día sin tiempo? Siempre tendrás entrenos exprés de 10 minutos.")}</p></div>
             <div className="card p-4">
               <p className="text-sm font-bold text-ink mb-2">{t("Así se vería tu semana")}</p>
-              <ul className="space-y-1.5">{week.map((d) => <li key={d.dow} className="flex items-center justify-between text-sm"><span className="w-20 font-semibold text-muted capitalize">{dayName(d.dow, locale)}</span><span className={`flex-1 flex items-center gap-2 font-bold ${d.tpl ? "text-ink" : "text-faint"}`}><BrandIcon name={d.icon} className="size-4 shrink-0" />{t(d.name)}</span>{d.tpl && <span className="text-xs text-muted tabular-nums">~{d.mins} min</span>}</li>)}</ul>
+              <ul className="space-y-1.5">{week.map((d) => <li key={d.dow} className="flex items-center justify-between text-sm"><span className="w-20 font-semibold text-muted capitalize">{dayName(d.dow, locale)}</span><span className={`flex-1 flex items-center gap-2 font-bold ${d.tpl ? "text-ink" : "text-faint"}`}><WeekIcon name={d.icon} className="size-4 shrink-0" />{t(d.name)}</span>{d.tpl && <span className="text-xs text-muted tabular-nums">~{d.mins} min</span>}</li>)}</ul>
             </div>
           </>)}
 

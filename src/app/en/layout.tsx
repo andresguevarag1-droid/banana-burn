@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/brand";
 import { FunnelTracker } from "@/components/analytics";
 import { LocaleCookie } from "@/components/locale-cookie";
-import { LocaleProvider } from "@/lib/i18n/client";
+import { LocaleProvider } from "@/lib/i18n/provider";
 import { SITE_URL } from "@/lib/env";
 import { NAV_EN, SIGNIN_EN, SIGNUP_EN } from "./content";
 import { payNowNow } from "@/lib/card-required";

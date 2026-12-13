@@ -7,7 +7,7 @@ import { Wizard } from "@/app/bienvenida/wizard";
 import type { Goal } from "@/app/bienvenida/goal";
 import { FunnelTracker } from "@/components/analytics";
 import { getPrefs } from "@/lib/i18n/server";
-import { LocaleProvider } from "@/lib/i18n/client";
+import { LocaleProvider } from "@/lib/i18n/provider";
 import { tr } from "@/lib/i18n/t";
 import { money } from "@/lib/copy";
 import { promoPrice } from "@/lib/trial";

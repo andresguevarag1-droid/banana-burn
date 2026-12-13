@@ -47,7 +47,7 @@ import { getSex } from "@/lib/athlete";
 import { RecoveryNotice } from "@/components/recovery-notice";
 import { getRecoveryNotice } from "@/lib/recuperacion-server";
 import { getPrefs } from "@/lib/i18n/server";
-import { LocaleProvider } from "@/lib/i18n/client";
+import { LocaleProvider } from "@/lib/i18n/provider";
 import { tr } from "@/lib/i18n/t";
 import { payNowFor } from "@/lib/card-required";
 

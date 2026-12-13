@@ -3,7 +3,8 @@
 // "Guardar mi plan". Lo que respondió ya está en este navegador (plan-borrador.ts); el registro vuelve a la bienvenida,
 // que lo guarda y sigue al pago.
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Barbell, BananaFlame, BrandIcon, Check, Egg, Lock, Target, Timer } from "@/components/icons";
+import { ArrowLeft, ArrowRight, Barbell, BananaFlame, Check, Egg, Lock, Target, Timer } from "@/components/icons";
+import { WeekIcon } from "@/components/icons/week-icon";
 import { Logo } from "@/components/brand";
 import { FunnelTracker } from "@/components/analytics";
 import { DRAFT_NEXT } from "@/lib/plan-borrador";
@@ -81,7 +82,7 @@ export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, 
               {train.map((d) => (
                 <li key={d.dow} className="flex items-center gap-2 text-sm">
                   <span className="w-20 shrink-0 font-semibold text-muted capitalize">{dayName(d.dow, locale)}</span>
-                  <span className="flex flex-1 items-center gap-2 font-bold text-ink"><BrandIcon name={d.icon} className="size-4 shrink-0" />{t(d.name)}</span>
+                  <span className="flex flex-1 items-center gap-2 font-bold text-ink"><WeekIcon name={d.icon} className="size-4 shrink-0" />{t(d.name)}</span>
                   <span className="text-xs text-muted tabular-nums">~{d.mins} min</span>
                 </li>
               ))}

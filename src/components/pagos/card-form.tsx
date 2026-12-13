@@ -186,14 +186,14 @@ export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeRedir
   if (stripeTrial && shown && !demo) {
     return (
       <StripeTrialPay choice={choice} submitLabel={submitLabel} accepted={accepted as { consent: ReturnType<typeof consentBody> }} consentText={consentText}
-        onSaved={onSaved} onConsentFix={fixConsent} onStart={() => { startOnce(); onStart?.(); }} beforeStart={beforeRedirect} where={where} />
+        onSaved={onSaved} onConsentFix={fixConsent} onStart={() => { startOnce(); onStart?.(); }} onFirstInput={startOnce} beforeStart={beforeRedirect} where={where} />
     );
   }
 
   if (str.available && str.on && shown) {
     return (
       <StripePay choice={choice} amountMinor={shown.firstMinor} submitLabel={submitLabel} accepted={accepted as { consent: ReturnType<typeof consentBody> }} consentText={consentText}
-        onPaid={onSaved} onConsentFix={fixConsent} onStart={() => { startOnce(); onStart?.(); }} beforeStart={beforeRedirect} where={where} />
+        onPaid={onSaved} onConsentFix={fixConsent} onStart={() => { startOnce(); onStart?.(); }} onFirstInput={startOnce} beforeStart={beforeRedirect} where={where} />
     );
   }
 

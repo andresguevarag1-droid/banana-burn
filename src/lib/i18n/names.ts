@@ -2,7 +2,7 @@
 import { DAY_NAMES } from "@/lib/engine/data";
 import { DEFAULT_LOCALE, type Locale } from "./locale";
 import { translate } from "./t";
-import { EXERCISE_NAMES } from "./en/workout";
+import { EXERCISE_NAMES } from "./en/exercise-names";
 
 const EN_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
