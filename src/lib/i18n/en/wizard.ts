@@ -232,6 +232,8 @@ export const WIZARD: Record<string, string> = {
   "Tu plan en un minuto, con garantía de 7 días: si no es para ti, te devolvemos el 100 %. Ves tu plan antes de dejar tu correo.": "Your plan in one minute, with a 7-day guarantee: if it's not for you, we refund 100%. You see your plan before giving your email.",
   "Tu regalo de H2U: 7 días gratis de Banana Burn. En un minuto tienes tu plan según tu nivel. Ves tu plan antes de dejar tu correo.": "Your gift from H2U: 7 free days of Banana Burn. In one minute you get your plan for your level. You see your plan before giving your email.",
   "Regalo de {socio}": "Gift from {socio}",
+  "Coach Banana con la botella de {socio}": "Coach Banana with the {socio} bottle",
+  "Hoy no se cobra nada. Te avisamos 2 días antes del primer cobro.": "Nothing is charged today. We remind you 2 days before the first charge.",
   "{n} días gratis, regalo de {socio}": "{n} free days, a gift from {socio}",
   "Hoy $0": "$0 today",
   "No esperes al 1 de enero: en un minuto tienes tu plan y hoy mismo tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo.": "Don't wait for January 1: in one minute you get your plan and your first 12-minute workout today. You see your plan before giving your email.",
