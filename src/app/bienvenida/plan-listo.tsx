@@ -16,6 +16,7 @@ import type { planWeek } from "@/lib/engine";
 import type { Onboard } from "./actions";
 import type { Pace } from "./goal";
 import { ProgressCurve } from "./progress-curve";
+import { FirstWorkoutPreview } from "./primer-entreno-preview";
 import { PROOF_TEXT } from "@/lib/prueba-social";
 
 const SIGNUP = `/entrar?modo=registro&next=${encodeURIComponent(DRAFT_NEXT)}`;
@@ -88,6 +89,8 @@ export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, 
               ))}
             </ul>
           </div>
+
+          <FirstWorkoutPreview full={full} locale={locale} href={SIGNUP} />
 
           <ul className="mt-5 space-y-2 text-sm text-body">
             {[
