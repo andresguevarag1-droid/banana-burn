@@ -90,7 +90,7 @@ export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, 
             </ul>
           </div>
 
-          <FirstWorkoutPreview full={full} locale={locale} />
+          <FirstWorkoutPreview full={full} locale={locale} href={SIGNUP} />
 
           <ul className="mt-5 space-y-2 text-sm text-body">
             {[
