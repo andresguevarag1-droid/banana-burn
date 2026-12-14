@@ -55,6 +55,7 @@ import { WeekRecap } from "@/components/primeros-pasos/week-recap";
 import { LoMejor } from "@/components/primeros-pasos/lo-mejor";
 import { weekRecapFor } from "@/lib/week-recap-server";
 import { FIRST_DAY_CARD_MIN_DAY, isFirstDay, isSecondDay } from "@/lib/hoy-first";
+import { isStaff } from "@/lib/admin-perms";
 import { CoachPrompt } from "@/components/coach-prompt";
 import { inCoachPromptWindow, showHoyCoachPrompt } from "@/lib/coach-prompt";
 import { FirstPartialCard } from "@/components/hoy/first-partial-card";
@@ -110,7 +111,8 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ te
   // la primera sesión del calendario). Antes, quien se registraba un domingo veía "Descanso" y no tenía nada que empezar.
   // El primer entreno es corto (10 a 15 min, 3 o 4 ejercicios básicos): el mismo que arma /app/entreno.
   // Demo: ?primera=1 muestra este estado.
-  const first = isFirstDay({ program: !!d.program, demo: v.demo, primera: sp.primera, workouts: learnState.workouts, trainedToday: g.trainedToday });
+  // El equipo (coach, soporte, admin) ve Hoy completo aunque su cuenta no tenga entrenos: es la cuenta con la que revisa la app.
+  const first = !(isStaff(v.role) && !v.demo) && isFirstDay({ program: !!d.program, demo: v.demo, primera: sp.primera, workouts: learnState.workouts, trainedToday: g.trainedToday });
   const firstPlan = first ? firstSessionPlan(d, 0) : null;
   // Segundo entreno (#286): desde el día siguiente al primero, la misma tarjeta como "Tu segundo entreno". En un día de
   // descanso, la próxima sesión (la misma que adelanta /app/entreno).

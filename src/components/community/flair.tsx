@@ -27,6 +27,15 @@ export function VerifiedMark({ className = "size-4", label = true }: { className
   );
 }
 
+/** Sello del equipo de Banana Burn (0083): quien modera o responde por la marca. Tinta con texto banana. */
+export function TeamMark({ size = "md" }: { size?: "sm" | "md" }) {
+  return (
+    <span title="Equipo Banana Burn" className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-ink align-middle font-extrabold text-banana ${size === "sm" ? "h-5 px-1.5 text-[10px]" : "h-6 px-2 text-xs"}`}>
+      <BrandIcon name="banana" weight="fill" aria-hidden className={size === "sm" ? "size-3" : "size-3.5"} />Equipo
+    </span>
+  );
+}
+
 /** Emblema del nivel de perfil (desde Racimo). `full` muestra el nombre; si no, solo el ícono. */
 export function TierEmblem({ tier, full = false, className = "" }: { tier: number | null | undefined; full?: boolean; className?: string }) {
   if (!tier || tier < 2) return null;
@@ -51,13 +60,14 @@ export function FeaturedBadge({ f, label = "always", className = "" }: { f: NonN
 }
 
 /**
- * Todo junto, en el orden que se lee: verificado, nivel de perfil, insignia destacada.
+ * Todo junto, en el orden que se lee: equipo, verificado, nivel de perfil, insignia destacada.
  * `size`: "sm" en comentarios y filas (solo íconos), "md" en publicaciones y tarjetas (con el nombre de la insignia).
  */
 export function NameFlair({ flair, size = "md", className = "" }: { flair: Flair | null | undefined; size?: "sm" | "md"; className?: string }) {
-  if (!flair || (!flair.verified && !(flair.tier && flair.tier > 1) && !flair.featured)) return null;
+  if (!flair || (!flair.team && !flair.verified && !(flair.tier && flair.tier > 1) && !flair.featured)) return null;
   return (
     <span className={`inline-flex min-w-0 shrink-0 items-center gap-1 ${className}`}>
+      {flair.team && <TeamMark size={size} />}
       {flair.verified && <VerifiedMark className={size === "sm" ? "size-4" : "size-[18px]"} />}
       <TierEmblem tier={flair.tier} />
       {flair.featured && <FeaturedBadge f={flair.featured} label={size === "sm" ? "never" : "sm"} />}
