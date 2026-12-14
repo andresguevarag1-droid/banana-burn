@@ -17,6 +17,9 @@ import type { Onboard } from "./actions";
 const reps = (e: PlannedExercise) => (e.cfg.unit === "s" ? `${e.cfg.sets} × ${e.cfg.hi} s` : `${e.cfg.sets} × ${e.cfg.lo}–${e.cfg.hi}`);
 const PLACE: Record<Onboard["equipment"], string> = { gym: "En el gym", mixto: "En el gym", casa: "En casa", ninguno: "Sin equipo" };
 
+/** La frase ya va firmada por "Coach Banana": se le quita el nombre del inicio para no repetirlo. */
+const sinNombre = (s: string) => { const r = s.replace(/^Coach Banana\s+/, ""); return r === s ? s : r.charAt(0).toUpperCase() + r.slice(1); };
+
 /** La frase de Coach Banana viene con <b>…</b> (texto nuestro): se pinta en negrita sin usar HTML crudo. */
 function CoachLine({ text }: { text: string }) {
   const parts = text.split(/<\/?b>/);
@@ -78,7 +81,7 @@ export function FirstWorkoutPreview({ full, locale, href }: { full: Pick<Onboard
                 <Image src="/brand/mascota-sola.webp" alt="" width={40} height={40} className="size-10 shrink-0 rounded-full bg-banana object-cover object-top ring-2 ring-white" />
                 <p className="relative flex-1 rounded-2xl rounded-bl-md bg-banana/30 px-3 py-2.5 text-sm leading-snug text-ink/80 text-pretty">
                   <span className="mb-0.5 block text-[11px] font-extrabold uppercase tracking-wide text-ink">Coach Banana</span>
-                  <CoachLine text={tech.mono} />
+                  <CoachLine text={sinNombre(tech.mono)} />
                 </p>
               </div>
             )}
