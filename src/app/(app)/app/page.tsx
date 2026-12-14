@@ -30,6 +30,7 @@ import { CoachPic } from "@/components/coach-pic";
 import { hoyFood } from "@/lib/hoy-food";
 import { localHour } from "@/lib/recipes";
 import { WeekCard } from "@/components/hoy/week-card";
+import { LevelHoy } from "@/components/hoy/level-hoy";
 import { PromptQueue } from "@/components/hoy/prompt-queue";
 import { WeighIn } from "@/components/weigh-in";
 import { ExpressCard } from "@/components/express-chips";
@@ -190,6 +191,9 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ te
           solo en el saludo. */}
       <div data-tour="hoy-semana"><WeekCard s={xs} goal={{ count: weekCount(g.trainedDays, d.today.iso), goal: goalOf(monday), monday, weekStreak: weeklyStreak(g.trainedDays, d.today.iso, goalOf, regDay) }} week={g.week} sched={d.sched} todayIso={d.today.iso} training={training} weighed={g.weighedToday} nutrition={ent.nutrition} locale={locale} /></div>
 
+      {/* 2b. Tu nivel (14 dic): cuánto falta para el siguiente y cómo subir hoy, con un botón por acción. */}
+      <div data-tour="hoy-nivel"><LevelHoy s={xs} training={training} nutrition={ent.nutrition} sex={a.sex} locale={locale} /></div>
+
       {/* 3. Un solo aviso a la vez, por prioridad (el primero que aplique). */}
       {/* Días 1 a 6 sin tarjeta (#280): el banner con los días que quedan; el día 7, el aviso grande. */}
       <HoyCardBanner ent={noticeEnt} locale={locale} />
@@ -231,7 +235,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ te
       {/* Números de hoy: calorías y macros (solo con nutrición; en Entreno, la invitación a sumarla), más agua, pasos y sueño.
           El exprés acompaña al lado en escritorio (fijo mientras bajas). */}
       <div className="grid items-start gap-5 lg:grid-cols-2 [&>*]:min-w-0">
-        <div data-tour="hoy-numeros"><TodayPanel initial={g.log} nutrition={ent.nutrition ? { base: eaten, target: { kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat }, mode: d.mode, meal: meal!, coach: coach.id === "banana" ? null : { name: coach.name, avatar: coach.avatar } } : null} habits={{ steps: t.steps, sleep: t.sleep, water: d.glp1 ? Math.round(d.glp1.waterL * 4) : 8 }} dateKey={d.today.iso} demo={v.demo} /></div>
+        <div id="registro" className="scroll-mt-6" data-tour="hoy-numeros"><TodayPanel initial={g.log} nutrition={ent.nutrition ? { base: eaten, target: { kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat }, mode: d.mode, meal: meal!, coach: coach.id === "banana" ? null : { name: coach.name, avatar: coach.avatar } } : null} habits={{ steps: t.steps, sleep: t.sleep, water: d.glp1 ? Math.round(d.glp1.waterL * 4) : 8 }} dateKey={d.today.iso} demo={v.demo} /></div>
         {!g.trainedToday && <div className="lg:sticky lg:top-6"><ExpressCard program={!!d.program && d.program.run.today !== "terminado"} compact coach={coach.id === "banana" ? null : coach} locale={locale} /></div>}
       </div>
       {/* Pasos, agua y sueño ya están en los anillos de TodayPanel: la lista del programa no los repite (#316). */}

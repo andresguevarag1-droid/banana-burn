@@ -12,7 +12,7 @@ export const LEARN_MAX = 64;
 export const isLearnKey = (k: unknown): k is string => typeof k === "string" && LEARN_KEY.test(k);
 
 /** Versiones de los recorridos guiados: súbelas para volver a mostrarlos a todos. */
-export const TOUR_KEYS = { hoy: "tour-hoy-1", entrenar: "tour-entrenar-1" } as const;
+export const TOUR_KEYS = { hoy: "tour-hoy-1", entrenar: "tour-entrenar-1", niveles: "tour-niveles-1" } as const;
 export type TourId = keyof typeof TOUR_KEYS;
 
 export type StepId = "semana" | "tecnica" | "entreno" | "peso" | "coach" | "avisos" | "leccion" | "instalar";

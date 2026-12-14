@@ -55,6 +55,17 @@ export type Release = {
 // ───────────── Historial (la más nueva primero) ─────────────
 export const NOVEDADES: Release[] = [
   {
+    id: "2026-12-14-niveles",
+    date: "2026-12-14",
+    title: "Tu nivel, a la vista en Hoy",
+    intro: "Tu nivel ahora tiene su propia tarjeta en Hoy, y la pantalla de Niveles te dice lo siguiente que suma XP.",
+    items: [
+      { title: "Tu nivel en Hoy", benefit: "Apenas abres la app ves tu nivel, cuánto te falta para el siguiente y las formas de subir hoy, cada una con su botón y marcada cuando ya la hiciste.", icon: "monkeyCrown", href: "/app", cta: "Ver en Hoy", image: { nivel: 2 } },
+      { title: "Tu próximo paso, con un botón", benefit: "Arriba ves lo siguiente que te suma XP hoy (entrenar, tu registro del día o pesarte) y lo haces con un toque. Si tu racha está por cortarse, te avisa antes de medianoche.", icon: "monkeyCrown", href: "/app/niveles", cta: "Ver mis niveles", image: { nivel: 3 } },
+      { title: "Cuánto te falta, a tu ritmo", benefit: "Toca cualquier nivel de la escalera para ver qué desbloqueas y en cuántos días activos llegas con lo que vienes sumando. Toca cada día de la semana para ver cuánto fue bono de racha.", icon: "banana", href: "/app/niveles", cta: "Probar" },
+    ],
+  },
+  {
     id: "2026-10-24-tarjeta-lista",
     date: "2026-10-24",
     title: "Tu primer mes a mitad de precio",
