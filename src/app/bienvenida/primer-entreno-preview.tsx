@@ -47,7 +47,7 @@ export function FirstWorkoutPreview({ full, locale, href }: { full: Pick<Onboard
         </ul>
 
         <div className="mt-4 overflow-hidden rounded-[1.4rem] bg-[#FFFBEA] text-ink">
-          {tech?.anim && <div className="px-3 pt-3"><ExerciseMotion anim={tech.anim} mus={tech.mus} cues={tech.cues?.slice(0, 3)} className="h-[22rem] w-full" /></div>}
+          {tech?.anim && <div className="px-4 pt-4 [&_.motion-hud]:gap-2 [&_.motion-label]:text-center [&_.motion-label]:text-[13px] [&_.motion-label]:leading-5 [&_.motion-label]:tracking-[.12em] [&_.motion-track]:h-1.5 [&_.motion-track]:gap-1"><ExerciseMotion anim={tech.anim} mus={tech.mus} cues={tech.cues?.slice(0, 3)} className="h-[22rem] w-full" /></div>}
           <div className="p-4 pt-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
