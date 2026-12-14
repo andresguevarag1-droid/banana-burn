@@ -152,18 +152,18 @@ export function featuredOf(insignias: Insignia[], chosen: string | null): Insign
 }
 
 // ───────────── Comunidad: insignias junto al nombre ─────────────
-export type Flair = { verified: boolean; tier: number | null; featured: { id: string; label: string; icon: string; cover: CoverName | null } | null };
+export type Flair = { /** Parte del equipo de Banana Burn (0083). */ team?: boolean; verified: boolean; tier: number | null; featured: { id: string; label: string; icon: string; cover: CoverName | null } | null };
 
 /** Fila de community_flair a Flair (sin datos inventados: lo que no viene, no se muestra). */
-export function toFlair(r: { verified?: unknown; tier?: unknown; total_xp?: unknown; featured?: unknown; featured_label?: unknown; featured_icon?: unknown; featured_cover?: unknown }): Flair {
+export function toFlair(r: { team?: unknown; verified?: unknown; tier?: unknown; total_xp?: unknown; featured?: unknown; featured_label?: unknown; featured_icon?: unknown; featured_cover?: unknown }): Flair {
   const xp = r.total_xp === null || r.total_xp === undefined ? null : Number(r.total_xp);
   const tier = r.tier === null || r.tier === undefined ? null : Math.max(1, Math.min(5, Math.floor(Number(r.tier)) || 1));
   const meta = typeof r.featured === "string" ? insigniaMeta(r.featured, { label: r.featured_label as string | null, icon: r.featured_icon as string | null, cover: r.featured_cover as string | null, xp }) : null;
-  return { verified: r.verified === true, tier, featured: meta ? { id: meta.id, label: meta.label, icon: meta.icon, cover: meta.cover } : null };
+  return { team: r.team === true, verified: r.verified === true, tier, featured: meta ? { id: meta.id, label: meta.label, icon: meta.icon, cover: meta.cover } : null };
 }
 
 /** Texto para lectores de pantalla: "Verificado. Perfil Cosecha. Insignia: Core de acero". */
 export function flairLabel(f: Flair | null | undefined): string {
   if (!f) return "";
-  return [f.verified ? "Verificado" : null, f.tier && f.tier > 1 ? `Perfil ${tierByIdx(f.tier).name}` : null, f.featured ? `Insignia: ${f.featured.label}` : null].filter(Boolean).join(". ");
+  return [f.team ? "Equipo Banana Burn" : null, f.verified ? "Verificado" : null, f.tier && f.tier > 1 ? `Perfil ${tierByIdx(f.tier).name}` : null, f.featured ? `Insignia: ${f.featured.label}` : null].filter(Boolean).join(". ");
 }

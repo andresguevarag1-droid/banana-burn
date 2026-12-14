@@ -86,7 +86,7 @@ describe("insignias", () => {
 describe("insignias junto al nombre (community_flair)", () => {
   it("sin acceso al nivel: solo el verificado", () => {
     const f = toFlair({ verified: true, tier: null, total_xp: null, featured: null });
-    expect(f).toEqual({ verified: true, tier: null, featured: null });
+    expect(f).toEqual({ team: false, verified: true, tier: null, featured: null });
     expect(flairLabel(f)).toBe("Verificado");
   });
   it("con todo: verificado, perfil y la insignia destacada", () => {
