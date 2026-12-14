@@ -5,7 +5,7 @@
 // por dentro sin regalar acceso. No inventa pesos: el primer entreno se calibra en la primera serie, y así lo dice.
 import Image from "next/image";
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ExerciseMotion } from "@/components/exercise-motion";
 import { ArrowRight, Barbell, Lock, Timer } from "@/components/icons";
 import { firstSessionDay, planWeek, scheduleFor, type PlannedExercise } from "@/lib/engine";
@@ -35,35 +35,52 @@ export function FirstWorkoutPreview({ full, locale, href }: { full: Pick<Onboard
   const total = day.exercises.length;
 
   return (
+    <Reveal>
     <section aria-labelledby="primer-entreno" className="relative mt-4 overflow-hidden rounded-[1.75rem] bg-ink p-4 text-white shadow-[0_24px_50px_-28px_rgba(20,15,0,.75)]">
       <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-banana/25 blur-3xl" />
       <div className="relative">
         <p className="text-xs font-bold uppercase tracking-[.14em] text-banana">{t("Tu día 1, hoy mismo")}</p>
-        <h2 id="primer-entreno" className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-balance">{t("Así arranca tu primer entreno")}</h2>
+        <h2 id="primer-entreno" className="mt-1 text-[26px] font-extrabold leading-[1.1] tracking-tight text-balance">{t("Así arranca tu primer entreno")}</h2>
+        <p className="mt-1.5 text-sm text-white/65 text-pretty">{t("Lo que vas a hacer hoy, con Coach Banana a tu lado en cada serie.")}</p>
         <ul className="mt-3 flex flex-wrap gap-1.5 text-xs font-bold">
           <li className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15"><Timer weight="duotone" aria-hidden className="size-3.5 text-banana" />~{day.mins} min</li>
           <li className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15"><Barbell weight="duotone" aria-hidden className="size-3.5 text-banana" />{total} {t("ejercicios")}</li>
           <li className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15">{t(PLACE[full.equipment])}</li>
         </ul>
 
-        <div className="mt-4 overflow-hidden rounded-[1.4rem] bg-[#FFFBEA] text-ink">
-          {tech?.anim && <div className="px-4 pt-4 [&_.motion-hud]:gap-2 [&_.motion-label]:text-center [&_.motion-label]:text-[13px] [&_.motion-label]:leading-5 [&_.motion-label]:tracking-[.12em] [&_.motion-track]:h-1.5 [&_.motion-track]:gap-1"><ExerciseMotion anim={tech.anim} mus={tech.mus} cues={tech.cues?.slice(0, 3)} className="h-[22rem] w-full" /></div>}
-          <div className="p-4 pt-3">
+        <div className="mt-4 overflow-hidden rounded-[1.4rem] bg-[#FFFBEA] text-ink shadow-[0_16px_40px_-22px_rgba(255,200,0,.55)]">
+          {tech?.anim && (
+            <div className="relative bg-banana px-4 pb-2 pt-4 [&_.motion-hud]:gap-2 [&_.motion-label]:text-center [&_.motion-label]:text-[13px] [&_.motion-label]:leading-5 [&_.motion-label]:tracking-[.12em] [&_.motion-track]:h-1.5 [&_.motion-track]:gap-1 [&_.motion-seg]:bg-ink/15">
+              <ExerciseMotion anim={tech.anim} mus={tech.mus} cues={tech.cues?.slice(0, 3)} className="h-[22rem] w-full" />
+            </div>
+          )}
+          <div className="p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-wide text-peel">{t("Ejercicio {i} de {n}", { i: 1, n: total })}</p>
                 <p className="mt-0.5 text-xl font-extrabold leading-tight text-balance">{t(first.name)}</p>
               </div>
-              <span className="shrink-0 rounded-2xl bg-ink px-3 py-2 text-center text-white">
-                <span className="block text-lg font-extrabold leading-none tabular-nums">{reps(first)}</span>
-                <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide text-white/60">{t("series × reps")}</span>
-              </span>
             </div>
+            <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+              {[
+                [String(first.cfg.sets), t("series")],
+                [first.cfg.unit === "s" ? `${first.cfg.hi} s` : `${first.cfg.lo}–${first.cfg.hi}`, first.cfg.unit === "s" ? t("por serie") : t("reps")],
+                [`${first.cfg.rest} s`, t("descanso")],
+              ].map(([v, k]) => (
+                <div key={k} className="rounded-2xl bg-ink px-2 py-2.5 text-white">
+                  <dd className="text-xl font-extrabold leading-none tabular-nums">{v}</dd>
+                  <dt className="mt-1 text-[10px] font-bold uppercase tracking-wide text-white/60">{k}</dt>
+                </div>
+              ))}
+            </dl>
             {tech?.mono && (
-              <p className="mt-3 flex items-start gap-2 rounded-2xl bg-banana/25 px-3 py-2.5 text-sm leading-snug text-ink/80 text-pretty">
-                <Image src="/brand/mascota-sola.webp" alt="" width={32} height={32} className="size-8 shrink-0 rounded-full bg-banana object-cover object-top" />
-                <span><CoachLine text={tech.mono} /></span>
-              </p>
+              <div className="mt-3 flex items-end gap-2">
+                <Image src="/brand/mascota-sola.webp" alt="" width={40} height={40} className="size-10 shrink-0 rounded-full bg-banana object-cover object-top ring-2 ring-white" />
+                <p className="relative flex-1 rounded-2xl rounded-bl-md bg-banana/30 px-3 py-2.5 text-sm leading-snug text-ink/80 text-pretty">
+                  <span className="mb-0.5 block text-[11px] font-extrabold uppercase tracking-wide text-ink">Coach Banana</span>
+                  <CoachLine text={tech.mono} />
+                </p>
+              </div>
             )}
             <p className="mt-2.5 text-xs text-muted text-pretty">{t("El peso lo calibras en tu primera serie: la app te dice si subir o bajar.")}</p>
           </div>
@@ -85,10 +102,26 @@ export function FirstWorkoutPreview({ full, locale, href }: { full: Pick<Onboard
           </ol>
         )}
 
-        <Link href={href} data-cta="plan-listo-primer-entreno" className="btn-banana mt-4 w-full h-12 text-sm">
+        <p className="mt-4 text-center text-xs font-semibold text-white/60 text-pretty">{t("Al activar tu plan se abren los {n} ejercicios, tu semana completa y tus comidas.", { n: total })}</p>
+        <Link href={href} data-cta="plan-listo-primer-entreno" className="btn-banana mt-2 w-full h-[52px] text-[15px] transition-transform duration-150 ease-out active:scale-[.97]">
           {t("Guardar mi plan y desbloquear el entreno")} <ArrowRight className="size-4" />
         </Link>
       </div>
     </section>
+    </Reveal>
   );
+}
+
+/** Entra una sola vez al aparecer en pantalla (300 ms, opacidad y 12 px). Con "reducir movimiento" aparece directo. */
+function Reveal({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches) { setShown(true); return; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setShown(true); io.disconnect(); } }, { rootMargin: "0px 0px -15% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <div ref={ref} className={`transition-[opacity,transform] duration-300 ease-[cubic-bezier(.23,1,.32,1)] ${shown ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"}`}>{children}</div>;
 }
