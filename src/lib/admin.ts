@@ -66,6 +66,13 @@ export async function getDashboard(v: Viewer): Promise<Dashboard> {
   }
 
   const sb = await createClient();
+  // Las suscripciones (y sus planes) se piden a la vez que los KPIs: antes iban después y sumaban una vuelta entera a la base.
+  const subsP = withRevenue
+    ? sb.from("subscriptions").select("*").order("created_at", { ascending: false }).limit(5000).then(async ({ data }) => {
+        const rows = (data ?? []) as SubRow[];
+        return { rows, planOf: await profilePlans(sb, rows.map((x) => x.user_id!).filter(Boolean)) };
+      })
+    : null;
   const [k, s, r] = await Promise.all([sb.rpc("admin_kpis"), sb.rpc("admin_series", { p_days: 30 }), sb.rpc("admin_retention", { p_weeks: RET_WEEKS })]);
   let base: Omit<Dashboard, "revenue">;
   if (!k.error && !s.error && !r.error && k.data) {
@@ -82,10 +89,9 @@ export async function getDashboard(v: Viewer): Promise<Dashboard> {
     base = await dashboardFallback(sb, today);
   }
   let revenue: Dashboard["revenue"] = null;
-  if (withRevenue) {
-    const { data: subs } = await sb.from("subscriptions").select("*").order("created_at", { ascending: false }).limit(5000);
-    const planOf = await profilePlans(sb, ((subs ?? []) as SubRow[]).map((x) => x.user_id!).filter(Boolean));
-    revenue = revenueOf((subs ?? []) as SubRow[], (id) => (id ? planOf.get(id) : null), base.users_total, base.paying, new Date());
+  if (subsP) {
+    const { rows, planOf } = await subsP;
+    revenue = revenueOf(rows, (id) => (id ? planOf.get(id) : null), base.users_total, base.paying, new Date());
   }
   return { ...base, revenue };
 }

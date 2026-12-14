@@ -102,7 +102,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
           const st = statusOf(u, today) as keyof typeof STATUS_TONE;
           return (
             <li key={u.id}>
-              <Link href={`/admin/usuarios/${u.id}`} className="flex items-center gap-3 px-4 py-3 outline-none transition-colors duration-150 hover:bg-paper/50 focus-visible:bg-paper focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-banana/50">
+              <Link href={`/admin/usuarios/${u.id}`} className="flex items-center gap-3 px-4 py-3 outline-none transition-colors duration-150 hover:bg-paper/50 active:bg-paper focus-visible:bg-paper focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-banana/50">
                 <div className="min-w-0 flex-1">
                   <p className="flex min-w-0 items-center gap-2 font-semibold text-ink"><span className="truncate">{u.full_name || "Sin nombre"}</span>{u.tester_until && <TesterChip until={u.tester_until} />}{u.blocked && <Badge tone="bad">Bloqueada</Badge>}</p>
                   {u.email && <p className="truncate text-xs text-muted">{u.email}</p>}
