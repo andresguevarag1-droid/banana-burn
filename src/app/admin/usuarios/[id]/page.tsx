@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Flask, Gift, HandCoins, Lock, ArrowCounterClockwise as RotateCcw, Trash, UserGear as UserCog, ShieldWarning } from "@/components/icons";
+import { ArrowLeft, Flask, Gift, HandCoins, Lock, ArrowCounterClockwise as RotateCcw, Trash, UserGear as UserCog, ShieldWarning } from "@/components/icons";
 import { requireSection } from "@/lib/admin-auth";
 import { CATEGORY_LABEL, STATUS_LABEL, type SupportCategory, type SupportStatus } from "@/lib/support";
 import { ACTIVITY_LABEL, getUserDetail, PLAN_LABEL, statusOf } from "@/lib/admin";
@@ -11,7 +11,7 @@ import { crToday } from "@/lib/today";
 import { actionLabel } from "@/lib/admin-format";
 import { ActivityStrip, Sparkline } from "@/components/admin/charts";
 import { ActionForm, ConfirmAction, Submit } from "@/components/admin/action-form";
-import { Badge, DemoNotice, MetaList, Nil, Notice, PageHeader, PlanText, RoleBadge, SubStatus, Table, Td, Th, ago, fmtDate, fmtDateTime, fmtNum, inputSm, link, money, panel, rowAction, rowActionDanger, textareaSm, tr } from "@/components/admin/ui";
+import { Badge, DemoNotice, MetaList, Nil, Notice, PlanText, RoleBadge, SubStatus, Table, Td, Th, ago, fmtDate, fmtDateTime, fmtNum, inputSm, link, money, panel, rowAction, rowActionDanger, textareaSm, tr } from "@/components/admin/ui";
 import { changeRole, deleteUserAccount, grantComp, resetOnboarding, revokeComp, setSuspended } from "../../actions";
 import { giftMonths, refundReferral, reviewReferral, revokeReferralReward } from "../../regalos-actions";
 import { GiftFields, type GiftCover } from "@/components/admin/gift-fields";
@@ -33,6 +33,11 @@ const EQUIP: Record<string, string> = { gym: "Gimnasio", casa: "Casa", mixto: "M
 const PLAN = PLAN_LABEL;
 const COACH_TIER_LABEL: Record<string, string> = { none: "Sin acceso", prueba: "Prueba o beta", entreno: "Entreno", completo: "Entreno + Nutrición", staff: "Equipo, sin tope" };
 const COUNTRY: Record<string, string> = { CR: "Costa Rica", PA: "Panamá", NI: "Nicaragua", GT: "Guatemala", MX: "México", CO: "Colombia", SV: "El Salvador", HN: "Honduras", US: "Estados Unidos" };
+
+function initials(s: string): string {
+  const w = s.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  return ((w[0]?.[0] ?? "?") + (w[1]?.[0] ?? "")).toUpperCase();
+}
 
 function Section({ title, children, id }: { title: string; children: React.ReactNode; id: string }) {
   return (
@@ -82,15 +87,25 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="space-y-5">
-      <PageHeader back={{ href: "/admin/usuarios", label: "Usuarios" }} title={a.full_name || "Sin nombre"} desc={a.email ?? "Correo no disponible"}
-        meta={<>
+      <Link href="/admin/usuarios" className="tap inline-flex h-9 items-center gap-1.5 rounded-lg text-sm font-semibold text-muted hover:text-ink outline-none focus-visible:ring-4 focus-visible:ring-banana/50"><ArrowLeft className="size-4" aria-hidden />Usuarios</Link>
+      <header className="relative overflow-hidden rounded-[26px] bg-ink p-5 text-white shadow-[0_22px_50px_-26px_rgba(20,15,0,.7)] sm:p-6">
+        <div aria-hidden className="pointer-events-none absolute -right-14 -top-16 size-56 rounded-full bg-banana/25 blur-3xl" />
+        <div className="relative flex items-center gap-4">
+          <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-2xl bg-banana text-2xl font-extrabold text-ink shadow-[0_10px_24px_-10px_rgba(255,200,0,.8)]">{initials(a.full_name || a.email || "?")}</span>
+          <div className="min-w-0">
+            <h1 className="text-[24px] font-extrabold leading-tight tracking-tight break-words sm:text-[30px]">{a.full_name || "Sin nombre"}</h1>
+            <p className="mt-0.5 break-all text-sm text-white/65">{a.email ?? "Correo no disponible"}</p>
+          </div>
+        </div>
+        <div className="relative mt-4 flex flex-wrap items-center gap-2">
           <RoleBadge role={a.role} />
           <Badge tone={status === "activo" ? "good" : status === "pendiente" ? "warn" : "muted"}>{ACTIVITY_LABEL[status]}</Badge>
           {isSelf && <Badge tone="info">Eres tú</Badge>}
           {a.suspended_at && <Badge tone="bad">Suspendido</Badge>}
           {manage && manage !== "missing" && (manage.blockedAt || manage.auth?.bannedUntil) && <Badge tone="bad">Bloqueada</Badge>}
           {isTester && <Badge tone="warn"><Flask weight="duotone" className="size-3.5" aria-hidden />Tester hasta {fmtDate(ts.until)}</Badge>}
-        </>} />
+        </div>
+      </header>
       {v.demo && <DemoNotice what="los datos de esta ficha" />}
 
       <div className="grid items-start gap-3 lg:grid-cols-3">

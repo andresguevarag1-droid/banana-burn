@@ -140,6 +140,9 @@ body { background: var(--color-paper); color: var(--color-body); font-family: va
 @keyframes rise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
 @keyframes enter { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
 @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes bb-fade { from { opacity: 0 } }
+@keyframes bb-sheet { from { transform: translateY(100%) } }
+@media (prefers-reduced-motion: reduce) { [class*="bb-sheet"] { animation: bb-fade .2s ease-out !important; } }
 /* Celebración: nunca desde scale(0); un leve rebote porque es un momento raro */
 @keyframes pop { from { transform: scale(.6); opacity: 0 } to { transform: scale(1); opacity: 1 } }
 @keyframes confetti { from { transform: translate3d(0,0,0) rotate(var(--r, 0deg)) } to { transform: translate3d(var(--dx, 30px),110dvh,0) rotate(calc(var(--r, 0deg) + 540deg)) } }

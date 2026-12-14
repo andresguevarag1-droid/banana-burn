@@ -363,3 +363,31 @@ export async function setDemoRole(fd: FormData): Promise<void> {
   else store.delete(DEMO_ROLE_COOKIE);
   revalidatePath("/admin", "layout");
 }
+
+// ─────────── Comunidad: publicar como Coach Banana (0084) ───────────
+
+/** Usuario de la cuenta oficial (theatlasresources@gmail.com, rol coach). */
+const COACH_USERNAME = "coachbanana";
+
+/**
+ * Publica en la comunidad como Coach Banana. Solo sale cuando una persona del equipo toca "Publicar" (nada automático).
+ * Se escribe con la llave de servicio porque la publicación es de otra cuenta; queda en la auditoría con quién la publicó.
+ */
+export async function publishAsCoach(_: ActionState, fd: FormData): Promise<ActionState> {
+  return run("community.moderate", fd, async ({ v, sb }) => {
+    const body = val.text(fd, "body", { label: "Texto", required: true, min: 2, max: 2000 });
+    const tag = val.oneOf(fd, "tag", ["ninguno", "entreno", "logro", "pregunta", "comida", "progreso"] as const, { label: "Tipo", fallback: "ninguno" });
+    const visibility = val.oneOf(fd, "visibility", ["publico", "seguidores"] as const, { label: "Quién lo ve", fallback: "publico" });
+    if (!sb) return ok(`Publicado como Coach Banana${DEMO_MSG}`);
+    const db = adminClient();
+    if (!db) return fail("Falta la llave de servicio de Supabase en el servidor.");
+    const { data: coach } = await db.from("profiles").select("id").eq("username", COACH_USERNAME).maybeSingle();
+    if (!coach) return fail("Falta la cuenta de Coach Banana: corre la migración 0084_coach_banana.sql en Supabase.");
+    const { data: post, error } = await db.from("posts").insert({ user_id: coach.id, kind: "text", body, visibility, data: tag === "ninguno" ? {} : { tag } }).select("id").single();
+    if (error || !post) return fail(pgMessage(error) ?? "No se pudo publicar.");
+    await audit(sb, v, "community.coach_post", `post:${post.id}`, { tag, visibility, chars: body.length });
+    revalidatePath("/app/comunidad");
+    revalidatePath("/admin/comunidad/coach");
+    return ok("Publicado como Coach Banana.");
+  });
+}
