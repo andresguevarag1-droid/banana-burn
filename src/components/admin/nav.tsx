@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { LinkPending } from "./link-pending";
 import { BookOpen, CreditCard, IdentificationCard, Medal, SquaresFour as LayoutDashboard, Scroll as ScrollText, ShieldWarning as ShieldAlert, Users, Lifebuoy, Heartbeat, HandCoins, Buildings, Bell, Star, ChartLine, DotsThree, X } from "@/components/icons";
 
 const ICONS = { resumen: LayoutDashboard, usuarios: Users, pagos: CreditCard, contenido: BookOpen, retos: Medal, comunidad: ShieldAlert, verificaciones: IdentificationCard, soporte: Lifebuoy, auditoria: ScrollText, salud: Heartbeat, referidores: HandCoins, condominios: Buildings, avisos: Bell, testimonios: Star, embudo: ChartLine } as const;
@@ -35,6 +36,7 @@ export function AdminSidebarNav({ items }: { items: NavItem[] }) {
               >
                 <Icon className="size-4 shrink-0" aria-hidden />
                 {label}
+                <LinkPending className={badge ? "" : "ml-auto"} />
                 {!!badge && <Count n={badge} inverted={active} />}
               </Link>
             </li>
@@ -108,6 +110,7 @@ export function AdminBottomNav({ items }: { items: NavItem[] }) {
                 <Link href={href} aria-current={active ? "page" : undefined} className={`${tab} ${active ? "bg-banana text-ink" : "text-white/65 hover:text-white"}`}>
                   <Icon weight={active ? "fill" : "duotone"} className="size-[22px]" aria-hidden />
                   <span className="max-w-full truncate px-1">{label}</span>
+                  <LinkPending className="absolute bottom-1" />
                   {!!badge && <span className="absolute right-2 top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-ember px-1 text-[10px] font-extrabold text-ink tabular-nums">{badge}<span className="sr-only"> pendientes</span></span>}
                 </Link>
               </li>
@@ -139,7 +142,7 @@ export function AdminBottomNav({ items }: { items: NavItem[] }) {
                 const active = isActive(path, href);
                 return (
                   <li key={key}>
-                    <Link href={href} aria-current={active ? "page" : undefined}
+                    <Link href={href} aria-current={active ? "page" : undefined} onClick={() => setOpen(false)}
                       className={`relative flex h-[88px] flex-col items-center justify-center gap-1.5 rounded-2xl border text-center text-xs font-bold outline-none transition-[background-color,transform] duration-150 ease-out active:scale-[.97] focus-visible:ring-4 focus-visible:ring-banana/50 ${active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"}`}>
                       <span className={`grid size-9 place-items-center rounded-xl ${active ? "bg-banana text-ink" : "bg-banana-soft text-ink"}`}><Icon weight="duotone" className="size-5" aria-hidden /></span>
                       <span className="max-w-full truncate px-1">{label}</span>

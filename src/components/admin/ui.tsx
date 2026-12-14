@@ -5,6 +5,7 @@ import type { ComponentType, ReactNode } from "react";
 type IconType = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 import { ArrowLeft, CaretLeft as ChevronLeft, CaretRight as ChevronRight, Info, Warning as TriangleAlert } from "@/components/icons";
 import { ROLE_LABEL } from "@/lib/admin-perms";
+import { FilterToggle } from "./filter-toggle";
 import { EMPTY, fmtNum } from "@/lib/admin-format";
 import type { Role } from "@/lib/supabase/server";
 
@@ -183,11 +184,13 @@ export const textareaSm = "input h-auto! py-2 rounded-xl! px-3! text-sm! transit
 export function FilterBar({ label, children, filtered, clearHref, submitLabel = "Filtrar", search = false }: { label: string; children: ReactNode; filtered?: boolean; clearHref?: string; submitLabel?: string; search?: boolean }) {
   return (
     <form className={`${panel} flex flex-wrap items-end gap-3 p-3 sm:p-4`} role={search ? "search" : undefined} aria-label={label}>
-      {children}
-      <div className="ml-auto flex gap-2">
-        {filtered && clearHref && <Link href={clearHref} className={btnGhost}>Limpiar</Link>}
-        <button className={btnPrimary}>{submitLabel}</button>
-      </div>
+      <FilterToggle filtered={filtered}>
+        {children}
+        <div className="ml-auto flex gap-2">
+          {filtered && clearHref && <Link href={clearHref} className={btnGhost}>Limpiar</Link>}
+          <button className={btnPrimary}>{submitLabel}</button>
+        </div>
+      </FilterToggle>
     </form>
   );
 }

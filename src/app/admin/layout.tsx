@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { MagnifyingGlass as Search, User } from "@/components/icons";
 import { ViewSwitch } from "@/components/view-switch";
 import { DemoBanner } from "@/components/brand";
+import { Suspense } from "react";
 import { AdminBottomNav, AdminSidebarNav, type NavItem } from "@/components/admin/nav";
+import { AdminNavProgress } from "@/components/admin/nav-progress";
 import { RoleBadge } from "@/components/admin/ui";
 import { getAdminViewer } from "@/lib/admin-auth";
 import { canSee, isStaff, ROLE_LABEL, STAFF_ROLES, type Section } from "@/lib/admin-perms";
@@ -51,6 +53,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-dvh bg-[#FAF7EE] print:bg-white">
       <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">Saltar al contenido</a>
+      <Suspense fallback={null}><AdminNavProgress /></Suspense>
       {v.demo && <div className="print:hidden"><DemoBanner /></div>}
       <div className="flex">
         <aside className="hidden md:flex print:hidden! sticky top-0 h-dvh w-64 shrink-0 flex-col bg-ink px-3 py-5 text-white" aria-label="Navegación del panel">
