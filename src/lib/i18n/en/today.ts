@@ -521,4 +521,13 @@ export const TODAY: Record<string, string> = {
   "y permítelos.": "and allow them.",
   "Ajustes, Banana Burn, Notificaciones": "Settings, Banana Burn, Notifications",
   "Ajustes, Apps, Banana Burn, Notificaciones": "Settings, Apps, Banana Burn, Notifications",
+  "Tu nivel": "Your level",
+  "Cómo subir hoy": "How to level up today",
+  "Hoy ya sumaste todo": "You've done it all today",
+  "+{xp} XP por serie": "+{xp} XP per set",
+  "Registro del día": "Daily check-in",
+  "Ver niveles y recompensas": "See levels and rewards",
+  "Tu racha de {days} se corta a medianoche. Cualquiera de estas la mantiene.": "Your {days} streak ends at midnight. Any of these keeps it going.",
+  "1 día": "1 day",
+  "{n} días": "{n} days",
 };
