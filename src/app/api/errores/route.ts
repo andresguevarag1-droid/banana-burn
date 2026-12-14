@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   if (!r) return json({ ok: false, error: "Reporte inválido." }, 400);
   if (isNoise(r.message, r.kind)) return new Response(null, { status: 204 });
   // Siempre queda una línea en el log (sirve aunque no haya base); la fila en app_errors si hay service_role.
-  console.warn(jsonLog("warn", "ui", "client_error", { source: r.source, kind: r.kind, route: r.route, digest: r.digest, release: r.release, browser: r.browser }));
+  console.warn(jsonLog("warn", "ui", "client_error", { source: r.source, kind: r.kind, route: r.route, message: r.message.slice(0, 200), digest: r.digest, release: r.release, browser: r.browser }));
   await storeReport(r, ip);
   return new Response(null, { status: 204 });
 }
