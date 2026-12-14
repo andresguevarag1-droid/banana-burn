@@ -21,7 +21,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Comunidad" desc="Cola de moderación: revisa reportes y oculta, resuelve o descarta." />
+      <PageHeader title="Comunidad" desc="Cola de moderación: revisa reportes y oculta, resuelve o descarta."><Link href="/admin/comunidad/coach" className="btn-primary h-10! px-4! text-sm!">Publicar como Coach Banana</Link></PageHeader>
       {v.demo && <DemoNotice what="los reportes" />}
       {needsMigration && <MigrationNotice />}
       <SubTabs label="Estado de reportes" items={STATUSES.map(([k, l]) => ({ href: k === "abierto" ? "/admin/comunidad" : `/admin/comunidad?status=${k}`, label: l, current: k === status, badge: k === "abierto" ? counts.abierto : undefined }))} />

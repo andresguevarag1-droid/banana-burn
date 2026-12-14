@@ -15,7 +15,7 @@ export { EMPTY, fmtDate, fmtDateTime, fmtDay, fmtNum, fmtPct, money } from "@/li
  * sin sombra y con transiciones explícitas (la utilidad global `btn` usa `transition-all`), números tabulares.
  * Un panel interno se usa decenas de veces al día: nada se anima salvo el feedback de presión.
  */
-export const panel = "rounded-2xl border border-line bg-white";
+export const panel = "rounded-[20px] border border-[#EFE7D2] bg-white shadow-[0_1px_0_rgba(60,45,0,.03),0_10px_30px_-18px_rgba(60,45,0,.18)]";
 const press = "transition-[background-color,border-color,color,transform]! duration-150! ease-out! shadow-none!";
 export const btnPrimary = `btn-primary h-10! px-4! text-sm! ${press}`;
 export const btnGhost = `btn-ghost h-10! px-4! text-sm! bg-white! ${press}`;
@@ -35,7 +35,7 @@ export function PageHeader({ title, desc, children, back, meta }: { title: strin
       {back && <Link href={back.href} className="tap inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold text-muted hover:text-ink outline-none focus-visible:ring-4 focus-visible:ring-banana/50"><ArrowLeft className="size-4" aria-hidden />{back.label}</Link>}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-ink break-words text-balance">{title}</h1>
+          <h1 className="text-[26px] sm:text-[32px] leading-tight font-extrabold tracking-tight text-ink break-words text-balance">{title}</h1>
           {desc && <p className="mt-1 text-sm text-muted max-w-prose break-words text-pretty">{desc}</p>}
           {meta && <div className="mt-2 flex flex-wrap items-center gap-2">{meta}</div>}
         </div>
@@ -45,12 +45,15 @@ export function PageHeader({ title, desc, children, back, meta }: { title: strin
   );
 }
 
-export function Kpi({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "good" | "bad" | "muted" }) {
+export function Kpi({ label, value, hint, tone, icon: Icon, accent }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "good" | "bad" | "muted"; icon?: IconType; accent?: boolean }) {
   return (
-    <div className={`${panel} p-4`}>
-      <p className="text-[13px] font-semibold text-muted truncate">{label}</p>
-      <p className="mt-2 text-2xl leading-none font-extrabold tracking-tight text-ink tabular-nums">{value}</p>
-      {hint && <p className={`mt-2 text-xs leading-snug tabular-nums text-pretty ${tone === "good" ? "text-peel font-semibold" : tone === "bad" ? "text-bad font-semibold" : "text-muted"}`}>{hint}</p>}
+    <div className={`${accent ? "rounded-[20px] bg-ink text-white shadow-[0_14px_34px_-18px_rgba(20,15,0,.6)]" : panel} relative overflow-hidden p-4`}>
+      <div className="flex items-start justify-between gap-2">
+        <p className={`min-w-0 text-[13px] font-semibold truncate ${accent ? "text-white/65" : "text-muted"}`}>{label}</p>
+        {Icon && <span className={`grid size-8 shrink-0 place-items-center rounded-xl ${accent ? "bg-banana text-ink" : "bg-banana-soft text-ink"}`}><Icon className="size-4" aria-hidden /></span>}
+      </div>
+      <p className={`mt-2 text-[26px] leading-none font-extrabold tracking-tight tabular-nums ${accent ? "text-white" : "text-ink"}`}>{value}</p>
+      {hint && <p className={`mt-2 text-xs leading-snug tabular-nums text-pretty ${tone === "good" ? (accent ? "text-banana font-semibold" : "text-peel font-semibold") : tone === "bad" ? "text-bad font-semibold" : accent ? "text-white/60" : "text-muted"}`}>{hint}</p>}
     </div>
   );
 }
@@ -117,7 +120,7 @@ export const Nil = () => <span className="text-faint"><span aria-hidden>{EMPTY}<
 export function Table({ caption, captionHidden, children, minWidth = 720, className = "", bare = false }: { caption: string; captionHidden?: boolean; children: ReactNode; minWidth?: number; className?: string; bare?: boolean }) {
   // `bare`: dentro de otro panel, sin borde propio (nada de tarjetas dentro de tarjetas).
   return (
-    <div className={`${bare ? "-mx-4 border-y border-line" : panel} relative overflow-x-auto overscroll-x-contain ${className}`} tabIndex={0} role="region" aria-label={caption}>
+    <div className={`${bare ? "-mx-4 border-y border-line" : panel} relative overflow-x-auto overscroll-x-contain [contain:inline-size] ${className}`} tabIndex={0} role="region" aria-label={caption}>
       <table className="w-full text-sm tabular-nums" style={{ minWidth }}>
         <caption className={captionHidden ? "sr-only" : "text-left px-4 pt-3.5 pb-2 text-sm font-bold text-ink"}>{caption}</caption>
         {children}
