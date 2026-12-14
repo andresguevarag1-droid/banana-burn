@@ -7,7 +7,7 @@
 //   3. /api/pagos/stripe/confirmar lo CONSULTA en Stripe y activa el plan. El webhook hace lo mismo si se cierra la página.
 import { useMemo, useRef, useState } from "react";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
-import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
+import { Elements, ExpressCheckoutElement, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { CircleNotch, Lock } from "@/components/icons";
 import type { PlanChoice } from "./plan-picker";
 import type { CardSaved } from "./card-form";
@@ -45,6 +45,8 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  // 13 dic: Apple Pay / Google Pay arriba, como botón propio (Express Checkout). Solo aparece si el teléfono lo tiene.
+  const [express, setExpress] = useState(false);
   const fail = (code: string | null | undefined, hint?: string | null) => {
     const kind = failKind(code ?? "error", hint);
     if (where) track("card_step_error", { where, reason: kind });
@@ -53,6 +55,11 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    await pay();
+  }
+
+  /** El mismo cobro para la tarjeta y para Apple Pay / Google Pay (los dos viven en el mismo grupo de Elements). */
+  async function pay() {
     if (!stripe || !elements || busy) return;
     setErr(null);
     setBusy(true);
@@ -93,8 +100,20 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <PaymentElement onReady={() => setReady(true)} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "auto" } } }} />
-      {consentText}
+      {/* Con Apple Pay / Google Pay disponible, las condiciones van arriba para que se lean antes de cualquiera de los dos botones. */}
+      {express && consentText}
+      <div hidden={!express}>
+        <ExpressCheckoutElement
+          options={{ buttonType: { applePay: "plain", googlePay: "plain" }, buttonHeight: 52, paymentMethods: { applePay: "auto", googlePay: "auto", link: "never", amazonPay: "never", paypal: "never", klarna: "never" } }}
+          onReady={(e) => { const m = e.availablePaymentMethods; setExpress(!!m && Object.values(m).some(Boolean)); }}
+          onClick={(e) => { watch.touched(); e.resolve(); }}
+          onConfirm={() => { void pay(); }}
+        />
+        <p className="mt-2 text-xs text-muted text-pretty">Con Apple Pay o Google Pay aplican las mismas condiciones de arriba.</p>
+        <div className="mt-4 flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line" />o paga con tarjeta<span className="h-px flex-1 bg-line" /></div>
+      </div>
+      <PaymentElement onReady={() => setReady(true)} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "auto" } } }} />
+      {!express && consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
         {busy ? <CircleNotch className="size-5 animate-spin" aria-hidden /> : null}

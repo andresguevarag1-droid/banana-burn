@@ -305,8 +305,8 @@ describe("la bienvenida con pago desde el día 1", () => {
     const before = cardTrust("es-419", new Date(BEFORE))!;
     const after = cardTrust("es-419", new Date(CREATED))!;
     expect(before.securePoints[0][0]).toBe("Hoy no se cobra nada");
-    expect(after.securePoints[0][0]).toBe("Garantía de 7 días");
-    expect(after.underCta).toBe("Garantía de 7 días · Primer mes al 50 % · Cancelas cuando quieras");
+    expect(after.securePoints[0][0]).toBe("Garantía de 7 días, sin preguntas");
+    expect(after.underCta).toBe("Garantía de 7 días sin preguntas · Primer mes al 50 % · Cancelas cuando quieras");
     expect(JSON.stringify(after)).not.toMatch(/Hoy no se cobra nada|días gratis|ONVO|Tilopay/);
     expect(JSON.stringify(cardTrust("en-US", new Date(CREATED)))).not.toMatch(/Nothing is charged today|free days|ONVO|Tilopay/);
   });
