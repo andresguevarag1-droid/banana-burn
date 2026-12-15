@@ -36,8 +36,8 @@ const H2 = "text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] t
 export function Comparison() {
   const first = usd(promoPrice("entreno"));
   return (
-    <section id="comparacion" aria-labelledby="comparacion-t" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
-      <h2 id="comparacion-t" className={`${H2} max-w-3xl`}><Tp>Lo que hace un entrenador personal, al precio de una app.</Tp></h2>
+    <section id="comparar" aria-labelledby="comparar-t" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
+      <h2 id="comparar-t" className={`${H2} max-w-3xl`}><Tp>Lo que hace un entrenador personal, al precio de una app.</Tp></h2>
       <p className="mt-5 max-w-[58ch] text-lg sm:text-xl text-muted leading-relaxed text-pretty">Una rutina de internet no sabe cuánto levantas. Ir al gym sin plan es adivinar. Un entrenador sí lo sabe, pero se paga por sesión y no está contigo a las 6 de la mañana. Banana Burn junta lo mejor de cada uno.</p>
       <div className="mt-8 overflow-x-auto rounded-[1.5rem] border border-line bg-white [contain:inline-size]">
         <table className="w-full min-w-[640px] border-collapse text-sm">
@@ -74,7 +74,7 @@ const STACK: { icon: typeof Check; t: string; d: string }[] = [
   { icon: Barbell, t: "Tu rutina de gym o de casa, hecha para ti", d: "Según tu meta, tu nivel, tus días y el equipo que tienes." },
   { icon: TrendUp, t: "El peso exacto de cada serie", d: "Y sube solo cuando completas tus repeticiones. Así no te estancas." },
   { icon: Play, t: "Cada ejercicio animado", d: "Ves cómo se hace antes de hacerlo, con consejos de técnica." },
-  { icon: ChatCircleText, t: "Coach Banana a cualquier hora", d: "Le preguntas tus dudas de entreno, a la hora que sea: qué cambiar si una máquina está ocupada o cómo se hace un ejercicio." },
+  { icon: ChatCircleText, t: "Coach Banana a cualquier hora", d: "Le preguntas tus dudas de entreno, a la hora que sea." },
   { icon: Lightning, t: "Entrenos exprés de 10 a 15 minutos", d: "Para los días apretados, también en casa y sin equipo." },
   { icon: ChartLine, t: "Tu progreso a la vista", d: "Fuerza, peso, medidas y fotos, semana a semana." },
   { icon: House, t: "Agua, pasos y sueño", d: "Todo en el mismo lugar, sin otra app." },
