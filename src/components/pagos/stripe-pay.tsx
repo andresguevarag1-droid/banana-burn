@@ -5,7 +5,7 @@
 //   2. Al tocar el botón: elements.submit() valida, el servidor crea el pago con el consentimiento (/api/pagos/stripe)
 //      y stripe.confirmPayment() lo confirma aquí mismo (la verificación del banco se abre encima, sin salir de la página).
 //   3. /api/pagos/stripe/confirmar lo CONSULTA en Stripe y activa el plan. El webhook hace lo mismo si se cierra la página.
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { Elements, ExpressCheckoutElement, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { CircleNotch, Lock } from "@/components/icons";
@@ -40,6 +40,7 @@ export function StripePay(props: { choice: PlanChoice; amountMinor: number; subm
 
 function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFix, onStart, onFirstInput, beforeStart, where, switcher }: Parameters<typeof StripePay>[0]) {
   const watch = useCardWatch(where, onFirstInput);
+  const load = useLoadWatch(where);
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
@@ -112,7 +113,7 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
         <p className="mt-2 text-xs text-muted text-pretty">Con Apple Pay o Google Pay aplican las mismas condiciones de arriba.</p>
         <div className="mt-4 flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line" />o paga con tarjeta<span className="h-px flex-1 bg-line" /></div>
       </div>
-      <PaymentElement onReady={() => setReady(true)} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "auto" } } }} />
+      <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "auto" } } }} />
       {!express && consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
@@ -131,6 +132,28 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
  *   3. stripe.confirmSetup() aquí mismo (la verificación del banco se abre encima). 4. /api/pagos/stripe/prueba/confirmar lo
  *   consulta en Stripe y empieza los 7 días. El día 8 el cron cobra el primer mes con la tarjeta guardada.
  */
+/**
+ * ¿Le apareció el formulario de Stripe? (15 dic 2026). card_form_ready con los segundos que tardó, o card_form_fail:
+ * "error" si Stripe avisó que no pudo cargar, "slow" si a los 10 s seguía sin aparecer. Una vez cada uno por pantalla.
+ */
+function useLoadWatch(where: CardAskWhere | undefined) {
+  const t0 = useRef(Date.now());
+  const done = useRef({ ready: false, fail: false });
+  useEffect(() => {
+    const id = setTimeout(() => {
+      if (!done.current.ready && !done.current.fail && where) { done.current.fail = true; track("card_form_fail", { where, reason: "slow" }); }
+    }, 10_000);
+    return () => clearTimeout(id);
+  }, [where]);
+  return useMemo(() => ({
+    ready: () => {
+      if (done.current.ready) return; done.current.ready = true;
+      if (where) track("card_form_ready", { where, secs: Math.min(300, Math.round((Date.now() - t0.current) / 1000)) });
+    },
+    error: () => { if (done.current.fail) return; done.current.fail = true; if (where) track("card_form_fail", { where, reason: "error" }); },
+  }), [where]);
+}
+
 /**
  * Lo que la persona hace en el formulario de Stripe, sin ningún dato de la tarjeta: tocó el primer campo (card_form_start,
  * por onFirstInput, el mismo contador del pedido), lo llenó completo (card_complete) y tocó el botón (card_submit). Una vez cada uno.
@@ -159,6 +182,7 @@ export function StripeTrialPay(props: { choice: PlanChoice; submitLabel: string;
 
 function TrialInner({ choice, submitLabel, accepted, consentText, onSaved, onConsentFix, onStart, onFirstInput, beforeStart, where }: Parameters<typeof StripeTrialPay>[0]) {
   const watch = useCardWatch(where, onFirstInput);
+  const load = useLoadWatch(where);
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
@@ -209,7 +233,7 @@ function TrialInner({ choice, submitLabel, accepted, consentText, onSaved, onCon
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <PaymentElement onReady={() => setReady(true)} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "auto" } } }} />
+      <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "auto" } } }} />
       {consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
