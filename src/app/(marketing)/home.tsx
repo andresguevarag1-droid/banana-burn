@@ -26,6 +26,7 @@ import { VariantView } from "./variant-view";
 import { cardTrust } from "@/lib/card-trust";
 import { SecurePay, TrialTimeline, UnderCta } from "@/components/card-trust";
 import { Tp } from "@/components/tp";
+import { Comparison, ValueStack } from "./valor";
 
 // Cuerpo de la portada (page.tsx) y de sus variantes por anuncio (anuncio/[variante]/page.tsx, #285): solo cambia el hero.
 
@@ -33,9 +34,9 @@ const SAVE = Math.max(...PLANS.map(annualSavingPct));
 /** #357: desde el 1 dic se paga al registrarse: el plan se arma gratis, pero el botón ya no promete "gratis". */
 const cta = () => (payNowNow() ? "Crear mi plan" : "Crear mi plan gratis");
 
-const TITLE = "Banana Burn: tu entrenador personal en el celular";
+const TITLE = "Banana Burn: tu entrenador personal y rutina de gym en el celular";
 /** Descripción según la fecha (offer.ts): la prueba nunca pide tarjeta; dejarla lista da 50 % del primer mes. */
-const description = () => `La app que reemplaza a tu entrenador personal: qué hacer hoy, con cuánto peso y cuántas repeticiones, con cada ejercicio animado. ${offer().seo}`;
+const description = () => `Rutina de gym o de casa hecha para ti, para bajar grasa y ganar músculo: qué ejercicio hacer hoy, con cuánto peso y cuántas repeticiones, con cada ejercicio animado. ${offer().seo}`;
 
 export function homeMetadata(): Metadata {
   const d = description();
@@ -175,6 +176,9 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
       {/* 2b. LO MEJOR: lo que hace distinto a Banana Burn, en los primeros dos deslizamientos */}
       <Showcase />
 
+      {/* 2c. 15 dic: por qué le gana a lo de siempre (entrenador, rutinas de internet, gym sin plan) */}
+      <Comparison />
+
       {/* 3. CÓMO FUNCIONA: 3 pasos */}
       <section id="como-funciona" aria-labelledby="como-t" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="flex items-end justify-between gap-4">
@@ -248,6 +252,9 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
           </div>
         </div>
       </section>
+
+      {/* 15 dic: todo lo que entra por el primer mes, solo mientras se paga al registrarse (primer mes al 50 %) */}
+      {payNowNow() && <ValueStack />}
 
       <OfferBand />
 
