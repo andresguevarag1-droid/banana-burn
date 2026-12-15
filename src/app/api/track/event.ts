@@ -34,6 +34,10 @@ export const FUNNEL_EVENTS = [
   // (card_submit), con el `where` del pedido. Separa "llenó la tarjeta y dudó" de "ni la tocó" y de "tocó pagar y falló".
   "card_complete",
   "card_submit",
+  // 15 dic 2026: ¿cargó el formulario de Stripe? card_form_ready con los segundos que tardó; card_form_fail si dio error
+  // (reason "error") o si a los 10 s seguía sin aparecer (reason "slow"). Separa "no lo tocó" de "no le apareció".
+  "card_form_ready",
+  "card_form_fail",
   "card_step_error",
   "card_tilopay_hint",
   // #362: tarjeta de otro país desde Instagram/Facebook: se le pidió abrir el pago en Chrome o Safari (card_browser_ask),
@@ -124,6 +128,8 @@ const STRICT: Partial<Record<string, Rule>> = {
   card_form_start: { key: "where", ok: isWhere },
   card_complete: { key: "where", ok: isWhere },
   card_submit: { key: "where", ok: isWhere },
+  card_form_ready: { key: "where", ok: isWhere, also: { key: "secs", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 300 } },
+  card_form_fail: { key: "where", ok: isWhere, also: { key: "reason", ok: (v) => v === "error" || v === "slow" } },
   card_step_error: { key: "where", ok: isWhere, also: { key: "reason", ok: (v) => (FAIL_KINDS as readonly unknown[]).includes(v) } },
   card_tilopay_hint: { key: "where", ok: isWhere },
   card_browser_ask: { key: "where", ok: isWhere },

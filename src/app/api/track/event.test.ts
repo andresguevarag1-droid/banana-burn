@@ -27,3 +27,16 @@ describe("email_click (#320)", () => {
     expect(cleanEvent({ name: "email_click" })).toBeNull();
   });
 });
+
+describe("carga del formulario de Stripe (15 dic 2026)", () => {
+  it("acepta card_form_ready con segundos y card_form_fail con error o slow", () => {
+    expect(cleanEvent({ name: "card_form_ready", props: { where: "bienvenida", secs: 3 } })?.props).toMatchObject({ where: "bienvenida", secs: 3 });
+    expect(cleanEvent({ name: "card_form_fail", props: { where: "bienvenida", reason: "slow" } })?.props).toMatchObject({ reason: "slow" });
+    expect(cleanEvent({ name: "card_form_fail", props: { where: "bienvenida", reason: "error" } })).not.toBeNull();
+  });
+  it("rechaza valores raros", () => {
+    expect(cleanEvent({ name: "card_form_ready", props: { where: "bienvenida", secs: -1 } })).toBeNull();
+    expect(cleanEvent({ name: "card_form_fail", props: { where: "bienvenida", reason: "otro" } })).toBeNull();
+    expect(cleanEvent({ name: "card_form_ready", props: { where: "x", secs: 2 } })).toBeNull();
+  });
+});
