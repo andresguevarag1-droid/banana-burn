@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowCounterClockwise, ArrowRight, Barbell, Check, CreditCard, House, Lock, Scales, Scroll, Syringe, Timer,
+  ArrowCounterClockwise, ArrowRight, Barbell, Buildings, Check, CreditCard, House, Lock, Scroll, Syringe, Timer,
 } from "@/components/icons";
 import { Phone } from "@/components/phone";
 import { Pricing } from "@/components/pricing";
-import { PLANS, annualSavingPct } from "@/lib/plans";
+import { PLANS, annualSavingPct, usd } from "@/lib/plans";
 import { TRIAL_DAYS } from "@/lib/copy";
 import { Faq } from "./parts";
 import { StickyCta } from "./sticky-cta";
 import { InstallSection } from "./install-section";
-import { OfferBand, PlatanitaSection } from "./new-sections";
+import { OfferBand } from "./new-sections";
 import { Showcase } from "./showcase";
 import { AppTour } from "./app-tour";
 import { HeroPlayer } from "./hero-player";
@@ -20,7 +20,7 @@ import { FaqCta, FROM, SIGNUP, homeFaq } from "./content";
 import { offer } from "@/lib/offer";
 import { cardRequiredNow, payNowNow } from "@/lib/card-required";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
-import { PROMO_PCT } from "@/lib/trial";
+import { PROMO_PCT, promoPrice } from "@/lib/trial";
 import { GENERAL_VARIANT, HERO_VARIANTS, type HeroVariantKey } from "@/lib/landing-variants";
 import { VariantView } from "./variant-view";
 import { cardTrust } from "@/lib/card-trust";
@@ -59,12 +59,7 @@ const POSE = {
   saluda: `${UGC_BASE}hf_20261023_061412_513c4e96-cb2a-46a6-ad65-6065ac48bb64.png`,
 };
 
-/** Los tres pilares del método. */
-const PILLARS: { n: string; t: string; d: string }[] = [
-  { n: "01", t: "Fuerza que sube cada semana", d: "Cada serie trae el peso exacto. Si completas tus repeticiones, la próxima vez sube. Así le pides al cuerpo que reconstruya músculo." },
-  { n: "02", t: "Ejercicios novedosos, a tu nivel", d: "Variantes que rotan cada semana para que no te estanques, con técnica animada por Coach Banana. En gym, en casa o sin equipo." },
-  { n: "03", t: "Proteína suficiente, con tu comida", d: "Sin proteína no hay músculo. Con Entreno + Nutrición sabes cuánta comer y la registras con la comida latina que ya comes." },
-];
+
 
 /** Lo que hace la app, entendido en 5 segundos. */
 /** #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse: sin "Sin tarjeta". Se calcula en cada render. */
@@ -73,16 +68,16 @@ const heroTrust = (now = new Date()) => payNowNow(now)
   : [`${TRIAL_DAYS} días gratis`, cardRequiredNow(now) ? "Hoy no se cobra nada" : "Sin tarjeta", "Cancelas cuando quieras", "Te enseñamos desde cero"];
 
 const STEPS: [string, string][] = [
-  ["Cuéntanos de dónde vienes", "Tu peso, tu meta, cuántos días puedes entrenar y con qué equipo. Toma 2 minutos."],
-  ["Recibe tu rutina de recomposición", "Tu plan de la semana, con cada ejercicio, series, repeticiones y el peso que te toca."],
-  ["Entrena y deja que se ajuste solo", "Registras tus series y el plan sube las cargas. Cada semana lee tu peso real y corrige el rumbo."],
+  ["Responde 7 preguntas", "Tu meta, tu nivel, cuántos días puedes y si entrenas en gym o en casa. Toma 1 minuto y ves tu plan antes de pagar."],
+  ["Activa tu primer mes", `${usd(promoPrice("entreno"))} con garantía de 7 días: si no es para ti, te devolvemos el 100 %. Cancelas cuando quieras desde Mi plan.`],
+  ["Entrena hoy mismo", "La app te dice cada ejercicio, el peso y las repeticiones. Cuando completas tus series, la próxima vez el peso sube solo."],
 ];
 
 const FOR_WHO: { icon: typeof Syringe; t: string; d: string }[] = [
   { icon: Barbell, t: "Nunca has entrenado", d: "No sabes qué hacer en el gym ni cuánto peso usar. Te lo enseñamos paso a paso." },
   { icon: Timer, t: "Tienes poco tiempo", d: "Sesiones de 15 a 60 minutos, y entrenos exprés de 10 minutos para los días apretados." },
   { icon: House, t: "Entrenas en casa o en el gym", d: "El plan usa lo que tienes: gym, mancuernas, bandas o sin equipo." },
-  { icon: Scales, t: "Estás bajando de peso rápido", d: "Con dieta o con Ozempic o Mounjaro. Quieres que lo que bajes sea grasa, no tu músculo." },
+  { icon: Buildings, t: "Tienes gym en tu condominio", d: "Lo pagas en el mantenimiento y casi nunca bajas. Te decimos qué hacer con lo que hay ahí." },
 ];
 
 const risk = (): [typeof Lock, string][] => [
@@ -170,14 +165,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
             </li>
           ))}
         </ul>
-        <p className="mt-6 max-w-[62ch] text-lg font-semibold text-ink text-pretty">Cuando bajas rápido, parte de lo que pierdes es músculo: por eso te ves flácido, tienes menos fuerza y es más fácil recuperar el peso. La buena noticia: el músculo se recupera, y te enseñamos cómo.</p>
       </section>
-
-      {/* 2b. LO MEJOR: lo que hace distinto a Banana Burn, en los primeros dos deslizamientos */}
-      <Showcase />
-
-      {/* 2c. 15 dic: por qué le gana a lo de siempre (entrenador, rutinas de internet, gym sin plan) */}
-      <Comparison />
 
       {/* 3. CÓMO FUNCIONA: 3 pasos */}
       <section id="como-funciona" aria-labelledby="como-t" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
@@ -211,30 +199,25 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
         <p className="mt-3 text-sm text-muted">Capturas reales de la app en modo demostración, con datos de ejemplo.</p>
       </section>
 
-      {/* 6. MÉTODO: por qué funciona, explicado simple */}
-      <section aria-labelledby="metodo" className="pt-16 sm:pt-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="relative overflow-hidden rounded-[2.25rem] bg-ink p-6 text-white sm:p-12 lg:p-16">
-            <Image src={POSE.barra} alt="" width={420} height={420} sizes="224px" className="pointer-events-none absolute right-8 top-8 hidden w-44 lg:block xl:right-12 xl:top-10 xl:w-56" />
-            <p className="w-fit rounded-full bg-banana px-3.5 py-1.5 text-sm font-extrabold text-ink">El método</p>
-            <h2 id="metodo" className="mt-5 max-w-3xl lg:max-w-[calc(100%-12rem)] xl:max-w-3xl text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] text-balance"><Tp>
-              Menos grasa, <span className="text-banana">más músculo</span>, al mismo tiempo.
-            </Tp></h2>
-            <ol className="mt-8 grid gap-3 lg:grid-cols-3">
-              {PILLARS.map((p) => (
-                <li key={p.n} className="rounded-[1.5rem] bg-white/[.06] p-5 sm:p-6">
-                  <p className="text-3xl font-extrabold tabular-nums text-banana">{p.n}</p>
-                  <h3 className="mt-2 text-lg font-extrabold text-balance">{p.t}</h3>
-                  <p className="mt-1.5 leading-relaxed text-white/75 text-pretty">{p.d}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
+      {/* 2c. 15 dic: por qué le gana a lo de siempre (entrenador, rutinas de internet, gym sin plan) */}
+      <Comparison />
+
+      {/* 2b. LO MEJOR: lo que hace distinto a Banana Burn, en los primeros dos deslizamientos */}
+      <Showcase />
+
+      {/* 15 dic: todo lo que entra por el primer mes, solo mientras se paga al registrarse (primer mes al 50 %) */}
+      {payNowNow() && <ValueStack />}
+
+      {!payNowNow() && <OfferBand />}
+
+      {/* 10. PRECIOS */}
+      <section id="precios" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
+        <div className="mx-auto mb-10 max-w-3xl text-center">
+          <h2 className={H2}><Tp>Menos que una sesión con un entrenador.</Tp></h2>
+          <p className="mt-4 text-lg text-muted text-pretty">{o.pricingIntro(SAVE)}</p>
         </div>
+        <Pricing initialBilling="mes" recommended="entreno" trialGuarantee={o.guarantee} />
       </section>
-
-
-      <PlatanitaSection />
 
       {/* 9. FUNDADOR: historia real, sin testimonios inventados */}
       <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
@@ -253,27 +236,13 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
         </div>
       </section>
 
-      {/* 15 dic: todo lo que entra por el primer mes, solo mientras se paga al registrarse (primer mes al 50 %) */}
-      {payNowNow() && <ValueStack />}
+      <Faq id="faq" items={faqItems} aside={<FaqCta cta="faq" />} />
 
-      <OfferBand />
-
-      {/* 10. PRECIOS */}
-      <section id="precios" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
-        <div className="mx-auto mb-10 max-w-3xl text-center">
-          <h2 className={H2}><Tp>Menos que una sesión con un entrenador.</Tp></h2>
-          <p className="mt-4 text-lg text-muted text-pretty">{o.pricingIntro(SAVE)}</p>
-        </div>
-        <Pricing trialGuarantee={o.guarantee} />
-      </section>
+      {v && trial}
 
       {/* 11. EXTRAS: temporadas deportivas y GPS (secundario para quien llega de un anuncio) */}
 
       <InstallSection />
-
-      <Faq id="faq" items={faqItems} aside={<FaqCta cta="faq" />} />
-
-      {v && trial}
 
       {/* 12. CTA FINAL con el mono */}
       <section data-sticky-hide className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">

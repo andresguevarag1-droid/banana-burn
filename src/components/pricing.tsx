@@ -64,8 +64,8 @@ const guarantees = (trial: readonly [string, string]) => [
  * Planes con el anual anclado. `recommended` decide qué plan va destacado (por defecto el completo;
  * el muro de planes lo elige según el uso de la prueba). `loggedIn` evita leer la sesión cuando ya se sabe.
  */
-export function Pricing({ recommended = "completo", loggedIn: known, reason, trialGuarantee, trialLabel, compact = false }: { compact?: boolean; trialLabel?: string; recommended?: PlanId; loggedIn?: boolean; reason?: string; trialGuarantee?: readonly [string, string] } = {}) {
-  const [b, setB] = useState<Billing>("anual");
+export function Pricing({ initialBilling = "anual", recommended = "completo", loggedIn: known, reason, trialGuarantee, trialLabel, compact = false }: { /** 15 dic: la portada abre en mensual (la meta es el plan mensual). */ initialBilling?: Billing; compact?: boolean; trialLabel?: string; recommended?: PlanId; loggedIn?: boolean; reason?: string; trialGuarantee?: readonly [string, string] } = {}) {
+  const [b, setB] = useState<Billing>(initialBilling);
   const loggedIn = useLoggedIn(known);
   const checkout = useCheckout();
   const save = Math.max(...PLANS.map(annualSavingPct));

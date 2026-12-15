@@ -56,7 +56,8 @@ export const homeFaq = (now = new Date()) => {
   const pick = (q: string) => f.find(([k]) => k === q)!;
   return withTrustFaq([
     ["Nunca he entrenado. ¿Me sirve?", "Sí, está hecha para empezar de cero. Tu primer entreno es guiado paso a paso, cada ejercicio trae su animación y en Aprende a entrenar tienes 10 lecciones de 30 segundos. La primera semana Coach Banana aprende tus pesos."] as const,
-    pick("Uso Ozempic o Mounjaro. ¿Es para mí?"),
+    // 15 dic: el gym del condominio es el ángulo que mejor convierte en anuncios.
+    ["¿Me sirve para el gym de mi condominio?", "Sí. Al empezar marcas el equipo que tienes, y tu plan usa solo eso: mancuernas, máquinas, barra o nada. Si una máquina no está, la app te da otro ejercicio que trabaja lo mismo."] as const,
     pick("¿Sirve si entreno en casa o sin equipo?"),
     ["¿Cuánto tiempo al día necesito?", "Tú eliges: sesiones de 15 a 60 minutos, de 3 a 6 días por semana. En los días apretados hay entrenos exprés de 10, 20 o 30 minutos sin equipo."] as const,
     // #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse (offer.ts).
@@ -67,6 +68,7 @@ export const homeFaq = (now = new Date()) => {
     pick("¿Por qué pagar si hay rutinas gratis en internet?"),
     pick("¿Cuánto peso voy a bajar?"),
     pick("¿Qué diferencia hay entre los planes?"),
+    pick("Uso Ozempic o Mounjaro. ¿Es para mí?"),
   ] as (readonly [string, string])[], cardTrust("es-419", now), ["Nunca he entrenado. ¿Me sirve?", "¿Sirve si entreno en casa o sin equipo?", "¿Me cobran algo hoy?", "¿Cómo cancelo? ¿Hay reembolso?"]);
 };
 
