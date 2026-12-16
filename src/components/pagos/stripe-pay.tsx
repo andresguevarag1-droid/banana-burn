@@ -32,7 +32,7 @@ export function StripePay(props: { choice: PlanChoice; amountMinor: number; subm
   const stripe = useMemo(getStripe, []);
   if (!PK) return <p className="text-sm text-muted">Este pago no está disponible por ahora.</p>;
   return (
-    <Elements stripe={stripe} options={{ mode: "payment", amount: props.amountMinor, currency: "usd", setupFutureUsage: "off_session", appearance, locale: "es-419" }}>
+    <Elements stripe={stripe} options={{ mode: "payment", amount: props.amountMinor, currency: "usd", setupFutureUsage: "off_session", allowedPaymentMethodTypes: ["card"], appearance, locale: "es-419" }}>
       <Inner {...props} />
     </Elements>
   );
@@ -120,7 +120,7 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
         {busy ? <CircleNotch className="size-5 animate-spin" aria-hidden /> : null}
         {busy ? "Procesando tu pago" : submitLabel}
       </button>
-      <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Pago seguro procesado por Stripe para Atlas Solutions CR LLC. Banana Burn nunca ve el número de tu tarjeta.</p>
+      <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Pago seguro procesado por Stripe para Atlas Solutions CR LLC. Banana Burn nunca ve el número de tu tarjeta. En tu estado de cuenta aparece como ATLASLLC* BANANA BURN.</p>
       {switcher}
     </form>
   );
@@ -174,7 +174,7 @@ export function StripeTrialPay(props: { choice: PlanChoice; submitLabel: string;
   const stripe = useMemo(getStripe, []);
   if (!PK) return <p className="text-sm text-muted">Este beneficio no está disponible por ahora.</p>;
   return (
-    <Elements stripe={stripe} options={{ mode: "setup", currency: "usd", setupFutureUsage: "off_session", appearance, locale: "es-419" }}>
+    <Elements stripe={stripe} options={{ mode: "setup", currency: "usd", setupFutureUsage: "off_session", allowedPaymentMethodTypes: ["card"], appearance, locale: "es-419" }}>
       <TrialInner {...props} />
     </Elements>
   );
