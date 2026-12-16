@@ -58,7 +58,7 @@ const CSP = [
   `object-src 'none'`,
   `base-uri 'self'`,
   `form-action 'self' ${ONVO}`,
-  `frame-ancestors 'none'`,
+  `frame-ancestors 'self'`,
   !isDev && `upgrade-insecure-requests`,
 ].filter(Boolean).join("; ");
 
@@ -66,7 +66,7 @@ const securityHeaders = [
   { key: "Content-Security-Policy", value: CSP },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   // Cámara solo para fotos de progreso (nuestro origen); pago para el formulario de ONVO (Apple/Google Pay).
