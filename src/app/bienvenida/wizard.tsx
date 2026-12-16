@@ -152,10 +152,10 @@ export function payNowRows(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): [string, s
   const full = PLANS.find((p) => p.id === c.plan)!.price;
   const first = c.billing === "mes" ? t("{price}, tu primer mes al 50 %", { price: money2(todayPrice(c)) }) : t("{price} del plan anual", { price: money2(todayPrice(c)) });
   return [
-    [t("Hoy"), first, t("Entrenas en el momento, con todo incluido.")],
+    [t("Hoy"), first, t("Entrenas hoy mismo con tu plan.")],
     [t("Días 1 a {n}", { n: GUARANTEE_DAYS }), t("Garantía de {n} días", { n: GUARANTEE_DAYS }), t("Si no es para ti, pides tu devolución en Mi plan y te devolvemos el 100 %.")],
     c.billing === "mes"
-      ? [t("Desde el mes 2"), t("{full} al mes", { full: money2(full.mes) }), t("Se cobra solo cada mes. Si el cobro no pasa, el acceso se pausa hasta pagar. Cancelas en 2 toques desde Mi plan.")]
+      ? [t("Desde el mes 2"), t("{full} al mes", { full: money2(full.mes) }), t("Se cobra solo cada mes. Cancelas en 2 toques desde Mi plan, sin llamadas.")]
       : [t("En un año"), t("Se renueva a {full}", { full: money2(full.anual) }), t("Cancelas en 2 toques desde Mi plan, sin llamadas.")],
   ];
 }
@@ -713,14 +713,12 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
                 </div>
               )}
               <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{payNow ? t("Tu plan está listo. Empieza hoy") : t("Deja tu tarjeta para empezar tus {n} días gratis", { n: socio?.trialDays ?? TRIAL_DAYS })}</h1>
-              <p className="mt-2 text-muted text-pretty">{payNow ? t("Entreno, Coach Banana, nutrición y Banana Shield desde el primer minuto.") : t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>
+              <p className="mt-2 text-muted text-pretty">{payNow ? (choice.plan === "completo" ? t("Entreno, Coach Banana, nutrición y Banana Shield desde el primer minuto.") : t("Tu rutina, el peso de cada serie y Coach Banana desde el primer minuto.")) : t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>
             </div>
-            {/* #357: lo que ya armamos para esta persona, justo antes de pagar (las ganas se refuerzan con su propio plan). */}
-            {payNow && <PlanReady items={readyItems} />}
+            {/* 15 dic 2026: con pago hoy, el formulario sube: antes la tarjeta empezaba a ~1,360 px (casi 2 pantallas de celular) y
+                nadie la tocaba. Plan elegido → tarjeta; el resumen del plan y los pasos del cobro van debajo del botón. */}
             <PlanPicker value={choice} onChange={setChoice} disabled={pending} promo />
-            {/* Hoy $0, aviso y primer cobro con su fecha y su monto, en vez de una línea de texto (sigue en requiredLine para las pruebas y el lector). */}
-            {payNow ? <ChargeSteps payNow ariaLabel={payNowLine(choice, t)} rows={payNowRows(choice, t)} />
-              : <ChargeSteps ariaLabel={requiredLine(chargeDay, choice, t)} rows={chargeRows(chargeDay, choice, t)} />}
+            {!payNow && <ChargeSteps ariaLabel={requiredLine(chargeDay, choice, t)} rows={chargeRows(chargeDay, choice, t)} />}
             {payments || demo ? (
               <>
                 {payNow ? (
@@ -740,6 +738,9 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
                   <CardForm choice={choice} demo={demo} stripeTrial={!!socio} submitLabel={t("Empezar mis {n} días gratis", { n: TRIAL_DAYS })} onSaved={(r) => finish(r)} beforeRedirect={saveBeforeTilopay} where="bienvenida" note={null}
                     consent={(promo = true) => consentFor({ button: t("Empezar mis {n} días gratis", { n: TRIAL_DAYS }), ...choice, promo, day: chargeDay }, t)} />
                 )}
+                {/* Con pago hoy: hoy, la garantía y el mes 2, y lo que ya armamos para esta persona, debajo del botón. */}
+                {payNow && <ChargeSteps payNow ariaLabel={payNowLine(choice, t)} rows={payNowRows(choice, t)} />}
+                {payNow && <PlanReady items={readyItems} />}
                 {/* #323: quién guarda la tarjeta y qué garantizamos, pegado al formulario. */}
                 <SecurePay trust={trustCopy(locale, payNow)} />
               </>
