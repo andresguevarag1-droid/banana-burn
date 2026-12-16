@@ -12,7 +12,8 @@ import "server-only";
 //                                                         automatic_payment_methods[enabled]:true, metadata[...] }
 //   Consultar      GET  /v1/payment_intents/:id        (expand[]=payment_method)
 //   Renovación     POST /v1/payment_intents            { amount, currency, customer, payment_method, off_session:true, confirm:true }
-//                  con Idempotency-Key = la orden: repetirlo dentro de 24 h devuelve el MISMO cobro (así se "consulta").
+//                  con Idempotency-Key = la orden: repetirlo dentro de 24 h devuelve el MISMO cobro. Después cobraría otra
+//                  vez: un cobro por confirmar se busca por su orden (findIntentByOrder).
 //   Webhook        cabecera Stripe-Signature "t=…,v1=…" = HMAC-SHA256(secreto, "t.cuerpo").
 // Regla de oro (igual que Tilopay): solo lo que Stripe responde servidor a servidor (o un webhook firmado) da acceso.
 import { createHmac, timingSafeEqual } from "node:crypto";

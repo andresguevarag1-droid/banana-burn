@@ -25,7 +25,7 @@ import { chargeBusy, chargeView, type Promo, type TrialChargeRow } from "@/lib/t
 import { PROMO_ID, REMINDER_DAYS_BEFORE, amountMinorFor, discountedMinor, firstChargeMinor } from "@/lib/trial";
 import { estimatePeriodEnd, expectedAmountMinor, profilePlanFor } from "@/lib/onvo";
 import {
-  StripeError, chargeSavedCard, createCardSetupIntent, createCustomer, createPayTodayIntent, createTrialSetupIntent, getPaymentIntent, getSetupIntent, intentOutcome, isPromoOrder,
+  StripeError, chargeSavedCard, createCardSetupIntent, createCustomer, createPayTodayIntent, createTrialSetupIntent, findIntentByOrder, getPaymentIntent, getSetupIntent, intentOutcome, isPromoOrder,
   isStripeConfigured, isStripeTestMode, isTrialOrder, orderFromSubId, payTodayOrder, publishableKey, renewalOrder, setupCardOf, stripeOfferedTo, stripeSubId,
   trialOrder, type ChargeOutcome, type SavedStripeCard, type StripeEvent, type StripeSetupIntent,
 } from "@/lib/stripe";
@@ -314,6 +314,25 @@ async function piOfOrder(db: SupabaseClient, order: string | null): Promise<stri
   return typeof pi === "string" ? pi : null;
 }
 
+/**
+ * ¿Qué pasó con un cobro por confirmar? Se busca por su orden en Stripe. Repetirlo a ciegas cobraría otra vez: Stripe olvida la
+ * Idempotency-Key después de 24 h. El cliente del cobro es el de la tarjeta de ese día: se mira el de la suscripción y el de la
+ * tarjeta actual. null: Stripe no tiene ningún cobro de esa orden. Sin respuesta de Stripe: "unknown", y se vuelve a mirar después.
+ */
+async function lookupRenewal(customers: (string | null | undefined)[], order: string): Promise<ChargeOutcome | null> {
+  const ids = [...new Set(customers.filter((c): c is string => !!c?.startsWith("cus_")))];
+  if (!ids.length) return { state: "unknown", error: "sin cliente de Stripe para consultar el cobro" };
+  try {
+    for (const id of ids) {
+      const pi = await findIntentByOrder(id, order);
+      if (pi) return intentOutcome(pi);
+    }
+    return null;
+  } catch (e) {
+    return { state: "unknown", error: `no se pudo consultar el cobro: ${e instanceof Error ? e.message : String(e)}` };
+  }
+}
+
 async function renewOne(db: SupabaseClient, r: RenewalRow, now: Date, canCharge: () => boolean): Promise<RenewalStep["do"] | "omitido"> {
   if (!r.plan || !r.billing || !r.current_period_end) return "omitido";
   const at = now.toISOString();
@@ -335,11 +354,25 @@ async function renewOne(db: SupabaseClient, r: RenewalRow, now: Date, canCharge:
   const { data: card } = await db.from("payment_methods").select("provider,provider_customer_id,provider_payment_method_id,status").eq("user_id", r.user_id).maybeSingle();
   let outcome: ChargeOutcome["state"] | "sin_tarjeta";
   let reason = "";
-  if (!card || card.provider !== "stripe" || card.status !== "active" || !card.provider_customer_id) {
-    outcome = waiting ? "unknown" : "sin_tarjeta";
+  const found = waiting ? await lookupRenewal([r.provider_customer_id, card?.provider === "stripe" ? (card.provider_customer_id as string | null) : null], order) : null;
+  if (waiting && !found) {
+    // Nunca llegó a Stripe: se cobra con la misma orden, salvo que la persona haya cancelado mientras tanto.
+    const { data: cur } = await db.from("subscriptions").select("cancel_at_period_end").eq("id", r.id).maybeSingle();
+    if (!cur || (cur as { cancel_at_period_end: boolean }).cancel_at_period_end) {
+      await releaseChargeKey(db, keyOf(r), "cancelada antes de cobrar");
+      await db.from("subscriptions").update({ renewal_attempts: Math.max(0, attempt - 1), last_renewal_error: null, next_renewal_attempt_at: null, updated_at: nowIso() }).eq("id", r.id);
+      return "omitido";
+    }
+    if (!canCharge()) return "omitido";
+  }
+  if (found) {
+    outcome = found.state;
+    reason = found.state === "declined" ? `${found.code}: ${found.description}` : found.state === "unknown" ? found.error : "";
+  } else if (!card || card.provider !== "stripe" || card.status !== "active" || !card.provider_customer_id) {
+    outcome = "sin_tarjeta";
     reason = "sin tarjeta de Stripe guardada";
   } else {
-    // Un cobro nuevo reserva antes la llave única (0062). Repetir la orden pendiente no la necesita: Stripe devuelve el mismo cobro.
+    // Un cobro nuevo reserva antes la llave única (0062). La orden pendiente ya la tiene reservada.
     if (!waiting && (await reserveChargeKey(db, { ...keyOf(r), origen: "renovacion", referencia: order })) !== "reservada") {
       await db.from("subscriptions").update({ renewal_attempts: r.renewal_attempts, last_renewal_error: r.last_renewal_error, next_renewal_attempt_at: new Date(now.getTime() + 3600_000).toISOString(), updated_at: nowIso() }).eq("id", r.id);
       return "omitido";

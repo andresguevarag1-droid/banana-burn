@@ -262,6 +262,74 @@ describe("guardar una tarjeta sin cobrar hoy (condominio)", () => {
   });
 });
 
+describe("renovación por confirmar: se busca en Stripe, no se repite a ciegas", () => {
+  const END = new Date("2027-01-11T18:00:00.000Z");
+  const DUE = new Date(END.getTime() + 3600_000);
+  const card = { user_id: U, provider: "stripe", provider_customer_id: "cus_1111", provider_payment_method_id: "pm_1", status: "active" };
+  const start = (over: Record<string, unknown> = {}) => setup({
+    subscriptions: [sub({ provider: "stripe", provider_customer_id: "cus_1111", provider_subscription_id: "str:bbs-x", current_period_start: "2026-12-11T18:00:00.000Z", current_period_end: END.toISOString(), ...over })],
+    payment_methods: [{ ...card }],
+  });
+  const sweep = (d: Date) => { vi.setSystemTime(d); return sb.sweepStripeRenewals(d); };
+  const later = (days: number) => new Date(DUE.getTime() + days * DAY);
+
+  it("cobró y se cortó la respuesta: 3 días después activa el periodo y no cobra otra vez", async () => {
+    const f = start();
+    offSession = "cobra_y_se_corta";
+    expect(await sweep(DUE)).toMatchObject({ pending: 1 });
+    offSession = "ok";
+    expect(await sweep(later(3))).toMatchObject({ renewed: 1 });
+    expect(charges()).toHaveLength(1);
+    expect(f.tables.subscriptions[0]).toMatchObject({ status: "active", last_renewal_error: null, renewal_attempts: 0 });
+    expect(Date.parse(String(f.tables.subscriptions[0].current_period_end))).toBeGreaterThan(END.getTime());
+  });
+
+  it("lo encuentra aunque la tarjeta ya no esté guardada", async () => {
+    const f = start();
+    offSession = "cobra_y_se_corta";
+    await sweep(DUE);
+    f.tables.payment_methods[0].status = "disconnected";
+    expect(await sweep(later(2))).toMatchObject({ renewed: 1 });
+    expect(charges()).toHaveLength(1);
+  });
+
+  it("nunca llegó a Stripe: se cobra una sola vez, con la misma orden", async () => {
+    start();
+    offSession = "sin_respuesta";
+    await sweep(DUE);
+    offSession = "ok";
+    expect(await sweep(later(2))).toMatchObject({ renewed: 1 });
+    expect(pis).toHaveLength(1);
+    expect(new Set(charges().map((c) => c.key)).size).toBe(1);
+  });
+
+  it("nunca llegó y la persona canceló mientras tanto: no se le cobra", async () => {
+    const f = start();
+    offSession = "sin_respuesta";
+    await sweep(DUE);
+    offSession = "ok";
+    f.tables.subscriptions[0].cancel_at_period_end = true;
+    await sweep(later(2));
+    expect(pis).toHaveLength(0);
+    expect(charges()).toHaveLength(1);
+    expect(f.tables.subscriptions[0].status).toBe("canceled");
+    expect(f.tables.charge_keys.every((k) => k.estado === "liberado")).toBe(true);
+  });
+
+  it("Stripe no responde la consulta: no cobra y lo vuelve a mirar después", async () => {
+    const f = start();
+    offSession = "cobra_y_se_corta";
+    await sweep(DUE);
+    offSession = "ok";
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("red"); }));
+    expect(await sweep(later(2))).toMatchObject({ pending: 1 });
+    expect(String(f.tables.subscriptions[0].last_renewal_error)).toMatch(/^revisar:/);
+    vi.stubGlobal("fetch", vi.fn(stripeApi));
+    expect(await sweep(later(3))).toMatchObject({ renewed: 1 });
+    expect(charges()).toHaveLength(1);
+  });
+});
+
 describe("retos y temporadas: un solo pago", () => {
   const buy = (f: ReturnType<typeof setup>) => cp.openPurchase(f.db, viewer(), { slug: "abdomen-21", title: "reto Abdomen", amountMinor: 449, listMinor: 499, discountPct: 10, page: "/pago/reto" });
 
