@@ -8,24 +8,24 @@ import { Check } from "@/components/icons";
 type Tab = { id: string; label: string; title: string; body: string; points: string[]; src?: string; motion?: true; plan?: string };
 
 const TABS: Tab[] = [
-  { id: "hoy", label: "Tu día", src: "/landing/hoy2.png", title: "Abres Banana Burn y sabes qué hacer hoy.",
-    body: "Tus números del día y tu entreno, en una sola pantalla. Sin pensar, sin buscar videos.",
-    points: ["Calorías y proteína que te quedan", "El entreno que te toca y por qué importa", "Cómo va tu semana de un vistazo"] },
-  { id: "entreno", label: "Tu entreno", src: "/landing/entreno.png", title: "El peso exacto de cada serie.",
-    body: "Como si tu entrenador estuviera al lado: ves en grande cuántas repeticiones, con cuánto peso, en qué serie vas y cuánto te falta.",
-    points: ["Si completas tus repeticiones, la próxima vez sube", "Descanso cronometrado con lo que sigue", "Entrenos exprés de 10, 20 o 30 minutos"] },
+  { id: "hoy", label: "Tu día", src: "/landing/hoy-dic.webp", title: "Abres Banana Burn y sabes qué hacer hoy.",
+    body: "Tu entreno del día en una sola pantalla: qué toca, cuánto dura y cuántas series. Sin pensar, sin buscar videos.",
+    points: ["El entreno que te toca y por qué importa", "Coach Banana lo ajusta a cómo llegas hoy", "Tu semana y tu nivel, en la misma pantalla"] },
+  { id: "entreno", label: "Tu entreno", src: "/landing/entreno-dic.webp", title: "El peso exacto de cada serie.",
+    body: "Como si tu entrenador estuviera al lado: ves el ejercicio, cuántas series, cuántas repeticiones, con cuánto peso y cuánto descansar.",
+    points: ["Si completas tus repeticiones, la próxima vez sube", "Cambias de ejercicio si la máquina está ocupada", "Entrenos exprés de 10, 20 o 30 minutos"] },
   { id: "tecnica", label: "Técnica", motion: true, title: "Coach Banana te enseña cada movimiento.",
     body: "Ejercicios novedosos con animación paso a paso: dónde bajar lento, dónde empujar y qué músculo trabaja.",
     points: ["Animación en cada ejercicio clave", "Ritmo marcado: baja en 3 segundos, sube fuerte", "Alternativas si no tienes la máquina"] },
-  { id: "comida", label: "Tu comida", src: "/landing/nutricion.png", title: "Comes lo que ya comes.",
+  { id: "comida", label: "Tu comida", src: "/landing/comida-dic.webp", title: "Comes lo que ya comes.",
     body: "Arroz con pollo, tacos, arepas o un combo de comida rápida: lo registras y ves cuánto te queda.",
     points: ["Más de 1,200 alimentos y platos latinos", "Proteína suficiente para reconstruir músculo", "Recetas y menú del día"], plan: "En Entreno + Nutrición" },
-  { id: "progreso", label: "Progreso", src: "/landing/progreso.png", title: "Ves cómo cambia tu cuerpo, no solo tu peso.",
-    body: "La tendencia real de tu peso, tus medidas, tus fotos y la fuerza que vas ganando en cada ejercicio.",
-    points: ["Tendencia de peso, no el número del día", "Medidas y fotos privadas", "Fuerza por ejercicio, semana a semana"] },
-  { id: "retos", label: "Retos y niveles", src: "/landing/retos.png", title: "Engancha como un juego.",
-    body: "Subes de nivel con cada entreno, cuidas tu racha y te unes a retos con hitos y medalla al final.",
-    points: ["Niveles con premios reales", "Retos de 7 a 42 días", "Comunidad que entrena contigo"] },
+  { id: "progreso", label: "Progreso", src: "/landing/progreso-dic.webp", title: "Ves cómo crece tu fuerza, no solo tu peso.",
+    body: "La fuerza que vas ganando en cada ejercicio, la tendencia real de tu peso, tus medidas y tus fotos.",
+    points: ["Fuerza por ejercicio, semana a semana", "Tendencia de peso, no el número del día", "Medidas y fotos privadas"] },
+  { id: "nivel", label: "Tu nivel", src: "/landing/nivel-dic.webp", title: "Engancha como un juego.",
+    body: "Cada serie, tu registro del día y pesarte suman XP. Ves cuánto te falta para el siguiente nivel y cómo subir hoy.",
+    points: ["Cómo subir hoy, a un toque", "Una racha que te mantiene constante", "Niveles con recompensas"] },
 ];
 
 export function AppTour() {

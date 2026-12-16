@@ -138,7 +138,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
           </div>
 
           <div className="relative isolate mx-auto h-[460px] w-full max-w-[470px] sm:h-[640px]">
-            <Phone src="/landing/hoy2.png" alt="" sizes="220px" className="absolute left-0 top-10 hidden w-[210px] -rotate-6 opacity-95 sm:block" />
+            <Phone src="/landing/hoy-dic.webp" alt="" sizes="220px" className="absolute left-0 top-10 hidden w-[210px] -rotate-6 opacity-95 sm:block" />
             {/* El teléfono se dibuja siempre a 300 px (como en escritorio) y se escala en el celular: así nada se aprieta ni se corta. */}
             <div className="absolute left-1/2 top-0 -translate-x-1/2 sm:left-auto sm:right-0 sm:translate-x-0">
               {v

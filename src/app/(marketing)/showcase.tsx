@@ -30,8 +30,8 @@ function Screen({ src, alt }: { src: string; alt: string }) {
 type Big = { n: string; tag: string; t: string; d: string; visual: React.ReactNode };
 
 function bigCards(): Big[] {
-  const entreno = shot("entreno-top") ?? "/landing/entreno.png";
-  const coach = "/landing/coach.png";
+  const entreno = shot("entreno-top-dic") ?? "/landing/entreno-dic.webp";
+  const coach = "/landing/coach-dic.webp";
   const seasons = shot("temporadas");
   const cards: Big[] = [
     {

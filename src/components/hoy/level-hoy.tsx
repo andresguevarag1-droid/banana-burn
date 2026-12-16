@@ -50,7 +50,7 @@ export function LevelHoy({ s, training, nutrition, sex = null, locale = DEFAULT_
           ))}
         </ul>
         {risk ? (
-          <p className="mt-3 flex items-start gap-2 text-sm text-body"><BananaFlame weight="duotone" className="mt-0.5 size-5 shrink-0 text-ember-ink" />{rich(tx("Tu racha de {days} se corta a medianoche. Cualquiera de estas la mantiene."), { days: <b className="text-ember-ink">{tx(s.streak.days === 1 ? "1 día" : "{n} días", { n: s.streak.days })}</b> })}</p>
+          <p className="mt-3 flex items-start gap-2 text-sm text-body"><BananaFlame weight="duotone" className="mt-0.5 size-5 shrink-0 text-ember-ink" /><span>{rich(tx("Tu racha de {days} se corta a medianoche. Cualquiera de estas la mantiene."), { days: <b className="text-ember-ink">{tx(s.streak.days === 1 ? "1 día" : "{n} días", { n: s.streak.days })}</b> })}</span></p>
         ) : null}
         <Link href="/app/niveles" className="tap mt-2 inline-flex items-center gap-1 text-sm font-bold text-muted hover:text-ink">{tx("Ver niveles y recompensas")} <ArrowRight weight="bold" className="size-3.5" /></Link>
       </div>
