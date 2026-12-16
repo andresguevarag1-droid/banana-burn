@@ -114,7 +114,7 @@ describe("precios: los de plans.ts, con el anual primero", () => {
   it("el anual va antes que el mensual, como en la pantalla de planes", () => {
     expect(precio.indexOf("Plan anual")).toBeGreaterThanOrEqual(0);
     expect(precio.indexOf("Plan anual")).toBeLessThan(precio.indexOf("Plan mensual"));
-    expect(pricing).toMatch(/useState<Billing>\("anual"\)/);
+    expect(pricing).toMatch(/initialBilling = "anual"/);
   });
   it("la temporada incluida es la del código (desde la T2, en todos los planes)", () => {
     expect(precio).toContain(`${ANNUAL_SEASON_NOTE.replace("Incluye", "Todos los planes incluyen")}.`);
