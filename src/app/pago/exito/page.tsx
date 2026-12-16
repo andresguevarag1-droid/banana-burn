@@ -35,7 +35,7 @@ export default async function Exito({ searchParams }: { searchParams: Promise<{ 
     if (s) {
       const { data: row } = await (await createClient()).from("subscriptions").select("status, plan, billing").eq("provider_subscription_id", s).eq("user_id", v.id).maybeSingle();
       confirmed = row?.status === "active";
-      pending = row?.status === "incomplete"; // el webhook de ONVO aún no la activa
+      pending = row?.status === "incomplete"; // Stripe todavía no confirma el cobro
       target = (row?.plan as typeof target) ?? target;
       billing = (row?.billing as string | undefined) ?? null;
     } else confirmed = ent.fromSubscription && ent.plan !== "free";

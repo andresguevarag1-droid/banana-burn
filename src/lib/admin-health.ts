@@ -4,7 +4,7 @@ import "server-only";
 import type { Viewer } from "@/lib/supabase/server";
 import { createClient } from "@/lib/supabase/server";
 import { integrationsFrom, missingFor, type Integrations } from "@/lib/health";
-import { isOnvoConfigured, isOnvoOneTimeReady } from "@/lib/onvo";
+import { isStripeConfigured } from "@/lib/stripe";
 import { pingSupabase } from "@/lib/health-ping";
 import { buildInfo } from "@/lib/version";
 import { isDemoMode } from "@/lib/env";
@@ -45,7 +45,7 @@ function demoData(): Pick<OpsHealth, "errors24" | "errors7d" | "beats" | "webhoo
 }
 
 export async function getOpsHealth(v: Viewer): Promise<OpsHealth> {
-  const integrations = integrationsFrom(process.env, { full: isOnvoConfigured(), oneTime: isOnvoOneTimeReady() });
+  const integrations = integrationsFrom(process.env, isStripeConfigured());
   const base = { build: buildInfo(), demo: v.demo || isDemoMode, integrations, missing: missingFor(integrations) };
   if (v.demo) return { ...base, db: { ok: true, ms: null, via: null }, ...demoData(), migrationMissing: false };
 

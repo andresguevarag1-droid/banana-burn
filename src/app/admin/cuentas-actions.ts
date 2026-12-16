@@ -308,7 +308,7 @@ export async function revokeAccess(_: ActionState, fd: FormData): Promise<Action
     const { data, error } = await sb.rpc("admin_revoke_challenge", { p_target: target, p_slug: slug, p_reason: reason });
     if (error) return fail(pgMsg(error));
     refresh(target);
-    return ok(data === "compra" ? "Acceso quitado. Era una compra: si corresponde, reembolsa en ONVO o Tilopay. Quedó en auditoría." : "Acceso quitado. Quedó en auditoría.");
+    return ok(data === "compra" ? "Acceso quitado. Era una compra: si corresponde, reembolsa en Stripe (o en ONVO o Tilopay si el cobro es viejo). Quedó en auditoría." : "Acceso quitado. Quedó en auditoría.");
   });
 }
 

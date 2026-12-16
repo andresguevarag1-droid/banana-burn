@@ -13,11 +13,7 @@ import "server-only";
 //   Quitar tarjeta  "remove-card" (ruta NO publicada: TILOPAY_REMOVE_CARD_PATH; si falla, se marca local)
 // Los webhooks de Tilopay no vienen firmados (el algoritmo de orderHash no es público): NUNCA damos acceso por webhook.
 // Solo el resultado servidor a servidor (respuesta del cobro o consulta) cuenta.
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { resilientFetch, type FetchLike } from "./resilient-fetch";
-import type { Billing, PlanId } from "./plans";
-import { isStaff } from "./admin-perms";
-import type { Role } from "./supabase/server";
 
 if (typeof window !== "undefined") {
   throw new Error("src/lib/tilopay.ts es solo para el servidor");
@@ -44,12 +40,6 @@ export function tilopayMode(env: NodeJS.ProcessEnv = process.env): TilopayMode {
 /** ¿El motor de Tilopay corre? (cobros, renovaciones y vuelta de quien ya lo usa). En modo staff también. */
 export function isTilopayConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
   return tilopayMode(env) !== "off";
-}
-
-/** ¿Se le ofrece Tilopay a esta persona? Con TILOPAY_ENABLED=staff, solo al equipo (coach, soporte, admin, superadmin). */
-export function tilopayOfferedTo(role: Role | null | undefined, env: NodeJS.ProcessEnv = process.env): boolean {
-  const m = tilopayMode(env);
-  return m === "all" || (m === "staff" && isStaff(role));
 }
 
 export class TilopayError extends Error {
@@ -129,41 +119,6 @@ const key = () => {
 /** Monto como texto con 2 decimales ("9.99"), desde centavos. */
 export const amountText = (minor: number) => (Math.round(minor) / 100).toFixed(2);
 
-/** Nombre y apellido para los formularios de Tilopay (piden los dos). */
-export function splitName(full: string | null | undefined): { firstName: string; lastName: string } {
-  const parts = (full ?? "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
-  const firstName = (parts[0] ?? "Cliente").slice(0, 40);
-  const lastName = (parts.slice(1).join(" ") || "Banana Burn").slice(0, 60);
-  return { firstName, lastName };
-}
-
-// ───────────────────────── Guardar tarjeta ─────────────────────────
-
-export async function createTokenizeUrl(i: { redirect: string; email: string; name: string }): Promise<string> {
-  const { firstName, lastName } = splitName(i.name);
-  const r = await tilopay<{ type?: unknown; url?: unknown }>("/api/v1/processTokenize", {
-    redirect: i.redirect, key: key(), email: i.email, language: "es", firstName, lastName, token_version: "v2",
-  });
-  if (typeof r.url !== "string" || !/^https:\/\//.test(r.url)) throw new TilopayError("Tilopay no devolvió el formulario de tarjeta", 502, r);
-  return r.url;
-}
-
-// ───────────────────────── Página de pago (compra directa) ─────────────────────────
-
-export async function createPaymentUrl(i: { redirect: string; email: string; name: string; amountMinor: number; orderNumber: string; country: string | null; returnData: string }): Promise<string> {
-  const { firstName, lastName } = splitName(i.name);
-  const country = i.country && /^[A-Z]{2}$/.test(i.country) ? i.country : "CR";
-  const r = await tilopay<{ type?: unknown; url?: unknown }>("/api/v1/processPayment", {
-    redirect: i.redirect, key: key(), amount: amountText(i.amountMinor), currency: "USD", orderNumber: i.orderNumber,
-    capture: "1", subscription: "1", platform: "bananaburn", token_version: "v2", hashVersion: "V2", returnData: i.returnData,
-    // Tilopay pide los datos de facturación; no pedimos dirección: van datos mínimos y el país.
-    billToFirstName: firstName, billToLastName: lastName, billToAddress: "N/A", billToAddress2: "N/A", billToCity: "N/A",
-    billToState: "N/A", billToZipPostCode: "00000", billToCountry: country, billToTelephone: "00000000", billToEmail: i.email,
-  });
-  if (typeof r.url !== "string" || !/^https:\/\//.test(r.url)) throw new TilopayError("Tilopay no devolvió la página de pago", 502, r);
-  return r.url;
-}
-
 // ───────────────────────── Cobrar con la tarjeta guardada ─────────────────────────
 
 export type ChargeOutcome =
@@ -209,6 +164,8 @@ export async function chargeSavedCard(i: { token: string; email: string; amountM
 }
 
 // ───────────────────────── Consultar ─────────────────────────
+
+const TOKEN_RE = /^[A-Za-z0-9+/=._:-]{8,400}$/;
 
 export type ConsultResult = { state: "approved"; amountMinor: number | null; currency: string | null; token: string | null } | { state: "declined"; code: string | null } | { state: "unknown"; why?: string };
 
@@ -264,110 +221,6 @@ export async function removeCardToken(token: string, email: string): Promise<boo
   }
 }
 
-// ───────────────────────── Vuelta del navegador ─────────────────────────
-
-export const TOKEN_RE = /^[A-Za-z0-9+/=._:-]{8,400}$/;
-
-/**
- * Lee los parámetros con que Tilopay devuelve a la persona. Los de processTokenize no están documentados: la tarjeta
- * puede venir como crd, token, card o cardToken; marca y últimos 4 si vienen. Pura.
- */
-export function readReturn(q: URLSearchParams): { code: string | null; order: string | null; token: string | null; brand: string | null; last4: string | null; description: string | null; returnData: string | null } {
-  const pick = (...names: string[]) => {
-    for (const n of names) {
-      const v = q.get(n);
-      if (v && v.trim()) return v.trim();
-    }
-    return null;
-  };
-  const token = pick("crd", "token", "card", "cardToken", "card_token", "tlpy_token");
-  const brandRaw = pick("brand", "cardBrand", "card_brand", "type", "cardType")?.toLowerCase().replace(/[^a-z_]/g, "").slice(0, 20) ?? null;
-  const digits = pick("last4", "lastDigits", "last_digits", "cardLast4", "last4Digits")?.replace(/\D/g, "") ?? null;
-  const masked = pick("cardNumber", "card_number", "maskedCard", "masked")?.replace(/\D/g, "") ?? null;
-  const last4 = digits && digits.length >= 4 ? digits.slice(-4) : masked && masked.length >= 4 ? masked.slice(-4) : null;
-  const known = new Set(["visa", "mastercard", "amex", "american_express", "discover", "diners", "jcb"]);
-  return {
-    code: pick("code"),
-    order: pick("order", "orderNumber"),
-    token: token && TOKEN_RE.test(token) ? token : null,
-    brand: brandRaw && known.has(brandRaw) ? (brandRaw === "american_express" ? "amex" : brandRaw) : null,
-    last4,
-    description: pick("description")?.slice(0, 200) ?? null,
-    returnData: pick("returnData"),
-  };
-}
-
-// ───────────────────────── Estado firmado de la vuelta ─────────────────────────
-
-export type ReturnPurpose = "tarjeta" | "pago";
-/**
- * `c`: versión del consentimiento del cobro recurrente que aceptó al salir a Tilopay (#329); `fa`/`fu`: el primer cobro y el
- * de cada periodo que decía ese texto, en centavos; `cc`: país de esa conexión.
- */
-export type ReturnState = { u: string; p: ReturnPurpose; plan: PlanId; billing: Billing; n: string; t: number; o?: string; c?: string; fa?: number; fu?: number; cc?: string };
-
-/** Vigencia del estado: 2 horas para llenar la tarjeta en Tilopay y volver. */
-export const STATE_MAX_AGE_MS = 2 * 3600_000;
-
-let fallbackWarned = false;
-/**
- * Secreto para firmar la vuelta: TILOPAY_STATE_SECRET (en producción desde el 24 oct 2026). Sin ella se usa la contraseña
- * de la API (un secreto para dos cosas) y se avisa una vez en los registros.
- */
-function stateSecret(env: NodeJS.ProcessEnv = process.env): string | null {
-  const own = env.TILOPAY_STATE_SECRET?.trim();
-  if (own) return `bb-tilopay-vuelta:${own}`;
-  const pw = env.TILOPAY_API_PASSWORD?.trim();
-  if (!pw) return null;
-  if (!fallbackWarned) {
-    fallbackWarned = true;
-    console.warn(JSON.stringify({ level: "warn", area: "tilopay", code: "state_secret_fallback", msg: "Falta TILOPAY_STATE_SECRET: se firma con la contraseña de la API." }));
-  }
-  return `bb-tilopay-vuelta:${pw}`;
-}
-
-export function signState(s: Omit<ReturnState, "t">, now = Date.now(), env: NodeJS.ProcessEnv = process.env): string {
-  const secret = stateSecret(env);
-  if (!secret) throw new TilopayError("Tilopay no está configurado", 503);
-  const payload = Buffer.from(JSON.stringify({ ...s, t: Math.floor(now / 1000) })).toString("base64url");
-  return `${payload}.${createHmac("sha256", secret).update(payload).digest("base64url")}`;
-}
-
-/**
- * Lee el estado firmado y los parámetros de la vuelta. Si Tilopay agrega los suyos con un segundo "?" (redirect ya traía
- * ?s=...), quedan pegados al estado: se separan aquí para no tomar la vuelta como vencida ni perder el código del banco.
- */
-export function splitReturn(q: URLSearchParams): { state: string | null; params: URLSearchParams } {
-  const params = new URLSearchParams(q);
-  const raw = params.get("s");
-  params.delete("s");
-  if (!raw) return { state: null, params };
-  const i = raw.indexOf("?");
-  if (i < 0) return { state: raw, params };
-  for (const [k, v] of new URLSearchParams(raw.slice(i + 1))) if (!params.has(k)) params.set(k, v);
-  return { state: raw.slice(0, i), params };
-}
-
-export function verifyState(token: string | null | undefined, now = Date.now(), env: NodeJS.ProcessEnv = process.env): ReturnState | null {
-  const secret = stateSecret(env);
-  if (!secret || !token || token.length > 600) return null;
-  const [payload, sig] = token.split(".");
-  if (!payload || !sig) return null;
-  const want = createHmac("sha256", secret).update(payload).digest();
-  const got = Buffer.from(sig, "base64url");
-  if (got.length !== want.length || !timingSafeEqual(got, want)) return null;
-  try {
-    const s = JSON.parse(Buffer.from(payload, "base64url").toString()) as ReturnState;
-    if (typeof s.u !== "string" || (s.p !== "tarjeta" && s.p !== "pago") || typeof s.t !== "number") return null;
-    if (s.plan !== "entreno" && s.plan !== "completo") return null;
-    if (s.billing !== "mes" && s.billing !== "anual") return null;
-    if (now - s.t * 1000 > STATE_MAX_AGE_MS || s.t * 1000 - now > 60_000) return null;
-    return s;
-  } catch {
-    return null;
-  }
-}
-
 // ───────────────────────── Números de orden ─────────────────────────
 // Deterministas por intento (cobro seguro ante reintentos), solo letras, números y guiones, menos de 50 caracteres.
 
@@ -376,11 +229,7 @@ const compact = (uuid: string) => uuid.replace(/[^0-9a-f]/gi, "").slice(0, 32);
 export const trialOrderNumber = (idemKey: string, attempt: number) => `bbt-${compact(idemKey.replace(/^trial:/, ""))}-${attempt}`;
 /** Renovación: suscripción + fin del periodo que se cobra + intento. */
 export const renewalOrderNumber = (subRowId: number, periodEnd: string, attempt: number) => `bbr-${subRowId}-${periodEnd.slice(0, 10).replace(/-/g, "")}-${attempt}`;
-/** Compra directa en la página de pago. */
-export const checkoutOrderNumber = (nonce: string) => `bbc-${nonce.replace(/[^0-9a-z]/gi, "").slice(0, 24)}`;
-/** #357: compra del primer mes con 50 % en la página de pago (pago desde el día 1). El nonce es hex: "p" nunca aparece en una
- *  orden normal, así que la marca no se confunde. Sigue empezando con "bbc-" (el cron de compras pendientes la ve). */
-export const promoOrderNumber = (nonce: string) => `bbc-p${nonce.replace(/[^0-9a-f]/gi, "").slice(0, 23)}`;
+/** #357: orden de una compra vieja del primer mes con 50 %: se valida contra el monto con descuento. */
 export const isPromoOrder = (order: string) => order.startsWith("bbc-p");
 /** ID propio de una suscripción cobrada con Tilopay (Tilopay no tiene suscripción: la llevamos nosotros). */
 export const tilopaySubId = (order: string) => `tlp:${order}`;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getViewer } from "@/lib/supabase/server";
-import { confirmStripePayment, confirmStripeTrial } from "@/lib/stripe-billing";
+import { confirmStripeCard, confirmStripePayment, confirmStripeTrial } from "@/lib/stripe-billing";
+import { confirmPurchase } from "@/lib/challenge-purchase";
 import { errCode, logError } from "@/lib/log";
 import { memoryRateLimit } from "@/lib/security";
 
@@ -10,7 +11,8 @@ export const runtime = "nodejs";
 /**
  * Vuelta de los métodos de Stripe que salen del sitio para confirmar (la mayoría se confirma sin salir).
  * GET ?payment_intent=pi_… -> consulta en Stripe y manda a la app (pagado) o a Mi plan (pendiente o rechazado).
- * GET ?setup_intent=seti_… -> prueba de un socio (0082): tarjeta guardada sin cobro; a la app si la prueba empezó.
+ * GET ?setup_intent=seti_… -> tarjeta guardada sin cobro: prueba de un socio (0082) o cobro programado.
+ * Un reto o una temporada vuelve a su pantalla de confirmación.
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -22,6 +24,8 @@ export async function GET(req: Request) {
   const si = url.searchParams.get("setup_intent");
   if (si) {
     try {
+      const saved = await confirmStripeCard(si, v);
+      if (saved) return to("/app/suscripcion");
       const r = await confirmStripeTrial(si, v.id);
       if (r.outcome === "prueba_ok") return to("/app/primer-entreno?prueba=1");
       return to(r.outcome === "confirmando" ? "/app/suscripcion?pago=pendiente" : "/bienvenida");
@@ -31,6 +35,8 @@ export async function GET(req: Request) {
     }
   }
   try {
+    const bought = await confirmPurchase(pi, v.id);
+    if (bought) return to(`/pago/${bought.slug.startsWith("temporada-") ? "temporada" : "reto"}/exito?pi=${encodeURIComponent(pi)}`);
     const r = await confirmStripePayment(pi, v.id);
     if (r.outcome === "pago_ok") return to("/app/primer-entreno?pago=1");
     return to(`/app/suscripcion?pago=${r.outcome === "confirmando" ? "pendiente" : "rechazado"}`);

@@ -5,7 +5,8 @@ import { createClient, getViewer } from "@/lib/supabase/server";
 import { getCatalog } from "@/lib/challenges-server";
 import { usd } from "@/lib/challenges";
 import { ChallengeCover } from "@/components/retos/cover";
-import { OnvoPayForm } from "../checkout/onvo-pay-form";
+import { OncePay } from "../once-pay";
+import { getPaymentIntent } from "@/lib/stripe";
 
 export const metadata = { title: "Compra tu reto" };
 
@@ -16,13 +17,16 @@ export default async function PagoReto({ searchParams }: { searchParams: Promise
   if (v.demo || !pi) return <Notice title={v.demo ? "Modo demo" : "Falta el pago"} body={v.demo ? "Esta es una vista previa: aquí no se hace ningún cobro." : "No encontramos el pago que intentas completar."} />;
 
   const sb = await createClient();
-  const { data: row } = await sb.from("challenge_purchases").select("status,challenge_slug,amount_minor,list_price_minor,discount_pct,provider_customer_id").eq("provider_payment_intent_id", pi).eq("user_id", v.id).maybeSingle();
+  const { data: row } = await sb.from("challenge_purchases").select("status,challenge_slug,amount_minor,list_price_minor,discount_pct,provider").eq("provider_payment_intent_id", pi).eq("user_id", v.id).maybeSingle();
   if (!row) return <Notice title="Pago no encontrado" body="Este enlace de pago no es válido para tu cuenta." />;
   if (row.status === "pagado") redirect(`/app/retos/${row.challenge_slug}`);
-  if (row.status !== "pendiente") return <Notice title="Este enlace venció" body="Vuelve al reto para generar un pago nuevo." />;
+  if (row.status !== "pendiente" || row.provider !== "stripe") return <Notice title="Este enlace venció" body="Vuelve al reto para generar un pago nuevo." />;
   const c = (await getCatalog(false)).get(row.challenge_slug as string);
-  const publicKey = process.env.NEXT_PUBLIC_ONVO_PUBLISHABLE_KEY;
-  if (!c || !publicKey) return <Notice title="Pagos no disponibles" body="Estamos terminando de activar los pagos. Intenta más tarde." />;
+  const intent = await getPaymentIntent(pi).catch(() => null);
+  // Pagado pero la compra todavía no se marcó (webhook en camino): a la confirmación, nunca a pagar otra vez.
+  if (intent?.status === "succeeded" || intent?.status === "processing") redirect(`/pago/reto/exito?pi=${encodeURIComponent(pi)}`);
+  const clientSecret = intent?.client_secret;
+  if (!c || !clientSecret) return <Notice title="Pagos no disponibles" body="Estamos terminando de activar los pagos. Intenta más tarde." />;
 
   return (
     <div className="space-y-6 animate-rise">
@@ -44,7 +48,7 @@ export default async function PagoReto({ searchParams }: { searchParams: Promise
           <h2 id="pay-title" className="font-extrabold text-ink">Tarjeta de crédito o débito</h2>
           <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-peel"><Lock weight="duotone" aria-hidden className="size-4" />Pago seguro</span>
         </div>
-        <OnvoPayForm publicKey={publicKey} paymentIntentId={pi} customerId={(row.provider_customer_id as string) ?? undefined} successHref={`/pago/reto/exito?pi=${encodeURIComponent(pi)}`} />
+        <OncePay clientSecret={clientSecret} label={`Pagar ${usd(row.amount_minor as number)}`} successHref={`/pago/reto/exito?pi=${encodeURIComponent(pi)}`} />
         <ul className="mt-5 space-y-2.5 border-t border-line pt-4 text-sm text-body">
           <li className="flex gap-2.5"><Lock weight="duotone" aria-hidden className="mt-0.5 size-4 shrink-0 text-peel" /><span>Pago cifrado. Banana Burn nunca ve tu tarjeta, solo los últimos 4 dígitos. Cobro en dólares (USD).</span></li>
           <li className="flex gap-2.5"><ArrowCounterClockwise weight="duotone" aria-hidden className="mt-0.5 size-4 shrink-0 text-peel" /><span>Un solo cobro. El reto se activa en tu cuenta en cuanto tu banco confirma el pago.</span></li>

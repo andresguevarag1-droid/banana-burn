@@ -30,7 +30,7 @@ function trialSection(now = new Date()): LegalSection {
     "Cancelas en 2 toques desde Mi plan: tocas Cancelar mi plan y confirmas. Si cancelas antes del cobro no se te cobra nada y sigues con acceso hasta el final de tu prueba. Al cancelar eliges si quitamos tu tarjeta guardada o si la conservamos, y te enviamos la confirmación por correo.",
     "Si el cobro no pasa, el acceso queda en pausa (no se borra nada), te avisamos y lo intentamos una sola vez más al día siguiente. Puedes cambiar tu tarjeta en Mi plan cuando quieras; el cobro se hace en ese momento.",
     "Desde el segundo mes se cobra el precio normal del plan y la suscripción se renueva cada mes o cada año hasta que la canceles.",
-    "El número de tu tarjeta lo escribes en la página de nuestro procesador de pagos (ONVO Pay para tarjetas de Costa Rica; Stripe o Tilopay para tarjetas de otros países, Apple Pay y Google Pay) y nunca pasa por nuestros servidores. Solo guardamos la marca, los últimos 4 dígitos y el vencimiento para mostrártelos.",
+    "El número de tu tarjeta lo escribes en la página de nuestro procesador de pagos (Stripe, en todos los países) y nunca pasa por nuestros servidores. Solo guardamos la marca, los últimos 4 dígitos y el vencimiento para mostrártelos.",
   ];
   const rules = [
     `Al crear tu cuenta tienes ${TRIAL_DAYS} días de prueba gratis desde el registro, con todas las funciones, incluida la nutrición y Banana Shield, sin tarjeta. Al terminar, si no elegiste un plan, verás la pantalla de planes; tus datos quedan guardados.`,

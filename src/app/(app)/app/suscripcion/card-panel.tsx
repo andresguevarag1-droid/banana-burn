@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { ArrowCounterClockwise, CalendarCheck, CheckCircle, CircleNotch, CreditCard, Gift, WarningCircle } from "@/components/icons";
 import { FunnelTracker, track } from "@/components/analytics";
 import { CardForm, type CardSaved } from "@/components/pagos/card-form";
+import { useCheckout } from "@/components/pagos/use-checkout";
 import { PlanPicker, type PlanChoice } from "@/components/pagos/plan-picker";
 import { PLANS } from "@/lib/plans";
 import type { CardAskWhere } from "@/lib/card-ask";
@@ -30,16 +31,16 @@ async function prueba(body: Record<string, unknown>): Promise<{ ok?: boolean; er
  * Tarjeta guardada y primer cobro en Mi plan (#tarjeta): empezar la prueba, agregar la tarjeta en la beta, cambiarla después
  * de un rechazo, ver cuándo y cuánto se cobra, cambiar el plan y cancelar sin costo antes del cobro.
  */
-export function CardPanel({ step, charge, card, demo, payments, initial, tz, betaFirstPaid, trialEndsAt = null, where = "mi-plan", promoLost = false, promoOffer = false }: {
+export function CardPanel({ step, charge, card, demo, payments, initial, tz, betaFirstPaid, trialEndsAt = null, where = "mi-plan", promoOffer = false }: {
   step: CardStep; charge: ChargeView | null; card: Card; demo: boolean; payments: boolean; initial: PlanChoice; tz: string; betaFirstPaid: string;
   /** Fin de su prueba de 7 días (para "trial"): ese día sería el primer cobro si deja la tarjeta lista. */
   trialEndsAt?: string | null;
   /** Pedido que trajo aquí (?desde, #280): va en card_saved. Sin él es el de Mi plan. Solo Mi plan y el correo del día 6 cuentan aquí su card_ask_view; los demás, donde se mostraron. */
   where?: CardAskWhere;
-  /** #329: la vuelta de Tilopay (?tilopay=monto) dijo que el primer cobro va sin el 50 %. */
-  promoLost?: boolean; /** #332: oferta vigente de la campaña "primer mes al 50 %" (promo_offers). */ promoOffer?: boolean;
+  /** #332: oferta vigente de la campaña "primer mes al 50 %" (promo_offers). */ promoOffer?: boolean;
 }) {
   const router = useRouter();
+  const checkout = useCheckout();
   const [choice, setChoice] = useState<PlanChoice>(charge ? { plan: charge.plan, billing: charge.billing } : initial);
   const [done, setDone] = useState<CardSaved | null>(null);
   const ref = useRef<HTMLElement>(null);
@@ -48,14 +49,14 @@ export function CardPanel({ step, charge, card, demo, payments, initial, tz, bet
   useEffect(() => { if (location.hash === "#tarjeta") ref.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, []);
 
   const saved = (r: CardSaved) => { setDone(r); if (!r.demo) router.refresh(); };
-  // #293: enviar la tarjeta es abrir el pago en Mi plan (ONVO aquí mismo o la página de Tilopay). Una vez por visita.
+  // #293: enviar la tarjeta es abrir el pago en Mi plan. Una vez por visita.
   const started = useRef(false);
   const start = () => { if (!demo && !started.current) { started.current = true; track("checkout_view", { plan: choice.plan, billing: choice.billing }); } };
   const price = money(priceOf(choice));
   // 0043: en la beta o en la prueba, dejar la tarjeta lista da el 50 % del primer mes (solo mensual).
   const offer = step === "trial" || step === "beta" || promoOffer;
-  // También la cuenta con tarjeta obligatoria (#269), como en la bienvenida, salvo que Tilopay dijera que ya no (#329).
-  const promoNow = (offer || step === "card") && choice.billing === "mes" && !promoLost;
+  // También la cuenta con tarjeta obligatoria (#269), como en la bienvenida.
+  const promoNow = (offer || step === "card") && choice.billing === "mes";
   const firstPrice = promoNow ? money(promoPrice(choice.plan)) : price;
   const off = !payments && !demo;
 
@@ -78,7 +79,7 @@ export function CardPanel({ step, charge, card, demo, payments, initial, tz, bet
     );
   }
 
-  // Cobro enviado a ONVO: esperando el webhook.
+  // Cobro enviado: esperando la confirmación.
   if (charge?.phase === "procesando") return <Processing refresh={!demo} />;
 
   // Cobro programado (prueba, beta) o cancelado antes de tiempo.
@@ -113,7 +114,12 @@ export function CardPanel({ step, charge, card, demo, payments, initial, tz, bet
       </div>
       <PlanPicker value={choice} onChange={setChoice} promo={offer} />
       {off ? <p className="rounded-2xl bg-banana-soft p-3 text-sm font-semibold text-banana-ink">Los pagos todavía no están activos. Escríbenos a hola@bananaburn.app.</p>
-        : <CardForm choice={choice} demo={demo} submitLabel={t.btn} note={t.note} onSaved={saved} onStart={start}
+        : step === "pay" && !demo ? (
+          // Se cobra hoy: la página de pago, que dice el monto exacto (con el 50 % si le toca) antes de cobrar.
+          <button type="button" data-cta="mi-plan-pagar" disabled={Boolean(checkout.busy)} aria-busy={Boolean(checkout.busy)} onClick={() => checkout.start(choice.plan, choice.billing)} className="btn-banana h-14 w-full text-base">
+            {checkout.busy ? <><CircleNotch weight="bold" className="size-5 animate-spin motion-reduce:animate-none" />Abriendo el pago…</> : "Continuar al pago"}
+          </button>
+        ) : <CardForm choice={choice} demo={demo} submitLabel={t.btn} note={t.note} onSaved={saved} onStart={start}
             consent={(promo = promoNow) => consentFor({ button: t.btn, ...choice, promo, day: chargeDay, today: step === "pay" })} />}
       {offer && <p className="text-xs text-muted text-pretty">{PROMO_TERMS}</p>}
     </section>

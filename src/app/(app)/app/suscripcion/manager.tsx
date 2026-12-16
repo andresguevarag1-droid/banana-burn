@@ -64,7 +64,6 @@ export function SubscriptionManager({ current, intent, payments, demo }: { curre
             </div>
           </div>
         )}
-      {checkout.error && <p role="alert" className="rounded-2xl bg-bad/5 border border-bad/20 p-3 text-sm font-semibold text-bad">{checkout.error}</p>}
 
       {/* #326: visible arriba de los planes. Cancelar mi plan y una confirmación: 1 toque más la confirmación. */}
       {current.cancellable && current.plan !== "free" && current.billing && (

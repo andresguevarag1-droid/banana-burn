@@ -12,7 +12,8 @@ import { DemoNotice, Empty, fmtDay, Field, FilterBar, Kpi, MetaList, Nil, Notice
 export const metadata = { title: "Pagos" };
 
 const PLAN_KEY: Record<string, string> = { "entreno:mes": "Entreno mensual", "entreno:anual": "Entreno anual", "completo:mes": "Entreno + Nutrición mensual", "completo:anual": "Entreno + Nutrición anual", "desconocido:mes": "Sin plan identificado", "desconocido:anual": "Sin plan identificado (anual)" };
-const ONVO_DASHBOARD = "https://dashboard.onvopay.com";
+const STRIPE_DASHBOARD = "https://dashboard.stripe.com/payments";
+const PROCESSOR: Record<string, string> = { stripe: "Stripe", tilopay: "Tilopay", onvo: "ONVO" };
 
 export default async function Pagos({ searchParams }: { searchParams: Promise<SubFilterInput> }) {
   const v = await requireSection("pagos");
@@ -27,8 +28,8 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<Su
 
   return (
     <div className="space-y-7">
-      <PageHeader title="Pagos" desc="Suscripciones cobradas con ONVO: ingresos, fallos de cobro y renovaciones. Los reembolsos se hacen en el panel de ONVO.">
-        <a href={ONVO_DASHBOARD} target="_blank" rel="noopener noreferrer" className={btnGhost}>Panel de ONVO<ExternalLink className="size-4" aria-hidden /><span className="sr-only">(abre en otra pestaña)</span></a>
+      <PageHeader title="Pagos" desc="Ingresos, fallos de cobro y renovaciones. Los reembolsos se hacen en el panel de Stripe (los cobros viejos, en el de ONVO o Tilopay).">
+        <a href={STRIPE_DASHBOARD} target="_blank" rel="noopener noreferrer" className={btnGhost}>Panel de Stripe<ExternalLink className="size-4" aria-hidden /><span className="sr-only">(abre en otra pestaña)</span></a>
       </PageHeader>
       {v.demo && <DemoNotice what="las suscripciones" />}
 
@@ -73,7 +74,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<Su
                   <Td><PlanText label={PLAN_LABEL(c.plan, c.billing)} /></Td>
                   <Td className="text-right">{money(c.amountMinor / 100)}</Td>
                   <Td className="text-right text-muted">{money(splitMinor(c.amountMinor, c.processor).netoMinor / 100)}</Td>
-                  <Td>{c.processor === "tilopay" ? "Tilopay" : "ONVO"}</Td>
+                  <Td>{PROCESSOR[c.processor ?? "onvo"] ?? c.processor}</Td>
                   <Td className="whitespace-nowrap">{KIND_LABEL[c.kind]} <span className="text-muted tabular-nums">({c.attempt})</span></Td>
                 </tr>))}</tbody>
             </Table>
@@ -134,7 +135,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<Su
         <SectionHeading id="p-lista" title="Todas las suscripciones"
           action={d.total > 0 && <a href={`/admin/pagos/exportar${qs ? `?${qs}` : ""}`} className={btnGhost} download><Download className="size-4" aria-hidden />Exportar CSV <span className="tabular-nums text-muted">({fmtNum(d.total)})</span></a>} />
         <FilterBar label="Filtrar suscripciones" filtered={filtered} clearHref="/admin/pagos">
-          <Field label="Buscar" htmlFor="p-q" className={fw.search}><input id="p-q" name="q" type="search" defaultValue={f.q} placeholder="Nombre, correo o ID de ONVO" className={inputSm} /></Field>
+          <Field label="Buscar" htmlFor="p-q" className={fw.search}><input id="p-q" name="q" type="search" defaultValue={f.q} placeholder="Nombre, correo o ID del procesador" className={inputSm} /></Field>
           <Field label="Estado" htmlFor="p-status" className={fw.select}><select id="p-status" name="status" defaultValue={f.status ?? ""} className={inputSm}>{SUB_STATUS_FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <Field label="Plan" htmlFor="p-plan" className={fw.select}><select id="p-plan" name="plan" defaultValue={f.plan ?? ""} className={inputSm}>{SUB_PLAN_FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <Field label="Periodicidad" htmlFor="p-billing" className={fw.select}><select id="p-billing" name="billing" defaultValue={f.billing ?? ""} className={inputSm}>{SUB_BILLING_FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
@@ -160,7 +161,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<Su
             })}
           </ul>
           <Table caption={`Suscripciones (${fmtNum(d.total)})`} captionHidden minWidth={860} className="hidden md:block">
-            <thead className="border-b border-line"><tr><Th>Usuario</Th><Th>Plan</Th><Th>Estado</Th><Th>Último cobro</Th><Th>Renueva o termina</Th><Th className="text-right">MRR</Th><Th>IDs de ONVO</Th></tr></thead>
+            <thead className="border-b border-line"><tr><Th>Usuario</Th><Th>Plan</Th><Th>Estado</Th><Th>Último cobro</Th><Th>Renueva o termina</Th><Th className="text-right">MRR</Th><Th>IDs del procesador</Th></tr></thead>
             <tbody>{d.rows.map((x, i) => (
               <tr key={String(x.id ?? i)} className={`${trHover} align-top`}>
                 <Td className="max-w-64">{x.user_id ? <Link href={`/admin/usuarios/${x.user_id}`} className="block truncate font-semibold text-ink underline-offset-2 hover:underline rounded outline-none focus-visible:ring-4 focus-visible:ring-banana/50">{x.name ?? "Usuario"}</Link> : <Nil />}{x.email && <p className="truncate text-xs text-muted">{x.email}</p>}</Td>
@@ -174,8 +175,8 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<Su
                 <Td className="text-right">{x.status === "active" ? money(x.monthly) : <Nil />}</Td>
                 <Td className="w-40 max-w-40">
                   <div className="-my-1 flex flex-col items-start gap-0.5 min-w-0">
-                    {x.provider_customer_id ? <CopyButton value={x.provider_customer_id} label="ID de cliente ONVO" /> : null}
-                    {x.provider_subscription_id ? <CopyButton value={x.provider_subscription_id} label="ID de suscripción ONVO" /> : null}
+                    {x.provider_customer_id ? <CopyButton value={x.provider_customer_id} label="ID de cliente" /> : null}
+                    {x.provider_subscription_id ? <CopyButton value={x.provider_subscription_id} label="ID de suscripción" /> : null}
                     {!x.provider_customer_id && !x.provider_subscription_id && <Nil />}
                   </div>
                 </Td>
@@ -183,7 +184,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<Su
           </Table>
         </>) : (filtered
           ? <Empty title="Sin resultados" action={<Link href="/admin/pagos" className={btnGhost}>Limpiar filtros</Link>}>No hay suscripciones {f.status ? `con estado ${filterLabel} ` : ""}que coincidan con estos filtros.</Empty>
-          : <Empty title="Todavía no hay suscripciones">Aparecen aquí cuando alguien paga un plan con ONVO.</Empty>)}
+          : <Empty title="Todavía no hay suscripciones">Aparecen aquí cuando alguien paga un plan.</Empty>)}
         <Pagination page={f.page} total={d.total} pageSize={PAGE_SIZE} basePath="/admin/pagos" params={params} />
       </section>
       <Notice title="Cómo se calcula">MRR: suscripciones activas con su precio mensual, o el anual dividido entre 12. Churn 30 d: cancelaciones en la ventana dividido entre los suscriptores pagos al inicio. Mensual renueva un mes después del último cobro; anual, un año después. Próximos cobros: neto sin IVA (13 %) ni la comisión de cada procesador (ONVO 3.9 % + $0.35, Tilopay 4.25 % + $0.35).</Notice>

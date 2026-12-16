@@ -6,25 +6,29 @@ import { usd2 } from "@/lib/num";
 import { PLANS, annualSaving } from "@/lib/plans";
 import { getSeason } from "@/lib/seasons-server";
 import { SPORTS, longDate, parseSeasonSlug } from "@/lib/seasons";
-import { OnvoPayForm } from "../checkout/onvo-pay-form";
+import { OncePay } from "../once-pay";
+import { getPaymentIntent } from "@/lib/stripe";
 
 export const metadata = { title: "Compra tu temporada" };
 
-/** Pago con ONVO de una temporada (pago único). El acceso lo otorga el webhook al confirmar el cobro. */
+/** Pago de una temporada con Stripe (un solo cobro). El acceso lo da el servidor al consultar el pago (confirmPurchase). */
 export default async function PagoTemporada({ searchParams }: { searchParams: Promise<{ pi?: string }> }) {
   const { pi } = await searchParams;
   const v = await getViewer();
   if (!v) redirect(`/entrar?next=${encodeURIComponent(`/pago/temporada?pi=${pi ?? ""}`)}`);
   if (v.demo || !pi) return <Notice title={v.demo ? "Modo demo" : "Falta el pago"} body={v.demo ? "Esta es una vista previa: aquí no se hace ningún cobro." : "No encontramos el pago que intentas completar."} />;
-  const { data: row } = await (await createClient()).from("challenge_purchases").select("status,challenge_slug,amount_minor,provider_customer_id").eq("provider_payment_intent_id", pi).eq("user_id", v.id).maybeSingle();
+  const { data: row } = await (await createClient()).from("challenge_purchases").select("status,challenge_slug,amount_minor,provider").eq("provider_payment_intent_id", pi).eq("user_id", v.id).maybeSingle();
   if (!row) return <Notice title="Pago no encontrado" body="Este enlace de pago no es válido para tu cuenta." />;
   if (row.status === "pagado") redirect(`/app/temporadas/${row.challenge_slug}`);
-  if (row.status !== "pendiente") return <Notice title="Este enlace venció" body="Vuelve a la temporada para generar un pago nuevo." />;
+  if (row.status !== "pendiente" || row.provider !== "stripe") return <Notice title="Este enlace venció" body="Vuelve a la temporada para generar un pago nuevo." />;
   const slug = row.challenge_slug as string;
   const s = await getSeason(false, slug);
   const m = parseSeasonSlug(slug);
-  const publicKey = process.env.NEXT_PUBLIC_ONVO_PUBLISHABLE_KEY;
-  if (!s || !m || !publicKey) return <Notice title="Pagos no disponibles" body="Estamos terminando de activar los pagos. Intenta más tarde." />;
+  const intent = await getPaymentIntent(pi).catch(() => null);
+  // Pagado pero la compra todavía no se marcó (webhook en camino): a la confirmación, nunca a pagar otra vez.
+  if (intent?.status === "succeeded" || intent?.status === "processing") redirect(`/pago/temporada/exito?pi=${encodeURIComponent(pi)}`);
+  const clientSecret = intent?.client_secret;
+  if (!s || !m || !clientSecret) return <Notice title="Pagos no disponibles" body="Estamos terminando de activar los pagos. Intenta más tarde." />;
   const { data: subscriptions } = await (await createClient()).from("subscriptions").select("plan,billing,status").eq("user_id", v.id).eq("status", "active");
   const monthly = subscriptions?.find((sub) => sub.billing === "mes");
   const annualPlan = !subscriptions?.some((sub) => sub.billing === "anual") && monthly
@@ -46,7 +50,7 @@ export default async function PagoTemporada({ searchParams }: { searchParams: Pr
           <h2 id="pay-title" className="text-sm font-extrabold text-ink">Tarjeta de crédito o débito</h2>
           <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-peel"><Lock weight="duotone" aria-hidden className="size-4" />Pago seguro</span>
         </div>
-        <OnvoPayForm publicKey={publicKey} paymentIntentId={pi} customerId={(row.provider_customer_id as string) ?? undefined} successHref={`/pago/temporada/exito?pi=${encodeURIComponent(pi)}`} />
+        <OncePay clientSecret={clientSecret} label={`Pagar ${usd2((row.amount_minor as number) / 100)}`} successHref={`/pago/temporada/exito?pi=${encodeURIComponent(pi)}`} />
         <ul className="mt-5 space-y-2.5 border-t border-line pt-4 text-sm text-body">
           <li className="flex gap-2.5"><Lock weight="duotone" aria-hidden className="mt-0.5 size-4 shrink-0 text-peel" /><span>Pago cifrado. Banana Burn nunca ve tu tarjeta, solo los últimos 4 dígitos. Cobro en dólares (USD).</span></li>
           <li className="flex gap-2.5"><CalendarCheck weight="duotone" aria-hidden className="mt-0.5 size-4 shrink-0 text-peel" /><span>Te llevamos a la confirmación. Cuando tu banco confirme el pago, podrás completar el cuestionario para armar tu semana. Si tarda, espera allí y no vuelvas a pagar.</span></li>

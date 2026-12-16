@@ -1,6 +1,4 @@
-// Validación del formulario de tarjeta en el navegador (pura, testeada). Mismas reglas que pide ONVO para no recibir un 400
-// (https://docs.onvopay.com/en/api/crear-un-metodo-de-pago): nombre no vacío, número solo dígitos y con Luhn válido,
-// mes 1 a 12, año de 4 dígitos entre 2023 y 2100, CVV de 3 o 4 dígitos. Estos datos nunca se mandan a nuestro servidor.
+// Validación del formulario de tarjeta del modo demo (pura, testeada). En la app real el formulario es de Stripe.
 
 export const onlyDigits = (s: string) => s.replace(/\D/g, "");
 
@@ -48,21 +46,4 @@ export function cardInputErrors(c: CardInput, now = new Date()): CardErrors {
   if (!parseExp(c.exp, now)) e.exp = "Revisa el vencimiento (MM/AA).";
   if (!/^\d{3,4}$/.test(c.cvv)) e.cvv = "El código de seguridad tiene 3 o 4 dígitos.";
   return e;
-}
-
-/** Cuerpo para POST https://api.onvopay.com/v1/payment-methods (lo manda el navegador con la llave publicable). */
-export function onvoCardBody(c: CardInput, customerId: string, now = new Date()) {
-  const exp = parseExp(c.exp, now)!;
-  return { type: "card", customerId, card: { holderName: c.holder.trim().slice(0, 80), number: onlyDigits(c.number), expMonth: exp.month, expYear: exp.year, cvv: c.cvv } };
-}
-
-/** Mensaje para la persona a partir del error de ONVO al crear la tarjeta. No se interpretan códigos del banco (ONVO pide no hacerlo). */
-export function onvoCardError(body: unknown): string {
-  const b = body && typeof body === "object" ? (body as { code?: unknown; message?: unknown; details?: { card?: { reason?: unknown } } }) : {};
-  const reason = b.details?.card?.reason;
-  if (b.code === "cards.invalid_card_info") return "Revisa los datos de tu tarjeta e intenta de nuevo.";
-  if (reason === "issuer_declined") return "Tu banco rechazó la tarjeta. Prueba con otra o llama a tu banco.";
-  if (reason === "gateway_declined") return "La tarjeta fue rechazada. Revisa los datos o prueba con otra.";
-  if (reason === "processor_error") return "El procesador de pagos tuvo un problema. Intenta de nuevo en un momento.";
-  return "No pudimos guardar tu tarjeta. Revisa los datos o prueba con otra.";
 }

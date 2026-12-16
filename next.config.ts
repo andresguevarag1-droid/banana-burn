@@ -12,7 +12,7 @@ if (envProblems.length) throw new Error(`Variables de entorno inseguras:\n- ${en
 // CSP pragmática: Next (App Router) inyecta scripts inline para hidratar, y las páginas de marketing son estáticas,
 // así que no usamos nonces (obligarían a renderizar todo dinámico). Mitigación: no hay sinks de HTML crudo en la app
 // (sin dangerouslySetInnerHTML), React escapa todo el contenido de usuarios, y todo lo demás queda restringido a
-// nuestro origen + Supabase + ONVO + Meta Pixel. Si se agrega un dominio (CDN de media, analítica), agrégalo aquí.
+// nuestro origen + Supabase + Stripe + Meta Pixel. Si se agrega un dominio (CDN de media, analítica), agrégalo aquí.
 
 // cleanUrl tolera valores pegados sin https:// o con espacios (un valor raro no debe romper el build ni la CSP).
 const origin = (u?: string) => {
@@ -24,7 +24,6 @@ const supabaseWs = supabase ? supabase.replace(/^https:/, "wss:") : null;
 const media = origin(process.env.EXERCISE_MEDIA_BASE_URL);
 const isDev = process.env.NODE_ENV !== "production";
 const isPreview = process.env.VERCEL_ENV === "preview";
-const ONVO = "https://*.onvopay.com";
 // Meta Pixel (anuncios de Instagram y Facebook): script, beacon /tr y la imagen de respaldo.
 const META_JS = "https://connect.facebook.net";
 const META_TR = "https://www.facebook.com";
@@ -46,18 +45,18 @@ const src = (...xs: (string | null | false | undefined)[]) => xs.filter(Boolean)
 
 const CSP = [
   `default-src 'self'`,
-  `script-src ${src("'self'", "'unsafe-inline'", isDev && "'unsafe-eval'", "https://sdk.onvopay.com", ONVO, META_JS, STRIPE_JS, isPreview && "https://vercel.live")}`,
+  `script-src ${src("'self'", "'unsafe-inline'", isDev && "'unsafe-eval'", META_JS, STRIPE_JS, isPreview && "https://vercel.live")}`,
   `style-src 'self' 'unsafe-inline'`,
-  `img-src ${src("'self'", "data:", "blob:", supabase, media, ONVO, "https://*.stripe.com", META_TR, OSM_TILES, YT_IMG, isPreview && "https://vercel.live https://vercel.com")}`,
+  `img-src ${src("'self'", "data:", "blob:", supabase, media, "https://*.stripe.com", META_TR, OSM_TILES, YT_IMG, isPreview && "https://vercel.live https://vercel.com")}`,
   `media-src ${src("'self'", "blob:", media)}`,
   `font-src ${src("'self'", "data:", isPreview && "https://vercel.live")}`,
-  `connect-src ${src("'self'", supabase, supabaseWs, ONVO, STRIPE_API, META_TR, META_JS, SENTRY, isDev && "ws:", isPreview && "https://vercel.live wss://ws-us3.pusher.com")}`,
-  `frame-src ${src(ONVO, STRIPE_JS, STRIPE_HOOKS, YT_FRAME, isPreview && "https://vercel.live")}`,
+  `connect-src ${src("'self'", supabase, supabaseWs, STRIPE_API, META_TR, META_JS, SENTRY, isDev && "ws:", isPreview && "https://vercel.live wss://ws-us3.pusher.com")}`,
+  `frame-src ${src(STRIPE_JS, STRIPE_HOOKS, YT_FRAME, isPreview && "https://vercel.live")}`,
   `worker-src 'self' blob:`,
   `manifest-src 'self'`,
   `object-src 'none'`,
   `base-uri 'self'`,
-  `form-action 'self' ${ONVO}`,
+  `form-action 'self'`,
   `frame-ancestors 'none'`,
   !isDev && `upgrade-insecure-requests`,
 ].filter(Boolean).join("; ");
@@ -69,8 +68,8 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
-  // Cámara solo para fotos de progreso (nuestro origen); pago para el formulario de ONVO (Apple/Google Pay).
-  { key: "Permissions-Policy", value: `camera=(self), microphone=(), geolocation=(self), payment=(self "https://sdk.onvopay.com" "https://checkout.onvopay.com"), usb=()` },
+  // Cámara solo para fotos de progreso (nuestro origen); pago para el formulario de Stripe (Apple/Google Pay).
+  { key: "Permissions-Policy", value: `camera=(self), microphone=(), geolocation=(self), payment=(self "https://js.stripe.com"), usb=()` },
   { key: "X-DNS-Prefetch-Control", value: "on" },
 ];
 

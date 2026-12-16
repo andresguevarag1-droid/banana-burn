@@ -245,7 +245,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   onboarded?: boolean;
   /** Cuándo sería el primer cobro si deja la tarjeta lista: fin de la beta o fin de su prueba (alta + 7 días). */
   chargeAt?: string | null;
-  /** ¿Están activos los pagos con ONVO? Sin ellos no se puede guardar la tarjeta. */
+  /** ¿Están activos los pagos? Sin ellos no se puede guardar la tarjeta. */
   payments?: boolean;
   /** Solo demo: abrir directo en el paso de la tarjeta (?vista=tarjeta) para revisarlo. */
   startOnCard?: boolean;
@@ -483,8 +483,8 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
     if (cardOffer && !saved) { go(STEPS); return; }
     finish();
   }
-  /** Tarjeta de otro país (Tilopay): se guarda el plan antes de ir a la página segura; al volver, Mi plan muestra la prueba. */
-  async function saveBeforeTilopay(): Promise<boolean> {
+  /** Se guarda el plan antes de crear el pago: si la verificación del banco sale de la página, no se pierde. */
+  async function saveBeforePay(): Promise<boolean> {
     if (profileSaved) return true;
     if (!full) return false;
     setErr(null);
@@ -827,7 +827,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
             {payments || demo ? (
               <>
                 {payNow ? (
-                  <CardForm choice={choice} demo={demo} payToday={money2(todayPrice(choice))} submitLabel={payNowLabel(choice, t)} onSaved={(r) => (r.outcome === "rechazado" ? setErr(t("Tu banco no aprobó el cobro. Prueba con otra tarjeta.")) : finish(r))} beforeRedirect={saveBeforeTilopay} where="bienvenida"
+                  <CardForm choice={choice} demo={demo} payToday submitLabel={payNowLabel(choice, t)} onSaved={(r) => (r.outcome === "rechazado" ? setErr(t("Tu banco no aprobó el cobro. Prueba con otra tarjeta.")) : finish(r))} beforeStart={saveBeforePay} where="bienvenida"
                     note={
                       // Lo que más frena pagar, justo debajo del botón y sin hacer scroll: devolución, cancelar y una persona real.
                       <ul data-pay-assurance aria-label={t("Tu compra está protegida")} className="space-y-1.5 rounded-2xl bg-banana-soft px-4 py-3 text-sm font-semibold text-ink">
@@ -840,7 +840,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
                     }
                     consent={(promo = true) => consentFor({ button: payNowLabel(choice, t), ...choice, promo, day: null, today: true }, t)} />
                 ) : (
-                  <CardForm choice={choice} demo={demo} stripeTrial={!!socio} submitLabel={t("Empezar mis {n} días gratis", { n: TRIAL_DAYS })} onSaved={(r) => finish(r)} beforeRedirect={saveBeforeTilopay} where="bienvenida" note={null}
+                  <CardForm choice={choice} demo={demo} stripeTrial={!!socio} submitLabel={t("Empezar mis {n} días gratis", { n: TRIAL_DAYS })} onSaved={(r) => finish(r)} beforeStart={saveBeforePay} where="bienvenida" note={null}
                     consent={(promo = true) => consentFor({ button: t("Empezar mis {n} días gratis", { n: TRIAL_DAYS }), ...choice, promo, day: chargeDay }, t)} />
                 )}
                 {/* Con pago hoy: hoy, la garantía y el mes 2, y lo que ya armamos para esta persona, debajo del botón. */}
@@ -879,7 +879,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
             </ul>
             <PlanPicker value={choice} onChange={setChoice} disabled={pending} promo />
             {payments || demo ? (
-              <CardForm choice={choice} demo={demo} submitLabel={cardOfferLabel(choice, t)} onSaved={(r) => finish(r)} beforeRedirect={saveBeforeTilopay} where="bienvenida"
+              <CardForm choice={choice} demo={demo} submitLabel={cardOfferLabel(choice, t)} onSaved={(r) => finish(r)} beforeStart={saveBeforePay} where="bienvenida"
                 consent={(promo = true) => consentFor({ button: cardOfferLabel(choice, t), ...choice, promo, day: chargeDay }, t)}
                 note={chargeDay ? (promoApplies("primer_mes_50", choice.billing) ? <>{t(promoChargeLine("{day}"), { day: chargeDay })} {t("Monto: {price}; desde el segundo mes, {full} al mes.", { price: money2(promoPrice(choice.plan)), full: money2(PLANS.find((p) => p.id === choice.plan)!.price.mes) })}</> : <>{t("Hoy no te cobramos. El {day} se cobran {price} del plan anual, salvo que canceles antes desde Mi plan.", { day: chargeDay, price: money2(PLANS.find((p) => p.id === choice.plan)!.price[choice.billing]) })}</>) : null} />
             ) : (

@@ -87,7 +87,6 @@ describe("anuncios de la campaña del 9 de noviembre", () => {
     for (const s of ['t={t("Gimnasio")}', 't={t("Sin equipo")}', 't={t("En casa con mancuernas")}']) expect(wizard).toContain(s);
     expect(existsSync("public/landing/entreno.png")).toBe(true);
     expect(existsSync("public/brand/mascota-sola.webp")).toBe(true);
-    expect(existsSync("src/lib/pay-provider.ts") && readFileSync("src/lib/pay-provider.ts", "utf8")).toContain("export function providerFor");
   });
 
   it("el anuncio de Estados Unidos usa el precio mensual en USD, cancela cuando quieras y nada de Costa Rica", () => {

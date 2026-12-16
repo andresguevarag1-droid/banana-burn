@@ -2,35 +2,32 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowCounterClockwise, Check, Lock, MonkeyBanana, Scroll } from "@/components/icons";
 import { FunnelTracker } from "@/components/analytics";
-import { createClient, getViewer } from "@/lib/supabase/server";
+import { getViewer } from "@/lib/supabase/server";
 import { ANNUAL_SEASON_NOTE, PLANS, annualSaving } from "@/lib/plans";
 import { money, noBreakGlp1 } from "@/lib/copy";
-import { OnvoPayForm } from "./onvo-pay-form";
+import { checkoutPath, parseIntent } from "@/lib/checkout-intent";
+import { amountMinorFor, firstChargeMinor, PROMO_ID } from "@/lib/trial";
+import { quotePayToday } from "@/lib/stripe-billing";
+import { PlanPay } from "./plan-pay";
 
 export const metadata = { title: "Completa tu pago" };
 
-export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
-  const { s } = await searchParams;
+/** Página de pago de un plan (Stripe, en todos los países): ?plan=&pago=. El monto lo calcula el servidor. */
+export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ plan?: string; pago?: string }> }) {
+  const sp = await searchParams;
+  const intent = parseIntent(sp.plan, sp.pago);
+  // Sin plan (o un enlace viejo ?s=…): a elegirlo.
+  if (!intent) redirect("/app/suscripcion");
   const v = await getViewer();
-  if (!v) redirect(`/entrar?next=${encodeURIComponent(`/pago/checkout?s=${s ?? ""}`)}`);
+  if (!v) redirect(`/entrar?next=${encodeURIComponent(checkoutPath(intent))}`);
+  if (v.demo) return <Notice demo title="Modo demo" body="Esta es una vista previa: aquí no se hace ningún cobro." />;
+  const quote = await quotePayToday(v, intent.plan, intent.billing);
+  if ("error" in quote) return <Notice title="No puedes pagar este plan ahora" body={quote.error} />;
 
-  if (v.demo || !s) {
-    return (
-      <Notice demo={v.demo} title={v.demo ? "Modo demo" : "Falta el pago"} body={v.demo ? "Esta es una vista previa: aquí no se hace ningún cobro." : "No encontramos el pago que intentas completar."} />
-    );
-  }
-
-  const sb = await createClient();
-  const { data: row } = await sb.from("subscriptions").select("status, plan, billing, provider_customer_id").eq("provider_subscription_id", s).eq("user_id", v.id).maybeSingle();
-  if (!row) return <Notice title="Pago no encontrado" body="Este enlace de pago no es válido para tu cuenta." />;
-  if (row.status === "active") redirect("/app/suscripcion");
-  if (row.status !== "incomplete") return <Notice title="Este enlace venció" body="Vuelve a elegir tu plan para generar un pago nuevo." />;
-
-  const plan = PLANS.find((p) => p.id === row.plan);
-  const publicKey = process.env.NEXT_PUBLIC_ONVO_PUBLISHABLE_KEY;
-  if (!plan || (row.billing !== "mes" && row.billing !== "anual") || !publicKey) return <Notice title="Pagos no disponibles" body="Estamos terminando de activar los pagos. Intenta más tarde." />;
-  const price = plan.price[row.billing as "mes" | "anual"];
-  const annual = row.billing === "anual";
+  const plan = PLANS.find((p) => p.id === intent.plan)!;
+  const annual = intent.billing === "anual";
+  const price = amountMinorFor(intent.plan, intent.billing) / 100;
+  const today = firstChargeMinor(intent.plan, intent.billing, quote.promo ? PROMO_ID : null) / 100;
   // Próxima renovación: un mes o un año desde hoy, en la zona horaria de la persona.
   const next = new Date();
   if (annual) next.setFullYear(next.getFullYear() + 1); else next.setMonth(next.getMonth() + 1);
@@ -38,18 +35,18 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="-mt-4 space-y-3 sm:mt-0 sm:space-y-5 animate-rise">
-      <FunnelTracker view="checkout_view" props={{ plan: plan.id, billing: row.billing as string }} />
+      <FunnelTracker view="checkout_view" props={{ plan: plan.id, billing: intent.billing }} />
       <h1 className="text-xl font-extrabold tracking-tight text-ink text-balance">Completa tu pago</h1>
 
       <section className="rounded-2xl border border-line bg-banana-soft p-3" aria-label="Resumen del plan elegido">
         <div className="flex items-start justify-between gap-3">
           <p className="font-extrabold text-ink">{plan.name}</p>
-          <p className="shrink-0 text-right text-ink"><span className="font-extrabold tabular-nums">{money(price)} USD</span><span className="block text-xs">{annual ? "Hoy y cada año" : "Hoy y cada mes"}</span></p>
+          <p className="shrink-0 text-right text-ink"><span className="font-extrabold tabular-nums">{money(today)} USD</span><span className="block text-xs">{today < price ? <>Hoy. Desde el segundo mes, {money(price)} al mes</> : annual ? "Hoy y cada año" : "Hoy y cada mes"}</span></p>
         </div>
         {annual ? (
           <p className="mt-1 text-sm text-body">Ahorras <b className="tabular-nums">{money(annualSaving(plan))}</b> frente a 12 pagos mensuales. {ANNUAL_SEASON_NOTE}.</p>
         ) : (
-          <Link href={`/app/suscripcion?plan=${plan.id}&pago=anual`} data-cta="checkout-cambiar-anual" className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-2">Cambiar a anual: {money(plan.price.anual)}, ahorra {money(annualSaving(plan))}</Link>
+          <Link href={checkoutPath({ plan: plan.id, billing: "anual" })} data-cta="checkout-cambiar-anual" className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-2">Cambiar a anual: {money(plan.price.anual)}, ahorra {money(annualSaving(plan))}</Link>
         )}
         <p className="text-xs text-body">Precios en USD, IVA incluido. Cancela cuando quieras desde Mi plan.</p>
       </section>
@@ -59,8 +56,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
           <h2 id="pay-title" className="text-sm font-extrabold text-ink">Tarjeta de crédito o débito</h2>
           <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-peel"><Lock weight="duotone" aria-hidden className="size-4" />Pago seguro</span>
         </div>
-        <OnvoPayForm publicKey={publicKey} subscriptionId={s} customerId={row.provider_customer_id ?? undefined} />
-        <p className="mt-2 text-center"><Link href={`/pago/cancelado?s=${encodeURIComponent(s)}`} data-cta="checkout-ahora-no" className="tap inline-flex min-h-11 items-center text-sm font-semibold text-muted underline hover:text-ink">Continuar sin tarjeta</Link></p>
+        <PlanPay choice={intent} promo={quote.promo} />
+        <p className="mt-2 text-center"><Link href="/app/suscripcion" data-cta="checkout-ahora-no" className="tap inline-flex min-h-11 items-center text-sm font-semibold text-muted underline hover:text-ink">Ahora no</Link></p>
         <ul className="mt-5 space-y-2.5 border-t border-line pt-4 text-sm text-body">
           <li className="flex gap-2.5"><Lock weight="duotone" aria-hidden className="mt-0.5 size-4 shrink-0 text-peel" /><span className="text-pretty">Pago cifrado. Banana Burn nunca ve tu tarjeta, solo los últimos 4 dígitos. Cobro en dólares (USD).</span></li>
           <li className="flex gap-2.5"><ArrowCounterClockwise weight="duotone" aria-hidden className="mt-0.5 size-4 shrink-0 text-peel" /><span className="text-pretty">Cancelas cuando quieras desde Mi plan, sin llamadas. Conservas el acceso hasta el final del periodo pagado.</span></li>

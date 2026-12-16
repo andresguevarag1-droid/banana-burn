@@ -239,7 +239,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
                             `${PLAN[k.plan] ?? k.plan} (${k.billing === "anual" ? "anual" : "mensual"})`,
                             `Primer cobro ${money(k.first_amount_minor / 100)} el ${fmtDate(k.first_charge_at)}`,
                             `Luego ${money(k.full_amount_minor / 100)} ${k.billing === "anual" ? "cada año" : "cada mes"}`,
-                            k.processor === "tilopay" ? "Tilopay" : "ONVO",
+                            k.processor === "stripe" ? "Stripe" : k.processor === "tilopay" ? "Tilopay" : "ONVO",
                             k.ip_country && `Conexión desde ${COUNTRY[k.ip_country] ?? k.ip_country}`,
                             `Texto ${k.text_version}`,
                           ]} />
@@ -461,7 +461,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
                 <div className="space-y-2 border-t border-line pt-4">
                   <h3 className="flex items-center gap-2 text-sm font-bold text-ink"><Trash className="size-4" aria-hidden />Borrar cuenta</h3>
                   <ConfirmAction action={deleteUserAccount} danger trigger="Borrar cuenta" title={`Borrar la cuenta de ${a.full_name || "usuario"}`} hidden={{ target: a.id }} confirmLabel="Borrar para siempre"
-                    description="Igual que cuando la persona borra su cuenta: cancela sus cobros en ONVO, borra sus fotos y elimina todos sus datos. No se puede deshacer. Queda en auditoría.">
+                    description="Igual que cuando la persona borra su cuenta: cancela sus cobros, borra sus fotos y elimina todos sus datos. No se puede deshacer. Queda en auditoría.">
                     <div><label htmlFor="del-reason" className="block text-xs font-bold text-ink mb-1">Motivo</label><input id="del-reason" name="reason" required minLength={4} maxLength={300} placeholder="p. ej. lo pidió por correo el 21 de octubre" className={inputSm} /></div>
                     <div><label htmlFor="del-typed" className="block text-xs font-bold text-ink mb-1">Escribe BORRAR</label><input id="del-typed" name="typed" required pattern="[Bb][Oo][Rr][Rr][Aa][Rr]" autoComplete="off" className={inputSm} /></div>
                   </ConfirmAction>

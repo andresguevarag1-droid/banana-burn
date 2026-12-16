@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { CircleNotch, Lock } from "@/components/icons";
 
-/** Compra de un reto Premium: pide al servidor el cobro único en ONVO y lleva a la página de pago. El acceso lo da el webhook. */
+/** Compra de un reto Premium: pide al servidor el cobro único en Stripe y lleva a la página de pago. El acceso lo da el servidor al consultar el pago. */
 export function BuyButton({ slug, label }: { slug: string; label: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);

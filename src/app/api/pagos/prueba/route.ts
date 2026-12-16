@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { errCode, logError } from "@/lib/log";
 import { getViewer } from "@/lib/supabase/server";
 import { isSameOrigin, singleFlight } from "@/lib/security";
-import { parsePlanBilling } from "@/lib/onvo";
+import { parseIntent as parsePlanBilling } from "@/lib/checkout-intent";
 import { BillingError } from "@/lib/billing";
 import { cancelTrial, changeTrialPlan, resumeTrial } from "@/lib/trial-billing";
 import { hitLimit, tooMany } from "@/lib/security/limits";
@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 
 /**
  * Cobro programado con la tarjeta guardada (0026).
- *   { action: "cancelar", keepCard }   -> no se cobra; el acceso sigue hasta el fin de la prueba. keepCard=false desconecta la tarjeta en ONVO.
+ *   { action: "cancelar", keepCard }   -> no se cobra; el acceso sigue hasta el fin de la prueba. keepCard=false quita la tarjeta en su procesador.
  *   { action: "plan", plan, billing }  -> cambia el plan que se cobrará (el precio lo pone el servidor).
  *   { action: "reanudar" }             -> deshace la cancelación antes del fin de la prueba (con la tarjeta guardada).
  */

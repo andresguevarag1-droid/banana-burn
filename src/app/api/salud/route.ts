@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isDemoMode } from "@/lib/env";
 import { integrationsFrom, missingFor } from "@/lib/health";
 import { checkDeps } from "@/lib/health-deps";
-import { isOnvoConfigured, isOnvoOneTimeReady } from "@/lib/onvo";
+import { isStripeConfigured } from "@/lib/stripe";
 import { bearerOk, clientIp, memoryRateLimit } from "@/lib/security";
 import { getViewer, STAFF } from "@/lib/supabase/server";
 import { pingSupabase } from "@/lib/health-ping";
@@ -20,7 +20,7 @@ function pingCached() {
   return lastPing.p;
 }
 
-/** Lo mismo para Resend, ONVO y Tilopay (60 s): las visitas anónimas nunca multiplican llamadas a los proveedores. */
+/** Lo mismo para Resend y Stripe (60 s): las visitas anónimas nunca multiplican llamadas a los proveedores. */
 let lastDeps: { at: number; p: ReturnType<typeof checkDeps> } | null = null;
 function depsCached() {
   if (!lastDeps || Date.now() - lastDeps.at > 60_000) lastDeps = { at: Date.now(), p: checkDeps() };
@@ -28,7 +28,7 @@ function depsCached() {
 }
 
 /**
- * Salud de la app: base de datos, Resend, ONVO y Tilopay. `ok` es falso (503) si la base no responde o si una
+ * Salud de la app: base de datos, Resend y Stripe. `ok` es falso (503) si la base no responde o si una
  * integración configurada está caída o rechaza la llave; las que no están configuradas no cuentan.
  * Público: solo `{ ok }` (sin detalles), con respuestas guardadas unos segundos. Con sesión de staff o
  * `Authorization: Bearer CRON_SECRET` (monitores externos): el estado de cada dependencia en el momento, qué
@@ -47,7 +47,7 @@ export async function GET(req: Request) {
   const ok = isDemoMode || (db.ok && depsOk);
   const status = ok ? 200 : 503;
   if (!staff) return NextResponse.json({ ok }, { status, headers: noStore });
-  const integrations = integrationsFrom(process.env, { full: isOnvoConfigured(), oneTime: isOnvoOneTimeReady() });
+  const integrations = integrationsFrom(process.env, isStripeConfigured());
   return NextResponse.json({
     ok, demo: isDemoMode, supabaseUp: db.ok, supabaseMs: db.ms, supabaseVia: db.via,
     checks: { db: { state: db.ok ? "up" : "down", ms: db.ms }, ...deps },

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { errCode, logError } from "@/lib/log";
 import { getViewer } from "@/lib/supabase/server";
 import { isSameOrigin, memoryRateLimit, singleFlight } from "@/lib/security";
-import { parsePlanBilling } from "@/lib/onvo";
+import { parseIntent as parsePlanBilling } from "@/lib/checkout-intent";
 import { BillingError } from "@/lib/billing";
 import { ConsentMismatch } from "@/lib/trial-billing";
 import { StripeError } from "@/lib/stripe";

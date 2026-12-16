@@ -167,7 +167,7 @@ export function ManageAccount({ id, name, country, email, isSelf, m }: { id: str
             </ConfirmAction>
           )}
         </div>
-        <p className="text-xs text-muted text-pretty">Los reembolsos se hacen en <a href="https://dashboard.onvopay.com" target="_blank" rel="noopener noreferrer" className={link}>ONVO</a> (Costa Rica) o en <a href="https://app.tilopay.com" target="_blank" rel="noopener noreferrer" className={link}>Tilopay</a> (otros países). Desde aquí no se cobra ni se devuelve dinero.</p>
+        <p className="text-xs text-muted text-pretty">Los reembolsos se hacen en <a href="https://dashboard.stripe.com/payments" target="_blank" rel="noopener noreferrer" className={link}>Stripe</a>. Los cobros viejos, en <a href="https://dashboard.onvopay.com" target="_blank" rel="noopener noreferrer" className={link}>ONVO</a> (Costa Rica) o en <a href="https://app.tilopay.com" target="_blank" rel="noopener noreferrer" className={link}>Tilopay</a> (otros países). Desde aquí no se cobra ni se devuelve dinero.</p>
       </Block>
 
       <Block title="Temporadas y retos" id="m-retos" icon={<Trophy className="size-4" aria-hidden />}>
@@ -186,7 +186,7 @@ export function ManageAccount({ id, name, country, email, isSelf, m }: { id: str
                   </ConfirmAction>
                 )}
                 <ConfirmAction action={revokeAccess} danger triggerClassName={rowActionDanger} trigger="Quitar acceso" title={`Quitar el acceso a ${a.title ?? a.slug}`} hidden={{ target: id, slug: a.slug }} confirmLabel="Quitar acceso"
-                  description={a.source === "compra" ? "Es una compra: quitar el acceso no devuelve el dinero. Si corresponde, reembolsa en ONVO o Tilopay." : a.source === "anual" ? "Es la temporada incluida en su plan anual: queda libre para que elija otra." : "Deja de verlo en la app. Su progreso queda guardado."}>
+                  description={a.source === "compra" ? "Es una compra: quitar el acceso no devuelve el dinero. Si corresponde, reembolsa en Stripe (o en ONVO o Tilopay si el cobro es viejo)." : a.source === "anual" ? "Es la temporada incluida en su plan anual: queda libre para que elija otra." : "Deja de verlo en la app. Su progreso queda guardado."}>
                   <Reason id={`m-rev-${a.slug}`} />
                 </ConfirmAction>
               </div>

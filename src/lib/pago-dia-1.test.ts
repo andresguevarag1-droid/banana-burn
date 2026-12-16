@@ -3,7 +3,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { acceptBody } from "./consent-fixture";
 import { fakeDb } from "./fake-db";
 import type { CardRow, TrialChargeRow } from "./trial";
 
@@ -27,10 +26,10 @@ vi.mock("@/lib/onvo", async (orig) => {
   const real = await orig<typeof import("./onvo")>();
   return { ...real, ...onvo, isOnvoConfigured: () => true, priceIdFor: (p: string, b: string) => `price_${p}_${b}` };
 });
-const tlp = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), consultOrder: vi.fn(), removeCardToken: vi.fn(), createTokenizeUrl: vi.fn(), createPaymentUrl: vi.fn() }));
+const tlp = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), consultOrder: vi.fn(), removeCardToken: vi.fn() }));
 vi.mock("@/lib/tilopay", async (orig) => {
   const real = await orig<typeof import("./tilopay")>();
-  return { ...real, ...tlp, isTilopayConfigured: () => true, tilopayOfferedTo: () => true };
+  return { ...real, ...tlp, isTilopayConfigured: () => true };
 });
 const mail = vi.hoisted(() => ({
   notifyInApp: vi.fn(async () => true), sendChargeCanceled: vi.fn(async () => ({ ok: true })), sendChargeReminder: vi.fn(async () => ({ ok: true })),
@@ -44,11 +43,6 @@ vi.mock("@/lib/monitor/server", () => ({ recordServerError: vi.fn() }));
 const { CARD_REQUIRED_FROM, cardRequiredFor } = await import("./card-required");
 const { entitlementsFrom } = await import("./entitlements");
 const { DAY_MS } = await import("./trial");
-const { PAYMENT_FAILED } = await import("./pago-fallo");
-const tb = await import("./trial-billing");
-const vueltaRoute = await import("@/app/api/pagos/tilopay/vuelta/route");
-const tarjetaRoute = await import("@/app/api/pagos/tarjeta/route");
-const tilopayRoute = await import("@/app/api/pagos/tilopay/route");
 const { PAY_NOW_FROM, payNowFor, payNowNow } = await import("./card-required");
 const trial = await import("./trial");
 
@@ -58,7 +52,6 @@ const CREATED = "2026-12-01T06:01:00.000Z";
 /** 30 de noviembre a las 23:59 de Costa Rica: la última cuenta con 7 días gratis. */
 const BEFORE = "2026-12-01T05:59:00.000Z";
 const plus = (iso: string, days: number) => new Date(Date.parse(iso) + days * DAY_MS);
-const ORIGIN = "https://bananaburn.app";
 const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
 
 function setup(createdAt = CREATED, country: string | null = "CR") {
@@ -82,15 +75,6 @@ const access = (f: F, now: Date, createdAt = CREATED) => entitlementsFrom({
   trialCharge: (f.tables.trial_charges[0] as unknown as TrialChargeRow | undefined) ?? null,
   card: (f.tables.payment_methods[0] as unknown as CardRow | undefined) ?? null,
 });
-const clock = (iso: string | Date) => vi.setSystemTime(new Date(iso));
-const post = (body: unknown) => tarjetaRoute.POST(new Request(`${ORIGIN}/api/pagos/tarjeta`, { method: "POST", headers: { "content-type": "application/json", origin: ORIGIN, host: "bananaburn.app" }, body: JSON.stringify(body) }));
-const failures = (f: F) => f.tables.payment_events.filter((e) => e.type === PAYMENT_FAILED);
-/** Eventos que llegaron a Meta por la API de Conversiones. */
-const metaEvents = () => (fetchMock.mock.calls as unknown as [string, RequestInit][])
-  .filter(([url]) => String(url).includes("graph.facebook.com")).map(([, init]) => JSON.parse(String(init.body)).data[0]);
-const subscribes = () => metaEvents().filter((e) => e.event_name === "Subscribe");
-const startTrials = () => metaEvents().filter((e) => e.event_name === "StartTrial");
-const goodCard = (id: string, customerId: string) => ({ id, customerId, status: "active", type: "card", card: { brand: "visa", last4: "4242", expMonth: 12, expYear: 2030 } });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -104,7 +88,6 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("META_CAPI_TOKEN", "token-de-prueba");
   vi.stubEnv("META_CAPI_TEST_CODE", "");
-  vi.stubEnv("TILOPAY_STATE_SECRET", "secreto-de-prueba");
   vi.stubEnv("ONVO_WEBHOOK_SECRET", "webhook-de-prueba");
   vi.stubEnv("NEXT_PUBLIC_ONVO_PUBLISHABLE_KEY", "onvo_test_publishable");
 });
@@ -143,132 +126,12 @@ describe("el cambio del 1 de diciembre", () => {
   });
 });
 
-describe("ONVO: guardar la tarjeta cobra hoy", () => {
-  it("Entreno mensual: cobra $4.99 en el momento, activa el plan y manda Subscribe una vez", async () => {
-    const f = setup();
-    clock(plus(CREATED, 0.001));
-    onvo.createCustomer.mockResolvedValue({ id: "cus_cr" });
-    await post({ action: "preparar" });
-    onvo.getPaymentMethod.mockResolvedValue(goodCard("pm_cr", "cus_cr"));
-    onvo.createPaymentIntent.mockResolvedValue({ id: "pi_hoy" });
-    onvo.confirmPaymentIntent.mockResolvedValue({ id: "pi_hoy", status: "succeeded" });
-    onvo.getPaymentIntent.mockResolvedValue({ id: "pi_hoy", status: "succeeded", amount: 499, currency: "USD" });
-
-    const res = await post({ action: "guardar", paymentMethodId: "pm_cr", plan: "entreno", billing: "mes", consent: acceptBody("entreno", "mes") });
-    expect(res.status).toBe(200);
-    const saved = await res.json();
-    expect(saved.ok).toBe(true);
-    expect(saved.outcome).not.toBe("programado");
-    expect(onvo.createPaymentIntent).toHaveBeenCalledOnce();
-    expect((onvo.createPaymentIntent.mock.calls as unknown[][])[0][0]).toMatchObject({ amountMinor: 499, customerId: "cus_cr" });
-    expect(f.tables.trial_charges[0]).toMatchObject({ kind: "inmediato", promo: "primer_mes_50", amount_minor: 499 });
-    expect(f.tables.subscriptions[0]).toMatchObject({ status: "active", plan: "entreno" });
-    expect(f.tables.profiles[0].plan).toBe("entreno");
-    // Entrena hoy mismo.
-    expect(access(f, new Date())).toMatchObject({ locked: false, app: true, cardStep: "none" });
-    expect(subscribes()).toHaveLength(1);
-    expect(subscribes()[0]).toMatchObject({ custom_data: { value: 4.99, currency: "USD" } });
-    // Sin prueba: no hay StartTrial.
-    expect(startTrials()).toEqual([]);
-    expect(failures(f)).toEqual([]);
-
-    // El cron del día siguiente no vuelve a cobrar.
-    clock(plus(CREATED, 1));
-    await tb.sweepTrialCharges(new Date(), { skipReminders: true });
-    expect(onvo.createPaymentIntent).toHaveBeenCalledOnce();
-  });
-
-  it("consentimiento con el precio completo: 409 con el monto correcto (el 50 %) y no se guarda nada", async () => {
-    const f = setup();
-    clock(plus(CREATED, 0.001));
-    onvo.createCustomer.mockResolvedValue({ id: "cus_cr" });
-    await post({ action: "preparar" });
-    onvo.getPaymentMethod.mockResolvedValue(goodCard("pm_cr", "cus_cr"));
-    const res = await post({ action: "guardar", paymentMethodId: "pm_cr", plan: "entreno", billing: "mes", consent: acceptBody("entreno", "mes", false) });
-    expect(res.status).toBe(409);
-    expect((await res.json()).consent).toMatchObject({ firstMinor: 499 });
-    expect(f.tables.trial_charges).toEqual([]);
-    expect(onvo.createPaymentIntent).not.toHaveBeenCalled();
-  });
-
-  it("tarjeta rechazada: queda el motivo, sin plan y sigue bloqueada", async () => {
-    const f = setup();
-    clock(plus(CREATED, 0.001));
-    onvo.createCustomer.mockResolvedValue({ id: "cus_cr" });
-    await post({ action: "preparar" });
-    onvo.getPaymentMethod.mockResolvedValue(goodCard("pm_cr", "cus_cr"));
-    onvo.createPaymentIntent.mockResolvedValue({ id: "pi_no" });
-    onvo.confirmPaymentIntent.mockResolvedValue({ id: "pi_no", status: "requires_payment_method", lastPaymentError: { code: "card_declined", message: "Fondos insuficientes" } });
-    onvo.getPaymentIntent.mockResolvedValue({ id: "pi_no", status: "requires_payment_method", amount: 499, currency: "USD" });
-    const res = await post({ action: "guardar", paymentMethodId: "pm_cr", plan: "entreno", billing: "mes", consent: acceptBody("entreno", "mes") });
-    const out = await res.json();
-    expect(out.outcome).toBe("rechazado");
-    expect(f.tables.subscriptions.filter((x) => x.status === "active")).toEqual([]);
-    expect(f.tables.profiles[0].plan).toBe("free");
-    // Vuelve a la bienvenida para probar con otra tarjeta (nada de acceso sin pagar).
-    expect(access(f, new Date())).toMatchObject({ locked: true, cardStep: "card" });
-    expect(subscribes()).toEqual([]);
-  });
-});
-
-describe("Tilopay (tarjeta extranjera): la página de PAGO cobra hoy, sin verificación de centavos", () => {
-  const start = (plan: string, billing: string) => tilopayRoute.POST(new Request(`${ORIGIN}/api/pagos/tilopay`, { method: "POST", headers: { "content-type": "application/json", origin: ORIGIN, host: "bananaburn.app" }, body: JSON.stringify({ purpose: "tarjeta", plan, billing, consent: acceptBody(plan as "completo", billing as "mes") }) }));
-
-  it("Entreno + Nutrición mensual: la página muestra $7.49, la consulta activa el plan y guarda la tarjeta para el mes 2", async () => {
-    const f = setup(CREATED, "CO");
-    clock(plus(CREATED, 0.002));
-    tlp.createPaymentUrl.mockResolvedValue("https://tilopay.test/pay/abc");
-    const out = await start("completo", "mes");
-    expect((await out.json()).ok).toBe(true);
-    expect(tlp.createTokenizeUrl).not.toHaveBeenCalled();
-    const call = (tlp.createPaymentUrl.mock.calls as unknown as [{ redirect: string; amountMinor: number; orderNumber: string }][])[0][0];
-    expect(call.amountMinor).toBe(749);
-    expect(call.orderNumber).toMatch(/^bbc-p[0-9a-f]+$/);
-    expect(f.tables.billing_consents[0]).toMatchObject({ first_amount_minor: 749, full_amount_minor: 1499, processor: "tilopay" });
-    expect(f.tables.subscriptions[0]).toMatchObject({ status: "incomplete", provider: "tilopay", plan: "completo", billing: "mes" });
-
-    tlp.consultOrder.mockResolvedValue({ state: "approved", amountMinor: 749, currency: "USD", token: "tok_extranjera_456" });
-    clock(plus(CREATED, 0.003));
-    const back = await vueltaRoute.GET(new Request(`${call.redirect}&code=1&order=${call.orderNumber}&crd=tok_extranjera_456`));
-    expect(back.status).toBe(303);
-    expect(back.headers.get("location")).toContain("tilopay=pago_ok");
-    expect(tlp.chargeSavedCard).not.toHaveBeenCalled();
-    expect(f.tables.subscriptions[0]).toMatchObject({ status: "active" });
-    expect(f.tables.payment_methods[0]).toMatchObject({ provider: "tilopay", provider_payment_method_id: "tok_extranjera_456" });
-    expect(f.tables.profiles[0].plan).toBe("completo");
-    expect(access(f, new Date())).toMatchObject({ locked: false, app: true, nutrition: true });
-    expect(subscribes()).toHaveLength(1);
-  });
-
-  it("un cobro menor al monto aceptado no activa nada", async () => {
-    const f = setup(CREATED, "CO");
-    clock(plus(CREATED, 0.002));
-    tlp.createPaymentUrl.mockResolvedValue("https://tilopay.test/pay/abc");
-    await start("entreno", "mes");
-    const call = (tlp.createPaymentUrl.mock.calls as unknown as [{ redirect: string; amountMinor: number; orderNumber: string }][])[0][0];
-    expect(call.amountMinor).toBe(499);
-    tlp.consultOrder.mockResolvedValue({ state: "approved", amountMinor: 100, currency: "USD", token: "tok_extranjera_456" });
-    await vueltaRoute.GET(new Request(`${call.redirect}&code=1&order=${call.orderNumber}`));
-    expect(f.tables.profiles[0].plan).toBe("free");
-    expect(subscribes()).toEqual([]);
-  });
-
-  it("anual: la página cobra el año completo, sin la marca del 50 %", async () => {
-    setup(CREATED, "CO");
-    clock(plus(CREATED, 0.002));
-    tlp.createPaymentUrl.mockResolvedValue("https://tilopay.test/pay/abc");
-    await start("entreno", "anual");
-    const call = (tlp.createPaymentUrl.mock.calls as unknown as [{ amountMinor: number; orderNumber: string }][])[0][0];
-    expect(call.amountMinor).toBe(5999);
-    expect(call.orderNumber).toMatch(/^bbc-[0-9a-f]+$/);
-  });
-});
-
 describe("la bienvenida con pago desde el día 1", () => {
   const props = { name: "Ana", demo: false, initialGoal: null, glp1: false, country: "CR", intent: null, trialEndsAt: null, chargeAt: CREATED, cardRequired: true, onboarded: true, startOnCard: true, payNow: true };
   it("pide el pago de hoy con la garantía, sin prometer días gratis", async () => {
     const { Wizard } = await import("@/app/bienvenida/wizard");
-    const html = renderToStaticMarkup(createElement(Wizard, props));
+    // El botón lo dibuja Stripe en el navegador: aquí se ve con el formulario de la demo, que lleva el mismo texto.
+    const html = renderToStaticMarkup(createElement(Wizard, { ...props, demo: true }));
     expect(html).toContain("Tu plan está listo. Empieza hoy");
     expect(html).toContain("Empezar hoy por $4.99");
     expect(html).toContain("Garantía de 7 días");
@@ -279,8 +142,9 @@ describe("la bienvenida con pago desde el día 1", () => {
 
   it("junto al botón de pago van la devolución, cancelar y una persona real, sin scroll", async () => {
     const { Wizard } = await import("@/app/bienvenida/wizard");
-    const html = renderToStaticMarkup(createElement(Wizard, props));
+    const html = renderToStaticMarkup(createElement(Wizard, { ...props, demo: true }));
     const i = html.indexOf("data-pay-assurance");
+    expect(html).toContain("Empezar hoy por $4.99");
     expect(i).toBeGreaterThan(html.indexOf("Empezar hoy por $4.99"));
     const block = html.slice(i, i + 2500);
     expect(block).toContain("te devolvemos el 100 %");

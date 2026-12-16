@@ -46,7 +46,7 @@ describe("correos de recuperación", () => {
     expect(src("src/lib/trial-billing.ts")).toMatch(/status: "canceled", canceled_at/);
     expect(src("src/lib/trial.ts")).toMatch(/return \{ status: "failed", nextAttemptAt: null \}/);
     expect(src("src/components/express-chips.tsx")).toContain("/app/entreno?expres=");
-    expect(src("src/app/(app)/app/suscripcion/past-due-card.tsx")).toContain("Cambiar tarjeta y pagar");
+    expect(src("src/app/(app)/app/suscripcion/past-due-card.tsx")).toContain("Pagar con otra tarjeta");
     expect(src("src/app/(app)/app/suscripcion/card-panel.tsx")).toContain("Cambié de opinión");
     // Los correos de la app con los que se cruzan siguen existiendo con ese nombre.
     const t = src("src/lib/email/templates.ts");

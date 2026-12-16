@@ -1,5 +1,6 @@
 import "server-only";
-// Orquestación de pagos (servidor): ONVO y Tilopay + Supabase con service_role.
+// Orquestación de pagos (servidor) + Supabase con service_role. Todo pago nuevo es de Stripe (stripe-billing.ts); ONVO y Tilopay
+// solo aparecen para cerrar lo que ya existía con ellos (webhook, renovaciones y cancelaciones).
 // Regla de oro: solo un resultado del procesador verificado servidor a servidor sube a un usuario a plan pagado:
 //   - ONVO: el webhook autenticado (processWebhook), o la consulta de la suscripción con la llave secreta.
 //   - Tilopay: la respuesta del cobro con la tarjeta guardada o la consulta de la orden (tilopay-billing.ts →
@@ -11,7 +12,6 @@ import type { SubscriptionRow } from "@/lib/entitlements";
 import { PLANS, type Billing, type PlanId } from "@/lib/plans";
 import { sendPaymentFailed, sendPaymentReceipt, sendSubscriptionCanceled } from "@/lib/email";
 import { errInfo } from "@/lib/security/log";
-import { chargeBusy } from "@/lib/trial";
 import { markCardsPaid } from "@/lib/card-fingerprint";
 import { recordServerError } from "@/lib/monitor/server";
 import { sendChargeSubscribe } from "@/lib/meta-capi";
@@ -20,8 +20,8 @@ import { alegraEnabled, chargeIdFor, enqueueBillingDocument, issueBillingDocumen
 import { payNowFor } from "@/lib/card-required";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
 import {
-  OnvoError, actionForEvent, cancelSubscription, createCustomer, createSubscription, estimatePeriodEnd, eventKey,
-  expectedAmountMinor, fetchSubscriptionState, priceIdFor, profilePlanFor, type OnvoEvent,
+  OnvoError, actionForEvent, cancelSubscription, estimatePeriodEnd, eventKey,
+  expectedAmountMinor, fetchSubscriptionState, profilePlanFor, type OnvoEvent,
 } from "@/lib/onvo";
 
 export const SUB_COLS = "id,user_id,provider,provider_customer_id,provider_subscription_id,status,price_id,plan,billing,cancel_at_period_end,canceled_at,current_period_start,current_period_end,created_at";
@@ -45,69 +45,6 @@ function admin(): SupabaseClient {
 }
 
 const log = (msg: string, meta?: Record<string, unknown>) => console.info(JSON.stringify({ scope: "pagos", msg, ...meta }));
-
-// ───────────────────────── Checkout ─────────────────────────
-
-export async function getOrCreateCustomer(db: SupabaseClient, v: Viewer): Promise<string> {
-  const { data } = await db.from("billing_customers").select("provider_customer_id").eq("user_id", v.id).maybeSingle();
-  if (data?.provider_customer_id) return data.provider_customer_id as string;
-  const c = await createCustomer({ email: v.email, name: v.name, userId: v.id });
-  if (!c?.id) throw new BillingError("ONVO no devolvió el cliente.", 502);
-  const { error } = await db.from("billing_customers").insert({ user_id: v.id, provider_customer_id: c.id });
-  if (error) {
-    // Carrera: otro request lo creó primero -> usamos el guardado.
-    const { data: again } = await db.from("billing_customers").select("provider_customer_id").eq("user_id", v.id).maybeSingle();
-    if (again?.provider_customer_id) return again.provider_customer_id as string;
-    throw new BillingError("No se pudo guardar el cliente de pago.", 500);
-  }
-  log("cliente ONVO creado", { userId: v.id, customerId: c.id });
-  return c.id;
-}
-
-/**
- * Crea (o reutiliza) una suscripción pendiente en ONVO y devuelve la URL de nuestra página de pago,
- * donde el SDK de ONVO confirma el primer cobro. Precio = el configurado en el servidor, nunca el del cliente.
- */
-export async function startCheckout(v: Viewer, plan: PlanId, billing: Billing): Promise<{ url: string; subscriptionId: string }> {
-  const db = admin();
-  const priceId = priceIdFor(plan, billing);
-  if (!priceId) throw new BillingError("Este plan aún no está disponible para pago.", 503);
-
-  const { data: rows } = await db.from("subscriptions").select(SUB_COLS).eq("user_id", v.id).order("created_at", { ascending: false }).limit(20);
-  const subs = (rows as SubscriptionRow[] | null) ?? [];
-
-  const same = subs.find((r) => r.plan === plan && r.billing === billing && profilePlanFor(r) !== "free" && !r.cancel_at_period_end && r.status !== "canceled");
-  if (same) throw new BillingError("Ya tienes este plan activo.", 409);
-
-  // Cobro con la tarjeta guardada (0026) en curso: no abrimos otro pago en paralelo. Sus suscripciones no se reutilizan aquí
-  // (las cobra el servidor con la tarjeta guardada, no el SDK).
-  const { data: tc } = await db.from("trial_charges").select("status,provider_subscription_id,last_error").eq("user_id", v.id).maybeSingle();
-  // Un cobro marcado para revisión (más de un día sin confirmar, trial.ts) ya no bloquea: la persona puede pagar aquí.
-  if (chargeBusy(tc as { status: "unknown"; last_error: string | null } | null)) throw new BillingError("Estamos procesando el cobro de tu plan con tu tarjeta guardada. Revisa en unos minutos.", 409);
-  const trialSub = (tc?.provider_subscription_id as string | null | undefined) ?? null;
-
-  // Reutiliza una pendiente reciente del mismo plan (doble clic, volver atrás).
-  const hourAgo = Date.now() - 3600_000;
-  const pending = subs.find((r) => r.status === "incomplete" && r.plan === plan && r.billing === billing && r.price_id === priceId && new Date(r.created_at).getTime() > hourAgo && r.provider_subscription_id && r.provider_subscription_id !== trialSub);
-  if (pending) return { url: `/pago/checkout?s=${encodeURIComponent(pending.provider_subscription_id!)}`, subscriptionId: pending.provider_subscription_id! };
-
-  const customerId = await getOrCreateCustomer(db, v);
-  const sub = await createSubscription({ customerId, plan, billing, userId: v.id });
-  if (!sub?.id) throw new BillingError("ONVO no devolvió la suscripción.", 502);
-
-  const { error } = await db.from("subscriptions").insert({
-    user_id: v.id, provider: "onvo", provider_customer_id: customerId, provider_subscription_id: sub.id,
-    status: "incomplete", price_id: priceId, plan, billing,
-  });
-  if (error) {
-    log("no se pudo guardar la suscripción pendiente; se cancela en ONVO", { userId: v.id, subscriptionId: sub.id, error: error.message });
-    await cancelSubscription(sub.id).catch(() => {});
-    throw new BillingError("No se pudo iniciar el pago. Intenta de nuevo.", 500);
-  }
-  await recordAppEvent(db, `app.checkout_started:${sub.id}`, "app.checkout_started", v.id, sub.id, { plan, billing, priceId });
-  log("checkout iniciado", { userId: v.id, subscriptionId: sub.id, plan, billing });
-  return { url: `/pago/checkout?s=${encodeURIComponent(sub.id)}`, subscriptionId: sub.id };
-}
 
 // ───────────────────────── Cancelación ─────────────────────────
 

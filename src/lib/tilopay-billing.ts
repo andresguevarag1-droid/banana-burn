@@ -1,36 +1,24 @@
 import "server-only";
-// Tilopay (0042): cobros fuera de Costa Rica con nuestro propio motor de cobro. Servidor, service_role.
-//
-//   1. startTilopayCard(): pide a Tilopay la página segura para guardar la tarjeta y devuelve su URL. La persona vuelve a
-//      /api/pagos/tilopay/vuelta con un estado firmado (HMAC, 2 horas) y la sesión abierta.
-//   2. handleTilopayReturn(): guarda el token (saveVerifiedCard, mismas reglas de prueba que ONVO) o, en una compra directa,
-//      confirma la orden CONSULTANDO a Tilopay (los parámetros del navegador nunca dan acceso solos).
-//   3. sweepTilopayRenewals(): cron diario. Cobra con la tarjeta guardada al vencer el periodo; si se rechaza, past_due y
-//      reintento diario hasta 3 veces; después se cancela.
+// Tilopay (0042): SOLO para cerrar lo que ya existía. Desde el 16 dic 2026 nada nuevo empieza aquí (todo pago nuevo es de Stripe).
+// sweepTilopayRenewals(), en el cron diario, renueva las suscripciones que se abrieron con Tilopay, reintenta hasta 3 veces y
+// consulta las compras que quedaron por confirmar. Cuando no quede ninguna fila con provider = 'tilopay', este archivo sobra.
 // Regla de oro: solo la respuesta de Tilopay servidor a servidor (cobro o consulta) da acceso, vía activateVerified().
 // Llave única (0062, charge-keys.ts): antes de cobrar una renovación se reserva (usuario, inicio del periodo, "tilopay").
 // Simulacro (dryRun): previewRenewal() dice qué se cobraría, solo leyendo y sin llamar a Tilopay.
-import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/supabase/admin";
-import type { Viewer } from "@/lib/supabase/server";
 import type { SubscriptionRow } from "@/lib/entitlements";
-import { PLANS, type Billing, type PlanId } from "@/lib/plans";
-import { BillingError, SUB_COLS, activateVerified, recordAppEvent, syncProfilePlan } from "@/lib/billing";
-import { ConsentMismatch, cardSaveContext, checkConsent, emailOf, promoBeforeCard, recordConsent, replaceCard, saveVerifiedCard, startsRecurring, type Consent, type SaveCardResult, type VerifiedCard } from "@/lib/trial-billing";
-import { CONSENT_VERSION } from "@/lib/billing-consent";
-import { amountMinorFor, chargeBusy, discountedMinor } from "@/lib/trial";
+import { PLANS, type PlanId } from "@/lib/plans";
+import { SUB_COLS, activateVerified, syncProfilePlan } from "@/lib/billing";
+import { emailOf } from "@/lib/trial-billing";
+import { amountMinorFor, discountedMinor } from "@/lib/trial";
 import { recordServerError } from "@/lib/monitor/server";
-import { estimatePeriodEnd, expectedAmountMinor, profilePlanFor } from "@/lib/onvo";
-import {
-  chargeSavedCard, checkoutOrderNumber, consultOrder, isPromoOrder, promoOrderNumber, createPaymentUrl, createTokenizeUrl, isTilopayConfigured, readReturn, tilopayOfferedTo,
-  renewalOrderNumber, signState, tilopayCustomerId, tilopaySubId, type ChargeOutcome, type ReturnState,
-} from "@/lib/tilopay";
+import { estimatePeriodEnd, expectedAmountMinor } from "@/lib/onvo";
+import { chargeSavedCard, consultOrder, isPromoOrder, isTilopayConfigured, renewalOrderNumber, tilopayCustomerId, tilopaySubId, type ChargeOutcome } from "@/lib/tilopay";
 import { sendPaymentFailed, sendSubscriptionCanceled } from "@/lib/email";
 import { errInfo } from "@/lib/security/log";
-import { logInfo } from "@/lib/log";
 import { recordPaymentFailed } from "@/lib/pago-fallo-server";
-import { failKind, type FailKind } from "@/lib/pago-fallo";
+import { type FailKind } from "@/lib/pago-fallo";
 import { PENDING_PREFIX, RENEWAL_REVIEW_AFTER_MS, REVIEW_PREFIX, pendingRef, releaseKeyAfter, renewalNext, type RenewalStep } from "@/lib/tilopay-renewal";
 import { chargeKeyHeld, periodOf, releaseChargeKey, reserveChargeKey } from "@/lib/charge-keys";
 import { readOnly } from "@/lib/supabase/read-only";
@@ -42,201 +30,7 @@ const alert = (msg: string, meta?: Record<string, unknown>) => console.error(JSO
 const nowIso = () => new Date().toISOString();
 const planName = (p: PlanId | null) => PLANS.find((x) => x.id === p)?.name ?? "Banana Burn";
 
-function admin(): SupabaseClient {
-  const a = adminClient();
-  if (!a) throw new BillingError("Pagos no configurados: falta SUPABASE_SERVICE_ROLE_KEY.", 503);
-  return a;
-}
-
-/** Iniciar: solo a quien se le ofrece (modo staff = solo el equipo). La vuelta solo exige el motor encendido. */
-function offered(v: Viewer) {
-  if (!tilopayOfferedTo(v.role)) throw new BillingError("Los pagos con tarjetas de otros países aún no están activos.", 503);
-}
-
-function ready() {
-  if (!isTilopayConfigured()) throw new BillingError("Los pagos con tarjetas de otros países aún no están activos.", 503);
-}
-
-/** Adónde vuelve la persona después de Tilopay. */
-export type ReturnTo = "suscripcion" | "app";
-const returnUrl = (origin: string, state: string) => `${origin}/api/pagos/tilopay/vuelta?s=${encodeURIComponent(state)}`;
-
-// ───────────────────────── 1. Guardar tarjeta (prueba) ─────────────────────────
-
-export async function startTilopayCard(v: Viewer, plan: PlanId, billing: Billing, origin: string, consent: Consent = null): Promise<{ url: string }> {
-  ready();
-  offered(v);
-  const db = admin();
-  // Mismas reglas que con ONVO: si ya paga (y no puede cambiar la tarjeta de su plan) o hay un cobro en curso, no se abre la
-  // página. Con un plan de Tilopay que se renueva, guardar la tarjeta la cambia para la renovación (trial-billing.ts).
-  const ctx = await cardSaveContext(db, v, new Date(), "tilopay");
-  // #329: un plan nuevo se programa (o cobra) solo con el consentimiento y sus montos, que viajan en el estado firmado hasta
-  // la vuelta. Aquí todavía no hay tarjeta: la vuelta revisa otra vez con su huella (una tarjeta que ya usó el 50 %).
-  const promo = ctx.mode === "trial" && startsRecurring(ctx.plan) ? await promoBeforeCard(db, v.id, ctx.plan, ctx.row) : null;
-  if (ctx.mode === "trial" && startsRecurring(ctx.plan)) checkConsent(consent, plan, billing, promo);
-  // #357: pago desde el día 1. No hay prueba: en vez de la página de "guardar tarjeta" (que muestra "Total $0.10" y luego
-  // cobra aparte), se abre la página de PAGO de Tilopay con el monto de hoy. La consulta del cobro guarda la tarjeta para el mes 2.
-  if (ctx.mode === "trial" && ctx.plan.do === "create" && ctx.plan.kind === "inmediato") return startTilopayPayToday(db, v, plan, billing, origin, consent, Boolean(promo));
-  const state = signState({ u: v.id, p: "tarjeta", plan, billing, n: randomBytes(9).toString("base64url"), ...(consent ? { c: CONSENT_VERSION, fa: consent.firstMinor, fu: consent.fullMinor, ...(consent.ipCountry ? { cc: consent.ipCountry } : {}) } : {}) });
-  const url = await createTokenizeUrl({ redirect: returnUrl(origin, state), email: v.email, name: v.name });
-  log("página para guardar tarjeta", { userId: v.id });
-  return { url };
-}
-
-/**
- * #357: el primer cobro de una cuenta del pago desde el día 1, en la página de pago de Tilopay: "Total $4.99" (o el año) en
- * vez de la verificación de centavos. Mismo camino que la compra directa (consulta servidor a servidor, guarda la tarjeta
- * para renovar), con el consentimiento guardado antes de abrir la página y la orden marcada si lleva el 50 % (isPromoOrder).
- */
-async function startTilopayPayToday(db: SupabaseClient, v: Viewer, plan: PlanId, billing: Billing, origin: string, consent: Consent, promo: boolean): Promise<{ url: string }> {
-  const withPromo = promo && billing === "mes";
-  const full = amountMinorFor(plan, billing);
-  const amountMinor = withPromo ? discountedMinor(full) : full;
-  const now = new Date();
-  await recordConsent(db, v.id, { plan, billing, firstMinor: amountMinor, fullMinor: full, firstChargeAt: now.toISOString(), processor: "tilopay", ipCountry: consent?.ipCountry ?? null }, now);
-  const nonce = randomBytes(12).toString("hex");
-  const order = withPromo ? promoOrderNumber(nonce) : checkoutOrderNumber(nonce);
-  const subId = tilopaySubId(order);
-  const { error } = await db.from("subscriptions").insert({
-    user_id: v.id, provider: "tilopay", provider_customer_id: tilopayCustomerId(v.id), provider_subscription_id: subId,
-    status: "incomplete", price_id: null, plan, billing,
-  });
-  if (error) throw new BillingError("No se pudo iniciar el pago. Intenta de nuevo.", 500);
-  const state = signState({ u: v.id, p: "pago", plan, billing, n: randomBytes(9).toString("base64url"), o: order });
-  const url = await createPaymentUrl({ redirect: returnUrl(origin, state), email: v.email, name: v.name, amountMinor, orderNumber: order, country: v.country ?? null, returnData: Buffer.from(order).toString("base64") });
-  await recordAppEvent(db, `app.checkout_started:${subId}`, "app.checkout_started", v.id, subId, { plan, billing, provider: "tilopay", pay_today: true, promo: withPromo });
-  log("pago de hoy iniciado", { userId: v.id, plan, billing, promo: withPromo });
-  return { url };
-}
-
-// ───────────────────────── Compra directa (página de pago) ─────────────────────────
-
-export async function startTilopayCheckout(v: Viewer, plan: PlanId, billing: Billing, origin: string, country: string | null): Promise<{ url: string }> {
-  ready();
-  offered(v);
-  const db = admin();
-  const { data: rows } = await db.from("subscriptions").select(SUB_COLS).eq("user_id", v.id).order("created_at", { ascending: false }).limit(20);
-  const subs = (rows as SubscriptionRow[] | null) ?? [];
-  if (subs.some((r) => r.plan === plan && r.billing === billing && profilePlanFor(r) !== "free" && !r.cancel_at_period_end && r.status !== "canceled")) throw new BillingError("Ya tienes este plan activo.", 409);
-  const { data: tc } = await db.from("trial_charges").select("status,last_error").eq("user_id", v.id).maybeSingle();
-  if (chargeBusy(tc as { status: "unknown"; last_error: string | null } | null)) throw new BillingError("Estamos procesando el cobro de tu plan con tu tarjeta guardada. Revisa en unos minutos.", 409);
-
-  const order = checkoutOrderNumber(randomBytes(12).toString("hex"));
-  const subId = tilopaySubId(order);
-  const { error } = await db.from("subscriptions").insert({
-    user_id: v.id, provider: "tilopay", provider_customer_id: tilopayCustomerId(v.id), provider_subscription_id: subId,
-    status: "incomplete", price_id: null, plan, billing,
-  });
-  if (error) throw new BillingError("No se pudo iniciar el pago. Intenta de nuevo.", 500);
-  const state = signState({ u: v.id, p: "pago", plan, billing, n: randomBytes(9).toString("base64url"), o: order });
-  const url = await createPaymentUrl({
-    redirect: returnUrl(origin, state), email: v.email, name: v.name, amountMinor: expectedAmountMinor(plan, billing), orderNumber: order,
-    country, returnData: Buffer.from(order).toString("base64"),
-  });
-  await recordAppEvent(db, `app.checkout_started:${subId}`, "app.checkout_started", v.id, subId, { plan, billing, provider: "tilopay" });
-  log("checkout iniciado", { userId: v.id, plan, billing });
-  return { url };
-}
-
-// ───────────────────────── 2. La vuelta ─────────────────────────
-
-/** `monto`: la tarjeta ya no gana el 50 % que decía el texto aceptado (#329); no se guardó nada y Mi plan muestra el monto real. */
-export type ReturnOutcome = "tarjeta_ok" | "pago_ok" | "confirmando" | "rechazada" | "sin_tarjeta" | "monto";
-/** Resultado de la vuelta. `kind`: por qué no se completó (pago-fallo.ts), para el mensaje y el botón de reintentar. */
-export type ReturnResult = { outcome: ReturnOutcome; result?: SaveCardResult; kind?: FailKind };
-
-let namesLogged = false;
-
-/** Tilopay devolvió un código distinto de "1": se guarda solo el código; la descripción solo ayuda a clasificarlo. */
-async function browserDecline(db: SupabaseClient, userId: string, s: ReturnState, code: string, description: string | null, subId: string | null): Promise<FailKind> {
-  return recordPaymentFailed(db, { userId, provider: "tilopay", stage: "vuelta", code, hint: description, subId, plan: s.plan, billing: s.billing });
-}
-
-export async function handleTilopayReturn(v: Viewer, s: ReturnState, q: URLSearchParams, now = new Date()): Promise<ReturnResult> {
-  ready();
-  const db = admin();
-  const r = readReturn(q);
-  // Los parámetros de vuelta de Tilopay no están documentados: anotamos SOLO sus nombres (nunca valores) para confirmarlos.
-  if (!namesLogged) {
-    namesLogged = true;
-    logInfo("pagos", "tilopay_return_params", { purpose: s.p, names: [...new Set([...q.keys()])].filter((k) => k !== "s").sort().join(",").slice(0, 300) });
-  }
-
-  if (s.p === "tarjeta") return returnTarjeta(db, v, s, r, now) as Promise<ReturnResult>; // con sesión nunca es null
-  return returnPago(db, v.id, s, r, now);
-}
-
-/**
- * Vuelta SIN sesión (otro navegador, cookie perdida al volver del banco). El estado firmado dice de quién es la orden o la
- * tarjeta. Compra directa: la consulta a Tilopay decide, igual que el cron, pero en el momento. Tarjeta (#313): desde el
- * 23 de noviembre de 2026 la prueba empieza con la tarjeta (card-required.ts), así que se guarda igual que con sesión; si no,
- * una tarjeta de otro país que vuelve sin la cookie nunca empieza su prueba.
- */
-export async function handleTilopayReturnNoSession(s: ReturnState, q: URLSearchParams, now = new Date()): Promise<ReturnResult | null> {
-  ready();
-  const db = admin();
-  if (s.p === "tarjeta") return returnTarjeta(db, await ownerOf(db, s.u), s, readReturn(q), now, true);
-  return returnPago(db, s.u, s, readReturn(q), now, false);
-}
-
-/** La persona del estado firmado, sin sesión. Guardar la tarjeta solo usa su id y su correo (Tilopay lo pide al quitar la anterior). */
-async function ownerOf(db: SupabaseClient, userId: string): Promise<Viewer> {
-  return { demo: false, id: userId, email: (await emailOf(db, userId)) ?? "", name: "", role: "free", plan: "free", onboarded: true, tz: "America/Costa_Rica", country: null };
-}
-
-/** Vuelta de "guardar tarjeta": guarda el token con las mismas reglas de prueba que ONVO (saveVerifiedCard). */
-async function returnTarjeta(db: SupabaseClient, v: Viewer, s: ReturnState, r: ReturnType<typeof readReturn>, now: Date, noSession = false): Promise<ReturnResult | null> {
-  // Tilopay dijo que no (code distinto de "1"): nunca se guarda un token, aunque venga en la URL.
-  if (r.code && r.code !== "1") return { outcome: "rechazada", kind: await browserDecline(db, v.id, s, r.code, r.description, null) };
-  if (!r.token) {
-    await recordPaymentFailed(db, { userId: v.id, provider: "tilopay", stage: "tarjeta", code: "sin_tarjeta", plan: s.plan, billing: s.billing });
-    return { outcome: "sin_tarjeta" };
-  }
-  // El token viene del navegador (la vuelta de processTokenize no está documentada y no hay consulta para verificarlo).
-  // Lo protege: el estado firmado de ESTA persona (la ruta), que no esté guardado en otra cuenta (storeCard) y que un
-  // token inventado no da más que la prueba: antes de CARD_REQUIRED_FROM la prueba no depende de la tarjeta; desde entonces
-  // abre los mismos 7 días que antes eran sin tarjeta. El 50 % es solo el monto del primer cobro, que con un token falso se
-  // rechaza (muro, como cualquier rechazo).
-  const ctx = await cardSaveContext(db, v, now, "tilopay");
-  // Sin sesión solo se empieza la prueba: cambiar la tarjeta de una suscripción que ya paga pide entrar (un estado firmado
-  // filtrado no puede reemplazar la tarjeta que cobra). null: la ruta manda a entrar y a Mi plan para reintentar.
-  if (noSession && ctx.mode === "replace") return null;
-  const card: VerifiedCard = { provider: "tilopay", customerId: tilopayCustomerId(v.id), paymentMethodId: r.token, brand: r.brand, last4: r.last4, expMonth: null, expYear: null };
-  if (ctx.mode === "replace") return { outcome: "tarjeta_ok", result: await replaceCard(db, v, card, ctx.subs, now) };
-  const consent = s.c === CONSENT_VERSION && typeof s.fa === "number" && typeof s.fu === "number" ? { ipCountry: s.cc ?? null, firstMinor: s.fa, fullMinor: s.fu } : null;
-  let result: SaveCardResult;
-  try {
-    result = await saveVerifiedCard(db, v, card, { plan: s.plan, billing: s.billing, consent }, ctx.row, ctx.plan, now);
-  } catch (e) {
-    if (!(e instanceof ConsentMismatch)) throw e;
-    // El token no se guardó: quien vuelve a Mi plan ve el monto correcto y guarda la tarjeta otra vez.
-    log("tarjeta de Tilopay sin el 50 % que aceptó: no se guarda", { userId: v.id });
-    return { outcome: "monto" };
-  }
-  if (result.outcome === "rechazado") {
-    const kind = await recordPaymentFailed(db, { userId: v.id, provider: "tilopay", stage: "tarjeta", code: "rechazada", plan: s.plan, billing: s.billing });
-    return { outcome: "rechazada", result, kind };
-  }
-  return { outcome: result.outcome === "por_confirmar" ? "confirmando" : "tarjeta_ok", result };
-}
-
-async function returnPago(db: SupabaseClient, userId: string, s: ReturnState, r: ReturnType<typeof readReturn>, now: Date, withToken = true): Promise<ReturnResult> {
-  // Compra directa: el número de orden viene del estado firmado, no del navegador.
-  const order = s.o;
-  if (!order) return { outcome: "rechazada", kind: "error" };
-  if (r.order && r.order !== order) { alert("vuelta con otra orden", { userId }); return { outcome: "rechazada", kind: "error" }; }
-  const c = await confirmCheckout(db, order, withToken ? r.token : null, now, userId);
-  const subId = tilopaySubId(order);
-  // Tilopay ya dijo en la vuelta que no (code distinto de "1") y la consulta no lo contradice: rechazada, con su motivo.
-  // La fila sigue pendiente: si la consulta luego dice aprobada, el cron la activa igual.
-  if (r.code && r.code !== "1" && (c.outcome === "confirmando" || c.outcome === "rechazada")) return { outcome: "rechazada", kind: c.outcome === "rechazada" && c.kind ? c.kind : await browserDecline(db, userId, s, r.code, r.description, subId) };
-  if (c.outcome === "rechazada" && r.code === "1") return { outcome: "confirmando", kind: "sin_confirmar" };
-  if (c.outcome === "confirmando") {
-    await recordPaymentFailed(db, { userId, provider: "tilopay", stage: "confirmacion", code: "sin_confirmar", subId, plan: s.plan, billing: s.billing }, now);
-    return { outcome: "confirmando", kind: "sin_confirmar" };
-  }
-  return c;
-}
+type ReturnResult = { outcome: "pago_ok" | "confirmando" | "rechazada"; kind?: FailKind };
 
 /** Sin respuesta de Tilopay pasado este tiempo, la orden ya no está en curso (Tilopay la da por error a las 2 horas). */
 export const CHECKOUT_ABANDON_MS = 2 * 3600_000;
@@ -245,60 +39,35 @@ export const CHECKOUT_ABANDON_MS = 2 * 3600_000;
  * Confirma una compra directa consultando la orden en Tilopay. Aprobada y con el monto esperado: activa y guarda la tarjeta
  * para las renovaciones. Rechazada: la suscripción pendiente vence. Sin respuesta clara: queda pendiente (el cron insiste).
  */
-async function confirmCheckout(db: SupabaseClient, order: string, browserToken: string | null, now: Date, viewerId: string | null = null): Promise<ReturnResult> {
+async function confirmCheckout(db: SupabaseClient, order: string, now: Date): Promise<ReturnResult> {
   const subId = tilopaySubId(order);
   const { data } = await db.from("subscriptions").select(SUB_COLS).eq("provider_subscription_id", subId).maybeSingle();
   const sub0 = data as SubscriptionRow | null;
   if (!sub0) return { outcome: "rechazada", kind: "error" };
-  if (viewerId && sub0.user_id !== viewerId) { alert("vuelta de una compra de otra cuenta", { userId: viewerId }); return { outcome: "rechazada", kind: "error" }; }
-  if (sub0.status === "active") return { outcome: "pago_ok" };
+  if (sub0.status !== "incomplete") return { outcome: "pago_ok" };
   const fail = (code: string) => recordPaymentFailed(db, { userId: sub0.user_id, provider: "tilopay", stage: "confirmacion", code, subId, plan: sub0.plan, billing: sub0.billing }, now);
-  // Siempre se consulta a Tilopay, aunque la fila ya no esté pendiente (p. ej. otro plan la reemplazó): si el cobro se
-  // aprobó, nunca se pierde en silencio.
   const res = await consultOrder(order);
   if (res.state === "declined") {
     await db.from("subscriptions").update({ status: "expired", updated_at: nowIso() }).eq("id", sub0.id).eq("status", "incomplete");
-    return { outcome: "rechazada", kind: sub0.status === "incomplete" ? await fail(res.code ?? "rechazada") : failKind(res.code ?? "rechazada") };
+    return { outcome: "rechazada", kind: await fail(res.code ?? "rechazada") };
   }
   if (res.state !== "approved") {
-    if (sub0.status !== "incomplete") return { outcome: "rechazada", kind: "error" };
     // Más de 2 horas y Tilopay no conoce la orden: la persona no terminó el pago (cerró la página o la verificación del banco).
     if (now.getTime() - Date.parse(sub0.created_at) > CHECKOUT_ABANDON_MS) await fail(res.why === "sin_orden" ? "abandono" : "sin_confirmar");
     return { outcome: "confirmando", kind: "sin_confirmar" };
   }
-  let sub = sub0;
-  if (sub0.status !== "incomplete") {
-    // Aprobada pero la fila ya venció o se canceló. Si ya tiene otro plan pagado vigente, pagó dos veces: alerta de reembolso.
-    const { data: others } = await db.from("subscriptions").select(SUB_COLS).eq("user_id", sub0.user_id).neq("id", sub0.id).in("status", ["active", "trialing", "past_due"]);
-    if (((others as SubscriptionRow[] | null) ?? []).some((o) => profilePlanFor(o) !== "free")) {
-      alert("compra Tilopay aprobada con otro plan ya activo: revisar reembolso", { userId: sub0.user_id, order });
-      recordServerError("pagos/reembolso", "refund_review");
-      return { outcome: "pago_ok" };
-    }
-    // Sin otro plan: se reactiva la fila y se activa con el cobro verificado.
-    const { data: back } = await db.from("subscriptions").update({ status: "incomplete", cancel_at_period_end: false, canceled_at: null, updated_at: nowIso() }).eq("id", sub0.id).in("status", ["expired", "canceled"]).select(SUB_COLS);
-    const row = (back as SubscriptionRow[] | null)?.[0];
-    if (!row) return { outcome: "confirmando" };
-    sub = row;
-    log("compra Tilopay aprobada después de vencer: se reactiva", { userId: sub.user_id });
-  }
-  // La tarjeta para renovar: la que dice Tilopay en la consulta; la del navegador solo si no es de otra cuenta.
-  let token = res.token;
-  if (!token && browserToken) {
-    const { data: taken } = await db.from("payment_methods").select("user_id").eq("provider_payment_method_id", browserToken).neq("user_id", sub.user_id).limit(1);
-    token = taken?.length ? null : browserToken;
-  }
+  const token = res.token;
   if (token) {
     const { error } = await db.from("payment_methods").upsert({
-      user_id: sub.user_id, provider: "tilopay", provider_customer_id: tilopayCustomerId(sub.user_id), provider_payment_method_id: token,
+      user_id: sub0.user_id, provider: "tilopay", provider_customer_id: tilopayCustomerId(sub0.user_id), provider_payment_method_id: token,
       brand: null, last4: null, exp_month: null, exp_year: null, status: "active", disconnected_at: null, updated_at: now.toISOString(),
     }, { onConflict: "user_id" });
-    if (error) alert("compra Tilopay aprobada pero no se pudo guardar la tarjeta: no podrá renovarse sola", { userId: sub.user_id });
-  } else alert("compra Tilopay aprobada sin token de tarjeta: no podrá renovarse sola", { userId: sub.user_id });
+    if (error) alert("compra Tilopay aprobada pero no se pudo guardar la tarjeta: no podrá renovarse sola", { userId: sub0.user_id });
+  } else alert("compra Tilopay aprobada sin token de tarjeta: no podrá renovarse sola", { userId: sub0.user_id });
   // #357: la orden del pago de hoy con el 50 % se valida contra el monto con descuento (lo calcula el servidor, no el navegador).
-  const expectedMinor = isPromoOrder(order) && sub.plan && sub.billing === "mes" ? discountedMinor(amountMinorFor(sub.plan, "mes")) : undefined;
-  const r = await activateVerified(db, sub, {
-    periodStart: now.toISOString(), periodEnd: estimatePeriodEnd(now, sub.billing ?? "mes").toISOString(),
+  const expectedMinor = isPromoOrder(order) && sub0.plan && sub0.billing === "mes" ? discountedMinor(amountMinorFor(sub0.plan, "mes")) : undefined;
+  const r = await activateVerified(db, sub0, {
+    periodStart: now.toISOString(), periodEnd: estimatePeriodEnd(now, sub0.billing ?? "mes").toISOString(),
     amountMinor: res.amountMinor, currency: res.currency, reference: order, provider: "tilopay", expectedMinor,
   });
   return r.ok ? { outcome: "pago_ok" } : { outcome: "confirmando" };
@@ -386,7 +155,7 @@ export async function sweepTilopayRenewals(now = new Date(), opts: SweepOpts = {
     for (const s of (inc as { provider_subscription_id: string }[] | null) ?? []) {
       if (!time()) break;
       out.checkouts++;
-      await confirmCheckout(db, s.provider_subscription_id.slice(4), null, now).catch((e) => { out.errors++; log("consulta de compra falló", { error: errInfo(e) }); });
+      await confirmCheckout(db, s.provider_subscription_id.slice(4), now).catch((e) => { out.errors++; log("consulta de compra falló", { error: errInfo(e) }); });
     }
   } catch (e) {
     out.errors++;

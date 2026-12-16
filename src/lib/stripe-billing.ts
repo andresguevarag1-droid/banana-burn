@@ -1,6 +1,5 @@
 import "server-only";
-// Stripe (0081): tarjetas de fuera de Costa Rica, Apple Pay y Google Pay, cuenta de Atlas Solutions CR LLC. Servidor, service_role.
-// Mismo motor que Tilopay (tilopay-billing.ts), con las mismas reglas:
+// Stripe: el único procesador de los pagos y tarjetas nuevos, en todos los países (cuenta de Atlas Solutions CR LLC). Servidor, service_role.
 //   1. startStripePayToday(): pago desde el día 1. Guarda el consentimiento, crea la suscripción "incomplete" y un
 //      PaymentIntent que guarda la tarjeta. El navegador lo confirma con el formulario de Stripe (el número nunca pasa por aquí).
 //   2. confirmStripePayment(): CONSULTA el PaymentIntent en Stripe (nunca le creemos al navegador). Aprobado y con el monto
@@ -12,6 +11,8 @@ import "server-only";
 //   4. Prueba de un socio (0082, H2U): startStripeTrial() guarda la tarjeta sin cobrar (SetupIntent) y confirmStripeTrial() deja
 //      la suscripción en "trialing" por 7 días. El cron la cobra al vencer como una renovación: el primer cobro con el 50 % del
 //      primer mes y después el precio normal. Aviso 2 días antes (sendTrialReminders). Cancelar antes: no se cobra nada.
+//   5. startStripeCard() / confirmStripeCard(): guardar una tarjeta sin cobrar hoy (condominio, dejarla lista o cambiar la de un
+//      cobro programado). El primer cobro lo hace trial-billing.ts (stripeCharge) y las renovaciones, el punto 3.
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/supabase/admin";
@@ -19,11 +20,12 @@ import type { Viewer } from "@/lib/supabase/server";
 import type { SubscriptionRow } from "@/lib/entitlements";
 import { PLANS, type Billing, type PlanId } from "@/lib/plans";
 import { BillingError, SUB_COLS, activateVerified, recordAppEvent, syncProfilePlan } from "@/lib/billing";
-import { cardSaveContext, checkConsent, promoBeforeCard, recordConsent, type Consent } from "@/lib/trial-billing";
+import { CONSENT_MISSING, CHARGE_COLS, cardSaveContext, checkConsent, paidBefore, promoOffer, recordConsent, saveVerifiedCard, startsRecurring, type Consent, type SaveCardResult } from "@/lib/trial-billing";
+import { chargeBusy, chargeView, type Promo, type TrialChargeRow } from "@/lib/trial";
 import { PROMO_ID, REMINDER_DAYS_BEFORE, amountMinorFor, discountedMinor, firstChargeMinor } from "@/lib/trial";
 import { estimatePeriodEnd, expectedAmountMinor, profilePlanFor } from "@/lib/onvo";
 import {
-  StripeError, chargeSavedCard, createCustomer, createPayTodayIntent, createTrialSetupIntent, getPaymentIntent, getSetupIntent, intentOutcome, isPromoOrder,
+  StripeError, chargeSavedCard, createCardSetupIntent, createCustomer, createPayTodayIntent, createTrialSetupIntent, getPaymentIntent, getSetupIntent, intentOutcome, isPromoOrder,
   isStripeConfigured, isStripeTestMode, isTrialOrder, orderFromSubId, payTodayOrder, publishableKey, renewalOrder, setupCardOf, stripeOfferedTo, stripeSubId,
   trialOrder, type ChargeOutcome, type SavedStripeCard, type StripeEvent, type StripeSetupIntent,
 } from "@/lib/stripe";
@@ -35,8 +37,9 @@ import { failKind, type FailKind } from "@/lib/pago-fallo";
 import { sendPaymentFailed, sendSubscriptionCanceled } from "@/lib/email";
 import { recordServerError } from "@/lib/monitor/server";
 import { errInfo } from "@/lib/security/log";
-import { PENDING_PREFIX, RENEWAL_REVIEW_AFTER_MS, REVIEW_PREFIX, pendingRef, releaseKeyAfter, renewalNext, type RenewalStep } from "@/lib/tilopay-renewal";
+import { PENDING_PREFIX, RENEWAL_REVIEW_AFTER_MS, REVIEW_PREFIX, pendingRef, releaseKeyAfter, renewalInFlight, renewalNext, type RenewalStep } from "@/lib/tilopay-renewal";
 import { periodOf, releaseChargeKey, reserveChargeKey } from "@/lib/charge-keys";
+import { parseIntent } from "@/lib/checkout-intent";
 
 const log = (msg: string, meta?: Record<string, unknown>) => console.info(JSON.stringify({ scope: "stripe", msg, ...meta }));
 const alert = (msg: string, meta?: Record<string, unknown>) => console.error(JSON.stringify({ scope: "stripe", msg: `ALERTA ${msg}`, ...meta }));
@@ -49,23 +52,53 @@ function admin(): SupabaseClient {
   return a;
 }
 
-const NOT_READY = "Los pagos con tarjetas de otros países aún no están activos.";
+const NOT_READY = "Los pagos no están disponibles en este momento. Intenta más tarde o escríbenos a hola@bananaburn.app.";
+
+function offered(v: Viewer) {
+  if (!isStripeConfigured() || !stripeOfferedTo(v.role)) throw new BillingError(NOT_READY, 503);
+  if (!v.email) throw new BillingError("Tu cuenta no tiene correo. Escríbenos a soporte.", 400);
+}
 
 // ───────────────────────── 1. Pago de hoy ─────────────────────────
 
 export type PayTodayStart = { clientSecret: string; publishableKey: string; amountMinor: number; order: string; test: boolean };
 
 /**
- * #357 con Stripe: solo para una cuenta nueva que empieza su plan pagando hoy (la bienvenida). Cambiar la tarjeta de un plan
- * que ya se cobra con ONVO/Tilopay sigue por su procesador.
+ * ¿Puede pagar este plan hoy, y con el 50 % del primer mes? Vale para cualquier cuenta: nueva, vieja sin plan, con la renovación
+ * rechazada (paga con otra tarjeta) o que cambia de plan (al confirmarse, activateVerified reemplaza el anterior).
+ * Nunca con un cobro en vuelo (de la tarjeta guardada o de una renovación): podría cobrarse dos veces.
  */
+export async function payTodayTerms(db: SupabaseClient, userId: string, plan: PlanId, billing: Billing, now = new Date()): Promise<{ promo: Promo }> {
+  const [{ data: subs }, { data: tc }, { data: pt }] = await Promise.all([
+    db.from("subscriptions").select(RENEW_COLS).eq("user_id", userId).in("status", ["active", "trialing", "past_due"]),
+    db.from("trial_charges").select("status,last_error").eq("user_id", userId).maybeSingle(),
+    db.from("partner_trials").select("first_charged_at").eq("user_id", userId).maybeSingle(),
+  ]);
+  const live = (subs as RenewalRow[] | null) ?? [];
+  if (chargeBusy(tc as { status: "unknown"; last_error: string | null } | null) || live.some((r) => renewalInFlight(r.last_renewal_error)))
+    throw new BillingError("Estamos procesando un cobro de tu plan. Revisa en unos minutos.", 409);
+  if (live.some((r) => r.status === "active" && !r.cancel_at_period_end && r.plan === plan && r.billing === billing && profilePlanFor(r, now) !== "free")) throw new BillingError("Ya tienes este plan activo.", 409);
+  // Prueba de un socio que todavía no pagó: conserva el 50 % que se le prometió.
+  const partnerUnpaid = !!pt && !(pt as { first_charged_at: string | null }).first_charged_at;
+  const promo = partnerUnpaid || (!(await paidBefore(db, userId)) && (await promoOffer(db, userId, now)));
+  return { promo: promo ? PROMO_ID : null };
+}
+
+/** Lo que la página de pago muestra antes de cobrar. `error`: por qué no puede pagar este plan ahora. */
+export async function quotePayToday(v: Viewer, plan: PlanId, billing: Billing, now = new Date()): Promise<{ promo: boolean } | { error: string }> {
+  try {
+    offered(v);
+    return { promo: (await payTodayTerms(admin(), v.id, plan, billing, now)).promo !== null };
+  } catch (e) {
+    if (e instanceof BillingError) return { error: e.message };
+    throw e;
+  }
+}
+
 export async function startStripePayToday(v: Viewer, plan: PlanId, billing: Billing, consent: Consent, now = new Date()): Promise<PayTodayStart> {
-  if (!isStripeConfigured() || !stripeOfferedTo(v.role)) throw new BillingError(NOT_READY, 503);
-  if (!v.email) throw new BillingError("Tu cuenta no tiene correo. Escríbenos a soporte.", 400);
+  offered(v);
   const db = admin();
-  const ctx = await cardSaveContext(db, v, now, "stripe");
-  if (!(ctx.mode === "trial" && ctx.plan.do === "create" && ctx.plan.kind === "inmediato")) throw new BillingError("Con tu plan actual, cambia la tarjeta desde Mi plan.", 409);
-  const promo = await promoBeforeCard(db, v.id, ctx.plan, ctx.row);
+  const { promo } = await payTodayTerms(db, v.id, plan, billing, now);
   checkConsent(consent, plan, billing, promo);
   const withPromo = promo !== null && billing === "mes";
   const full = amountMinorFor(plan, billing);
@@ -87,10 +120,13 @@ export async function startStripePayToday(v: Viewer, plan: PlanId, billing: Bill
 }
 
 /** Cliente de Stripe de la persona: el de su tarjeta de Stripe guardada o uno nuevo (idempotente por usuario en Stripe). */
-async function customerFor(db: SupabaseClient, v: Viewer): Promise<string> {
+export async function customerFor(db: SupabaseClient, v: Pick<Viewer, "id" | "email" | "name">): Promise<string> {
   const { data } = await db.from("subscriptions").select("provider_customer_id").eq("user_id", v.id).eq("provider", "stripe").not("provider_customer_id", "is", null).order("created_at", { ascending: false }).limit(1);
   const prev = (data as { provider_customer_id: string }[] | null)?.[0]?.provider_customer_id;
   if (prev?.startsWith("cus_")) return prev;
+  // Sin un plan de Stripe, el de la tarjeta que ya dejó guardada (condominio).
+  const { data: card } = await db.from("payment_methods").select("provider,provider_customer_id").eq("user_id", v.id).maybeSingle();
+  if (card?.provider === "stripe" && typeof card.provider_customer_id === "string" && card.provider_customer_id.startsWith("cus_")) return card.provider_customer_id;
   const c = await createCustomer({ email: v.email!, name: v.name, userId: v.id });
   return c.id;
 }
@@ -156,7 +192,11 @@ export async function confirmStripePayment(paymentIntentId: string, viewerId: st
     periodStart: now.toISOString(), periodEnd: estimatePeriodEnd(now, sub.billing ?? "mes").toISOString(),
     amountMinor: res.amountMinor, currency: res.currency, reference: order, provider: "stripe", expectedMinor,
   });
-  if (r.ok) log("pago de hoy confirmado", { userId: sub.user_id });
+  if (r.ok) {
+    // Si venía de la prueba de un socio, su 50 % ya se usó.
+    await db.from("partner_trials").update({ first_charged_at: nowIso(), updated_at: nowIso() }).eq("user_id", sub.user_id).is("first_charged_at", null);
+    log("pago de hoy confirmado", { userId: sub.user_id });
+  }
   return r.ok ? { outcome: "pago_ok" } : { outcome: "confirmando" };
 }
 
@@ -170,7 +210,7 @@ async function saveCard(db: SupabaseClient, userId: string, customerId: string, 
   if (error) alert("pago de Stripe aprobado pero no se pudo guardar la tarjeta: no podrá renovarse solo", { userId });
 }
 
-/** Webhook firmado. Solo el pago de hoy: las renovaciones se resuelven en el mismo cron que las cobra. */
+/** Webhook firmado: el pago de hoy y las compras de retos y temporadas. Las renovaciones se resuelven en el mismo cron que las cobra. */
 export async function handleStripeEvent(evt: StripeEvent, now = new Date()): Promise<"procesado" | "ignorado"> {
   // Prueba de socio (0082): si la persona cerró la página después de guardar la tarjeta, el webhook la activa igual.
   if (evt.type === "setup_intent.succeeded" || evt.type === "setup_intent.setup_failed") {
@@ -180,6 +220,11 @@ export async function handleStripeEvent(evt: StripeEvent, now = new Date()): Pro
     return "procesado";
   }
   const pi = evt.data.object;
+  if (pi.metadata?.kind === "compra" && evt.type === "payment_intent.succeeded") {
+    const { confirmPurchase } = await import("@/lib/challenge-purchase");
+    await confirmPurchase(pi.id, null);
+    return "procesado";
+  }
   if (pi.metadata?.kind !== "pago_hoy") return "ignorado";
   if (evt.type === "payment_intent.succeeded" || evt.type === "payment_intent.payment_failed") {
     await confirmStripePayment(pi.id, null, now);
@@ -374,8 +419,7 @@ export type TrialStart = { clientSecret: string; publishableKey: string; order: 
 
 /** Guarda la tarjeta sin cobrar (SetupIntent). La suscripción queda "incomplete" hasta que confirmStripeTrial() la verifica. */
 export async function startStripeTrial(v: Viewer, socioRaw: string | null | undefined, plan: PlanId, billing: Billing, consent: Consent, now = new Date()): Promise<TrialStart> {
-  if (!isStripeConfigured() || !stripeOfferedTo(v.role)) throw new BillingError(NOT_READY, 503);
-  if (!v.email) throw new BillingError("Tu cuenta no tiene correo. Escríbenos a soporte.", 400);
+  offered(v);
   const socio = socioOf(socioRaw, now);
   const db = admin();
   const block = await socioBlock(db, v.id, socio);
@@ -520,6 +564,70 @@ async function sendTrialReminders(db: SupabaseClient, now: Date, time: () => boo
   }
   if (sent) log("avisos de prueba de socio", { sent });
   return sent;
+}
+
+// ───────────────────────── 5. Guardar una tarjeta sin cobrar hoy ─────────────────────────
+
+export type CardStart = { clientSecret: string };
+
+/**
+ * Abre el formulario para guardar una tarjeta. Lo que se aceptó (plan, montos, condominio) va en la metadata del SetupIntent, que
+ * escribe el servidor: confirmStripeCard() no le cree nada al navegador. Las reglas de qué pasa con el cobro están en trial.ts.
+ */
+export async function startStripeCard(v: Viewer, i: { plan: PlanId; billing: Billing; condo?: string | null; consent: Consent }, now = new Date()): Promise<CardStart> {
+  offered(v);
+  const db = admin();
+  const ctx = await cardSaveContext(db, v, now);
+  if (startsRecurring(ctx.plan) && !i.consent) throw new BillingError(CONSENT_MISSING, 400);
+  const si = await createCardSetupIntent({
+    customerId: await customerFor(db, v), userId: v.id,
+    meta: { plan: i.plan, billing: i.billing, condo: i.condo ?? null, first_minor: i.consent?.firstMinor ?? null, full_minor: i.consent?.fullMinor ?? null, ip_country: i.consent?.ipCountry ?? null },
+  });
+  if (!si.client_secret) throw new BillingError("Stripe no devolvió el formulario. Intenta de nuevo.", 502);
+  return { clientSecret: si.client_secret };
+}
+
+export type CardConfirm = { outcome: "guardada"; result: SaveCardResult } | { outcome: "confirmando" | "rechazada"; kind: FailKind };
+
+/**
+ * Lee la tarjeta en Stripe y la guarda (saveVerifiedCard programa, reanuda o cobra). null: el SetupIntent no es de guardar tarjeta.
+ * Repetirlo con la misma tarjeta no vuelve a cobrar: devuelve cómo quedó.
+ */
+export async function confirmStripeCard(setupIntentId: string, v: Viewer, now = new Date()): Promise<CardConfirm | null> {
+  if (!isStripeConfigured()) throw new BillingError(NOT_READY, 503);
+  if (!/^seti_[A-Za-z0-9]{8,80}$/.test(setupIntentId)) return { outcome: "rechazada", kind: "error" };
+  const db = admin();
+  let si: StripeSetupIntent;
+  try {
+    si = await getSetupIntent(setupIntentId);
+  } catch (e) {
+    log("consulta de la tarjeta falló", { error: errInfo(e) });
+    return { outcome: "confirmando", kind: "sin_confirmar" };
+  }
+  const m = si.metadata ?? {};
+  if (m.kind !== "guardar_tarjeta") return null;
+  if (m.user_id !== v.id) { alert("confirmación de una tarjeta de otra cuenta", { userId: v.id }); return { outcome: "rechazada", kind: "error" }; }
+  const intent = parseIntent(m.plan, m.billing);
+  const card = setupCardOf(si);
+  const customerId = typeof si.customer === "string" ? si.customer : null;
+  if (si.status !== "succeeded" || !card || !intent || !customerId) {
+    if (si.status === "processing") return { outcome: "confirmando", kind: "sin_confirmar" };
+    const e = si.last_setup_error;
+    return { outcome: "rechazada", kind: await recordPaymentFailed(db, { userId: v.id, provider: "stripe", stage: "tarjeta", code: e?.decline_code ?? e?.code ?? "rechazada", plan: intent?.plan, billing: intent?.billing }, now) };
+  }
+  const { data: saved } = await db.from("payment_methods").select("provider_payment_method_id,status").eq("user_id", v.id).maybeSingle();
+  if (saved?.status === "active" && saved.provider_payment_method_id === card.paymentMethodId) {
+    const { data: row } = await db.from("trial_charges").select(CHARGE_COLS).eq("user_id", v.id).maybeSingle();
+    return { outcome: "guardada", result: { card: { brand: card.brand, last4: card.last4 }, charge: chargeView(row as TrialChargeRow | null, now), outcome: "sin_cambio" } };
+  }
+  const first = Number(m.first_minor), full = Number(m.full_minor);
+  const consent: Consent = first > 0 && full > 0 ? { firstMinor: first, fullMinor: full, ipCountry: m.ip_country || null } : null;
+  const ctx = await cardSaveContext(db, v, now);
+  const result = await saveVerifiedCard(db, v, {
+    provider: "stripe", customerId, paymentMethodId: card.paymentMethodId, brand: card.brand, last4: card.last4, expMonth: card.expMonth, expYear: card.expYear, providerFingerprint: card.fingerprint,
+  }, { plan: intent.plan, billing: intent.billing, condo: m.condo || null, consent }, ctx.row, ctx.plan, now);
+  if (result.outcome === "rechazado") await recordPaymentFailed(db, { userId: v.id, provider: "stripe", stage: "tarjeta", code: "cobro_rechazado", plan: intent.plan, billing: intent.billing }, now);
+  return { outcome: "guardada", result };
 }
 
 export { StripeError };

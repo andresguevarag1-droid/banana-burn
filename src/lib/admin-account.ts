@@ -2,6 +2,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cancelSubscription, detachPaymentMethod, OnvoError } from "@/lib/onvo";
+import { detachPaymentMethod as stripeDetach } from "@/lib/stripe";
 import { removeCardToken } from "@/lib/tilopay";
 
 const BUCKET = "progreso";
@@ -21,7 +22,7 @@ export type DeleteResult = { ok: true } | { ok: false; status: number; error: st
 /**
  * Qué hacer con cada suscripción viva al borrar la cuenta. Pura (admin-account.test.ts).
  * - ONVO: cancelarla en ONVO (si no, ONVO seguiría cobrando).
- * - Tilopay: nada afuera; los cobros los hace nuestro motor (cron/cobros) desde estas filas, que caen en cascada.
+ * - Stripe y Tilopay: nada afuera; los cobros los hace nuestro motor (cron/cobros) desde estas filas, que caen en cascada.
  * - "onvo-pi:…": el 50 % del primer mes fue un pago único (PaymentIntent), no una suscripción de ONVO.
  * - Otros proveedores (tiendas de apps): no se cancelan desde aquí; Apple solo deja cancelar desde Ajustes.
  */
@@ -47,12 +48,14 @@ export async function deleteAccountData(admin: SupabaseClient, userId: string, s
   }
 
   // 1b) Tarjeta guardada (0026): el cobro programado cae en cascada con la cuenta (no se cobra nada); la tarjeta se
-  //     desconecta en su procesador (ONVO o Tilopay). Si no responde, se sigue: sin cuenta ni cobro programado nadie la
+  //     desconecta en su procesador (Stripe, ONVO o Tilopay). Si no responde, se sigue: sin cuenta ni cobro programado nadie la
   //     vuelve a usar.
   const { data: card } = await admin.from("payment_methods").select("provider,provider_payment_method_id,status").eq("user_id", userId).maybeSingle();
   if (card?.status === "active" && card.provider_payment_method_id) {
     const pm = card.provider_payment_method_id as string;
-    if (card.provider === "tilopay") {
+    if (card.provider === "stripe") {
+      await stripeDetach(pm).catch(() => console.error(JSON.stringify({ scope, msg: "no se pudo desconectar la tarjeta en Stripe antes de borrar", userId })));
+    } else if (card.provider === "tilopay") {
       const email = (await admin.auth.admin.getUserById(userId).catch(() => null))?.data?.user?.email ?? "";
       const removed = email ? await removeCardToken(pm, email) : false;
       if (!removed) console.error(JSON.stringify({ scope, msg: "no se pudo quitar la tarjeta en Tilopay antes de borrar", userId }));

@@ -5,10 +5,9 @@ import { cardRequiredFor } from "@/lib/card-required";
 // Tarjeta guardada y primer cobro programado (servidor, service_role). Reglas puras en trial.ts; tabla en 0026.
 //
 // Flujo:
-//   1. prepareCard(): crea (o reutiliza) el cliente de ONVO. El navegador crea la tarjeta DIRECTO en ONVO con la llave
-//      publicable (POST /v1/payment-methods) y nos manda solo el ID. El número nunca pasa por aquí.
-//   2. saveCard(): lee la tarjeta en ONVO con la llave secreta (dueño, tipo y estado), la guarda (marca y últimos 4) y
-//      programa el primer cobro en trial_charges (día 7, fin de la beta o ya).
+//   1. La tarjeta la guarda el formulario de Stripe (SetupIntent, stripe-billing.ts → startStripeCard). El número nunca pasa por aquí.
+//   2. confirmStripeCard() la lee en Stripe y saveVerifiedCard() la guarda (marca y últimos 4) y programa el primer cobro en
+//      trial_charges. Las tarjetas de ONVO y Tilopay que ya estaban guardadas se siguen cobrando; no se guardan nuevas.
 //   3. attemptCharge(): cuando toca (cron diario o visita a la app), reclama la fila con un UPDATE condicional (un solo
 //      proceso gana), crea la suscripción en ONVO con la tarjeta guardada y sin allow_incomplete (ONVO cobra el primer
 //      periodo de inmediato) y la deja "pending". El plan pagado lo da SOLO el webhook (billing.ts → trialOnActivated).
@@ -33,20 +32,20 @@ import { cardRequiredFor } from "@/lib/card-required";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/supabase/admin";
 import type { Viewer } from "@/lib/supabase/server";
-import { BillingError, INTRO_PREFIX, activateVerified, getOrCreateCustomer, isIntroSub, SUB_COLS } from "@/lib/billing";
+import { BillingError, INTRO_PREFIX, activateVerified, isIntroSub, SUB_COLS } from "@/lib/billing";
 import type { SubscriptionRow } from "@/lib/entitlements";
 import { chargeSavedCard, consultOrder, isTilopayConfigured, removeCardToken, tilopaySubId, trialOrderNumber } from "@/lib/tilopay";
-import type { PayProvider } from "@/lib/pay-provider";
+import { chargeSavedCard as stripeChargeSavedCard, detachPaymentMethod as stripeDetach, findIntentByOrder, firstChargeOrder, intentOutcome as stripeOutcome, isStripeConfigured, stripeSubId } from "@/lib/stripe";
+import { providerOfRow, type PayProvider } from "@/lib/pay-provider";
 import { BETA_GRACE_UNTIL, PLANS, type Billing, type PlanId } from "@/lib/plans";
 import { cardFingerprint, promoUsedByCard, recordCardFingerprint } from "@/lib/card-fingerprint";
 import { recordServerError } from "@/lib/monitor/server";
-import { REPLACE_MARKER, renewalInFlight } from "@/lib/tilopay-renewal";
 import {
-  OnvoError, cancelSubscription, checkPaymentMethod, confirmPaymentIntent, createChargedSubscription, createPaymentIntent, detachPaymentMethod, firstChargeFailed,
-  estimatePeriodEnd, expectedAmountMinor, getPaymentIntent, intentOutcome, getPaymentMethod, getSubscription, isOnvoConfigured, listCustomerSubscriptions, matchesAttempt, priceIdFor, profilePlanFor,
+  OnvoError, cancelSubscription, confirmPaymentIntent, createChargedSubscription, createPaymentIntent, detachPaymentMethod, firstChargeFailed,
+  estimatePeriodEnd, expectedAmountMinor, getPaymentIntent, intentOutcome, getSubscription, isOnvoConfigured, listCustomerSubscriptions, matchesAttempt, priceIdFor, profilePlanFor,
 } from "@/lib/onvo";
 import {
-  REVIEW_AFTER_MS, REVIEW_PREFIX, STALE_CHARGING_MS, UNKNOWN_GIVE_UP_MS, afterDecline, attemptKeyFor, declinePush, declineStep, inGrace, canCancel, canChangePlan, chargeBusy, chargeMoved, chargeView,
+  REVIEW_AFTER_MS, REVIEW_PREFIX, STALE_CHARGING_MS, UNKNOWN_GIVE_UP_MS, afterDecline, attemptKeyFor, declinePush, declineStep, inGrace, canCancel, canChangePlan, chargeMoved, chargeView,
   MAX_ATTEMPTS, amountMinorFor, firstChargeMinor, idemKeyFor, inReview, isDue, onCardSaved, promoApplies, promoFor, reminderDue, reminderLine, scheduleFor, type CardRow, type CardSavedPlan, type ChargeView, type Promo, type TrialChargeRow,
 } from "@/lib/trial";
 import { notifyInApp, sendChargeCanceled, sendChargeReminder, sendPaymentFailed, sendTrialStarted } from "@/lib/email";
@@ -62,7 +61,7 @@ import { usd2 } from "@/lib/num";
 export const CHARGE_COLS = "id,user_id,idem_key,kind,plan,billing,amount_minor,promo,trial_started_at,trial_ends_at,charge_at,next_attempt_at,status,attempts,last_attempt_at,provider_subscription_id,last_error,reminder_sent_at,failure_notified_attempt,canceled_at,created_at,updated_at";
 const CARD_COLS = "user_id,provider,provider_customer_id,provider_payment_method_id,brand,last4,exp_month,exp_year,status";
 type CardFull = CardRow & { user_id: string; provider?: string | null; provider_customer_id: string; provider_payment_method_id: string };
-const providerOf = (c: { provider?: string | null } | null | undefined): PayProvider => (c?.provider === "tilopay" ? "tilopay" : "onvo");
+const providerOf = providerOfRow;
 
 const log = (msg: string, meta?: Record<string, unknown>) => console.info(JSON.stringify({ scope: "cobro-prueba", msg, ...meta }));
 const alert = (msg: string, meta?: Record<string, unknown>) => console.error(JSON.stringify({ scope: "cobro-prueba", msg: `ALERTA ${msg}`, ...meta }));
@@ -94,28 +93,19 @@ export async function hasLivePaidSubscription(db: SupabaseClient, userId: string
   return ((data as { plan: string | null; status: string; current_period_end: string | null; cancel_at_period_end: boolean }[] | null) ?? []).some((r) => profilePlanFor(r) !== "free");
 }
 
-/** Suscripciones pagadas vigentes, con las columnas de renovación (0042). */
-export type LiveSub = SubscriptionRow & { renewal_attempts?: number; next_renewal_attempt_at?: string | null; last_renewal_error?: string | null };
-const LIVE_COLS = `${SUB_COLS},renewal_attempts,next_renewal_attempt_at,last_renewal_error`;
-async function livePaidSubs(db: SupabaseClient, userId: string): Promise<LiveSub[]> {
-  const { data } = await db.from("subscriptions").select(LIVE_COLS).eq("user_id", userId).in("status", ["active", "trialing", "past_due", "canceled"]);
-  return ((data as LiveSub[] | null) ?? []).filter((r) => profilePlanFor(r) !== "free");
-}
-const subProvider = (s: Pick<SubscriptionRow, "provider">): PayProvider => (s.provider === "tilopay" ? "tilopay" : "onvo");
-
 /** ¿Pagó un plan alguna vez? (una fila activada tiene current_period_start). Sin esto gana el 50 % del primer mes. */
 /**
  * 50 % del primer mes fuera de la prueba: #332, la oferta vigente de la campaña a cuentas anteriores (promo_offers), o una
  * cuenta creada desde el 1 dic 2026 (PAY_NOW_FROM), que paga al empezar. Si la lectura falla, no.
  */
-async function promoOffer(db: SupabaseClient, userId: string, now = new Date()): Promise<boolean> {
+export async function promoOffer(db: SupabaseClient, userId: string, now = new Date()): Promise<boolean> {
   const { data: prof } = await db.from("profiles").select("created_at").eq("id", userId).maybeSingle();
   if (payNowFor((prof?.created_at as string | undefined) ?? null)) return true;
   const { data, error } = await db.from("promo_offers").select("expires_at").eq("user_id", userId).maybeSingle();
   return !error && offerActive(data as { expires_at: string } | null, now);
 }
 
-async function paidBefore(db: SupabaseClient, userId: string): Promise<boolean> {
+export async function paidBefore(db: SupabaseClient, userId: string): Promise<boolean> {
   const { data } = await db.from("subscriptions").select("current_period_start").eq("user_id", userId).limit(50);
   return ((data as { current_period_start: string | null }[] | null) ?? []).some((r) => Boolean(r.current_period_start));
 }
@@ -186,56 +176,11 @@ async function notifyDecline(db: SupabaseClient, row: TrialChargeRow, retryAt: s
 
 // ───────────────────────── Paso 1 y 2: guardar la tarjeta ─────────────────────────
 
-/** Cliente de ONVO al que el navegador asocia la tarjeta (con la llave publicable). */
-export async function prepareCard(v: Viewer): Promise<{ customerId: string }> {
-  const db = admin();
-  const busy = await loadRow(db, v.id);
-  if (chargeBusy(busy)) throw new BillingError("Estamos procesando tu cobro. Revisa en unos minutos.", 409);
-  return { customerId: await getOrCreateCustomer(db, v) };
-}
-
 export type SaveCardResult = {
-  card: { brand: string | null; last4: string | null }; charge: ChargeView | null; outcome: "programado" | "reanudado" | "sin_cambio" | "tarjeta_cambiada" | AttemptResult;
+  card: { brand: string | null; last4: string | null }; charge: ChargeView | null; outcome: "programado" | "reanudado" | "sin_cambio" | AttemptResult;
   /** #331: solo cuando esta tarjeta empezó la prueba (cobro nuevo a futuro). Va a Meta como StartTrial, por el píxel y por el servidor. */
   startTrial?: StartTrial | null;
 };
-
-const PM_ID = /^[A-Za-z0-9_-]{1,100}$/;
-
-/**
- * Guarda la tarjeta que el navegador creó en ONVO y programa (o reanuda, o cobra) el primer cobro.
- * `plan`/`billing` los valida el servidor; el monto sale de plans.ts (sin descuentos por nivel: esos son solo de programas Premium).
- */
-export async function saveCard(v: Viewer, input: { paymentMethodId: string; plan: PlanId; billing: Billing; condo?: string | null; consent?: Consent }, now = new Date()): Promise<SaveCardResult> {
-  const db = admin();
-  if (!PM_ID.test(input.paymentMethodId)) throw new BillingError("Tarjeta inválida.", 400);
-  if (!priceIdFor(input.plan, input.billing)) throw new BillingError("Este plan aún no está disponible para pago.", 503);
-  const { data: cust } = await db.from("billing_customers").select("provider_customer_id").eq("user_id", v.id).maybeSingle();
-  const customerId = cust?.provider_customer_id as string | undefined;
-  if (!customerId) throw new BillingError("Vuelve a intentarlo: no encontramos tu registro de pago.", 409);
-  const ctx = await cardSaveContext(db, v, now, "onvo");
-
-  // Fuente de verdad: la tarjeta según ONVO (servidor a servidor). El navegador solo mandó el ID.
-  let pm;
-  try {
-    pm = await getPaymentMethod(input.paymentMethodId);
-  } catch (e) {
-    if (e instanceof OnvoError && e.status === 404) throw new BillingError("No encontramos esa tarjeta. Intenta de nuevo.", 400);
-    throw e;
-  }
-  const check = checkPaymentMethod(pm, customerId);
-  if (!check.ok) {
-    log("tarjeta rechazada al guardar", { userId: v.id, reason: check.reason });
-    throw new BillingError(check.reason === "no_activa" ? "Tu banco no aprobó la tarjeta para pagos recurrentes. Prueba con otra." : "No pudimos usar esa tarjeta. Prueba con otra.", 400);
-  }
-  const c = check.card;
-  // Huella del procesador si ONVO la devuelve (no documentada); si no, card-fingerprint.ts usa marca, últimos 4 y vencimiento.
-  const raw = pm as unknown as { fingerprint?: unknown; card?: { fingerprint?: unknown } | null };
-  const fpRaw = typeof raw.fingerprint === "string" ? raw.fingerprint : typeof raw.card?.fingerprint === "string" ? raw.card.fingerprint : null;
-  const verified: VerifiedCard = { provider: "onvo", ...c, customerId, providerFingerprint: fpRaw };
-  if (ctx.mode === "replace") return replaceCard(db, v, verified, ctx.subs, now);
-  return saveVerifiedCard(db, v, verified, { plan: input.plan, billing: input.billing, condo: input.condo ?? null, consent: input.consent ?? null }, ctx.row, ctx.plan, now);
-}
 
 /**
  * 0066: la tarjeta de un residente de un condominio con tarjeta. Aplica si ya prueba en él (desde cualquier pantalla) o si
@@ -284,6 +229,10 @@ export type VerifiedCard = { provider: PayProvider; customerId: string; paymentM
 
 /** Quita en su procesador una tarjeta que ya no se usa (si falla, solo queda sin usar). */
 async function releaseCard(userId: string, c: Pick<CardFull, "provider" | "provider_payment_method_id">, email: string | null) {
+  if (providerOf(c) === "stripe") {
+    await stripeDetach(c.provider_payment_method_id).catch((e) => log("Stripe no confirmó que quitó la tarjeta anterior", { userId, error: errInfo(e) }));
+    return;
+  }
   if (providerOf(c) === "tilopay") {
     if (!(await removeCardToken(c.provider_payment_method_id, email ?? ""))) log("Tilopay no confirmó que quitó la tarjeta anterior", { userId });
     return;
@@ -291,32 +240,19 @@ async function releaseCard(userId: string, c: Pick<CardFull, "provider" | "provi
   await detachPaymentMethod(c.provider_payment_method_id).catch((e) => log("no se pudo desconectar la tarjeta anterior", { userId, error: errInfo(e) }));
 }
 
-export type CardSaveCtx = { mode: "trial"; row: TrialChargeRow | null; plan: CardSavedPlan } | { mode: "replace"; subs: LiveSub[] };
+export type CardSaveCtx = { row: TrialChargeRow | null; plan: CardSavedPlan };
 
 /**
- * Qué significa guardar una tarjeta ahora (ONVO y Tilopay, mismas reglas):
- *   - "trial": no paga un plan. El cobro programado de la prueba se crea, se reanuda o se cobra (trial.ts → onCardSaved).
- *   - "replace": paga un plan que se renueva con la tarjeta guardada y la cambia (p. ej. desde el aviso de pago rechazado,
- *     /app/suscripcion#tarjeta). Tilopay y el primer mes con 50 % los cobramos nosotros: la tarjeta nueva se usa en la
- *     próxima renovación (y si la renovación falló, se reintenta ya). Una suscripción normal de ONVO no deja cambiar su
- *     tarjeta (no hay endpoint documentado): solo con la renovación fallida se crea una nueva con la tarjeta nueva.
- * La tarjeta tiene que ser del mismo procesador que el plan.
+ * Qué significa guardar una tarjeta ahora: el cobro programado se crea, se reanuda o se cobra (trial.ts → onCardSaved).
+ * Con un plan pagado no se guarda aquí: para pagarlo con otra tarjeta se paga de nuevo (startStripePayToday) y reemplaza al anterior.
  */
-export async function cardSaveContext(db: SupabaseClient, v: Viewer, now = new Date(), provider: PayProvider = "onvo"): Promise<CardSaveCtx> {
-  const live = await livePaidSubs(db, v.id);
-  if (live.length) {
-    const renewing = live.filter((s) => ["active", "trialing", "past_due"].includes(s.status) && !s.cancel_at_period_end);
-    const replaceable = renewing.length > 0 && renewing.every((s) => subProvider(s) === "tilopay" || isIntroSub(s.provider_subscription_id) || s.status === "past_due");
-    if (!replaceable) throw new BillingError("Ya tienes un plan activo.", 409);
-    const other = renewing.find((s) => subProvider(s) !== provider);
-    if (other) throw new BillingError(subProvider(other) === "tilopay" ? "Tu plan se cobra con una tarjeta de otro país. Toca “¿Tu tarjeta es de otro país?” para cambiarla." : "Tu plan se cobra con una tarjeta de Costa Rica. Toca “¿Tu tarjeta es de Costa Rica?” para cambiarla.", 409);
-    return { mode: "replace", subs: renewing };
-  }
+export async function cardSaveContext(db: SupabaseClient, v: Viewer, now = new Date()): Promise<CardSaveCtx> {
+  if (await hasLivePaidSubscription(db, v.id)) throw new BillingError("Ya tienes un plan. Para usar otra tarjeta, entra a Mi plan y paga con ella.", 409);
   const row = await loadRow(db, v.id);
   const { data: prof } = await db.from("profiles").select("created_at").eq("id", v.id).maybeSingle();
   const plan = onCardSaved(row, { createdAt: (prof?.created_at as string | undefined) ?? null, now });
   if (plan.do === "busy") throw new BillingError("Estamos procesando tu cobro. Revisa en unos minutos.", 409);
-  return { mode: "trial", row, plan };
+  return { row, plan };
 }
 
 /** Guarda la tarjeta (y quita la anterior en su procesador). Si el token ya es de otra cuenta, no se guarda. */
@@ -342,38 +278,6 @@ async function storeCard(db: SupabaseClient, v: Viewer, c: VerifiedCard, now: Da
 }
 
 /**
- * Cambia la tarjeta con que se renueva un plan pagado. Si la renovación estaba rechazada (past_due), se reintenta ya con la
- * tarjeta nueva, salvo que haya un cobro por confirmar (ahí nunca se cobra de nuevo: lo resuelve la consulta).
- */
-export async function replaceCard(db: SupabaseClient, v: Viewer, c: VerifiedCard, subs: LiveSub[], now = new Date()): Promise<SaveCardResult> {
-  const card = await storeCard(db, v, c, now);
-  await recordCardFingerprint(db, v.id, cardFingerprint(c), c.provider, false);
-  const at = now.toISOString();
-  let tilopayRetry = false, onvoRetry = false;
-  for (const s of subs) {
-    if (s.status !== "past_due" || renewalInFlight(s.last_renewal_error)) continue;
-    if (subProvider(s) === "tilopay") {
-      await db.from("subscriptions").update({ next_renewal_attempt_at: at, updated_at: at }).eq("id", s.id).eq("status", "past_due");
-      tilopayRetry = true;
-    } else if (isIntroSub(s.provider_subscription_id)) {
-      await db.from("subscriptions").update({ next_renewal_attempt_at: at, updated_at: at }).eq("id", s.id).eq("status", "past_due");
-      onvoRetry = true;
-    } else {
-      await db.from("subscriptions").update({ last_renewal_error: REPLACE_MARKER, next_renewal_attempt_at: at, updated_at: at }).eq("id", s.id).eq("status", "past_due");
-      onvoRetry = true;
-    }
-  }
-  try {
-    if (tilopayRetry) await (await import("@/lib/tilopay-billing")).renewDueForUser(v.id, now);
-    if (onvoRetry) await (await import("@/lib/onvo-intro")).convertDueForUser(v.id, now);
-  } catch (e) {
-    log("reintento con la tarjeta nueva falló (lo toma el cron)", { userId: v.id, error: errInfo(e) });
-  }
-  log("tarjeta del plan cambiada", { userId: v.id, provider: c.provider, retry: tilopayRetry || onvoRetry });
-  return { card, charge: null, outcome: "tarjeta_cambiada" };
-}
-
-/**
  * #329: la persona tocó el botón con el texto del cobro recurrente a la vista. `firstMinor`/`fullMinor`: los montos que
  * decía ese texto (el primer cobro y el de cada periodo). null: no lo aceptó (o pantalla vieja).
  */
@@ -394,11 +298,6 @@ export function checkConsent(consent: Consent | undefined, plan: PlanId, billing
   if (!consent) throw new BillingError(CONSENT_MISSING, 400);
   const firstMinor = firstChargeMinor(plan, billing, promo), fullMinor = amountMinorFor(plan, billing);
   if (consent.firstMinor !== firstMinor || consent.fullMinor !== fullMinor) throw new ConsentMismatch({ promo: promo !== null, firstMinor, fullMinor });
-}
-
-/** #329: el 50 % del primer cobro de una cuenta que empieza un plan, sin mirar la tarjeta (Tilopay antes de su página). */
-export async function promoBeforeCard(db: SupabaseClient, userId: string, plan: CardSavedPlan, row: TrialChargeRow | null): Promise<Promo> {
-  return plan.do === "create" ? promoFor(plan.kind, await paidBefore(db, userId), await promoOffer(db, userId)) : (row?.promo ?? null);
 }
 
 /** #329: guarda la aceptación del cobro recurrente (0074). Sin esta fila no se programa el cobro. */
@@ -544,7 +443,6 @@ export async function changeTrialPlan(v: Viewer, plan: PlanId, billing: Billing,
   const db = admin();
   const row = await loadRow(db, v.id);
   if (!canChangePlan(row, now)) throw new BillingError("Ya no se puede cambiar el plan de este cobro.", 409);
-  if (!priceIdFor(plan, billing)) throw new BillingError("Este plan aún no está disponible para pago.", 503);
   const { error } = await db.from("trial_charges").update({ plan, billing, amount_minor: firstChargeMinor(plan, billing, row!.promo), updated_at: now.toISOString() }).eq("id", row!.id).eq("status", "scheduled");
   if (error) throw new BillingError("No pudimos cambiar tu plan. Intenta de nuevo.", 500);
   return chargeView(await loadRow(db, v.id), now);
@@ -599,6 +497,14 @@ async function disconnectCard(db: SupabaseClient, userId: string): Promise<boole
     // La ruta para quitar tarjetas en Tilopay no es pública: si no responde, igual deja de usarse aquí (nunca se cobra).
     const email = await emailOf(db, userId);
     if (!(await removeCardToken(card.provider_payment_method_id, email ?? ""))) log("Tilopay no confirmó que quitó la tarjeta; queda desconectada aquí", { userId });
+  } else if (providerOf(card) === "stripe") {
+    try {
+      await stripeDetach(card.provider_payment_method_id);
+    } catch (e) {
+      // 400/404: Stripe ya no la tiene asociada; se marca desconectada aquí. Otro error: no se da por quitada.
+      const st = (e as { status?: number }).status;
+      if (st !== 400 && st !== 404) { log("no se pudo desconectar la tarjeta en Stripe", { userId, error: errInfo(e) }); return false; }
+    }
   } else {
     try {
       await detachPaymentMethod(card.provider_payment_method_id);
@@ -649,6 +555,7 @@ export async function attemptCharge(db: SupabaseClient, row: TrialChargeRow, now
   if (!isDue(row, now)) return "omitido";
   const provider = providerOf(await loadCard(db, row.user_id));
   if (provider === "onvo" && !isOnvoConfigured()) { alert("cobro pendiente pero ONVO no está configurado", { chargeId: row.id }); return "sin_config"; }
+  if (provider === "stripe" && !isStripeConfigured()) { alert("cobro pendiente pero Stripe no está configurado", { chargeId: row.id }); return "sin_config"; }
   if (provider === "tilopay" && !isTilopayConfigured()) { alert("cobro pendiente pero Tilopay no está configurado", { chargeId: row.id }); return "sin_config"; }
   // Nunca se cobra a un tester durante su mes de tester: la base aplaza el cobro al final y aquí no se intenta.
   if (await testerHold(db, row.user_id)) { log("cobro aplazado por mes de tester", { userId: row.user_id, chargeId: row.id }); return "aplazado"; }
@@ -705,6 +612,7 @@ export async function attemptCharge(db: SupabaseClient, row: TrialChargeRow, now
     return "sin_tarjeta";
   }
 
+  if (providerOf(card) === "stripe") return stripeCharge(db, r, row, card, now);
   if (providerOf(card) === "tilopay") return tilopayCharge(db, r, row, card, now);
   if (promoApplies(r.promo, r.billing)) return onvoIntroCharge(db, r, row, card, now);
 
@@ -761,6 +669,73 @@ async function recordSubscription(db: SupabaseClient, r: TrialChargeRow, custome
 export async function emailOf(db: SupabaseClient, userId: string): Promise<string | null> {
   const { data } = await db.auth.admin.getUserById(userId).catch(() => ({ data: null }));
   return data?.user?.email ?? null;
+}
+
+// ───────────────────────── Stripe: el primer cobro con la tarjeta guardada ─────────────────────────
+
+/**
+ * Primer cobro con la tarjeta guardada en Stripe. Síncrono, como Tilopay. El monto sale del servidor (plan y 50 % de la fila),
+ * nunca de amount_minor. La orden es la misma para este intento: si la respuesta se pierde, se busca por ella (reconcileStripe).
+ */
+async function stripeCharge(db: SupabaseClient, r: TrialChargeRow, before: TrialChargeRow, card: CardFull, now: Date): Promise<AttemptResult> {
+  const order = firstChargeOrder(r.idem_key, r.attempts);
+  const subId = stripeSubId(order);
+  const amountMinor = firstChargeMinor(r.plan, r.billing, r.promo);
+  if (!(await reserveFirst(db, r, "stripe", order))) return keyBlocked(db, r, before, now);
+  // La fila de la suscripción va primero (incomplete): si el proceso se cae después del cobro, la consulta la encuentra.
+  await recordSubscription(db, r, card.provider_customer_id, subId, "stripe");
+  await db.from("trial_charges").update({ provider_subscription_id: subId, updated_at: nowIso() }).eq("id", r.id).eq("status", "charging");
+  const out = await stripeChargeSavedCard({ customerId: card.provider_customer_id, paymentMethodId: card.provider_payment_method_id, amountMinor, order, userId: r.user_id, description: `Banana Burn: ${planName(r.plan)}`, kind: "primer_cobro" });
+  if (out.state === "declined") return decline(db, { ...r, provider_subscription_id: subId }, `Stripe: ${out.code}`, subId, now, "stripe");
+  if (out.state === "unknown") {
+    await db.from("trial_charges").update({ status: "unknown", last_error: `sin respuesta de Stripe (${out.error})`.slice(0, 300), updated_at: nowIso() }).eq("id", r.id).eq("status", "charging");
+    alert("cobro Stripe por confirmar", { chargeId: r.id, attempt: r.attempts });
+    return "por_confirmar";
+  }
+  await db.from("trial_charges").update({ status: "pending", updated_at: nowIso() }).eq("id", r.id).eq("status", "charging");
+  log("cobro aprobado por Stripe", { userId: r.user_id, chargeId: r.id, attempt: r.attempts });
+  await activateStripe(db, subId, out.amountMinor, out.currency, order, now, amountMinor);
+  return "enviado";
+}
+
+async function activateStripe(db: SupabaseClient, subId: string, amountMinor: number, currency: string, order: string, now: Date, expectedMinor: number) {
+  const { data } = await db.from("subscriptions").select(SUB_COLS).eq("provider_subscription_id", subId).maybeSingle();
+  const sub = data as SubscriptionRow | null;
+  if (!sub) { alert("cobro Stripe aprobado sin suscripción registrada", { subscriptionId: subId }); return; }
+  await activateVerified(db, sub, { periodStart: now.toISOString(), periodEnd: estimatePeriodEnd(now, sub.billing ?? "mes").toISOString(), amountMinor, currency, reference: order, provider: "stripe", expectedMinor, auto: true });
+}
+
+/** Intento de Stripe por confirmar: se busca el cobro de esta orden. Solo si Stripe no tiene ninguno se devuelve el intento. */
+async function reconcileStripe(db: SupabaseClient, r: TrialChargeRow, card: CardFull, now: Date): Promise<"vinculado" | "reprogramado" | "sigue"> {
+  const order = r.provider_subscription_id?.startsWith("str:") ? r.provider_subscription_id.slice(4) : firstChargeOrder(r.idem_key, r.attempts);
+  const subId = stripeSubId(order);
+  let pi;
+  try {
+    // El cliente del cobro es el de su suscripción: la tarjeta guardada pudo cambiar después.
+    const { data: s } = await db.from("subscriptions").select("provider_customer_id").eq("provider_subscription_id", subId).maybeSingle();
+    pi = await findIntentByOrder((s?.provider_customer_id as string | null | undefined) ?? card.provider_customer_id, order);
+  } catch (e) {
+    log("no se pudo consultar el cobro en Stripe", { chargeId: r.id, error: errInfo(e) });
+    return "sigue";
+  }
+  if (!pi) {
+    if (r.status !== "unknown" || now.getTime() - Date.parse(r.last_attempt_at ?? r.updated_at) <= UNKNOWN_GIVE_UP_MS) return "sigue";
+    await db.from("trial_charges").update({ status: r.attempts <= 1 ? "scheduled" : "retry_scheduled", attempts: Math.max(0, r.attempts - 1), next_attempt_at: now.toISOString(), updated_at: nowIso() }).eq("id", r.id).eq("status", "unknown");
+    await releaseChargeKey(db, firstKey(r, "stripe"), "no llegó a Stripe");
+    log("intento por confirmar no llegó a Stripe: se reprograma", { chargeId: r.id });
+    return "reprogramado";
+  }
+  const out = stripeOutcome(pi);
+  if (out.state === "declined") { await decline(db, r, `Stripe: ${out.code} (consulta)`, subId, now, "stripe"); return "vinculado"; }
+  if (out.state === "approved") {
+    await recordSubscription(db, r, typeof pi.customer === "string" ? pi.customer : card.provider_customer_id, subId, "stripe");
+    await db.from("trial_charges").update({ status: "pending", provider_subscription_id: subId, updated_at: nowIso() }).eq("id", r.id).in("status", ["unknown", "pending"]);
+    await activateStripe(db, subId, out.amountMinor, out.currency, order, now, firstChargeMinor(r.plan, r.billing, r.promo));
+    log("cobro Stripe por confirmar: aprobado", { chargeId: r.id });
+    return "vinculado";
+  }
+  await reviewIfStuck(db, r, now, `Stripe ${order}`);
+  return "sigue";
 }
 
 // ───────────────────────── Tilopay: el cobro del día 7 ─────────────────────────
@@ -990,6 +965,8 @@ async function reviewIfStuck(db: SupabaseClient, r: TrialChargeRow, now: Date, w
 async function reconcileUnknown(db: SupabaseClient, r: TrialChargeRow, now = new Date()): Promise<"vinculado" | "reprogramado" | "sigue"> {
   const card = await loadCard(db, r.user_id);
   if (!card) return "sigue";
+  // Por la orden del intento; sin ella (se cayó antes de anotarla), por la tarjeta, salvo un intento viejo en revisión.
+  if (r.provider_subscription_id?.startsWith("str:") || (providerOf(card) === "stripe" && !inReview(r))) return reconcileStripe(db, r, card, now);
   if (providerOf(card) === "tilopay" || r.provider_subscription_id?.startsWith("tlp:")) return reconcileTilopay(db, r, now);
   if (isIntroSub(r.provider_subscription_id)) return reconcileIntro(db, r, now);
   let subs;
@@ -1029,6 +1006,13 @@ async function checkPending(db: SupabaseClient, r: TrialChargeRow, now = new Dat
     const { data } = await db.from("subscriptions").select("status").eq("provider_subscription_id", r.provider_subscription_id).maybeSingle();
     if (data?.status === "active") { await db.from("trial_charges").update({ status: "succeeded", next_attempt_at: null, updated_at: nowIso() }).eq("id", r.id).eq("status", "pending"); return; }
     await reconcileIntro(db, r, now);
+    return;
+  }
+  if (r.provider_subscription_id.startsWith("str:")) {
+    const { data } = await db.from("subscriptions").select("status").eq("provider_subscription_id", r.provider_subscription_id).maybeSingle();
+    if (data?.status === "active") { await db.from("trial_charges").update({ status: "succeeded", next_attempt_at: null, updated_at: nowIso() }).eq("id", r.id).eq("status", "pending"); return; }
+    const card = await loadCard(db, r.user_id);
+    if (card) await reconcileStripe(db, r, card, now);
     return;
   }
   if (r.provider_subscription_id.startsWith("tlp:")) {
@@ -1145,7 +1129,7 @@ async function planTrialCharges(db: SupabaseClient, now: Date): Promise<PlannedC
   const open = await readAll<TrialChargeRow>((a, b) => db.from("trial_charges").select(CHARGE_COLS).in("status", OPEN_STATUSES).order("id").range(a, b));
   for (const r of open) {
     planned.push({
-      userId: r.user_id, fila: r.id, origen: r.kind === "beta" ? "fin_beta" : r.kind, procesador: r.provider_subscription_id?.startsWith("tlp:") ? "tilopay" : "onvo",
+      userId: r.user_id, fila: r.id, origen: r.kind === "beta" ? "fin_beta" : r.kind, procesador: r.provider_subscription_id?.startsWith("str:") ? "stripe" : r.provider_subscription_id?.startsWith("tlp:") ? "tilopay" : "onvo",
       plan: r.plan, billing: r.billing, montoMinor: r.amount_minor, montoEsperadoMinor: firstChargeMinor(r.plan, r.billing, r.promo), promo50: promoApplies(r.promo, r.billing),
       periodo: FIRST_CHARGE_PERIOD, accion: "consultar", motivo: `en vuelo (${r.status})`, cortesia: false, temporadaIncluida: r.billing === "anual",
     });
@@ -1171,7 +1155,7 @@ export async function previewCharge(db: SupabaseClient, row: TrialChargeRow, now
   const promo = promoApplies(row.promo, row.billing);
   const expected = firstChargeMinor(row.plan, row.billing, row.promo);
   // Lo que se mandaría: Tilopay cobra amount_minor de la fila, ONVO con 50 % el monto recalculado y ONVO normal el precio del plan.
-  const amount = provider === "tilopay" ? row.amount_minor : promo ? expected : expectedAmountMinor(row.plan, row.billing);
+  const amount = provider === "tilopay" ? row.amount_minor : provider === "stripe" || promo ? expected : expectedAmountMinor(row.plan, row.billing);
   const { data: grants } = await db.from("comp_grants").select("source,starts_at").eq("user_id", row.user_id).is("revoked_at", null).gt("expires_at", at).limit(20);
   const g = (grants as { source: string | null; starts_at: string }[] | null) ?? [];
   const p: PlannedCharge = {

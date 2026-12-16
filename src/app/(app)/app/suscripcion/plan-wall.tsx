@@ -93,7 +93,7 @@ export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase 
   );
 }
 
-/** Cobro enviado a ONVO: esperamos el webhook y refrescamos solos durante un minuto. */
+/** Cobro enviado: esperamos la confirmación y refrescamos solos durante un minuto. */
 function Processing() {
   const router = useRouter();
   useEffect(() => {

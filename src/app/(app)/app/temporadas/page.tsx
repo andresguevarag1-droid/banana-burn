@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { Gift } from "@/components/icons";
 import { getViewer } from "@/lib/supabase/server";
 import { getSeasonsView } from "@/lib/seasons-server";
@@ -8,8 +7,6 @@ import { PLANS, hasNutrition } from "@/lib/plans";
 import { usd2 } from "@/lib/num";
 import { SeasonBuy } from "@/components/temporadas/season-buy";
 import { SeasonJoin } from "@/components/temporadas/season-join";
-import { tilopayOfferedTo } from "@/lib/tilopay";
-import { providerFor } from "@/lib/pay-provider";
 import { redirect } from "next/navigation";
 
 export const metadata = { title: "Temporadas" };
@@ -17,14 +14,10 @@ export const metadata = { title: "Temporadas" };
 export default async function Temporadas({ searchParams }: { searchParams: Promise<{ pago?: string }> }) {
   const v = await getViewer();
   if (!v) redirect("/entrar?next=/app/temporadas");
-  const [view, sp, h] = await Promise.all([getSeasonsView(v), searchParams, headers()]);
+  const [view, sp] = await Promise.all([getSeasonsView(v), searchParams]);
   const first = view.seasons[0];
   const included = !!first?.included;
   const annualPlan = PLANS.find((p) => p.id === (hasNutrition(v.plan) ? "completo" : "entreno"))!;
-  const tilopay = tilopayOfferedTo(v.role);
-  const picked = providerFor({ country: h.get("x-vercel-ip-country"), profileCountry: v.country, tilopayReady: tilopay });
-  // Las temporadas todavía no se compran con Stripe (0081).
-  const suggested = picked === "stripe" ? "tilopay" : picked;
   return (
     <div className="space-y-4 animate-rise">
       <header className="space-y-2">
@@ -60,7 +53,7 @@ export default async function Temporadas({ searchParams }: { searchParams: Promi
               {owned ? <Link href={`/app/temporadas/${s.slug}`} className="btn-primary min-h-12 w-full">Ver mi temporada</Link>
                 : !open ? <p className="rounded-2xl bg-cream p-3 text-sm font-semibold text-muted">{s.included ? "Temporada terminada" : "Inscripciones cerradas"}</p>
                 : s.included ? (view.paid ? <SeasonJoin slug={s.slug} name={info.name} late={joinWeek(s, view.today)} /> : <Link href="/app/suscripcion" className="btn-primary min-h-12 w-full">Activa tu plan para unirte</Link>)
-                : view.access || v.demo ? <SeasonBuy slug={s.slug} price={usd2(s.priceMinor / 100)} annual={!!view.annual} tilopay={tilopay} suggested={suggested} />
+                : view.access || v.demo ? <SeasonBuy slug={s.slug} price={usd2(s.priceMinor / 100)} annual={!!view.annual} />
                 : <Link href="/app/suscripcion" className="btn-primary min-h-12 w-full">Activar mi plan para inscribirme</Link>}
               <Link href={`/app/temporadas/${s.slug}`} className="tap inline-flex text-sm font-semibold text-ink underline underline-offset-4">Ver qué incluye y las 8 semanas</Link>
               {status === "activa" && <p className="text-xs text-muted">Semana {seasonWeek(s, view.today)} de 8. La temporada sigue el calendario oficial, aunque te unas después del inicio.</p>}

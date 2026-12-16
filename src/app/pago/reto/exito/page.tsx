@@ -7,7 +7,7 @@ import { AutoRefresh } from "../../exito/auto-refresh";
 
 export const metadata = { title: "Compra de reto" };
 
-/** Después del SDK: el acceso lo otorga el webhook. Aquí solo esperamos a que la compra figure como pagada. */
+/** Después de pagar: el acceso lo da el servidor al consultar el pago en Stripe. Aquí solo esperamos a que la compra figure como pagada. */
 export default async function RetoExito({ searchParams }: { searchParams: Promise<{ pi?: string }> }) {
   const { pi } = await searchParams;
   const v = await getViewer();

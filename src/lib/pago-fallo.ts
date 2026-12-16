@@ -6,7 +6,6 @@
 export const PAYMENT_FAILED = "app.payment_failed";
 
 export type FailProvider = "onvo" | "tilopay" | "stripe";
-export const FAIL_PROVIDERS: readonly FailProvider[] = ["onvo", "tilopay"];
 
 /** Dónde se cayó: dejar la tarjeta, abrir el pago, la vuelta del banco (3D Secure) o la confirmación con el procesador. */
 export const FAIL_STAGES = ["tarjeta", "checkout", "vuelta", "confirmacion"] as const;
@@ -17,8 +16,6 @@ export const FAIL_KINDS = ["rechazada", "verificacion", "fondos", "datos", "venc
 export type FailKind = (typeof FAIL_KINDS)[number];
 
 export const isFailKind = (x: unknown): x is FailKind => (FAIL_KINDS as readonly unknown[]).includes(x);
-export const isFailStage = (x: unknown): x is FailStage => (FAIL_STAGES as readonly unknown[]).includes(x);
-export const isFailProvider = (x: unknown): x is FailProvider => x === "onvo" || x === "tilopay";
 
 /** Código seguro: letras, números, punto, guion y guion bajo, máx. 40, en minúsculas. Cualquier otra cosa = null. */
 export function safeCode(x: unknown): string | null {
@@ -96,17 +93,4 @@ export function pendingReason(s: { status?: string | null; created_at?: string |
   if (s.status !== "incomplete") return null;
   const age = s.created_at ? now.getTime() - Date.parse(s.created_at) : Infinity;
   return age < 2 * 3600_000 ? "Pago en curso" : "Sin respuesta del procesador: no volvió del pago (cerró la página o no terminó la verificación del banco)";
-}
-
-/**
- * Adónde vuelve la persona desde Tilopay: Mi plan con el resultado (?tilopay=) y, si no se completó, el motivo (?motivo=), si
- * era tarjeta o pago (?para=) y el mismo plan y periodo (?plan=&pago=) para reintentar con un toque. ?inicio=: la prueba empezó (#331).
- */
-export function tilopayReturnPath(result: string, s?: { p: "tarjeta" | "pago"; plan: string; billing: string } | null, kind?: FailKind, trialEventId?: string): string {
-  const q = new URLSearchParams({ tilopay: result });
-  if (kind) q.set("motivo", kind);
-  // #331: la tarjeta empezó la prueba: Mi plan manda el StartTrial del píxel con este event_id (el servidor ya mandó el suyo).
-  if (trialEventId && result === "tarjeta_ok") q.set("inicio", trialEventId);
-  if (s && result !== "tarjeta_ok" && result !== "pago_ok") { q.set("para", s.p); q.set("plan", s.plan); q.set("pago", s.billing); }
-  return `/app/suscripcion?${q}#tarjeta`;
 }

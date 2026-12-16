@@ -23,3 +23,6 @@ export function decodeIntent(v: string | null | undefined): CheckoutIntent | nul
 
 /** Ruta a la que hay que mandar al usuario para retomar la compra. */
 export const intentPath = (i: CheckoutIntent) => `/app/suscripcion?plan=${i.plan}&pago=${i.billing}`;
+
+/** Página de pago de un plan (Stripe, en todos los países). */
+export const checkoutPath = (i: CheckoutIntent) => `/pago/checkout?plan=${i.plan}&pago=${i.billing}`;

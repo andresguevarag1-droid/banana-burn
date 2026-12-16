@@ -1,5 +1,4 @@
 // #362: tarjeta de otro país desde Instagram/Facebook: antes de salir a la página de pago se ofrece Chrome o Safari.
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { browserIntentUrl, detectInstallEnv, inAppOpenIn, payElsewherePath } from "./install-env";
 import { cleanEvent } from "@/app/api/track/event";
@@ -28,15 +27,5 @@ describe("abrir el pago fuera de Instagram", () => {
     expect(cleanEvent({ name: "card_browser_ask", props: { where: "bienvenida" } })?.props).toEqual({ where: "bienvenida" });
     expect(cleanEvent({ name: "card_tilopay_go", props: { where: "mi-plan", inapp: true } })?.props).toEqual({ where: "mi-plan", inapp: true });
     expect(cleanEvent({ name: "card_tilopay_go", props: { where: "mi-plan" } })).toBeNull();
-  });
-  it("el formulario deja seguir aquí y no nombra al procesador", () => {
-    const f = readFileSync("src/components/pagos/card-form.tsx", "utf8");
-    expect(f).toContain("Pagar aquí de todas formas");
-    expect(f).toContain("Para pagar, ábrelo en tu navegador predeterminado");
-    const block = f.slice(f.indexOf("{askBrowser ? ("), f.indexOf("Pagar aquí de todas formas"));
-    expect(block).not.toMatch(/tilopay|onvo|chrome|safari/i);
-  });
-  it("la vuelta de la página de pago queda registrada", () => {
-    expect(readFileSync("src/app/api/pagos/tilopay/vuelta/route.ts", "utf8").match(/msg: "vuelta"/g)?.length).toBe(2);
   });
 });

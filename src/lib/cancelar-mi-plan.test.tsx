@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { guardarTarjeta } from "./card-fixture";
 import { fakeDb } from "./fake-db";
 import type { CardRow, TrialChargeRow } from "./trial";
 
@@ -48,12 +49,11 @@ const { entitlementsFrom } = await import("./entitlements");
 const { DAY_MS } = await import("./trial");
 const tb = await import("./trial-billing");
 const T = await import("./email/templates");
-const tarjetaRoute = await import("@/app/api/pagos/tarjeta/route");
 const pruebaRoute = await import("@/app/api/pagos/prueba/route");
 const cancelarRoute = await import("@/app/api/pagos/cancelar/route");
 const { CardPanel } = await import("@/app/(app)/app/suscripcion/card-panel");
 const { SubscriptionManager } = await import("@/app/(app)/app/suscripcion/manager");
-const { acceptBody: acepta } = await import("@/lib/consent-fixture");
+const { accept: acepta } = await import("@/lib/consent-fixture");
 
 const USER = "55555555-5555-4555-8555-555555555555";
 /** 23 de noviembre de 2026 a las 00:01 de Costa Rica: ya con tarjeta obligatoria. */
@@ -102,7 +102,6 @@ beforeEach(() => {
   onvo.detachPaymentMethod.mockResolvedValue(null);
   tlp.removeCardToken.mockResolvedValue(true);
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
-  vi.stubEnv("TILOPAY_STATE_SECRET", "secreto-de-prueba");
   vi.stubEnv("NEXT_PUBLIC_ONVO_PUBLISHABLE_KEY", "onvo_test_publishable");
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
@@ -140,10 +139,7 @@ describe("1. ONVO: prueba con tarjeta, cancelar antes del día 8", () => {
     const f = setup("CR");
     clock(plus(CREATED, 0.001));
     expect(cardRequiredFor(CREATED)).toBe(true);
-    onvo.createCustomer.mockResolvedValue({ id: "cus_cr" });
-    await tarjetaRoute.POST(post("/api/pagos/tarjeta", { action: "preparar" }));
-    onvo.getPaymentMethod.mockResolvedValue({ id: "pm_cr", customerId: "cus_cr", status: "active", type: "card", card: { brand: "visa", last4: "4242", expMonth: 12, expYear: 2030 } });
-    expect(await (await tarjetaRoute.POST(post("/api/pagos/tarjeta", { action: "guardar", paymentMethodId: "pm_cr", plan: "entreno", billing: "mes", consent: acepta("entreno", "mes") }))).json()).toMatchObject({ ok: true, outcome: "programado" });
+    expect((await guardarTarjeta(state.viewer!, { customerId: "cus_cr", paymentMethodId: "pm_cr", plan: "entreno", billing: "mes", consent: acepta("entreno", "mes") })).outcome).toBe("programado");
     const trialEnd = plus(CREATED, 7).toISOString();
 
     // Día 3, Mi plan: el cobro programado y el botón visible.
