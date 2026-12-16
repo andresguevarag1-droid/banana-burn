@@ -86,6 +86,8 @@ export const FUNNEL_EVENTS = [
   "quiz_step",
   // #374: se fue del cuestionario sin cuenta: en qué paso y a los cuántos segundos.
   "quiz_exit",
+  // 16 dic: cada micropregunta, frase o tarjeta de confianza del cuestionario de /empezar (QUIZ_MICRO_IDS).
+  "quiz_micro",
   "plan_ready_view",
   // Correos de regreso (#320): entró por el botón del correo (?e=regreso_rN en /app/entreno). Solo el kind del correo.
   "email_click",
@@ -110,6 +112,8 @@ export type EmailClickKind = (typeof EMAIL_CLICK_KINDS)[number];
 export const isEmailClickKind = (v: unknown): v is EmailClickKind => (EMAIL_CLICK_KINDS as readonly unknown[]).includes(v);
 /** Pasos de la bienvenida que cuentan en onboarding_step: 0 a 6 (la oferta de la tarjeta ya tiene card_banner_view). */
 export const ONBOARDING_STEPS = 7;
+/** Micropantallas del cuestionario de /empezar (wizard MICRO_FLOW, sin "main"). */
+export const QUIZ_MICRO_IDS = ["identA", "nombre", "sexo", "nacimiento", "medidas", "identB", "constancia", "dias", "minutos", "guia", "freno", "frenoCard"] as const;
 
 /**
  * Eventos del registro con forma fija: solo `path` y su único dato permitido. Lo demás se descarta, y si el dato no es uno
@@ -139,6 +143,7 @@ const STRICT: Partial<Record<string, Rule>> = {
   email_click: { key: "kind", ok: (v) => isComebackKind(v) || isEmailClickKind(v) },
   onboarding_step: { key: "step", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < ONBOARDING_STEPS },
   quiz_step: { key: "step", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < ONBOARDING_STEPS },
+  quiz_micro: { key: "id", ok: (v) => typeof v === "string" && (QUIZ_MICRO_IDS as readonly string[]).includes(v) },
   quiz_exit: { key: "step", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < ONBOARDING_STEPS, also: { key: "secs", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 3600 } },
 };
 

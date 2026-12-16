@@ -94,6 +94,51 @@ function Num({ id, label, value, onChange, step, unit, min, max, d = 1, hint, le
   );
 }
 
+/** "¿Te pasa esto?" (16 dic): una frase para identificarse, con un toque. No cambia el plan; hace que el cuestionario hable de la persona. */
+function Ident({ kicker, quote, yes, no, onPick }: { kicker: string; quote: string; yes: string; no: string; onPick: (v: boolean) => void }) {
+  return (
+    <div className="space-y-6">
+      <p className="text-sm font-bold text-muted">{kicker}</p>
+      <blockquote className="rounded-3xl border-2 border-line bg-white p-6 text-2xl font-extrabold leading-snug tracking-tight text-ink text-pretty">&ldquo;{quote}&rdquo;</blockquote>
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" onClick={() => onPick(true)} className="pressable h-14 rounded-2xl border-2 border-ink bg-banana font-extrabold text-ink">{yes}</button>
+        <button type="button" onClick={() => onPick(false)} className="pressable h-14 rounded-2xl border-2 border-line bg-white font-extrabold text-ink">{no}</button>
+      </div>
+    </div>
+  );
+}
+
+/** Tarjeta de confianza entre preguntas (16 dic): un dato o una explicación corta, con Coach Banana. Sin cifras inventadas. */
+function Trust({ kicker, title, body, source }: { kicker: string; title: string; body: string; source?: string }) {
+  return (
+    <div className="rounded-3xl bg-ink p-6 text-white">
+      <div className="flex items-center gap-3">
+        <Image src="/brand/mascota-sola.webp" alt="" width={40} height={40} className="size-10 shrink-0 rounded-full bg-banana object-cover object-top" />
+        <p className="text-sm font-bold text-white/70">{kicker}</p>
+      </div>
+      <h2 className="mt-4 text-2xl font-extrabold leading-snug tracking-tight text-pretty">{title}</h2>
+      <p className="mt-3 text-white/80 text-pretty">{body}</p>
+      {source && <p className="mt-4 text-xs text-white/50">{source}</p>}
+    </div>
+  );
+}
+
+type Freno = "saber" | "tiempo" | "constancia" | "pena";
+/** Pantallas de cada pregunta. Sin cuenta (/empezar) cada una se parte en micropreguntas de un toque, con frases para
+ * identificarse y tarjetas de confianza; el contador sigue diciendo "n de 7". Con cuenta queda como antes. */
+const MICRO_FLOW = [
+  ["main", "identA"],
+  ["nombre", "sexo", "nacimiento", "medidas"],
+  ["main"],
+  ["main", "identB", "constancia"],
+  ["dias", "minutos", "guia"],
+  ["main", "freno", "frenoCard"],
+  ["main"],
+] as const;
+type Micro = (typeof MICRO_FLOW)[number][number];
+/** Micropantallas que se contestan con un toque (sin botón Continuar abajo). */
+const ONE_TAP = new Set<Micro>(["identA", "identB", "sexo", "dias", "freno"]);
+
 function Choice({ on, onClick, icon, t, d, href }: { on: boolean; onClick: () => void; icon: React.ReactNode; t: string; d?: string; href?: string }) {
   // `href`: la primera pregunta de /empezar funciona aunque el JavaScript todavía no haya cargado (en el navegador de
   // Instagram tarda 2 s o más): sin JavaScript el toque navega a la pregunta 2 con la respuesta; con JavaScript, avanza aquí.
@@ -235,6 +280,12 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   const [choice, setChoice] = useState<PlanChoice>(intent ?? { plan: "entreno", billing: "mes" });
   const [saved, setSaved] = useState<CardSaved | null>(null);
   const [dir, setDir] = useState(1);
+  const [sub, setSub] = useState(0);
+  const flowOf = (n: number): readonly Micro[] => (anon && n < STEPS ? MICRO_FLOW[n] : ["main"]);
+  const flow = flowOf(step);
+  const cur: Micro = flow[sub] ?? "main";
+  const show = (m: Micro) => cur === "main" || cur === m;
+  const [ident, setIdent] = useState<{ a?: boolean; b?: boolean; freno?: Freno }>({});
   // #374: la promesa del anuncio que trajo a la persona, en sus palabras (cada texto es una clave de i18n).
   const promise = (p: AdPromise) => ({
     reto: t("Viniste por el reto: en un minuto tienes tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
@@ -245,9 +296,13 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
     enero: t("No esperes al 1 de enero: en un minuto tienes tu plan y hoy mismo tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
     neutra: t("En un minuto tienes tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
   })[p];
-  const go = (n: number) => { setDir(n > step ? 1 : -1); setStep(n); setShowMissing(false); window.scrollTo({ top: 0 }); };
+  const go = (n: number, s = 0) => { setDir(n > step || (n === step && s > sub) ? 1 : -1); setStep(n); setSub(s); setShowMissing(false); window.scrollTo({ top: 0 }); };
+  /** Siguiente pantalla: la próxima micropregunta o, al terminar las de esta pregunta, la pregunta siguiente. */
+  const adv = () => { if (sub < flow.length - 1) go(step, sub + 1); else go(step + 1); };
+  const back = () => { if (sub > 0) go(step, sub - 1); else go(step - 1, flowOf(step - 1).length - 1); };
+  useEffect(() => { if (anon && cur !== "main") track("quiz_micro", { id: cur }); }, [step, sub]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Pasos de una sola opción: con un toque elige y avanza. */
-  const pickAndGo = (patch: Partial<Draft>, n: number) => { up(patch); window.setTimeout(() => go(n), 220); };
+  const pickAndGo = (patch: Partial<Draft>) => { up(patch); window.setTimeout(adv, 220); };
   useEffect(() => { if (emailClick) track("email_click", { kind: emailClick }); }, [emailClick]);
   // Embudo del registro (#236): un onboarding_step al entrar a cada paso 0 a 6 (la oferta de la tarjeta no cuenta aquí).
   // #358: en /empezar (sin cuenta) cuenta como quiz_step; al retomar el borrador no se repite el paso 6.
@@ -385,6 +440,8 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
     o.level != null, true, true,
     Boolean(full) && o.consent && (!parqYes || medOk),
   ][step];
+  const subOk: Partial<Record<Micro, boolean>> = { nombre: o.name.trim().length > 0, sexo: o.sex != null, nacimiento: age != null && age >= 18 && age <= 90, medidas: o.heightCm != null && Boolean(o.country) };
+  const canGo = cur in subOk ? Boolean(subOk[cur]) : canNext;
   /** Lo que falta para seguir, en palabras (el botón ya no queda gris sin explicar por qué). */
   const missing: string[] = [
     [],
@@ -393,8 +450,10 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
     [o.level == null && t("tu nivel")], [], [],
     [!o.consent && t("marcar la autorización de tus datos"), parqYes && !medOk && t("confirmar que tu médico te autorizó")],
   ][step]?.filter((x): x is string => Boolean(x)) ?? [];
+  const subMissing: Partial<Record<Micro, string>> = { nombre: t("tu nombre"), sexo: t("tu sexo biológico"), nacimiento: t("tu fecha de nacimiento"), medidas: o.country ? t("tu estatura") : t("tu país") };
+  if (cur in subMissing && !canGo) missing.splice(0, missing.length, subMissing[cur]!);
   const missingLine = missing.length ? t("Te falta: {lista}.", { lista: missing.length > 1 ? `${missing.slice(0, -1).join(", ")} ${t("y")} ${missing[missing.length - 1]}` : missing[0] }) : null;
-  const tryNext = (fn: () => void) => { if (canNext) fn(); else setShowMissing(true); };
+  const tryNext = (fn: () => void) => { if (canGo) fn(); else setShowMissing(true); };
 
   // "Crear mi plan" lleva primero a la oferta de la tarjeta (opcional). El perfil se guarda al dejarla lista o al seguir sin
   // tarjeta. #269: con la tarjeta obligatoria, el perfil se guarda antes de ese paso.
@@ -531,15 +590,15 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
     <main data-own-safe-top className="min-h-dvh bg-paper flex flex-col">
       <header className="px-5 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="mx-auto max-w-md flex items-center justify-between h-12">
-          {step > 0 && !(onboarded && step === STEPS) ? <button onClick={() => go(step - 1)} className="pressable grid place-items-center size-11 rounded-full bg-white border border-line" aria-label={t("Atrás")}><ArrowLeft weight="bold" className="size-5" /></button> : <Logo small />}
+          {(step > 0 || sub > 0) && !(onboarded && step === STEPS) ? <button onClick={back} className="pressable grid place-items-center size-11 rounded-full bg-white border border-line" aria-label={t("Atrás")}><ArrowLeft weight="bold" className="size-5" /></button> : <Logo small />}
           <span className="text-sm font-bold text-muted tabular-nums">{t("{n} de {total}", { n: step + 1, total: TOTAL })}</span>
         </div>
-        <div className="mx-auto max-w-md mt-2 h-1.5 rounded-full bg-line overflow-hidden" role="progressbar" aria-label={t("Progreso")} aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={step + 1}><div className="h-full w-full bg-ink rounded-full origin-left transition-transform duration-300 ease-[cubic-bezier(.23,1,.32,1)]" style={{ transform: `scaleX(${(step + 1) / TOTAL})` }} /></div>
+        <div className="mx-auto max-w-md mt-2 h-1.5 rounded-full bg-line overflow-hidden" role="progressbar" aria-label={t("Progreso")} aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={step + 1}><div className="h-full w-full bg-ink rounded-full origin-left transition-transform duration-300 ease-[cubic-bezier(.23,1,.32,1)]" style={{ transform: `scaleX(${(step + (sub + 1) / flow.length) / TOTAL})` }} /></div>
       </header>
 
-      <section key={step} className={`flex-1 px-5 py-8 transition-[opacity,translate] duration-250 ease-[cubic-bezier(.23,1,.32,1)] starting:opacity-0 ${dir > 0 ? "starting:translate-x-6" : "starting:-translate-x-6"} motion-reduce:starting:translate-x-0`}>
+      <section key={`${step}-${sub}`} className={`flex-1 px-5 py-8 transition-[opacity,translate] duration-250 ease-[cubic-bezier(.23,1,.32,1)] starting:opacity-0 ${dir > 0 ? "starting:translate-x-6" : "starting:-translate-x-6"} motion-reduce:starting:translate-x-0`}>
         <div className="mx-auto max-w-md space-y-6">
-          {step === 0 && (<>
+          {step === 0 && cur === "main" && (<>
             <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué quieres lograr?")}</h1><p className="mt-2 text-muted text-pretty">{anon ? (adPromise ? promise(adPromise) : t("7 preguntas, un minuto. Ves tu plan antes de dejar tu correo.")) : t("Tu plan de entreno y comida cambia según tu meta.")}</p></div>
             <div className="space-y-3">
               {GOALS.map((g) => <Choice key={g.id} on={goalPicked && o.goal === g.id} icon={GOAL_ICON[g.id]} t={t(g.t)} d={t(g.d)}
@@ -548,7 +607,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
                   up({ goal: g.id });
                   setGoalPicked(true);
                   // Un toque basta: en /empezar la meta avanza sola a la pregunta 2 (salvo que marque GLP-1, que pide más datos aquí).
-                  if (anon && !o.glp1) setTimeout(() => go(1), 220);
+                  if (anon && !o.glp1) setTimeout(adv, 220);
                 }} />)}
             </div>
             <div className={`rounded-3xl border-2 p-4 ${o.glp1 ? "border-ink bg-white" : "border-dashed border-line"}`}>
@@ -569,11 +628,16 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
             </div>
           </>)}
 
+          {step === 0 && cur === "identA" && (
+            <Ident kicker={t("Pregunta rápida: ¿te pasa esto?")} quote={t("Llego al gym y no sé qué hacer, así que copio lo que hace el de al lado.")} yes={t("Sí, me pasa")} no={t("No mucho")}
+              onPick={(v) => { setIdent((x) => ({ ...x, a: v })); window.setTimeout(adv, 180); }} />
+          )}
+
           {step === 1 && (<>
-            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("Cuéntame de ti")}</h1><p className="mt-2 text-muted">{t("Con esto estimamos cuánta energía gastas al día.")}</p></div>
-            <label className="block"><span className="text-sm font-bold text-ink">{t("¿Cómo te llamas?")}</span><input value={o.name} onChange={(e) => up({ name: e.target.value })} className="input mt-1.5 h-14 text-lg" autoComplete="given-name" /></label>
-            <div role="group" aria-labelledby="sexo"><span id="sexo" className="text-sm font-bold text-ink">{t("Sexo biológico")}</span><div className="mt-1.5 grid grid-cols-2 gap-2">{([["m", "Hombre"], ["f", "Mujer"]] as const).map(([k, l]) => <button key={k} type="button" onClick={() => up({ sex: k })} className={`pressable h-14 rounded-2xl border-2 font-bold transition-[background-color,border-color,color,transform] ${o.sex === k ? "border-ink bg-banana text-ink" : "border-line bg-white text-muted"}`} aria-pressed={o.sex === k}>{t(l)}</button>)}</div></div>
-            <fieldset>
+            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("Cuéntame de ti")}</h1><p className="mt-2 text-muted">{cur === "sexo" && o.name.trim() ? t("Mucho gusto, {name}. Con esto estimamos cuánta energía gastas al día.", { name: o.name.trim().split(" ")[0] }) : t("Con esto estimamos cuánta energía gastas al día.")}</p></div>
+            {show("nombre") && <label className="block"><span className="text-sm font-bold text-ink">{t("¿Cómo te llamas?")}</span><input value={o.name} onChange={(e) => up({ name: e.target.value })} className="input mt-1.5 h-14 text-lg" autoComplete="given-name" autoFocus={cur === "nombre"} onKeyDown={(e) => { if (e.key === "Enter" && cur === "nombre" && o.name.trim()) adv(); }} /></label>}
+            {show("sexo") && <div role="group" aria-labelledby="sexo"><span id="sexo" className="text-sm font-bold text-ink">{t("Sexo biológico")}</span><div className="mt-1.5 grid grid-cols-2 gap-2">{([["m", "Hombre"], ["f", "Mujer"]] as const).map(([k, l]) => <button key={k} type="button" onClick={() => { up({ sex: k }); if (cur === "sexo") window.setTimeout(adv, 220); }} className={`pressable h-14 rounded-2xl border-2 font-bold transition-[background-color,border-color,color,transform] ${o.sex === k ? "border-ink bg-banana text-ink" : "border-line bg-white text-muted"}`} aria-pressed={o.sex === k}>{t(l)}</button>)}</div></div>}
+            {show("nacimiento") && <fieldset>
               <legend className="text-sm font-bold text-ink">{t("Fecha de nacimiento")}</legend>
               <div className="mt-1.5 grid grid-cols-[1fr_1.6fr_1.2fr] gap-2">
                 <select aria-label={t("Día")} value={dob.d ?? ""} onChange={(e) => setDobPart({ d: Number(e.target.value) || null })} className={SELECT} autoComplete="bday-day">
@@ -587,7 +651,8 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
                 </select>
               </div>
               {age != null && <span className={`mt-1 block text-xs ${age < 18 ? "font-semibold text-bad" : "text-muted"}`} role={age < 18 ? "alert" : undefined}>{age < 18 ? t("Banana Burn es para personas mayores de 18 años.") : t("{n} años", { n: age })}</span>}
-            </fieldset>
+            </fieldset>}
+            {show("medidas") && <>
             {o.country && !locOpen && COUNTRIES.some(([c]) => c === o.country) ? (
               <div className="flex items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-3 text-sm">
                 <span className="text-body"><b className="text-ink">{(() => { const c = COUNTRIES.find(([k]) => k === o.country)!; return countryName(c[0], c[1], locale); })()}</b> · {t(imperial ? "lb y ft/in" : "kg y cm")}</span>
@@ -612,6 +677,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
             <div><label htmlFor="estatura" className="text-sm font-bold text-ink">{t("Estatura")}</label><div className="mt-1.5"><Num id="estatura" label={t("Estatura en centímetros")} value={o.heightCm} onChange={(n) => up({ heightCm: n })} step={1} unit="cm" min={130} max={220} d={0} hint={170} less={t("Menos")} more={t("Más")} /></div>
               <p className="mt-1.5 text-xs text-muted">{t("Toca el número para escribirlo, o ajusta con − y +.")}</p></div>
             )}
+            </>}
           </>)}
 
           {step === 2 && (<>
@@ -637,35 +703,74 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
             )}
           </>)}
 
-          {step === 3 && (<>
+          {step === 3 && cur === "main" && (<>
             <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Cuánta experiencia tienes?")}</h1><p className="mt-2 text-muted">{t("Ajustamos ejercicios, series y descansos a tu nivel.")}</p></div>
             <div className="space-y-3">
-              <Choice on={o.level === "principiante"} onClick={() => pickAndGo({ level: "principiante" }, 4)} icon={<WeekIcon name="plant" />} t={t("Principiante")} d={t("Nunca o casi nunca he entrenado con pesas. Te lo explicamos paso a paso.")} />
-              <Choice on={o.level === "intermedio"} onClick={() => pickAndGo({ level: "intermedio" }, 4)} icon={<Banana />} t={t("Intermedio")} d={t("Entreno hace meses y conozco los básicos")} />
-              <Choice on={o.level === "avanzado"} onClick={() => pickAndGo({ level: "avanzado" }, 4)} icon={<Gorilla />} t={t("Avanzado")} d={t("Más de 2 años entrenando en serio")} />
+              <Choice on={o.level === "principiante"} onClick={() => pickAndGo({ level: "principiante" })} icon={<WeekIcon name="plant" />} t={t("Principiante")} d={t("Nunca o casi nunca he entrenado con pesas. Te lo explicamos paso a paso.")} />
+              <Choice on={o.level === "intermedio"} onClick={() => pickAndGo({ level: "intermedio" })} icon={<Banana />} t={t("Intermedio")} d={t("Entreno hace meses y conozco los básicos")} />
+              <Choice on={o.level === "avanzado"} onClick={() => pickAndGo({ level: "avanzado" })} icon={<Gorilla />} t={t("Avanzado")} d={t("Más de 2 años entrenando en serio")} />
             </div>
           </>)}
 
-          {step === 4 && (<>
-            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Cuántos días puedes entrenar?")}</h1><p className="mt-2 text-muted">{t("Sé realista: es mejor 4 días siempre que 6 a veces.")}</p></div>
-            <div className="grid grid-cols-4 gap-2">{[3, 4, 5, 6].map((n) => <button key={n} type="button" onClick={() => up({ days: n })} className={`pressable h-20 rounded-3xl border-2 text-3xl font-extrabold tabular-nums transition-[background-color,border-color,color,transform] ${o.days === n ? "border-ink bg-banana text-ink" : "border-line bg-white text-muted"}`} aria-pressed={o.days === n}>{n}</button>)}</div>
-            <div><p className="text-sm font-bold text-ink mb-2">{t("¿Cuánto tiempo por sesión?")}</p><div className="grid grid-cols-5 gap-2">{[15, 20, 30, 45, 60].map((n) => <button key={n} type="button" onClick={() => up({ minutes: n })} className={`pressable h-14 rounded-2xl border-2 font-extrabold tabular-nums transition-[background-color,border-color,color,transform] ${o.minutes === n ? "border-ink bg-banana text-ink" : "border-line bg-white text-muted"}`} aria-pressed={o.minutes === n}>{n}<span className="text-xs font-bold"> min</span></button>)}</div>
+          {step === 3 && cur === "identB" && (
+            <Ident kicker={t("¿Te identificas?")} quote={t("Empiezo con muchas ganas y a las dos semanas lo dejo.")} yes={t("Sí, soy yo")} no={t("No es mi caso")}
+              onPick={(v) => { setIdent((x) => ({ ...x, b: v })); window.setTimeout(adv, 180); }} />
+          )}
+
+          {step === 3 && cur === "constancia" && (
+            <Trust kicker={t("Coach Banana")}
+              title={ident.b ? t("No es falta de ganas: es falta de un plan.") : t("Lo que te mantiene entrenando es saber qué hacer.")}
+              body={t("Cuando cada día sabes qué ejercicio toca, con cuánto peso y cuántas repeticiones, no tienes que decidir nada: solo hacerlo. Eso es tu plan, y Coach Banana lo ajusta cada semana según cómo te fue.")} />
+          )}
+
+          {step === 4 && cur !== "guia" && (<>
+            {show("dias") ? <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Cuántos días puedes entrenar?")}</h1><p className="mt-2 text-muted">{t("Sé realista: es mejor 4 días siempre que 6 a veces.")}</p></div>
+              : <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Cuánto tiempo por sesión?")}</h1><p className="mt-2 text-muted">{t("Tus {n} días, con el tiempo que de verdad tienes.", { n: o.days })}</p></div>}
+            {show("dias") && <div className="grid grid-cols-4 gap-2">{[3, 4, 5, 6].map((n) => <button key={n} type="button" onClick={() => { up({ days: n }); if (cur === "dias") window.setTimeout(adv, 220); }} className={`pressable h-20 rounded-3xl border-2 text-3xl font-extrabold tabular-nums transition-[background-color,border-color,color,transform] ${o.days === n ? "border-ink bg-banana text-ink" : "border-line bg-white text-muted"}`} aria-pressed={o.days === n}>{n}</button>)}</div>}
+            {show("minutos") && <><div>{cur === "main" && <p className="text-sm font-bold text-ink mb-2">{t("¿Cuánto tiempo por sesión?")}</p>}<div className="grid grid-cols-5 gap-2">{[15, 20, 30, 45, 60].map((n) => <button key={n} type="button" onClick={() => up({ minutes: n })} className={`pressable h-14 rounded-2xl border-2 font-extrabold tabular-nums transition-[background-color,border-color,color,transform] ${o.minutes === n ? "border-ink bg-banana text-ink" : "border-line bg-white text-muted"}`} aria-pressed={o.minutes === n}>{n}<span className="text-xs font-bold"> min</span></button>)}</div>
               <p className="mt-2 text-xs text-muted">{t("¿Un día sin tiempo? Siempre tendrás entrenos exprés de 10 minutos.")}</p></div>
             <div className="card p-4">
               <p className="text-sm font-bold text-ink mb-2">{t("Así se vería tu semana")}</p>
               <ul className="space-y-1.5">{week.map((d) => <li key={d.dow} className="flex items-center justify-between text-sm"><span className="w-20 font-semibold text-muted capitalize">{dayName(d.dow, locale)}</span><span className={`flex-1 flex items-center gap-2 font-bold ${d.tpl ? "text-ink" : "text-faint"}`}><WeekIcon name={d.icon} className="size-4 shrink-0" />{t(d.name)}</span>{d.tpl && <span className="text-xs text-muted tabular-nums">~{d.mins} min</span>}</li>)}</ul>
             </div>
+            </>}
           </>)}
 
-          {step === 5 && (<>
+          {step === 4 && cur === "guia" && (
+            <Trust kicker={t("Dato de confianza")}
+              title={t("Con {n} días por semana cumples lo que recomienda la OMS.", { n: o.days })}
+              body={t("La Organización Mundial de la Salud recomienda entrenar fuerza al menos 2 días por semana. Tu plan reparte tus días para que cada músculo trabaje y también descanse.")}
+              source={t("Directrices de la OMS sobre actividad física, 2020")} />
+          )}
+
+          {step === 5 && cur === "main" && (<>
             <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Dónde entrenas?")}</h1><p className="mt-2 text-muted">{t("Elegimos los ejercicios según tu equipo.")}</p></div>
             <div className="space-y-3">
-              <Choice on={o.equipment === "gym"} onClick={() => pickAndGo({ equipment: "gym" }, 6)} icon={<Barbell weight="duotone" />} t={t("Gimnasio")} d={t("Barras, mancuernas, poleas y máquinas")} />
-              <Choice on={o.equipment === "mixto"} onClick={() => pickAndGo({ equipment: "mixto" }, 6)} icon={<ArrowsLeftRight weight="duotone" />} t={t("Gym y casa")} d={t("A veces voy, a veces entreno en casa")} />
-              <Choice on={o.equipment === "casa"} onClick={() => pickAndGo({ equipment: "casa" }, 6)} icon={<House weight="duotone" />} t={t("En casa con mancuernas")} d={t("Un par de mancuernas o bandas")} />
-              <Choice on={o.equipment === "ninguno"} onClick={() => pickAndGo({ equipment: "ninguno" }, 6)} icon={<PersonSimpleRun weight="duotone" />} t={t("Sin equipo")} d={t(imperial ? "Solo tu cuerpo y un espacio de 6 × 6 ft" : "Solo tu cuerpo y un espacio de 2 × 2 m")} />
+              <Choice on={o.equipment === "gym"} onClick={() => pickAndGo({ equipment: "gym" })} icon={<Barbell weight="duotone" />} t={t("Gimnasio")} d={t("Barras, mancuernas, poleas y máquinas")} />
+              <Choice on={o.equipment === "mixto"} onClick={() => pickAndGo({ equipment: "mixto" })} icon={<ArrowsLeftRight weight="duotone" />} t={t("Gym y casa")} d={t("A veces voy, a veces entreno en casa")} />
+              <Choice on={o.equipment === "casa"} onClick={() => pickAndGo({ equipment: "casa" })} icon={<House weight="duotone" />} t={t("En casa con mancuernas")} d={t("Un par de mancuernas o bandas")} />
+              <Choice on={o.equipment === "ninguno"} onClick={() => pickAndGo({ equipment: "ninguno" })} icon={<PersonSimpleRun weight="duotone" />} t={t("Sin equipo")} d={t(imperial ? "Solo tu cuerpo y un espacio de 6 × 6 ft" : "Solo tu cuerpo y un espacio de 2 × 2 m")} />
             </div>
           </>)}
+
+          {step === 5 && cur === "freno" && (<>
+            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué te ha frenado antes?")}</h1><p className="mt-2 text-muted">{t("Elige lo que más se parece a ti.")}</p></div>
+            <div className="space-y-3">
+              {([["saber", "No sé qué hacer en el gym", <Target key="i" weight="duotone" />], ["tiempo", "No tengo tiempo", <Timer key="i" weight="duotone" />], ["constancia", "Empiezo y lo dejo", <BananaFlame key="i" />], ["pena", "Me da pena entrenar frente a otros", <House key="i" weight="duotone" />]] as const).map(([k, l, ic]) => (
+                <Choice key={k} on={ident.freno === k} icon={ic} t={t(l)} onClick={() => { setIdent((x) => ({ ...x, freno: k })); window.setTimeout(adv, 220); }} />
+              ))}
+            </div>
+          </>)}
+
+          {step === 5 && cur === "frenoCard" && (() => {
+            const c = {
+              saber: [t("Llegas al gym y ya sabes qué hacer."), t("Los ejercicios traen la animación de Coach Banana, el peso que te toca y las repeticiones. Nada de copiar al de al lado.")],
+              tiempo: [t("Tu primer entreno dura 12 minutos."), t("Y el día que no tengas tiempo, hay entrenos exprés de 10 minutos. Es mejor poco y seguido que mucho de vez en cuando.")],
+              constancia: [t("Tu racha y tu nivel te jalan a volver."), t("Cada entreno suma a tu nivel y a tu racha, y ves cómo sube tu fuerza semana a semana. Eso es lo que hace que vuelvas.")],
+              pena: [t("Entrena donde te sientas bien."), t("Puedes empezar en casa o sin equipo. Y cuando vayas al gym, llegas con tu plan en el celular, sin preguntarle a nadie.")],
+            }[ident.freno ?? "saber"];
+            return <Trust kicker={t("Esto hace tu plan por ti")} title={c[0]} body={c[1]} />;
+          })()}
 
           {step === 6 && (<>
             <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("Un último detalle")}</h1><p className="mt-2 text-muted">{t("Tus datos de salud son tuyos y solo los usamos para personalizar tu plan.")}</p></div>
@@ -789,11 +894,11 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
 
       {/* Fijo abajo: en pantallas bajas el botón siempre queda a la vista, sin tener que buscarlo con scroll. En la primera
           pregunta de /empezar no hace falta (un toque en la meta avanza) y tapaba la última opción; vuelve si marca GLP-1. */}
-      <footer hidden={anon && step === 0 && !o.glp1} className="sticky bottom-0 z-10 border-t border-line/60 bg-paper/95 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur">
+      <footer hidden={anon && ((step === 0 && cur === "main" && !o.glp1) || ONE_TAP.has(cur))} className="sticky bottom-0 z-10 border-t border-line/60 bg-paper/95 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur">
         <div className="mx-auto max-w-md">
           {step < STEPS - 1 ? (<>
-            {showMissing && missingLine && !canNext && <p role="alert" className="mb-2 text-center text-sm font-semibold text-bad">{missingLine}</p>}
-            <button aria-disabled={!canNext} onClick={() => tryNext(() => go(step + 1))} className="btn-primary w-full h-14 text-base">{t("Continuar")} <ArrowRight className="size-5" /></button></>
+            {showMissing && missingLine && !canGo && <p role="alert" className="mb-2 text-center text-sm font-semibold text-bad">{missingLine}</p>}
+            <button aria-disabled={!canGo} onClick={() => tryNext(adv)} className="btn-primary w-full h-14 text-base">{t("Continuar")} <ArrowRight className="size-5" /></button></>
           ) : step === STEPS - 1 ? (
             <>{showMissing && missingLine && !canNext && <p role="alert" className="mb-2 text-center text-sm font-semibold text-bad">{missingLine}</p>}
             <button disabled={pending} aria-disabled={!canNext} onClick={() => tryNext(next)} data-cta={anon ? "empezar-ver-plan" : undefined} className="btn-banana w-full h-14 text-base">{pending ? <><CircleNotch weight="bold" className="size-5 animate-spin" />{t("Calculando tu plan…")}</> : <>{anon ? t("Ver mi plan") : cardStep ? t("Continuar") : t("Crear mi plan")} <ArrowRight className="size-5" /></>}</button></>
