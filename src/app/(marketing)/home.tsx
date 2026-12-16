@@ -69,7 +69,7 @@ const heroTrust = (now = new Date()) => payNowNow(now)
   : [`${TRIAL_DAYS} días gratis`, cardRequiredNow(now) ? "Hoy no se cobra nada" : "Sin tarjeta", "Cancelas cuando quieras", "Te enseñamos desde cero"];
 
 const STEPS: [string, string][] = [
-  ["Responde 7 preguntas", "Tu meta, tu nivel, cuántos días puedes y si entrenas en gym o en casa. Toma 1 minuto y ves tu plan antes de pagar."],
+  ["Cuéntanos de ti", "Tu meta, tu nivel, tus días, dónde entrenas y lo que te ha frenado antes. Con cada respuesta tu plan se arma más a tu medida, y lo ves antes de pagar."],
   ["Activa tu primer mes", `${usd(promoPrice("entreno"))} con garantía de 7 días: si no es para ti, te devolvemos el 100 %. Cancelas cuando quieras desde Mi plan.`],
   ["Entrena hoy mismo", "La app te dice cada ejercicio, el peso y las repeticiones. Cuando completas tus series, la próxima vez el peso sube solo."],
 ];

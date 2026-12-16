@@ -288,13 +288,13 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   const [ident, setIdent] = useState<{ a?: boolean; b?: boolean; freno?: Freno }>({});
   // #374: la promesa del anuncio que trajo a la persona, en sus palabras (cada texto es una clave de i18n).
   const promise = (p: AdPromise) => ({
-    reto: t("Viniste por el reto: en un minuto tienes tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
-    condominio: t("Ya tienes gym en tu condominio: en un minuto tienes tu plan para usarlo, con qué máquina, cuánto peso y cuántas repeticiones. Ves tu plan antes de dejar tu correo."),
-    perdido: t("Se acabó no saber qué hacer en el gym: en un minuto tienes tu plan, con qué máquina, cuánto peso y cuántas repeticiones. Ves tu plan antes de dejar tu correo."),
-    garantia: t("Tu plan en un minuto, con garantía de 7 días: si no es para ti, te devolvemos el 100 %. Ves tu plan antes de dejar tu correo."),
-    h2u: t("Tu regalo de H2U: 7 días gratis de Banana Burn. En un minuto tienes tu plan según tu nivel. Ves tu plan antes de dejar tu correo."),
-    enero: t("No esperes al 1 de enero: en un minuto tienes tu plan y hoy mismo tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
-    neutra: t("En un minuto tienes tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
+    reto: t("Viniste por el reto: cuéntanos de ti y armamos tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
+    condominio: t("Ya tienes gym en tu condominio: cuéntanos de ti y armamos un plan para usarlo, con qué máquina, cuánto peso y cuántas repeticiones. Ves tu plan antes de dejar tu correo."),
+    perdido: t("Se acabó no saber qué hacer en el gym: cuéntanos de ti y armamos tu plan, con qué máquina, cuánto peso y cuántas repeticiones. Ves tu plan antes de dejar tu correo."),
+    garantia: t("Cuéntanos de ti y armamos tu plan, con garantía de 7 días: si no es para ti, te devolvemos el 100 %. Ves tu plan antes de dejar tu correo."),
+    h2u: t("Tu regalo de H2U: 7 días gratis de Banana Burn. Cuéntanos de ti y armamos tu plan según tu nivel. Ves tu plan antes de dejar tu correo."),
+    enero: t("No esperes al 1 de enero: cuéntanos de ti, armamos tu plan y hoy mismo haces tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
+    neutra: t("Cuéntanos de ti y armamos tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
   })[p];
   const go = (n: number, s = 0) => { setDir(n > step || (n === step && s > sub) ? 1 : -1); setStep(n); setSub(s); setShowMissing(false); window.scrollTo({ top: 0 }); };
   /** Siguiente pantalla: la próxima micropregunta o, al terminar las de esta pregunta, la pregunta siguiente. */
@@ -599,7 +599,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
       <section key={`${step}-${sub}`} className={`flex-1 px-5 py-8 transition-[opacity,translate] duration-250 ease-[cubic-bezier(.23,1,.32,1)] starting:opacity-0 ${dir > 0 ? "starting:translate-x-6" : "starting:-translate-x-6"} motion-reduce:starting:translate-x-0`}>
         <div className="mx-auto max-w-md space-y-6">
           {step === 0 && cur === "main" && (<>
-            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué quieres lograr?")}</h1><p className="mt-2 text-muted text-pretty">{anon ? (adPromise ? promise(adPromise) : t("7 preguntas, un minuto. Ves tu plan antes de dejar tu correo.")) : t("Tu plan de entreno y comida cambia según tu meta.")}</p></div>
+            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué quieres lograr?")}</h1><p className="mt-2 text-muted text-pretty">{anon ? (adPromise ? promise(adPromise) : t("Mientras más nos cuentes, más tuyo es tu plan. Lo ves antes de dejar tu correo.")) : t("Tu plan de entreno y comida cambia según tu meta.")}</p></div>
             <div className="space-y-3">
               {GOALS.map((g) => <Choice key={g.id} on={goalPicked && o.goal === g.id} icon={GOAL_ICON[g.id]} t={t(g.t)} d={t(g.d)}
                 href={anon && goalHref ? goalHref.replace("__GOAL__", g.id) : undefined}
