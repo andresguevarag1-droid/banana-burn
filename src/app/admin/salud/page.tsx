@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
 const SOURCE: Record<string, string> = { client: "Navegador", boundary: "Pantalla de error", server: "Servidor" };
 const TASK: Record<string, string> = { "cron:recordatorios": "Cron diario (avisos, cobros, retos, limpieza)", "cron:cobros": "Cron de cobros (00:20, solo cobros)" };
 const INTEGRATION: Record<string, string> = {
-  supabase: "Supabase (base y login)", serviceRole: "Service role (tareas del servidor)", anthropic: "Coach Banana (Anthropic)", onvo: "Pagos de planes (ONVO)",
-  onvoOneTime: "Pagos de retos (ONVO)", resend: "Correos (Resend)", vapid: "Avisos push (VAPID)", cron: "Cron (CRON_SECRET)", emailUnsub: "Baja de correos firmada",
+  supabase: "Supabase (base y login)", serviceRole: "Service role (tareas del servidor)", anthropic: "Coach Banana (Anthropic)", stripe: "Pagos (Stripe)",
+  resend: "Correos (Resend)", vapid: "Avisos push (VAPID)", cron: "Cron (CRON_SECRET)", emailUnsub: "Baja de correos firmada",
   metaCapi: "Meta (API de Conversiones)",
 };
 
@@ -94,7 +94,7 @@ export default async function SaludPage() {
               <ul className="space-y-1 text-sm">
                 {h.webhookFails.recent.map((w, i) => <li key={i} className="flex flex-wrap justify-between gap-2"><span className="font-mono text-xs text-ink">{w.type}</span><span className="text-muted tabular-nums">{fmtDateTime(w.received_at)}, {fmtNum(w.attempts)} {w.attempts === 1 ? "intento" : "intentos"}</span></li>)}
               </ul>
-            ) : <p className="text-sm text-muted">{h.webhookFails ? "Ningún evento de ONVO quedó con error. ONVO reintenta los que fallan." : "Tu rol no puede leer los eventos de pago."}</p>}
+            ) : <p className="text-sm text-muted">{h.webhookFails ? "Ningún evento de pago quedó con error." : "Tu rol no puede leer los eventos de pago."}</p>}
           </div>
         </div>
       </section>

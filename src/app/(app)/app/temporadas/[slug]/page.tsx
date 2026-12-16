@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { ArrowLeft, CalendarCheck, CheckCircle, PencilSimple, ShieldWarning, Timer } from "@/components/icons";
 import { getViewer } from "@/lib/supabase/server";
 import { getSex } from "@/lib/athlete";
@@ -10,8 +9,6 @@ import { getProgramStates } from "@/lib/programs-server";
 import { getIntake, getSeason, getSeasonsView } from "@/lib/seasons-server";
 import { COACHES, seasonCoachId } from "@/lib/coaches";
 import { SPORTS, canEnroll, daysToStart, joinWeek, longDate, parseSeasonSlug, planWeek, seasonStatus, seasonWeek } from "@/lib/seasons";
-import { tilopayOfferedTo } from "@/lib/tilopay";
-import { providerFor } from "@/lib/pay-provider";
 import { SafeImage } from "@/components/safe-image";
 import { SeasonBuy } from "@/components/temporadas/season-buy";
 import { SeasonJoin } from "@/components/temporadas/season-join";
@@ -49,11 +46,6 @@ export default async function Temporada({ params, searchParams }: P) {
   const mine = states.find((x) => x.slug === slug);
   const active = mine?.status === "activo";
   const plan = intake ? planWeek(m.sport, intake.answers) : null;
-  const h = await headers();
-  const tilopay = tilopayOfferedTo(v.role);
-  const picked = providerFor({ country: h.get("x-vercel-ip-country"), profileCountry: v.country, tilopayReady: tilopay });
-  // Las temporadas todavía no se compran con Stripe (0081).
-  const suggested = picked === "stripe" ? "tilopay" : picked;
 
   return (
     <div className="space-y-6 animate-rise" style={{ ["--sport" as string]: info.accent, ["--sport-soft" as string]: info.accentSoft }}>
@@ -89,7 +81,7 @@ export default async function Temporada({ params, searchParams }: P) {
           ) : canEnroll(s, view.today) ? (
             <div className="border-t border-line pt-4">
               {s.included ? (view.paid ? <SeasonJoin slug={slug} name={info.name} late={joinWeek(s, view.today)} /> : <Link href="/app/suscripcion" className="btn-primary w-full h-12">Activa tu plan para unirte</Link>)
-                : view.access || v.demo ? <SeasonBuy slug={slug} price={usd(s.priceMinor)} annual={!!view.annual} tilopay={tilopay} suggested={suggested} /> : <Link href="/app/suscripcion" className="btn-primary w-full h-12">Activa tu plan para sumar una temporada</Link>}
+                : view.access || v.demo ? <SeasonBuy slug={slug} price={usd(s.priceMinor)} annual={!!view.annual} /> : <Link href="/app/suscripcion" className="btn-primary w-full h-12">Activa tu plan para sumar una temporada</Link>}
             </div>
           ) : (
             <p className="rounded-2xl bg-cream p-3 text-sm text-body">{s.included ? "Esta temporada terminó." : "Las inscripciones de esta temporada cerraron."} La próxima temporada llega con ejercicios nuevos; te avisamos en Novedades.</p>

@@ -18,9 +18,9 @@ describe("Oferta del primer entreno: montos", () => {
   });
 
   it("coincide con lo que cobra el checkout (plan.price, IVA incluido)", () => {
-    // /pago/checkout cobra plan.price[billing] y dice "Precios en USD, IVA incluido": el IVA no se suma después.
+    // /pago/checkout cobra amountMinorFor (plan.price) y dice "Precios en USD, IVA incluido": el IVA no se suma después.
     const checkout = readFileSync("src/app/pago/checkout/page.tsx", "utf8");
-    expect(checkout).toContain("const price = plan.price[row.billing");
+    expect(checkout).toContain("amountMinorFor(intent.plan, intent.billing)");
     expect(checkout).toContain("IVA incluido");
     expect(o.annual).toBe(entreno.price.anual);
     expect(o.month).toBe(entreno.price.mes);

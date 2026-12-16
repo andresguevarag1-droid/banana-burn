@@ -19,7 +19,6 @@ import "server-only";
 //   Webhooks       https://docs.onvopay.com/en/webhooks.md                      cabecera X-Webhook-Secret (prefijo webhook_secret_)
 import { createHash, timingSafeEqual } from "node:crypto";
 import { PLANS, type Billing, type PlanId } from "./plans";
-import { parseIntent } from "./checkout-intent";
 import { errCode, logError } from "./log";
 import { resilientFetch } from "./resilient-fetch";
 
@@ -57,14 +56,6 @@ export function isOnvoConfigured(env: NodeJS.ProcessEnv = process.env) {
   const prices = PLANS.every((p) => priceIdFor(p.id, "mes", env) && priceIdFor(p.id, "anual", env));
   return Boolean(env.ONVO_SECRET_KEY && env.NEXT_PUBLIC_ONVO_PUBLISHABLE_KEY && env.ONVO_WEBHOOK_SECRET && prices);
 }
-
-/** ¿Se pueden cobrar pagos únicos (retos Premium)? No necesita los precios de los planes, solo las llaves y el webhook. */
-export function isOnvoOneTimeReady(env: NodeJS.ProcessEnv = process.env) {
-  return Boolean(env.ONVO_SECRET_KEY && env.NEXT_PUBLIC_ONVO_PUBLISHABLE_KEY && env.ONVO_WEBHOOK_SECRET);
-}
-
-/** Valida plan/periodo que llegan del cliente contra plans.ts (nunca confiamos en precios del cliente). */
-export const parsePlanBilling = parseIntent;
 
 /** Monto esperado en centavos de USD según plans.ts. */
 export function expectedAmountMinor(plan: PlanId, billing: Billing) {
@@ -114,44 +105,11 @@ async function onvo<T>(method: "GET" | "POST" | "DELETE", path: string, body?: u
 
 export type OnvoCustomer = { id: string; email?: string | null; name?: string | null };
 
-/** POST /v1/customers. Campos del objeto Customer según openapi.yaml: name, email, phone, description… */
-export function createCustomer(input: { email: string; name?: string; userId: string }) {
-  return onvo<OnvoCustomer>("POST", "/v1/customers", {
-    email: input.email,
-    name: input.name || undefined,
-    description: `Banana Burn, usuario ${input.userId}`,
-  });
-}
-
-/** GET /v1/customers/{id} */
-export function getCustomer(id: string) {
-  return onvo<OnvoCustomer>("GET", `/v1/customers/${encodeURIComponent(id)}`);
-}
-
 /**
  * Objeto Subscription de ONVO. El esquema completo NO está publicado en la documentación;
  * solo confiamos en `id`. El resto es opcional y se lee de forma defensiva.
  */
 export type OnvoSubscription = { id: string; status?: string; [k: string]: unknown };
-
-/**
- * Crea la suscripción en modo diferido: `paymentBehavior: "allow_incomplete"` sin `paymentMethodId`.
- * El primer cobro lo confirma el comprador en el SDK web de ONVO (`paymentType: "subscription"`),
- * así los datos de tarjeta/SINPE nunca pasan por nuestro servidor.
- * Doc: https://docs.onvopay.com/en/payments/subscriptions.md · https://docs.onvopay.com/en/integrations/sdk.md
- */
-export function createSubscription(input: { customerId: string; plan: PlanId; billing: Billing; userId: string }) {
-  const priceId = priceIdFor(input.plan, input.billing);
-  if (!priceId) throw new OnvoError(`Falta el precio de ONVO para ${input.plan}/${input.billing}`, 503);
-  const name = PLANS.find((p) => p.id === input.plan)!.name;
-  return onvo<OnvoSubscription>("POST", "/v1/subscriptions", {
-    customerId: input.customerId,
-    paymentBehavior: "allow_incomplete",
-    description: `Banana Burn, ${name} (${input.billing === "mes" ? "mensual" : "anual"})`,
-    items: [{ priceId, quantity: 1 }],
-    metadata: { userId: input.userId, plan: input.plan, billing: input.billing },
-  });
-}
 
 /**
  * Primer cobro después de la prueba: crea la suscripción CON `paymentMethodId` y SIN `paymentBehavior`, así ONVO crea la
@@ -206,11 +164,6 @@ export const firstChargeFailed = (sub: OnvoSubscription) => typeof sub.status ==
  */
 export type OnvoPaymentMethod = { id: string; customerId?: string | null; status?: string; type?: string; card?: { brand?: string; last4?: string; expMonth?: number; expYear?: number } | null; [k: string]: unknown };
 
-/** GET /v1/payment-methods/{id} (https://docs.onvopay.com/en/api/obtener-un-metodo-de-pago). Con la llave secreta. */
-export function getPaymentMethod(id: string) {
-  return onvo<OnvoPaymentMethod>("GET", `/v1/payment-methods/${encodeURIComponent(id)}`);
-}
-
 /**
  * POST /v1/payment-methods/{id}/detach (https://docs.onvopay.com/en/api/desconectar-un-metodo-de-pago).
  * La documentación no dice qué llave usa ni el cuerpo: usamos la secreta y sin cuerpo.
@@ -220,31 +173,6 @@ export function detachPaymentMethod(id: string) {
 }
 
 export type SavedCard = { paymentMethodId: string; customerId: string; brand: string | null; last4: string | null; expMonth: number | null; expYear: number | null };
-
-/**
- * Valida una tarjeta que el navegador acaba de crear en ONVO antes de guardarla (pura, testeada). Los datos salen de ONVO
- * (servidor a servidor), nunca del navegador: el cliente solo manda el ID.
- * - Debe ser una tarjeta (`type: card`), del cliente de ONVO de esta persona y estar `active`.
- * - `requires-verification` u otros estados no sirven para cobrar sin la persona presente.
- */
-export function checkPaymentMethod(pm: OnvoPaymentMethod | null | undefined, expectedCustomerId: string): { ok: true; card: SavedCard } | { ok: false; reason: "no_existe" | "otro_cliente" | "no_es_tarjeta" | "no_activa" } {
-  if (!pm || typeof pm.id !== "string" || !pm.id) return { ok: false, reason: "no_existe" };
-  if (pm.customerId !== expectedCustomerId) return { ok: false, reason: "otro_cliente" };
-  if (pm.type && pm.type !== "card") return { ok: false, reason: "no_es_tarjeta" };
-  if ((pm.status ?? "").toLowerCase() !== "active") return { ok: false, reason: "no_activa" };
-  const c = pm.card && typeof pm.card === "object" ? pm.card : {};
-  const brand = typeof c.brand === "string" && /^[a-z_]{1,20}$/.test(c.brand.toLowerCase()) ? c.brand.toLowerCase() : null;
-  const last4 = typeof c.last4 === "string" && /^\d{4}$/.test(c.last4) ? c.last4 : null;
-  const mm = Number(c.expMonth), yy = Number(c.expYear);
-  return {
-    ok: true,
-    card: {
-      paymentMethodId: pm.id, customerId: expectedCustomerId, brand, last4,
-      expMonth: Number.isInteger(mm) && mm >= 1 && mm <= 12 ? mm : null,
-      expYear: Number.isInteger(yy) && yy >= 2000 && yy <= 2100 ? yy : null,
-    },
-  };
-}
 
 /** GET /v1/subscriptions/{id} */
 export function getSubscription(id: string) {

@@ -2,6 +2,7 @@
 // rechazo, un aviso distinto por intento, cambiar la tarjeta cobra en el momento y nunca se cobra dos veces (charge-keys).
 import { readFileSync, readdirSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { guardarTarjeta } from "./card-fixture";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
@@ -14,8 +15,8 @@ import { firstChargeFailures } from "./admin";
 const state: { db: SupabaseClient | null } = { db: null };
 vi.mock("@/lib/supabase/admin", () => ({ adminClient: () => state.db }));
 const onvo = vi.hoisted(() => ({
-  createChargedSubscription: vi.fn(), getPaymentMethod: vi.fn(), detachPaymentMethod: vi.fn(), cancelSubscription: vi.fn(),
-  listCustomerSubscriptions: vi.fn(), getSubscription: vi.fn(), createCustomer: vi.fn(),
+  createChargedSubscription: vi.fn(), detachPaymentMethod: vi.fn(), cancelSubscription: vi.fn(),
+  listCustomerSubscriptions: vi.fn(), getSubscription: vi.fn(),
   createPaymentIntent: vi.fn(), confirmPaymentIntent: vi.fn(), getPaymentIntent: vi.fn(),
 }));
 vi.mock("@/lib/onvo", async (orig) => {
@@ -157,10 +158,9 @@ describe("cambiar la tarjeta desde el banner", () => {
   const viewer = { demo: false, id: USER, email: "ana@prueba.test", name: "Ana", role: "free" as const, plan: "free", onboarded: true, tz: "America/Costa_Rica", country: "CR" };
   it("durante la gracia cobra en el momento con la tarjeta nueva, sin esperar al cron", async () => {
     const f = setup(); scheduled(f, { status: "retry_scheduled", attempts: 1, failure_notified_attempt: 1, last_attempt_at: CRON_30.toISOString(), next_attempt_at: "2026-12-01T06:00:00.000Z" });
-    onvo.getPaymentMethod.mockResolvedValue({ id: "pm_2", customerId: "cus_1", status: "active", type: "card", card: { brand: "mastercard", last4: "5555", expMonth: 1, expYear: 2031 } });
     onvo.createChargedSubscription.mockResolvedValue({ id: "sub_nueva", status: "pending" });
     const now = new Date("2026-11-30T18:00:00.000Z");
-    const r = await tb.saveCard(viewer, { paymentMethodId: "pm_2", plan: "entreno", billing: "mes", consent: acepta("entreno", "mes", false) }, now);
+    const r = await guardarTarjeta(viewer, { paymentMethodId: "pm_2", plan: "entreno", billing: "mes", consent: acepta("entreno", "mes", false) }, now);
     expect(r.outcome).toBe("enviado");
     expect(onvo.createChargedSubscription).toHaveBeenCalledOnce();
     expect(onvo.createChargedSubscription.mock.calls[0][0]).toMatchObject({ paymentMethodId: "pm_2", attempt: 2 });
@@ -174,9 +174,8 @@ describe("cambiar la tarjeta desde el banner", () => {
 
   it("después del tercer rechazo también cobra en el momento (reactiva sin esperar)", async () => {
     const f = setup(); scheduled(f, { status: "failed", attempts: 3, failure_notified_attempt: 3, last_attempt_at: CRON_3.toISOString(), next_attempt_at: null });
-    onvo.getPaymentMethod.mockResolvedValue({ id: "pm_3", customerId: "cus_1", status: "active", type: "card", card: { brand: "visa", last4: "1111", expMonth: 1, expYear: 2031 } });
     onvo.createChargedSubscription.mockResolvedValue({ id: "sub_3", status: "pending" });
-    const r = await tb.saveCard(viewer, { paymentMethodId: "pm_3", plan: "entreno", billing: "mes", consent: acepta("entreno", "mes", false) }, new Date("2026-12-04T15:00:00.000Z"));
+    const r = await guardarTarjeta(viewer, { paymentMethodId: "pm_3", plan: "entreno", billing: "mes", consent: acepta("entreno", "mes", false) }, new Date("2026-12-04T15:00:00.000Z"));
     expect(r.outcome).toBe("enviado");
     expect(onvo.createChargedSubscription.mock.calls[0][0]).toMatchObject({ paymentMethodId: "pm_3", attempt: 4 });
   });

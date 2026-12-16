@@ -39,7 +39,7 @@ export default async function EditarReto({ params, searchParams }: { params: Pro
           <Kpi label="En curso hoy" value={fmtNum(stats.active)} />
           <Kpi label="Completados" value={fmtNum(stats.completed)} hint={`${fmtNum(stats.joined)} inscripciones en total`} />
           {sales && <Kpi label="Compras" value={fmtNum(stats.purchases ?? 0)} hint={stats.comps ? `${stats.comps} de cortesía` : undefined} />}
-          {sales && <Kpi label="Ingresos" value={usd(stats.revenueMinor ?? 0)} hint="Pagos confirmados por ONVO" />}
+          {sales && <Kpi label="Ingresos" value={usd(stats.revenueMinor ?? 0)} hint="Pagos confirmados" />}
           {stats.program && <Kpi label="Programa activo" value={fmtNum(stats.program.active)} hint={`${fmtNum(stats.program.paused)} en pausa, ${fmtNum(stats.program.completed)} completados`} />}
         </div>
       )}

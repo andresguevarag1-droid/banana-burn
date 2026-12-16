@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { offer } from "./offer";
 import { trialNudge } from "./copy";
-import { cardInputErrors, formatCardNumber, formatExp, luhnOk, onvoCardBody, onvoCardError, parseExp } from "./card-input";
-import { checkPaymentMethod, firstChargeFailed, listOf, matchesAttempt } from "./onvo";
+import { cardInputErrors, formatCardNumber, formatExp, luhnOk, parseExp } from "./card-input";
+import { firstChargeFailed, listOf, matchesAttempt } from "./onvo";
 import { pagoFallido, pruebaIniciada, recordatorioCobro, cobroCancelado } from "./email/templates";
 import { demoCardState } from "./trial-demo";
 
@@ -61,27 +61,9 @@ describe("formulario de tarjeta (navegador)", () => {
     expect(cardInputErrors(ok, BEFORE)).toEqual({});
     expect(Object.keys(cardInputErrors({ holder: "", number: "1", exp: "x", cvv: "1" }, BEFORE)).sort()).toEqual(["cvv", "exp", "holder", "number"]);
   });
-  it("arma el cuerpo de ONVO solo con lo que pide la documentación", () => {
-    expect(onvoCardBody(ok, "cus_1", BEFORE)).toEqual({ type: "card", customerId: "cus_1", card: { holderName: "Ana López", number: "4242424242424242", expMonth: 12, expYear: 2029, cvv: "123" } });
-  });
-  it("mensajes de error sin interpretar códigos del banco", () => {
-    expect(onvoCardError({ code: "cards.invalid_card_info" })).toMatch(/Revisa los datos/);
-    expect(onvoCardError({ details: { card: { reason: "issuer_declined", declineCode: "51" } } })).toMatch(/banco rechazó/);
-    expect(onvoCardError(null)).toMatch(/No pudimos guardar/);
-  });
 });
 
 describe("tarjeta según ONVO (servidor)", () => {
-  const pm = { id: "pm_1", customerId: "cus_1", status: "active", type: "card", card: { brand: "Visa", last4: "4242", expMonth: 12, expYear: 2030 } };
-  it("acepta solo tarjetas activas del cliente de la persona y guarda solo marca, últimos 4 y vencimiento", () => {
-    expect(checkPaymentMethod(pm, "cus_1")).toEqual({ ok: true, card: { paymentMethodId: "pm_1", customerId: "cus_1", brand: "visa", last4: "4242", expMonth: 12, expYear: 2030 } });
-    expect(checkPaymentMethod({ ...pm, customerId: "cus_2" }, "cus_1")).toEqual({ ok: false, reason: "otro_cliente" });
-    expect(checkPaymentMethod({ ...pm, status: "requires-verification" }, "cus_1")).toEqual({ ok: false, reason: "no_activa" });
-    expect(checkPaymentMethod({ ...pm, type: "mobile_number" }, "cus_1")).toEqual({ ok: false, reason: "no_es_tarjeta" });
-    expect(checkPaymentMethod(null, "cus_1")).toEqual({ ok: false, reason: "no_existe" });
-    const odd = checkPaymentMethod({ ...pm, card: { brand: "<script>", last4: "42a2" } }, "cus_1");
-    expect(odd.ok && odd.card).toMatchObject({ brand: null, last4: null });
-  });
   it("lista de ONVO en cualquiera de las dos formas y reconoce el intento por metadata", () => {
     expect(listOf([{ id: "a" }, { x: 1 }])).toEqual([{ id: "a" }]);
     expect(listOf({ data: [{ id: "b" }] })).toEqual([{ id: "b" }]);

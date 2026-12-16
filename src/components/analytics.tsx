@@ -45,11 +45,6 @@ export function trackStartTrial(st: StartTrial | null | undefined) {
   fbq("track", "StartTrial", startTrialParams(st), { eventID: st.eventId });
 }
 
-/** Manda trackStartTrial al mostrarse (Mi plan, a la vuelta de Tilopay con ?inicio=). */
-export function StartTrialPixel(st: StartTrial) {
-  useEffect(() => { trackStartTrial(st); }, [st.eventId]); // eslint-disable-line react-hooks/exhaustive-deps
-  return null;
-}
 
 /**
  * Escucha los clics en cualquier elemento con `data-cta` (ya existen en la landing, precios, registro y pagos)

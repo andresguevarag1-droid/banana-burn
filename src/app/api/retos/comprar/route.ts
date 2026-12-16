@@ -9,7 +9,7 @@ import { dbRateLimit } from "@/lib/security/db-rate-limit";
 
 export const dynamic = "force-dynamic";
 
-/** Inicia la compra de un reto Premium. Body: { slug } -> { url } de nuestra página de pago con el SDK de ONVO. */
+/** Inicia la compra de un reto Premium. Body: { slug } -> { url } de nuestra página de pago (Stripe). */
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return NextResponse.json({ ok: false, error: "Origen no permitido." }, { status: 403 });
   const v = await getViewer();
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   // Las temporadas se compran por /api/temporadas/comprar (precio fijo, ventana de inscripción y sin repetir).
   if (slug.startsWith("temporada-")) return NextResponse.json({ ok: false, error: "Compra la temporada desde su página." }, { status: 400 });
   if (v.demo) return NextResponse.json({ ok: false, demo: true, error: "Modo demo: aquí no se cobra. En la app real pagas con tarjeta en USD." }, { status: 409 });
-  // Cada intento crea un cobro en ONVO: límite en memoria (por instancia) y en la base (compartido, 0023).
+  // Cada intento crea un cobro en Stripe: límite en memoria (por instancia) y en la base (compartido, 0023).
   if (!memoryRateLimit(`reto-compra:${v.id}`, 10, 10 * 60_000) || !(await dbRateLimit(adminClient(), `reto-compra:${v.id}`, 3600, 20)))
     return NextResponse.json({ ok: false, error: "Demasiados intentos. Espera unos minutos e intenta de nuevo." }, { status: 429, headers: { "Retry-After": "600" } });
   try {

@@ -62,7 +62,7 @@ export function GiftFields({ cover }: { cover?: GiftCover }) {
       </div>
       {cover?.renewsAt && (
         <p className="rounded-xl border border-ember/40 bg-ember/10 px-3 py-2.5 text-sm text-ink">
-          Tiene una suscripción que se renueva el {fmt(cover.renewsAt)}. El regalo empieza al terminar ese periodo, pero ONVO cobrará la renovación. Si no quieres que pague mientras tanto, pídele que cancele la renovación en Mi plan.
+          Tiene una suscripción que se renueva el {fmt(cover.renewsAt)}. El regalo empieza al terminar ese periodo, pero la renovación se cobra igual. Si no quieres que pague mientras tanto, pídele que cancele la renovación en Mi plan.
         </p>
       )}
     </div>

@@ -6,7 +6,7 @@ vi.mock("@/lib/supabase/server", () => ({ getViewer: async () => viewer.current,
 vi.mock("@/lib/health-ping", () => ({ pingSupabase: async () => (db.ok ? { ok: true, ms: 12, via: "db" } : { ok: false, ms: null, via: null }) }));
 vi.mock("@/lib/env", async (orig) => ({ ...(await orig<typeof import("@/lib/env")>()), isDemoMode: false }));
 
-type Dep = "resend" | "onvo" | "tilopay";
+type Dep = "resend" | "stripe";
 /** Cómo responde cada proveedor en la prueba: "up", "down" (500), "llave" (401) o "red" (sin respuesta). */
 let mode: Record<Dep, "up" | "down" | "llave" | "red">;
 const calls: string[] = [];
@@ -14,14 +14,13 @@ const calls: string[] = [];
 function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   const url = String(input);
   calls.push(url);
-  const dep: Dep = url.startsWith("https://api.resend.com") ? "resend" : url.startsWith("https://api.onvopay.com") ? "onvo" : "tilopay";
+  const dep: Dep = url.startsWith("https://api.resend.com") ? "resend" : "stripe";
   const m = mode[dep];
   if (m === "red") return Promise.reject(Object.assign(new Error("fetch failed"), { name: "TypeError" }));
   if (m === "down") return Promise.resolve(new Response("caído", { status: 500 }));
   if (m === "llave") return Promise.resolve(Response.json({ name: "validation_error", message: "API key is invalid" }, { status: 401 }));
   if (dep === "resend") return Promise.resolve(Response.json({ data: [] }));
-  if (dep === "onvo") return Promise.resolve(Response.json({ message: "Not found" }, { status: 404 }));
-  return Promise.resolve(Response.json({ access_token: "tok", expires_in: 86400 }));
+  return Promise.resolve(Response.json({ object: "balance" }));
 }
 
 /** Ruta nueva en cada prueba: así no se arrastra la respuesta guardada para el público. */
@@ -34,18 +33,17 @@ const req = (auth?: string) => new Request("https://www.bananaburn.app/api/salud
 const MONITOR = "Bearer cron-secreto-de-prueba-123";
 
 beforeEach(() => {
-  mode = { resend: "up", onvo: "up", tilopay: "up" };
+  mode = { resend: "up", stripe: "up" };
   db.ok = true;
   viewer.current = null;
   calls.length = 0;
   vi.stubGlobal("fetch", vi.fn(fakeFetch));
   vi.stubEnv("CRON_SECRET", "cron-secreto-de-prueba-123");
   vi.stubEnv("RESEND_API_KEY", "re_prueba_resend_123");
-  vi.stubEnv("ONVO_SECRET_KEY", "onvo_test_secret_key_prueba");
-  vi.stubEnv("TILOPAY_API_USER", "usuario");
-  vi.stubEnv("TILOPAY_API_PASSWORD", "clave-tilopay");
-  vi.stubEnv("TILOPAY_KEY", "llave-tilopay");
-  vi.stubEnv("TILOPAY_ENABLED", "1");
+  vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_prueba");
+  vi.stubEnv("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "pk_test_prueba");
+  vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_prueba");
+  vi.stubEnv("STRIPE_ENABLED", "1");
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -57,8 +55,7 @@ describe("GET /api/salud", () => {
     expect(j.ok).toBe(true);
     expect(j.checks.db.state).toBe("up");
     expect(j.checks.resend.state).toBe("up");
-    expect(j.checks.onvo.state).toBe("up");
-    expect(j.checks.tilopay.state).toBe("up");
+    expect(j.checks.stripe.state).toBe("up");
     expect(r.headers.get("cache-control")).toBe("no-store");
   });
 
@@ -71,7 +68,7 @@ describe("GET /api/salud", () => {
     expect(j.ok).toBe(false);
   });
 
-  for (const dep of ["resend", "onvo", "tilopay"] as const) {
+  for (const dep of ["resend", "stripe"] as const) {
     it(`${dep} abajo (500 o sin red): 503 y solo un código corto`, async () => {
       for (const m of ["down", "red"] as const) {
         mode[dep] = m;
@@ -80,7 +77,7 @@ describe("GET /api/salud", () => {
         const j = await r.json();
         expect(j.checks[dep].state).toBe("down");
         expect(j.checks[dep].code).toBe(m === "down" ? "http_500" : "TypeError");
-        for (const other of ["resend", "onvo", "tilopay"].filter((x) => x !== dep)) expect(j.checks[other].state).toBe("up");
+        for (const other of ["resend", "stripe"].filter((x) => x !== dep)) expect(j.checks[other].state).toBe("up");
       }
     });
     it(`${dep} con la llave rechazada cuenta como abajo`, async () => {
@@ -97,18 +94,18 @@ describe("GET /api/salud", () => {
   });
 
   it("lo que no está configurado queda en off y no tumba la salud", async () => {
-    vi.stubEnv("TILOPAY_ENABLED", "");
+    vi.stubEnv("STRIPE_ENABLED", "");
     vi.stubEnv("RESEND_API_KEY", "");
     const r = await (await load())(req(MONITOR));
     expect(r.status).toBe(200);
     const j = await r.json();
-    expect(j.checks.tilopay.state).toBe("off");
+    expect(j.checks.stripe.state).toBe("off");
     expect(j.checks.resend.state).toBe("off");
-    expect(calls.some((u) => u.includes("tilopay") || u.includes("resend"))).toBe(false);
+    expect(calls.some((u) => u.includes("stripe") || u.includes("resend"))).toBe(false);
   });
 
   it("público: solo { ok }, sin detalles, versiones ni códigos", async () => {
-    mode.onvo = "down";
+    mode.stripe = "down";
     const r = await (await load())(req());
     expect(r.status).toBe(503);
     expect(await r.json()).toEqual({ ok: false });
@@ -122,7 +119,7 @@ describe("GET /api/salud", () => {
   it("público: las dependencias se revisan una vez por minuto, no en cada visita", async () => {
     const GET = await load();
     await GET(req()); await GET(req()); await GET(req());
-    expect(calls.filter((u) => u.includes("onvopay")).length).toBe(1);
+    expect(calls.filter((u) => u.includes("api.stripe.com")).length).toBe(1);
   });
 
   it("staff con sesión ve el detalle; una persona normal no", async () => {
@@ -141,6 +138,6 @@ describe("GET /api/salud", () => {
 
   it("la respuesta nunca trae valores de llaves", async () => {
     const text = await (await (await load())(req(MONITOR))).text();
-    for (const secret of ["re_prueba_resend_123", "onvo_test_secret_key_prueba", "clave-tilopay", "llave-tilopay", "cron-secreto", "tok"]) expect(text).not.toContain(secret);
+    for (const secret of ["re_prueba_resend_123", "sk_test_prueba", "whsec_prueba", "cron-secreto"]) expect(text).not.toContain(secret);
   });
 });

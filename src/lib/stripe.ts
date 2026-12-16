@@ -2,8 +2,8 @@
 import "server-only";
 // Nunca importes este archivo desde un componente "use client" (la llave publicable sale por la API, no de aquí).
 //
-// Stripe cobra las tarjetas de fuera de Costa Rica (y Apple Pay / Google Pay) a nombre de Atlas Solutions CR LLC, con
-// NUESTRO motor de cobro (como Tilopay): un PaymentIntent para el pago de hoy que guarda la tarjeta (setup_future_usage) y
+// Stripe es el único procesador de los pagos y tarjetas nuevos, en todos los países (16 dic 2026), a nombre de Atlas Solutions
+// CR LLC y con NUESTRO motor de cobro: un PaymentIntent para el pago de hoy que guarda la tarjeta (setup_future_usage) y
 // cobros "off_session" para las renovaciones. Sin Stripe Billing (0.7 % extra): los periodos los lleva subscriptions.
 //
 // Referencias (API pública de Stripe, versión fijada en STRIPE_API_VERSION):
@@ -32,9 +32,9 @@ export const STATEMENT_SUFFIX = "BANANA BURN";
 
 /**
  * Modo según STRIPE_ENABLED (y las llaves):
- *   "all"   STRIPE_ENABLED=1: tarjetas de fuera de Costa Rica con Stripe.
+ *   "all"   STRIPE_ENABLED=1: todos pagan con Stripe.
  *   "staff" STRIPE_ENABLED=staff: solo el equipo (para probar en producción sin tocar a nadie más).
- *   "off"   cualquier otro valor o falta una llave: todo sigue como hoy (ONVO / Tilopay).
+ *   "off"   cualquier otro valor o falta una llave: no se puede pagar (no hay otro procesador para pagos nuevos).
  */
 export type StripeMode = "off" | "staff" | "all";
 export function stripeMode(env: NodeJS.ProcessEnv = process.env): StripeMode {
@@ -134,18 +134,49 @@ export function getPaymentIntent(id: string, opts?: { fetcher?: FetchLike; env?:
  * Renovación con la tarjeta guardada. La Idempotency-Key es la orden: si el proceso se cae y se repite (dentro de 24 h),
  * Stripe devuelve el MISMO cobro en vez de hacer otro. Un rechazo llega como StripeError con el PaymentIntent adentro.
  */
-export async function chargeSavedCard(i: { customerId: string; paymentMethodId: string; amountMinor: number; order: string; userId: string }, opts?: { fetcher?: FetchLike; env?: NodeJS.ProcessEnv }): Promise<ChargeOutcome> {
+export async function chargeSavedCard(i: { customerId: string; paymentMethodId: string; amountMinor: number; order: string; userId: string; description?: string; kind?: string }, opts?: { fetcher?: FetchLike; env?: NodeJS.ProcessEnv }): Promise<ChargeOutcome> {
   try {
     const pi = await call<StripePaymentIntent>("POST", "/v1/payment_intents", {
       amount: i.amountMinor, currency: "usd", customer: i.customerId, payment_method: i.paymentMethodId, off_session: true, confirm: true,
-      description: "Banana Burn: renovación", statement_descriptor_suffix: STATEMENT_SUFFIX,
-      metadata: { user_id: i.userId, order: i.order, kind: "renovacion" },
+      description: i.description ?? "Banana Burn: renovación", statement_descriptor_suffix: STATEMENT_SUFFIX,
+      metadata: { user_id: i.userId, order: i.order, kind: i.kind ?? "renovacion" },
     }, { idempotencyKey: `renew-${i.order}`, ...opts });
     return intentOutcome(pi);
   } catch (e) {
     if (e instanceof StripeError && e.status === 402) return { state: "declined", code: e.declineCode ?? e.code ?? "rechazada", description: e.message, paymentIntentId: e.paymentIntent?.id ?? null };
     return { state: "unknown", error: e instanceof Error ? e.message : String(e) };
   }
+}
+
+/**
+ * ¿Existe un cobro de esta orden? Lo busca entre los PaymentIntent del cliente por metadata.order. A diferencia de repetir la
+ * Idempotency-Key (Stripe la olvida después de 24 h), nunca crea un cobro. null: Stripe no tiene ninguno. Lanza si no responde.
+ */
+export async function findIntentByOrder(customerId: string, order: string, opts?: { fetcher?: FetchLike; env?: NodeJS.ProcessEnv }): Promise<StripePaymentIntent | null> {
+  const r = await call<{ data?: StripePaymentIntent[] }>("GET", `/v1/payment_intents?customer=${encodeURIComponent(customerId)}&limit=100&expand[]=data.payment_method`, null, opts);
+  return (r.data ?? []).find((p) => p.metadata?.order === order) ?? null;
+}
+
+/** Pago único (reto o temporada): no guarda la tarjeta. El acceso lo da grantChallengePurchase después de consultar el pago. */
+export function createPurchaseIntent(i: { amountMinor: number; customerId: string; userId: string; slug: string; description: string }, opts?: { fetcher?: FetchLike; env?: NodeJS.ProcessEnv }) {
+  return call<StripePaymentIntent>("POST", "/v1/payment_intents", {
+    amount: i.amountMinor, currency: "usd", customer: i.customerId, "payment_method_types[0]": "card",
+    description: i.description, statement_descriptor_suffix: STATEMENT_SUFFIX,
+    metadata: { user_id: i.userId, challenge: i.slug, kind: "compra" },
+  }, opts);
+}
+
+/** Guardar una tarjeta sin cobrar (condominio, dejar la tarjeta lista o cambiarla). Los datos del cobro van en metadata, escritos aquí. */
+export function createCardSetupIntent(i: { customerId: string; userId: string; meta: Record<string, string | number | null> }, opts?: { fetcher?: FetchLike; env?: NodeJS.ProcessEnv }) {
+  return call<StripeSetupIntent>("POST", "/v1/setup_intents", {
+    customer: i.customerId, usage: "off_session", "automatic_payment_methods[enabled]": true, description: "Banana Burn: guardar tarjeta",
+    metadata: { ...i.meta, user_id: i.userId, kind: "guardar_tarjeta" },
+  }, opts);
+}
+
+/** Quita la tarjeta del cliente en Stripe: ya no se puede cobrar. */
+export function detachPaymentMethod(id: string, opts?: { fetcher?: FetchLike; env?: NodeJS.ProcessEnv }) {
+  return call<{ id: string }>("POST", `/v1/payment_methods/${encodeURIComponent(id)}/detach`, {}, opts);
 }
 
 // ───────────────────────── Prueba de socio (0082): guardar la tarjeta sin cobrar ─────────────────────────
@@ -253,3 +284,5 @@ export function renewalOrder(subRowId: number, periodEnd: string, attempt: numbe
   const day = periodEnd.slice(0, 10).replace(/-/g, "");
   return `bbr-${subRowId}-${day}-${attempt}`;
 }
+/** Primer cobro de una tarjeta guardada (trial_charges): estable por cuenta e intento. */
+export const firstChargeOrder = (idemKey: string, attempt: number) => `bbf-${idemKey.replace(/^trial:/, "").replace(/[^0-9a-z]/gi, "")}-${attempt}`;

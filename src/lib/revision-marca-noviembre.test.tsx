@@ -51,9 +51,9 @@ describe("revisión de marca de noviembre (#96)", () => {
       "temporadas/page.tsx|50": "Puedes revisar tus entrenos",
       "temporadas/page.tsx|99": "SPORT_COPY[sport]",
       "temporadas/page.tsx|114": "bg-banana-soft",
-      "card-panel.tsx|129": "mientras lo confirmamos",
-      "card-panel.tsx|183": "Acceso anticipado",
-      "suscripcion/page.tsx|149": "<s>No incluidas</s>",
+      "card-panel.tsx|140": "mientras lo confirmamos",
+      "card-panel.tsx|194": "Acceso anticipado",
+      "suscripcion/page.tsx|139": "<s>No incluidas</s>",
       "pricing.tsx|121": "Conoce las condiciones de tu plan",
       "pricing.tsx|122": "para consultar antes de elegir tu plan",
     };

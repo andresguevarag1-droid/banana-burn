@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  __setTilopayFetch, amountText, apiToken, chargeSavedCard, checkoutOrderNumber, consultOrder, createTokenizeUrl, isTilopayConfigured,
-  readCharge, readConsult, readReturn, renewalOrderNumber, signState, splitName, splitReturn, tilopayMode, tilopayOfferedTo, trialOrderNumber, verifyState,
+  __setTilopayFetch, amountText, apiToken, chargeSavedCard, consultOrder, isTilopayConfigured,
+  readCharge, readConsult, renewalOrderNumber, tilopayMode, trialOrderNumber,
 } from "./tilopay";
 import { RENEWAL_MAX_ATTEMPTS, renewalNext } from "./tilopay-renewal";
 
@@ -25,17 +25,6 @@ describe("modo staff (TILOPAY_ENABLED=staff)", () => {
     expect(tilopayMode(env("STAFF"))).toBe("staff");
     expect(tilopayMode(env("0"))).toBe("off");
     expect(tilopayMode({ TILOPAY_ENABLED: "staff" } as unknown as NodeJS.ProcessEnv)).toBe("off");
-  });
-  it("en modo staff solo se ofrece al equipo; el motor sí corre", () => {
-    expect(isTilopayConfigured(env("staff"))).toBe(true);
-    for (const r of ["coach", "support", "admin", "superadmin"] as const) expect(tilopayOfferedTo(r, env("staff"))).toBe(true);
-    expect(tilopayOfferedTo("free", env("staff"))).toBe(false);
-    expect(tilopayOfferedTo("pro", env("staff"))).toBe(false);
-    expect(tilopayOfferedTo(null, env("staff"))).toBe(false);
-  });
-  it("con 1 se ofrece a todos; apagado, a nadie", () => {
-    expect(tilopayOfferedTo("free", env("1"))).toBe(true);
-    expect(tilopayOfferedTo("superadmin", env("0"))).toBe(false);
   });
 });
 
@@ -76,14 +65,6 @@ describe("cliente REST (fetch simulado)", () => {
     await expect(apiToken()).rejects.toThrow(/login/);
   });
 
-  it("pide la página para guardar la tarjeta con los campos de la documentación", async () => {
-    replies.push(json(200, { access_token: "t", expires_in: 86400 }), json(200, { type: "100", url: "https://secure.tilopay.com/x" }));
-    const url = await createTokenizeUrl({ redirect: "https://www.bananaburn.app/api/pagos/tilopay/vuelta?s=1", email: "a@b.co", name: "Ana María López" });
-    expect(url).toBe("https://secure.tilopay.com/x");
-    expect(calls[1].url).toBe("https://app.tilopay.com/api/v1/processTokenize");
-    expect(calls[1].auth).toBe("bearer t");
-    expect(calls[1].body).toMatchObject({ key: "k", email: "a@b.co", language: "es", firstName: "Ana", lastName: "María López", token_version: "v2" });
-  });
 
   it("cobro aprobado", async () => {
     replies.push(json(200, { access_token: "t", expires_in: 86400 }), json(200, { type: "200", response: "1", description: "Transacción aprobada", auth: "123", tilopayTransaction: "999" }));
@@ -150,66 +131,17 @@ describe("lecturas puras", () => {
     expect(readConsult({ response: [{ orderNumber: "o1", code: "1", card: "411111XXXXXX1111" }] }, "o1")).toMatchObject({ token: null });
   });
 
-  it("splitReturn: si Tilopay agrega sus parámetros con otro \"?\", el estado y el código se separan (#296)", () => {
-    const glued = splitReturn(new URLSearchParams("s=abc.def?code=2&description=Denegada&order=bbc-1"));
-    expect(glued.state).toBe("abc.def");
-    expect(glued.params.get("code")).toBe("2");
-    expect(glued.params.get("order")).toBe("bbc-1");
-    expect(glued.params.has("s")).toBe(false);
-    const clean = splitReturn(new URLSearchParams("s=abc.def&code=1"));
-    expect(clean).toMatchObject({ state: "abc.def" });
-    expect(clean.params.get("code")).toBe("1");
-    expect(splitReturn(new URLSearchParams("code=1")).state).toBeNull();
-  });
 
-  it("una vuelta con el código pegado al estado sigue siendo válida", () => {
-    const tok = signState({ u: "u1", p: "pago", plan: "completo", billing: "anual", n: "n", o: "bbc-1" }, Date.now(), ENV as unknown as NodeJS.ProcessEnv);
-    const { state } = splitReturn(new URLSearchParams(`s=${tok}?code=1`));
-    expect(verifyState(state, Date.now(), ENV as unknown as NodeJS.ProcessEnv)).toMatchObject({ u: "u1", o: "bbc-1" });
-    expect(verifyState(`${tok}?code=1`, Date.now(), ENV as unknown as NodeJS.ProcessEnv)).toBeNull();
-  });
 
-  it("readReturn: el token puede venir con varios nombres; datos raros se descartan", () => {
-    const a = readReturn(new URLSearchParams("code=1&crd=tok_ABC123xyz&brand=Visa&last4=4242&order=o1"));
-    expect(a).toMatchObject({ code: "1", token: "tok_ABC123xyz", brand: "visa", last4: "4242", order: "o1" });
-    expect(readReturn(new URLSearchParams("token=abcdefgh12&cardNumber=4111XXXXXXXX1111")).last4).toBe("1111");
-    expect(readReturn(new URLSearchParams("crd=<script>")).token).toBeNull();
-    expect(readReturn(new URLSearchParams("brand=hackercard")).brand).toBeNull();
-    expect(readReturn(new URLSearchParams("")).token).toBeNull();
-  });
 
-  it("montos, nombres y números de orden", () => {
+  it("montos y números de orden", () => {
     expect(amountText(999)).toBe("9.99");
     expect(amountText(8999)).toBe("89.99");
-    expect(splitName("")).toEqual({ firstName: "Cliente", lastName: "Banana Burn" });
-    expect(splitName("Andrés")).toEqual({ firstName: "Andrés", lastName: "Banana Burn" });
     const t = trialOrderNumber("trial:3f2b1c4d-1111-4222-8333-444455556666", 2);
     expect(t).toBe("bbt-3f2b1c4d111142228333444455556666-2");
     expect(t.length).toBeLessThan(50);
     expect(trialOrderNumber("trial:3f2b1c4d-1111-4222-8333-444455556666", 2)).toBe(t);
     expect(renewalOrderNumber(42, "2026-12-01T10:00:00.000Z", 1)).toBe("bbr-42-20261201-1");
-    expect(checkoutOrderNumber("ab-12_cd")).toBe("bbc-ab12cd");
-  });
-});
-
-describe("estado firmado de la vuelta", () => {
-  const env = ENV as unknown as NodeJS.ProcessEnv;
-  const base = { u: "3f2b1c4d-1111-4222-8333-444455556666", p: "tarjeta" as const, plan: "completo" as const, billing: "mes" as const, n: "x" };
-  it("firma y verifica", () => {
-    const now = Date.now();
-    const s = signState(base, now, env);
-    expect(verifyState(s, now + 1000, env)).toMatchObject(base);
-  });
-  it("rechaza firma alterada, otro secreto o vencido", () => {
-    const now = Date.now();
-    const s = signState(base, now, env);
-    const [p, sig] = s.split(".");
-    const forged = Buffer.from(JSON.stringify({ ...base, u: "otra", t: Math.floor(now / 1000) })).toString("base64url");
-    expect(verifyState(`${forged}.${sig}`, now, env)).toBeNull();
-    expect(verifyState(`${p}.${sig}x`, now, env)).toBeNull();
-    expect(verifyState(s, now, { ...env, TILOPAY_API_PASSWORD: "otra" } as unknown as NodeJS.ProcessEnv)).toBeNull();
-    expect(verifyState(s, now + 3 * 3600_000, env)).toBeNull();
-    expect(verifyState(null, now, env)).toBeNull();
   });
 });
 

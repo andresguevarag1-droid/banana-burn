@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  actionForEvent, eventKey, expectedAmountMinor, isOnvoConfigured, parseEvent, parsePlanBilling,
+  actionForEvent, eventKey, expectedAmountMinor, isOnvoConfigured, parseEvent,
   planFromPriceId, priceIdFor, profilePlanFor, verifyWebhook, estimatePeriodEnd,
 } from "./onvo";
+import { parseIntent as parsePlanBilling } from "./checkout-intent";
 
 const ENV = {
   ONVO_SECRET_KEY: "onvo_test_secret_key_x",

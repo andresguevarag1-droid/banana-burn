@@ -1,6 +1,6 @@
 "use client";
 // 0066: condominio con tarjeta. La persona elige el plan que se cobrará cuando termine su acceso gratis y deja la tarjeta.
-// El servidor decide si aplica el condominio (saveCard con `condo`): programa el cobro para esa fecha a precio normal y la
+// El servidor decide si aplica el condominio (saveVerifiedCard con `condo`): programa el cobro para esa fecha a precio normal y la
 // vincula. Al terminar se recarga la página, que ya muestra el acceso activo.
 import { useState } from "react";
 import { CardForm } from "@/components/pagos/card-form";

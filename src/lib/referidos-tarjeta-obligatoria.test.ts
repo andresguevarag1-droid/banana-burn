@@ -3,6 +3,7 @@
 // real del día 8 llama a referral_paid una vez por cobro (anual si el plan es anual); si cancela antes del día 8 no hay cobro
 // ni aviso. Lo que hace la base con esos avisos (premio al tercero, una sola vez) está en referidos-tarjeta-obligatoria-sql.test.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { guardarTarjeta } from "./card-fixture";
 import { fakeDb } from "./fake-db";
 
 vi.mock("server-only", () => ({}));
@@ -25,10 +26,10 @@ vi.mock("@/lib/onvo", async (orig) => {
   const real = await orig<typeof import("./onvo")>();
   return { ...real, ...onvo, isOnvoConfigured: () => true, priceIdFor: (p: string, b: string) => `price_${p}_${b}` };
 });
-const tlp = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), consultOrder: vi.fn(), removeCardToken: vi.fn(), createTokenizeUrl: vi.fn(), createPaymentUrl: vi.fn() }));
+const tlp = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), consultOrder: vi.fn(), removeCardToken: vi.fn() }));
 vi.mock("@/lib/tilopay", async (orig) => {
   const real = await orig<typeof import("./tilopay")>();
-  return { ...real, ...tlp, isTilopayConfigured: () => true, tilopayOfferedTo: () => true };
+  return { ...real, ...tlp, isTilopayConfigured: () => true };
 });
 const mail = vi.hoisted(() => ({
   notifyInApp: vi.fn(async () => true), sendChargeCanceled: vi.fn(async () => ({ ok: true })), sendChargeReminder: vi.fn(async () => ({ ok: true })),
@@ -43,11 +44,8 @@ const { DAY_MS } = await import("./trial");
 const tb = await import("./trial-billing");
 const { attributeReferral } = await import("./referrals-server");
 const refRoute = await import("@/app/r/[code]/route");
-const tarjetaRoute = await import("@/app/api/pagos/tarjeta/route");
-const tilopayRoute = await import("@/app/api/pagos/tilopay/route");
-const vueltaRoute = await import("@/app/api/pagos/tilopay/vuelta/route");
 const webhookRoute = await import("@/app/api/pagos/webhook/route");
-const { acceptBody: acepta } = await import("@/lib/consent-fixture");
+const { accept: acepta } = await import("@/lib/consent-fixture");
 
 const FRIEND = "33333333-3333-4333-8333-333333333333";
 /** Lunes 23 de noviembre de 2026, 00:01 de Costa Rica: ya con tarjeta obligatoria. */
@@ -57,7 +55,6 @@ const DAY8 = "2026-11-30T06:20:00.000Z";
 const plus = (iso: string, days: number) => new Date(Date.parse(iso) + days * DAY_MS);
 const ORIGIN = "https://bananaburn.app";
 const clock = (iso: string | Date) => vi.setSystemTime(new Date(iso));
-const goodCard = (id: string, customerId: string) => ({ id, customerId, status: "active", type: "card", card: { brand: "visa", last4: "4242", expMonth: 12, expYear: 2030 } });
 
 function setup(country: string | null = "CR") {
   const f = fakeDb({
@@ -71,7 +68,6 @@ function setup(country: string | null = "CR") {
 }
 type F = ReturnType<typeof setup>;
 const paidCalls = (f: F) => f.rpcCalls.filter((c) => c.fn === "referral_paid");
-const post = (body: unknown) => tarjetaRoute.POST(new Request(`${ORIGIN}/api/pagos/tarjeta`, { method: "POST", headers: { "content-type": "application/json", origin: ORIGIN, host: "bananaburn.app" }, body: JSON.stringify(body) }));
 
 /** Llega por el enlace de quien invita, crea su cuenta (atribución) y deja la tarjeta de ONVO. */
 async function arriveAndSaveOnvoCard(f: F, billing: "mes" | "anual" = "mes") {
@@ -87,11 +83,8 @@ async function arriveAndSaveOnvoCard(f: F, billing: "mes" | "anual" = "mes") {
   expect(f.rpcCalls.filter((c) => c.fn === "referral_attribute")).toMatchObject([{ args: { p_referred: FRIEND, p_code: "tarj2345" } }]);
 
   clock(plus(CREATED, 0.001));
-  onvo.createCustomer.mockResolvedValue({ id: "cus_ref" });
-  await post({ action: "preparar" });
-  onvo.getPaymentMethod.mockResolvedValue(goodCard("pm_ref", "cus_ref"));
-  const saved = await post({ action: "guardar", paymentMethodId: "pm_ref", plan: "entreno", billing, consent: acepta("entreno", billing) });
-  expect(await saved.json()).toMatchObject({ ok: true, outcome: "programado" });
+  const saved = await guardarTarjeta(state.viewer!, { customerId: "cus_ref", paymentMethodId: "pm_ref", plan: "entreno", billing, consent: acepta("entreno", billing) });
+  expect(saved.outcome).toBe("programado");
   expect(f.tables.trial_charges[0]).toMatchObject({ kind: "prueba", status: "scheduled", charge_at: plus(CREATED, 7).toISOString() });
 }
 
@@ -104,7 +97,6 @@ beforeEach(() => {
   tlp.removeCardToken.mockResolvedValue(true);
   state.refCookie = null;
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
-  vi.stubEnv("TILOPAY_STATE_SECRET", "secreto-de-prueba");
   vi.stubEnv("ONVO_WEBHOOK_SECRET", "webhook-de-prueba");
   vi.stubEnv("NEXT_PUBLIC_ONVO_PUBLISHABLE_KEY", "onvo_test_publishable");
   vi.stubEnv("REFERRAL_SECRET", "referidos-de-prueba");
@@ -158,26 +150,3 @@ describe("referido con tarjeta obligatoria (ONVO)", () => {
   });
 });
 
-describe("referido con tarjeta obligatoria (Tilopay, plan anual)", () => {
-  it("la tarjeta guardada no avisa nada; el cobro anual del día 8 avisa el pago como anual", async () => {
-    const f = setup("CO");
-    state.refCookie = "tarj2345";
-    clock(plus(CREATED, 0.0005));
-    await attributeReferral(FRIEND, "ana@prueba.test");
-
-    clock(plus(CREATED, 0.002));
-    tlp.createTokenizeUrl.mockResolvedValue("https://tilopay.test/tokenize/ref");
-    await tilopayRoute.POST(new Request(`${ORIGIN}/api/pagos/tilopay`, { method: "POST", headers: { "content-type": "application/json", origin: ORIGIN, host: "bananaburn.app" }, body: JSON.stringify({ purpose: "tarjeta", plan: "entreno", billing: "anual", consent: acepta("entreno", "anual") }) }));
-    const redirect = String((tlp.createTokenizeUrl.mock.calls as unknown as [{ redirect: string }][])[0][0].redirect);
-    await vueltaRoute.GET(new Request(`${redirect}&code=1&crd=tok_ref_anual&brand=visa&last4=1111`));
-    expect(f.tables.trial_charges[0]).toMatchObject({ kind: "prueba", status: "scheduled", billing: "anual" });
-    expect(paidCalls(f)).toEqual([]);
-
-    tlp.chargeSavedCard.mockResolvedValue({ state: "approved", auth: "a1", transactionId: "t1", description: null });
-    clock(DAY8);
-    await tb.sweepTrialCharges(new Date(), { skipReminders: true });
-    await tb.sweepTrialCharges(new Date(), { skipReminders: true });
-    expect(tlp.chargeSavedCard).toHaveBeenCalledOnce();
-    expect(paidCalls(f)).toEqual([{ fn: "referral_paid", args: { p_user: FRIEND, p_annual: true } }]);
-  });
-});

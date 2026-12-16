@@ -4,15 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fakeDb } from "./fake-db";
-import { FAIL_KINDS, FAIL_MESSAGE, PAYMENT_FAILED, canRetry, failKind, failNote, pendingReason, safeCode, tilopayReturnPath } from "./pago-fallo";
+import { FAIL_KINDS, FAIL_MESSAGE, PAYMENT_FAILED, canRetry, failKind, failNote, pendingReason, safeCode } from "./pago-fallo";
 
 vi.mock("server-only", () => ({}));
 const state: { db: SupabaseClient | null } = { db: null };
 vi.mock("@/lib/supabase/admin", () => ({ adminClient: () => state.db }));
-const tilo = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), consultOrder: vi.fn(), createTokenizeUrl: vi.fn(), createPaymentUrl: vi.fn(), removeCardToken: vi.fn() }));
+const tilo = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), consultOrder: vi.fn(), removeCardToken: vi.fn() }));
 vi.mock("@/lib/tilopay", async (orig) => {
   const real = await orig<typeof import("./tilopay")>();
-  return { ...real, ...tilo, isTilopayConfigured: () => true, tilopayOfferedTo: () => true };
+  return { ...real, ...tilo, isTilopayConfigured: () => true };
 });
 vi.mock("@/lib/email", () => ({
   notifyInApp: vi.fn(async () => true), sendChargeCanceled: vi.fn(async () => ({ ok: true })), sendChargeReminder: vi.fn(async () => ({ ok: true })),
@@ -30,12 +30,10 @@ const USER = "33333333-3333-4333-8333-333333333333";
 const ORDER = "bbc-c5c579309c5bfc5b3b2832fd";
 const SUB = `tlp:${ORDER}`;
 const NOW = new Date("2026-11-07T20:00:00.000Z");
-const viewer = { id: USER, email: "ana@prueba.test", name: "Ana Pérez", role: "user", demo: false, country: "MX" } as unknown as Parameters<typeof tlb.handleTilopayReturn>[0];
-const st = { u: USER, p: "pago" as const, plan: "completo" as const, billing: "anual" as const, n: "n1", t: Math.floor(NOW.getTime() / 1000), o: ORDER };
 
 function setup(createdAt = new Date(NOW.getTime() - 5 * 60_000).toISOString()) {
   const f = fakeDb({
-    profiles: [{ id: USER, plan: "free", email: viewer.email }], users: [{ id: USER, email: viewer.email }],
+    profiles: [{ id: USER, plan: "free", email: "ana@prueba.test" }], users: [{ id: USER, email: "ana@prueba.test" }],
     subscriptions: [{ id: 7, user_id: USER, provider: "tilopay", provider_customer_id: `tlp:${USER}`, provider_subscription_id: SUB, status: "incomplete", price_id: null, plan: "completo", billing: "anual", cancel_at_period_end: false, canceled_at: null, current_period_start: null, current_period_end: null, created_at: createdAt }],
     payment_events: [], payment_methods: [], trial_charges: [], charge_keys: [], billing_customers: [], comp_grants: [], tester_grants: [], notification_prefs: [], push_subscriptions: [],
   }, { payment_events: ["event_key"] });
@@ -122,60 +120,7 @@ describe("registro del fallo (payment_failed)", () => {
   });
 });
 
-describe("vuelta de Tilopay del plan anual (el caso del 7 nov)", () => {
-  it("el banco dijo que no y la consulta no responde: rechazada con su motivo, no 'confirmando' para siempre", async () => {
-    const f = setup();
-    tilo.consultOrder.mockResolvedValue({ state: "unknown", why: "tilopay_400" });
-    const r = await tlb.handleTilopayReturn(viewer, st, new URLSearchParams(`code=2&description=Transacci%C3%B3n%20denegada&order=${ORDER}`), NOW);
-    expect(r).toEqual({ outcome: "rechazada", kind: "rechazada" });
-    expect(failures(f)).toHaveLength(1);
-    expect(failures(f)[0]).toMatchObject({ provider_subscription_id: SUB, payload: { stage: "vuelta", code: "2" } });
-    // La fila sigue pendiente: si Tilopay luego la da por aprobada, el cron la activa.
-    expect(f.tables.subscriptions[0].status).toBe("incomplete");
-  });
-
-  it("no terminó la verificación del banco: lo dice así", async () => {
-    setup();
-    tilo.consultOrder.mockResolvedValue({ state: "unknown", why: "sin_orden" });
-    const r = await tlb.handleTilopayReturn(viewer, st, new URLSearchParams("code=0&description=Autenticacion%203DS%20fallida"), NOW);
-    expect(r.kind).toBe("verificacion");
-  });
-
-  it("consulta rechazada: la suscripción vence y queda el código de Tilopay", async () => {
-    const f = setup();
-    tilo.consultOrder.mockResolvedValue({ state: "declined", code: "51" });
-    const r = await tlb.handleTilopayReturn(viewer, st, new URLSearchParams(""), NOW);
-    expect(r).toEqual({ outcome: "rechazada", kind: "rechazada" });
-    expect(f.tables.subscriptions[0].status).toBe("expired");
-    expect(failures(f)[0]).toMatchObject({ payload: { stage: "confirmacion", code: "51" } });
-  });
-
-  it("aprobada: activa el plan anual y no registra fallo", async () => {
-    const f = setup();
-    tilo.consultOrder.mockResolvedValue({ state: "approved", amountMinor: 8999, currency: "USD", token: null });
-    const r = await tlb.handleTilopayReturn(viewer, st, new URLSearchParams("code=1"), NOW);
-    expect(r.outcome).toBe("pago_ok");
-    expect(f.tables.subscriptions[0].status).toBe("active");
-    expect(failures(f)).toHaveLength(0);
-  });
-
-  it("sin respuesta y sin código: 'confirmando' con su motivo guardado, sin botón de reintentar", async () => {
-    const f = setup();
-    tilo.consultOrder.mockResolvedValue({ state: "unknown", why: "consult_failed" });
-    const r = await tlb.handleTilopayReturn(viewer, st, new URLSearchParams(""), NOW);
-    expect(r).toEqual({ outcome: "confirmando", kind: "sin_confirmar" });
-    expect(failures(f)[0]).toMatchObject({ payload: { code: "sin_confirmar" } });
-  });
-
-  it("sin sesión al volver: la compra se confirma igual con el estado firmado", async () => {
-    const f = setup();
-    tilo.consultOrder.mockResolvedValue({ state: "approved", amountMinor: 8999, currency: "USD", token: null });
-    expect(await tlb.handleTilopayReturnNoSession(st, new URLSearchParams("code=1"), NOW)).toMatchObject({ outcome: "pago_ok" });
-    expect(f.tables.subscriptions[0].status).toBe("active");
-    // #313: una tarjeta sin sesión también se procesa (aquí sin token: no hay nada que guardar).
-    expect(await tlb.handleTilopayReturnNoSession({ ...st, p: "tarjeta" }, new URLSearchParams(""), NOW)).toEqual({ outcome: "sin_tarjeta" });
-  });
-
+describe("compras viejas de Tilopay por confirmar (cron)", () => {
   it("cerró el navegador a mitad del pago: el cron consulta y, pasadas 2 horas, guarda 'abandono'", async () => {
     const f = setup(new Date(NOW.getTime() - 3 * 3600_000).toISOString());
     tilo.consultOrder.mockResolvedValue({ state: "unknown", why: "sin_orden" });
@@ -193,45 +138,17 @@ describe("vuelta de Tilopay del plan anual (el caso del 7 nov)", () => {
 });
 
 describe("reintento", () => {
-  it("la vuelta lleva el motivo, si era pago o tarjeta, y el mismo plan y periodo", () => {
-    const p = tilopayReturnPath("rechazada", st, "rechazada");
-    const q = new URL(p, "https://x.test").searchParams;
-    expect(Object.fromEntries(q)).toEqual({ tilopay: "rechazada", motivo: "rechazada", para: "pago", plan: "completo", pago: "anual" });
-    expect(p.endsWith("#tarjeta")).toBe(true);
-    // Al completarse, solo el resultado.
-    expect(tilopayReturnPath("pago_ok", st)).toBe("/app/suscripcion?tilopay=pago_ok#tarjeta");
-  });
-
-  it("Mi plan: el motivo en palabras simples y el botón para reintentar; sin confirmar no ofrece reintentar", async () => {
-    const { TilopayNotice } = await import("@/app/(app)/app/suscripcion/tilopay-notice");
-    const bad = { ok: false, text: "genérico" };
-    const html = renderToStaticMarkup(<TilopayNotice notice={bad} motivo="verificacion" para="pago" plan="completo" pago="anual" demo={false} />);
-    expect(html).toContain("No terminaste la verificación de tu banco");
-    expect(html).toContain("Intentar de nuevo");
-    expect(html).not.toContain("genérico");
-    const waiting = renderToStaticMarkup(<TilopayNotice notice={{ ok: true, text: "Estamos confirmando" }} motivo="sin_confirmar" para="pago" plan="completo" pago="anual" demo={false} />);
-    expect(waiting).toContain("No vuelvas a pagar");
-    expect(waiting).not.toContain("pago-reintentar");
-    expect(waiting).toContain("Ver si ya se confirmó");
-    // Motivo inventado en la URL: se ignora y queda el texto de siempre.
-    expect(renderToStaticMarkup(<TilopayNotice notice={bad} motivo="<script>" para="tarjeta" demo={false} />)).toContain("genérico");
-  });
-
-  it("el botón Intentar de nuevo abre otra vez el pago del mismo plan con Tilopay", async () => {
+  it("un toque abre la página de pago de Stripe con el mismo plan y periodo", async () => {
     const { RetryPay } = await import("@/components/pagos/retry-pay");
-    expect(renderToStaticMarkup(<RetryPay plan="completo" billing="anual" provider="tilopay" />)).toContain("Intentar de nuevo");
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true, url: "https://app.tilopay.com/pago" }), { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
+    expect(renderToStaticMarkup(<RetryPay plan="completo" billing="anual" />)).toContain("Intentar de nuevo");
     const assign = vi.fn();
     vi.stubGlobal("window", { location: { assign } });
-    // El hook fuera de React: se prueba el pedido que hace al tocar (mismo plan, periodo y procesador).
     vi.resetModules();
     vi.doMock("react", async () => ({ ...(await vi.importActual<typeof import("react")>("react")), useState: (v: unknown) => [v, () => {}] }));
     const { useCheckout } = await import("@/components/pagos/use-checkout");
     vi.doUnmock("react");
-    await useCheckout().start("completo", "anual", "tilopay");
-    expect(JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ plan: "completo", billing: "anual", provider: "tilopay" });
-    expect(assign).toHaveBeenCalledWith("https://app.tilopay.com/pago");
+    useCheckout().start("completo", "anual");
+    expect(assign).toHaveBeenCalledWith("/pago/checkout?plan=completo&pago=anual");
     vi.unstubAllGlobals();
   });
 });

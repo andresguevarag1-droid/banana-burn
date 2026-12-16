@@ -6,13 +6,12 @@ import { getMyGifts } from "@/lib/gifts-server";
 import { GIFT_STATUS_LABEL, type GiftStatus } from "@/lib/gifts";
 import { createClient, getViewer } from "@/lib/supabase/server";
 import { getEntitlements, type Entitlements } from "@/lib/entitlements";
-import { isOnvoConfigured } from "@/lib/onvo";
+import { stripeOfferedTo } from "@/lib/stripe";
 import { PLANS, usd } from "@/lib/plans";
 import { PROMO_ID, firstChargeMinor } from "@/lib/trial";
 import { INTENT_COOKIE, decodeIntent, parseIntent } from "@/lib/checkout-intent";
 import { SubscriptionManager } from "./manager";
-import { FunnelTracker, StartTrialPixel } from "@/components/analytics";
-import { isTrialEventId, startTrialEvent } from "@/lib/meta-pixel";
+import { FunnelTracker } from "@/components/analytics";
 import { CardPanel } from "./card-panel";
 import { PastDueCard } from "./past-due-card";
 import { betaDates } from "@/components/beta-notice";
@@ -21,7 +20,6 @@ import { pendingCardCondo } from "@/lib/condos-server";
 import { adminClient } from "@/lib/supabase/admin";
 import { askWhere } from "@/lib/card-ask";
 import { CAMPAIGN, offerActive } from "@/lib/campana-50";
-import { TilopayNotice } from "./tilopay-notice";
 import { GuaranteePanel } from "./guarantee-panel"; import { guaranteeView } from "./guarantee-view";
 
 export const metadata = { title: "Mi plan" };
@@ -40,26 +38,19 @@ const STATUS: Record<Entitlements["status"], { label: string; cls: string }> = {
   expired: { label: "Vencida", cls: "bg-line text-muted" },
 };
 
-/** Vuelta desde Tilopay (/api/pagos/tilopay/vuelta): qué pasó, en una línea. */
-const TILOPAY_NOTICE: Record<string, { ok: boolean; text: string }> = {
-  tarjeta_ok: { ok: true, text: "Listo, tu tarjeta quedó guardada." },
-  pago_ok: { ok: true, text: "Listo, tu pago se aprobó y tu plan está activo." },
-  confirmando: { ok: true, text: "Estamos confirmando tu pago con tu banco. Revisa en unos minutos." },
-  rechazada: { ok: false, text: "Tu banco no aprobó la tarjeta. Prueba con otra o pide a tu banco activar las compras internacionales." },
-  sin_tarjeta: { ok: false, text: "No se guardó tu tarjeta. Intenta de nuevo: la verificación de centavos se libera sola." },
-  vencido: { ok: false, text: "El enlace de pago venció. Vuelve a intentarlo." },
-  ocupado: { ok: false, text: "Estamos procesando tu cobro. Revisa en unos minutos." },
-  monto: { ok: false, text: "Esa tarjeta ya usó el 50 % del primer mes, así que el primer cobro es al precio normal. No guardamos nada: revisa el monto arriba del botón y vuelve a intentarlo." },
-  error: { ok: false, text: "No pudimos terminar el pago seguro. Intenta de nuevo en un momento." },
+/** Vuelta de un pago que salió a la verificación del banco (/api/pagos/stripe/vuelta): ?pago=pendiente|rechazado. */
+const RETURN_NOTICE: Record<string, { ok: boolean; text: string }> = {
+  pendiente: { ok: true, text: "Estamos confirmando tu pago con tu banco. Revisa en unos minutos y no vuelvas a pagar." },
+  rechazado: { ok: false, text: "Tu banco no aprobó el pago y no se cobró nada. Prueba con otra tarjeta o pide a tu banco activar las compras internacionales." },
 };
 
 type Payment = { id: number; provider_payment_intent_id: string | null; received_at: string; amount_minor: number | null; currency: string | null; period_start: string | null; period_end: string | null };
 
-export default async function Suscripcion({ searchParams }: { searchParams: Promise<{ e?: string; plan?: string; pago?: string; demo?: string; tilopay?: string; desde?: string; motivo?: string; para?: string; inicio?: string }> }) {
+export default async function Suscripcion({ searchParams }: { searchParams: Promise<{ e?: string; plan?: string; pago?: string; demo?: string; desde?: string; }> }) {
   const v = (await getViewer())!;
   const sp = await searchParams;
   const [real, gifts] = await Promise.all([getEntitlements(v), getMyGifts(v)]);
-  // Modo demo: estado de ejemplo de la tarjeta (?demo=beta|prueba|nueva|fallo|procesando|cancelado|vencida), sin llamar a ONVO.
+  // Modo demo: estado de ejemplo de la tarjeta (?demo=beta|prueba|nueva|fallo|procesando|cancelado|vencida), sin llamar a Stripe.
   const jar = await cookies();
   const cs = v.demo ? demoCardState(sp.demo ?? jar.get("bb_demo_tarjeta")?.value) : null;
   const ent: Entitlements = cs ? { ...real, charge: cs.charge, card: cs.card, cardStep: cs.cardStep, trial: cs.trial, locked: cs.locked, plan: "free", status: "none", access: cs.locked ? "none" : "trial", app: !cs.locked, nutrition: !cs.locked } : real;
@@ -69,15 +60,10 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
   const condoDb = v.demo ? null : adminClient();
   const condoPending = condoDb ? await pendingCardCondo(condoDb, v.id).catch(() => null) : null;
   const promoOffer = condoDb && !charge ? await condoDb.from("promo_offers").select("expires_at").eq("user_id", v.id).maybeSingle().then(({ data, error }) => !error && offerActive(data as { expires_at: string } | null)) : false; // #332: campaña 50 %
-  const payments = isOnvoConfigured() && !v.demo; const guarantee = await guaranteeView(v, sp.demo); // #357
-  const paidNow = sp.tilopay === "tarjeta_ok" && charge?.kind === "inmediato" && charge.phase === "cobrado"; /* #357: ya cobró */ const tlp = paidNow ? TILOPAY_NOTICE.pago_ok : sp.tilopay && Object.hasOwn(TILOPAY_NOTICE, sp.tilopay) ? TILOPAY_NOTICE[sp.tilopay] : null;
+  const payments = stripeOfferedTo(v.role) && !v.demo; const guarantee = await guaranteeView(v, sp.demo); // #357
+  const notice = sp.pago && Object.hasOwn(RETURN_NOTICE, sp.pago) ? RETURN_NOTICE[sp.pago] : null;
   const intent = parseIntent(sp.plan, sp.pago) ?? decodeIntent(jar.get(INTENT_COOKIE)?.value);
-  // #331: la tarjeta de Tilopay empezó la prueba (?inicio=<event_id>): StartTrial del píxel con el mismo event_id que mandó el servidor.
-  const trialStart = sp.tilopay === "tarjeta_ok" && isTrialEventId(sp.inicio) && charge?.phase === "programado" && charge.kind !== "inmediato"
-    ? startTrialEvent({ id: sp.inicio.slice("trial-".length), plan: charge.plan, billing: charge.billing, amountMinor: Math.round(charge.amount * 100) })
-    : null;
-
-  // Historial: pagos confirmados por webhook (datos reales de ONVO guardados en payment_events).
+  // Historial: pagos confirmados por webhook (guardados en payment_events).
   let history: Payment[] = [];
   if (!v.demo) {
     const { data } = await (await createClient())
@@ -125,8 +111,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
       {ent.locked && cardStep !== "trial" && charge?.phase !== "procesando" && charge?.phase !== "reintento" && charge?.phase !== "fallido" && <p className="rounded-2xl bg-ember/10 p-4 text-sm text-ink"><b>Tu prueba gratis terminó{ent.trialEndsAt ? ` el ${fmtDay(ent.trialEndsAt)}` : ""}.</b> Tus datos siguen guardados. Elige un plan para volver a entrenar con Banana Burn.</p>}
 
       <TrialCardNotice ent={ent} tz={v.tz} screen="suscripcion" />
-      {trialStart && <StartTrialPixel {...trialStart} />}
-      {tlp && <TilopayNotice notice={tlp} motivo={sp.motivo} para={sp.para} plan={sp.plan} pago={sp.pago} demo={v.demo} firstWorkout={paidNow || sp.tilopay === "pago_ok"} />}
+      {notice && <p role="status" className={`rounded-2xl p-3 text-sm font-semibold text-pretty ${notice.ok ? "bg-peel/10 text-ink" : "bg-bad/10 text-bad"}`}>{notice.text}</p>}
       {condoPending && !charge && (
         <section className="rounded-2xl border-2 border-ink bg-banana-soft p-4 text-sm text-ink">
           <p className="font-extrabold">{condoPending.name}: sigue gratis hasta el {fmtDay(new Date(Date.parse(condoPending.freeUntil) - 1000).toISOString())}.</p>
@@ -135,7 +120,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
         </section>
       )}
       {!(condoPending && !charge) && (cardStep !== "none" || (charge && charge.phase !== "cobrado")) && (
-        <CardPanel step={cardStep} charge={charge} card={ent.card ?? null} demo={v.demo} payments={payments} tz={v.tz} betaFirstPaid={betaDates().firstPaid} trialEndsAt={ent.trial && !ent.trial.beta ? ent.trial.endsAt : null} where={askWhere(sp.desde) ?? "mi-plan"} promoLost={sp.tilopay === "monto"} promoOffer={promoOffer}
+        <CardPanel step={cardStep} charge={charge} card={ent.card ?? null} demo={v.demo} payments={payments} tz={v.tz} betaFirstPaid={betaDates().firstPaid} trialEndsAt={ent.trial && !ent.trial.beta ? ent.trial.endsAt : null} where={askWhere(sp.desde) ?? "mi-plan"} promoOffer={promoOffer}
           initial={charge ? { plan: charge.plan, billing: charge.billing } : intent ?? { plan: "entreno", billing: "mes" }} />
       )}
 

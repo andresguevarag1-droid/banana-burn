@@ -1,7 +1,7 @@
 "use client";
 // Pedido de tarjeta tras la primera serie (#280): ya sintió que funciona. Una línea en el descanso que no interrumpe; un toque
 // abre el formulario en una hoja encima del entreno (no se sale del entreno). "Cerrar" la oculta en este teléfono.
-// Hoy no se cobra nada: con la prueba en curso, guardar la tarjeta programa el cobro al terminarla (saveCard).
+// Hoy no se cobra nada: con la prueba en curso, guardar la tarjeta programa el cobro al terminarla (saveVerifiedCard).
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle, CreditCard, X, Info } from "@/components/icons";
 import { CardForm, type CardSaved } from "@/components/pagos/card-form";

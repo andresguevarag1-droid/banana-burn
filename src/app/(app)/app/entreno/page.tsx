@@ -1,6 +1,6 @@
 import { getEntitlements } from "@/lib/entitlements";
 import { canActivatePlan } from "@/lib/first-workout-offer";
-import { isOnvoConfigured } from "@/lib/onvo";
+import { stripeOfferedTo } from "@/lib/stripe";
 import { betaLive } from "@/lib/plans";
 import { canUpsellNutrition } from "@/lib/plan-access";
 import { getViewer } from "@/lib/supabase/server";
@@ -168,6 +168,6 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
   const coachPrompt = firstSession && inCoachPromptWindow({ registeredAt: a.createdAt, now: new Date(), demo: v.demo }) ? { home: eq === "casa" || eq === "ninguno" } : null;
   // Entró por el botón de un correo de regreso (#320, ?e=regreso_rN): se cuenta el clic con el kind, sin datos personales.
   const emailClick = isComebackKind(e) ? <FunnelTracker view="email_click" props={{ kind: e }} /> : null;
-  return <>{emailClick}<Player week={week} firstSession={firstSession} firstOffer={firstOffer} firstSetAsk={!!firstOffer && !pend && isOnvoConfigured()} condoNudge={condoNudge} askTestimonial={askTestimonial} coachPrompt={coachPrompt} variant={homeFirst ? "casa-primero" : undefined} nutritionUpsell={nutritionUpsell} voice={voice} hook={plan.hook} intro={intro} mins={plan.mins ?? null} template={template} title={title} icon={plan.icon} cardio={plan.cardio} options={options} dateKey={d.today.iso} mode={modo === "suave" || modo === "fuerte" ? modo : "normal"}
+  return <>{emailClick}<Player week={week} firstSession={firstSession} firstOffer={firstOffer} firstSetAsk={!!firstOffer && !pend && stripeOfferedTo(v.role)} condoNudge={condoNudge} askTestimonial={askTestimonial} coachPrompt={coachPrompt} variant={homeFirst ? "casa-primero" : undefined} nutritionUpsell={nutritionUpsell} voice={voice} hook={plan.hook} intro={intro} mins={plan.mins ?? null} template={template} title={title} icon={plan.icon} cardio={plan.cardio} options={options} dateKey={d.today.iso} mode={modo === "suave" || modo === "fuerte" ? modo : "normal"}
     doneToday={doneToday} repeat={repetir === "1"} preswap={preswap} ballast={!(plan.program && prog && !prog.meta.adapt)} coach={coach && coach.id !== "banana" ? { name: coach.name, avatar: coach.avatar } : null} gam={{ xp: g.xp, streak: g.streak.days, todayDone: g.streak.todayDone, sex: a.sex }} /></>;
 }

@@ -1,12 +1,14 @@
-// Compra de retos Premium con ONVO (pago único en USD). SOLO SERVIDOR.
-// Regla de oro (igual que los planes): el acceso a un reto de pago SOLO lo otorga el webhook al confirmar el pago
-// (grantChallengePurchase) o el staff con una cortesía auditada (admin_grant_challenge). Nunca el cliente.
+// Compra de retos Premium y temporadas con Stripe (pago único en USD). SOLO SERVIDOR.
+// Regla de oro (igual que los planes): el acceso SOLO lo da un pago consultado en Stripe servidor a servidor
+// (confirmPurchase → grantChallengePurchase) o el staff con una cortesía auditada (admin_grant_challenge). Nunca el cliente.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/supabase/admin";
 import type { Viewer } from "@/lib/supabase/server";
-import { createPaymentIntent, getPaymentIntent, isOnvoOneTimeReady } from "@/lib/onvo";
-import { BillingError, getOrCreateCustomer } from "@/lib/billing";
+import { getPaymentIntent as getOnvoIntent } from "@/lib/onvo";
+import { createPurchaseIntent, getPaymentIntent, isStripeConfigured, stripeOfferedTo } from "@/lib/stripe";
+import { customerFor } from "@/lib/stripe-billing";
+import { BillingError } from "@/lib/billing";
 import { fromCatalogRow, openState, priceMinor, type CatalogRow } from "@/lib/challenges";
 import { levelOf, perksAt } from "@/lib/gamify";
 import { todayFor } from "@/lib/today";
@@ -18,22 +20,54 @@ const log = (msg: string, meta?: Record<string, unknown>) => console.info(JSON.s
 export type PurchaseRow = { id: number; user_id: string; challenge_slug: string; status: string; amount_minor: number; currency: string; provider_payment_intent_id: string | null; created_at: string };
 
 /**
- * ¿El cobro que informa ONVO paga la compra? Pura y testeada.
+ * ¿El cobro que informa el procesador paga la compra? Pura y testeada.
  * Moneda distinta de USD o monto menor al guardado al iniciar la compra: no se otorga. Mayor: se otorga con nota.
  */
 export function checkChallengeAmount(expectedMinor: number, amountMinor: number | null, currency: string | null): { ok: boolean; note?: string } {
-  if (amountMinor === null) return { ok: false, note: "ONVO no informó el monto" };
+  if (amountMinor === null) return { ok: false, note: "el procesador no informó el monto" };
   if (currency && currency.toUpperCase() !== "USD") return { ok: false, note: `moneda ${currency} (se esperaba USD)` };
   if (amountMinor < expectedMinor) return { ok: false, note: `monto ${amountMinor} < ${expectedMinor} centavos USD` };
   if (amountMinor > expectedMinor) return { ok: true, note: `monto ${amountMinor} > ${expectedMinor} centavos USD` };
   return { ok: true };
 }
 
-/** Inicia la compra: crea el PaymentIntent en ONVO con el precio del servidor y guarda la compra pendiente. */
+/** Crea el cobro único en Stripe y guarda la compra pendiente; reutiliza la de la última hora con el mismo monto (doble clic). */
+export async function openPurchase(db: SupabaseClient, v: Viewer, i: { slug: string; title: string; amountMinor: number; listMinor: number; discountPct: number; page: "/pago/reto" | "/pago/temporada" }): Promise<{ url: string }> {
+  if (!isStripeConfigured() || !stripeOfferedTo(v.role)) throw new BillingError("Los pagos no están disponibles en este momento. Intenta más tarde.", 503);
+  if (!v.email) throw new BillingError("Tu cuenta no tiene correo. Escríbenos a soporte.", 400);
+  const to = (pi: string) => ({ url: `${i.page}?pi=${encodeURIComponent(pi)}` });
+  const hourAgo = new Date(Date.now() - 3600e3).toISOString();
+  const { data: pend } = await db.from("challenge_purchases").select("provider_payment_intent_id,amount_minor").eq("user_id", v.id).eq("challenge_slug", i.slug).eq("status", "pendiente").eq("provider", "stripe").gte("created_at", hourAgo).order("created_at", { ascending: false }).limit(1);
+  const reuse = (pend ?? [])[0] as { provider_payment_intent_id: string | null; amount_minor: number } | undefined;
+  if (reuse?.provider_payment_intent_id && reuse.amount_minor === i.amountMinor) return to(reuse.provider_payment_intent_id);
+  const customerId = await customerFor(db, v);
+  const pi = await createPurchaseIntent({ amountMinor: i.amountMinor, customerId, userId: v.id, slug: i.slug, description: `Banana Burn: ${i.title}` });
+  const { error } = await db.from("challenge_purchases").insert({
+    user_id: v.id, challenge_slug: i.slug, status: "pendiente", amount_minor: i.amountMinor, list_price_minor: i.listMinor, discount_pct: i.discountPct,
+    currency: "USD", provider: "stripe", provider_payment_intent_id: pi.id, provider_customer_id: customerId,
+  });
+  if (error) { log("no se pudo guardar la compra pendiente", { userId: v.id, error: error.message }); throw new BillingError("No se pudo iniciar el pago. Intenta de nuevo.", 500); }
+  log("compra iniciada", { userId: v.id, slug: i.slug, amount: i.amountMinor });
+  return to(pi.id);
+}
+
+/**
+ * Confirma una compra consultando el pago en Stripe. `viewerId`: quien lo pide desde el navegador (debe ser el dueño); null desde
+ * el webhook firmado. null: el pago no es de una compra.
+ */
+export async function confirmPurchase(paymentIntentId: string, viewerId: string | null): Promise<{ paid: boolean; slug: string } | null> {
+  const db = adminClient();
+  if (!db || !/^pi_[A-Za-z0-9]{8,80}$/.test(paymentIntentId)) return null;
+  const { data: row } = await db.from("challenge_purchases").select("user_id,challenge_slug").eq("provider_payment_intent_id", paymentIntentId).maybeSingle();
+  if (!row || (viewerId && row.user_id !== viewerId)) return null;
+  const g = await grantChallengePurchase(db, paymentIntentId, null, null);
+  return { paid: g?.status === "processed", slug: row.challenge_slug as string };
+}
+
+/** Inicia la compra de un reto con el precio del servidor (descuento por nivel incluido). */
 export async function startChallengeCheckout(v: Viewer, slug: string): Promise<{ url: string }> {
   const db = adminClient();
   if (!db) throw new BillingError("Pagos no configurados: falta SUPABASE_SERVICE_ROLE_KEY.", 503);
-  if (!isOnvoOneTimeReady()) throw new BillingError("Los pagos aún no están activos. Intenta más tarde.", 503);
   const { data: row } = await db.from("challenges_catalog").select(STORE_COLS).eq("slug", slug).maybeSingle();
   const c = row ? fromCatalogRow(row as CatalogRow) : null;
   if (!c || c.status !== "publicado") throw new BillingError("Este reto ya no está disponible.", 404);
@@ -49,22 +83,7 @@ export async function startChallengeCheckout(v: Viewer, slug: string): Promise<{
   const listMinor = priceMinor(c.priceUsd, 0);
   const amount = priceMinor(c.priceUsd, discount);
 
-  // Doble clic o volver atrás: reutiliza la compra pendiente reciente con el mismo monto.
-  const hourAgo = new Date(Date.now() - 3600e3).toISOString();
-  const { data: pend } = await db.from("challenge_purchases").select("provider_payment_intent_id,amount_minor").eq("user_id", v.id).eq("challenge_slug", slug).eq("status", "pendiente").gte("created_at", hourAgo).order("created_at", { ascending: false }).limit(1);
-  const reuse = (pend ?? [])[0] as { provider_payment_intent_id: string | null; amount_minor: number } | undefined;
-  if (reuse?.provider_payment_intent_id && reuse.amount_minor === amount) return { url: `/pago/reto?pi=${encodeURIComponent(reuse.provider_payment_intent_id)}` };
-
-  const customerId = await getOrCreateCustomer(db, v);
-  const pi = await createPaymentIntent({ amountMinor: amount, customerId, description: `Banana Burn: reto ${c.title}`, metadata: { userId: v.id, challenge: slug } });
-  if (!pi?.id) throw new BillingError("ONVO no devolvió el cobro.", 502);
-  const { error } = await db.from("challenge_purchases").insert({
-    user_id: v.id, challenge_slug: slug, status: "pendiente", amount_minor: amount, list_price_minor: listMinor, discount_pct: discount,
-    currency: "USD", provider_payment_intent_id: pi.id, provider_customer_id: customerId,
-  });
-  if (error) { log("no se pudo guardar la compra pendiente", { userId: v.id, pi: pi.id, error: error.message }); throw new BillingError("No se pudo iniciar el pago. Intenta de nuevo.", 500); }
-  log("compra de reto iniciada", { userId: v.id, slug, amount, discount });
-  return { url: `/pago/reto?pi=${encodeURIComponent(pi.id)}` };
+  return openPurchase(db, v, { slug, title: `reto ${c.title}`, amountMinor: amount, listMinor, discountPct: discount, page: "/pago/reto" });
 }
 
 export type GrantResult = { status: "processed" | "ignored"; note: string; userId: string };
@@ -72,11 +91,11 @@ export type GrantResult = { status: "processed" | "ignored"; note: string; userI
 /**
  * Webhook: si el PaymentIntent corresponde a una compra de reto, la marca pagada y otorga el acceso. Idempotente.
  * Devuelve null si el cobro no es de un reto (el webhook sigue con la lógica de suscripciones).
- * Si el evento no trae el monto, se consulta el PaymentIntent en ONVO (servidor a servidor con la llave secreta).
+ * Si el evento no trae el monto, se consulta el pago en su procesador (servidor a servidor): Stripe (pi_…) o, en compras viejas, ONVO.
  */
 export async function grantChallengePurchase(
   db: SupabaseClient, paymentIntentId: string, amountMinor: number | null, currency: string | null,
-  fetchIntent: (id: string) => Promise<{ status?: string; amount?: number; currency?: string }> = getPaymentIntent,
+  fetchIntent: (id: string) => Promise<{ status?: string; amount?: number; currency?: string }> = (id) => (id.startsWith("pi_") ? getPaymentIntent(id) : getOnvoIntent(id)),
 ): Promise<GrantResult | null> {
   const { data } = await db.from("challenge_purchases").select("id,user_id,challenge_slug,status,amount_minor,currency,provider_payment_intent_id,created_at").eq("provider_payment_intent_id", paymentIntentId).maybeSingle();
   const row = data as PurchaseRow | null;

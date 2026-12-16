@@ -4,14 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement, ReactNode } from "react";
 
 // Sin DOM: los componentes se llaman como funciones con los hooks mínimos.
-const card = { holder: "Ana Pérez", number: "4242 4242 4242 4242", exp: "12/30", cvv: "123" };
-let tilopay = false;
 vi.mock("react", async (orig) => {
   const real = await orig<typeof import("react")>();
   const useState = (init: unknown) => {
-    let v = typeof init === "function" ? (init as () => unknown)() : init;
-    if (v && typeof v === "object" && "holder" in v) v = card;
-    if (v && typeof v === "object" && "available" in v && tilopay) v = { available: true, provider: "tilopay" };
+    const v = typeof init === "function" ? (init as () => unknown)() : init;
     return [v, () => {}];
   };
   return { ...real, useState, useRef: (v: unknown) => ({ current: v }), useEffect: () => {}, useId: () => "id" };
@@ -33,7 +29,7 @@ function stubBrowser(w: Record<string, unknown> = {}) {
   vi.stubGlobal("navigator", { sendBeacon: (_u: string, b: Blob) => { void b.text().then((t) => beacons.push(JSON.parse(t))); return true; } });
 }
 const flush = () => new Promise((r) => setTimeout(r, 0));
-afterEach(() => { vi.unstubAllGlobals(); tilopay = false; });
+afterEach(() => { vi.unstubAllGlobals(); });
 
 const initiates = (calls: unknown[][]) => calls.filter((c) => c[0] === "track" && c[1] === "InitiateCheckout");
 
@@ -58,23 +54,9 @@ describe("caminos de pago con el píxel cargado", () => {
   const fbq = vi.fn();
   beforeEach(() => { fbq.mockReset(); stubBrowser({ fbq }); });
 
-  async function startWith(url: string) {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ status: 200, json: async () => ({ ok: true, url }) })));
-    const checkout = useCheckout(); // eslint-disable-line react-hooks/rules-of-hooks -- hooks falsos, sin React
-    await checkout.start("entreno", "anual");
-    expect(location.assign).toHaveBeenCalledWith(url);
-  }
-
-  it("Tilopay desde Mi plan (página de otro dominio): un InitiateCheckout al salir", async () => {
-    await startWith("https://app.tilopay.com/pay/abc");
-    expect(initiates(fbq.mock.calls)).toHaveLength(1);
-    await flush();
-    expect(beacons.map((b) => b.name)).toEqual(["checkout_view"]);
-    expect(beacons[0].props.event_id).toBe((fbq.mock.calls[0][3] as { eventID: string }).eventID);
-  });
-
-  it("ONVO: no lo manda al salir, porque /pago/checkout lo cuenta al abrir (no se duplica)", async () => {
-    await startWith("/pago/checkout?s=sub_1");
+  it("elegir un plan lleva a la página de pago, que lo cuenta al abrir (no se duplica al salir)", () => {
+    useCheckout().start("entreno", "anual");
+    expect(location.assign).toHaveBeenCalledWith("/pago/checkout?plan=entreno&pago=anual");
     expect(fbq).not.toHaveBeenCalled();
   });
 
@@ -100,18 +82,5 @@ describe("caminos de pago con el píxel cargado", () => {
   it("en modo demo no se manda", () => {
     findCardForm(panel(true))!.props.onStart!();
     expect(fbq).not.toHaveBeenCalled();
-  });
-
-  it("CardForm llama onStart al enviar, con ONVO y con Tilopay", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) })));
-    const submitWith = async () => {
-      const onStart = vi.fn();
-      const form = CardForm({ choice: { plan: "entreno", billing: "mes" }, demo: false, submitLabel: "Pagar", note: null, onSaved() {}, onStart }) as ReactElement<{ onSubmit: (e: unknown) => Promise<void> }>;
-      await form.props.onSubmit({ preventDefault() {} });
-      return onStart;
-    };
-    expect(await submitWith()).toHaveBeenCalledTimes(1);
-    tilopay = true;
-    expect(await submitWith()).toHaveBeenCalledTimes(1);
   });
 });

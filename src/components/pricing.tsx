@@ -43,7 +43,7 @@ function PlanCta({ plan, billing, name, hot, loggedIn, checkout, trialLabel = of
     const href = `/empezar?plan=${plan}&pago=${billing}`;
     return <Link href={href} data-cta={cta} className={cls}>{trialLabel}<span className="sr-only">, luego {name}</span></Link>;
   }
-  // Con sesión ya tiene plan de entreno: aquí solo activa el pago.
+  // Con sesión: a la página de pago (Stripe).
   const busy = checkout.busy === `${plan}.${billing}`;
   return (
     <button type="button" onClick={() => checkout.start(plan, billing)} disabled={Boolean(checkout.busy)} aria-busy={busy} data-cta={cta} className={cls}>
@@ -111,7 +111,6 @@ export function Pricing({ initialBilling = "anual", recommended = "completo", lo
           );
         })}
       </div>
-      {checkout.error && <p role="alert" className="mt-6 text-center text-sm font-semibold text-bad">{checkout.error}</p>}
       {/* La prueba gratis solo se le cuenta a quien aún no tiene cuenta: en el muro (prueba terminada) y en Mi plan no aplica. */}
       {/* #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse (offer.ts): sin "sin tarjeta". */}
       {!loggedIn && offer().payNow && <p className="mt-6 text-center text-sm text-muted text-pretty">Pagas hoy tu primer mes con {PROMO_PCT} % de descuento (o el año) y entrenas ese mismo día. Garantía de {GUARANTEE_DAYS} días: si no es para ti, te devolvemos el 100 %. Precios en dólares (USD), IVA incluido.</p>}

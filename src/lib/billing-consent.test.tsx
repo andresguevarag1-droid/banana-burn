@@ -86,13 +86,11 @@ describe("pantallas: el texto va justo arriba del botón", () => {
   });
 
   it("Mi plan con la tarjeta obligatoria (step card): mensual con el 50 %, como la bienvenida y el cobro programado; anual al precio normal", () => {
-    const panel = (billing: "mes" | "anual", promoLost = false) => text(renderToStaticMarkup(<CardPanel step="card" charge={null} card={null} demo payments
-      initial={{ plan: "entreno", billing }} tz="America/Costa_Rica" betaFirstPaid="8 de noviembre" trialEndsAt="2026-11-30T15:00:00.000Z" promoLost={promoLost} />));
+    const panel = (billing: "mes" | "anual") => text(renderToStaticMarkup(<CardPanel step="card" charge={null} card={null} demo payments
+      initial={{ plan: "entreno", billing }} tz="America/Costa_Rica" betaFirstPaid="8 de noviembre" trialEndsAt="2026-11-30T15:00:00.000Z" />));
     expect(panel("mes")).toContain("Al tocar «Empezar mis 7 días gratis» autorizas que el 30 de noviembre se cobre $4.99 (Entreno) y luego $9.99 cada mes, hasta que canceles en Mi plan. Hoy no se cobra nada.");
     expect(panel("mes")).toContain("se cobra $4.99 , tu primer mes con 50 %");
     expect(panel("anual")).toContain("el 30 de noviembre se cobre $59.99 (Entreno) y luego $59.99 cada año");
-    // Vuelta de Tilopay con una tarjeta que ya usó el 50 % (?tilopay=monto): el texto dice el precio normal.
-    expect(panel("mes", true)).toContain("el 30 de noviembre se cobre $9.99 (Entreno) y luego $9.99 cada mes");
   });
 
   it("todos los formularios que pueden programar un cobro mandan el consentimiento", () => {
@@ -100,8 +98,9 @@ describe("pantallas: el texto va justo arriba del botón", () => {
       expect(readFileSync(f, "utf8"), f).toMatch(/consent=\{\(promo = [\w.]+\) => consentFor\(/);
     }
     const form = readFileSync("src/components/pagos/card-form.tsx", "utf8");
-    // ONVO (guardar) y Tilopay (antes de salir a su página) mandan la versión aceptada.
-    expect(form.match(/\.\.\.accepted/g)).toHaveLength(2);
+    // Los dos formularios de Stripe (pagar hoy y guardar) mandan la versión aceptada.
+    expect(form).toContain("accepted, consentText");
+    expect(readFileSync("src/components/pagos/stripe-pay.tsx", "utf8").match(/\.\.\.accepted/g)).toHaveLength(2);
   });
 
   it("/terminos: sección Cobro recurrente y cómo cancelar", () => {
