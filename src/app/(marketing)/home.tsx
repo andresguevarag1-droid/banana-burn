@@ -27,6 +27,7 @@ import { cardTrust } from "@/lib/card-trust";
 import { SecurePay, TrialTimeline, UnderCta } from "@/components/card-trust";
 import { Tp } from "@/components/tp";
 import { Comparison, ValueStack } from "./valor";
+import { YoutubeSection } from "./youtube-videos";
 
 // Cuerpo de la portada (page.tsx) y de sus variantes por anuncio (anuncio/[variante]/page.tsx, #285): solo cambia el hero.
 
@@ -244,6 +245,9 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
           </div>
         </div>
       </section>
+
+      {/* 15 dic: videos del canal de YouTube, después del fundador: confianza con historia, sin sacar a nadie antes de los precios */}
+      <YoutubeSection />
 
       <Faq id="faq" items={faqItems} aside={<FaqCta cta="faq" />} />
 
