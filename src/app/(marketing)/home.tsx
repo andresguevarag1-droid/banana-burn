@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowCounterClockwise, ArrowRight, Barbell, Buildings, Check, CreditCard, House, Lock, Scroll, Syringe, Timer,
+  ArrowCounterClockwise, ArrowRight, Barbell, Buildings, ShieldCheck, Check, CreditCard, House, Lock, Scroll, Syringe, Timer,
 } from "@/components/icons";
 import { Phone } from "@/components/phone";
 import { Pricing } from "@/components/pricing";
@@ -165,6 +165,15 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
             </li>
           ))}
         </ul>
+        {/* 15 dic: GLP-1 se queda, en una franja sutil: es el tema del momento y casi nadie le habla a esa persona. */}
+        <Link href="/glp1" data-cta="para-ti-glp1" className="pressable mt-3 flex items-center gap-4 rounded-[1.5rem] bg-ink p-5 text-white sm:p-6">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-banana text-ink"><ShieldCheck weight="duotone" aria-hidden className="size-6" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-extrabold text-balance">¿Estás bajando con Ozempic, Wegovy o Mounjaro?</span>
+            <span className="mt-1 block leading-relaxed text-white/75 text-pretty">Banana Shield cuida tu músculo mientras bajas: fuerza primero, más proteína y un modo suave para los días difíciles. Siempre con la guía de tu médico.</span>
+          </span>
+          <ArrowRight weight="bold" aria-hidden className="size-5 shrink-0 text-banana" />
+        </Link>
       </section>
 
       {/* 3. CÓMO FUNCIONA: 3 pasos */}

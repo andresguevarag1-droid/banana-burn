@@ -59,6 +59,7 @@ export const homeFaq = (now = new Date()) => {
     // 15 dic: el gym del condominio es el ángulo que mejor convierte en anuncios.
     ["¿Me sirve para el gym de mi condominio?", "Sí. Al empezar marcas el equipo que tienes, y tu plan usa solo eso: mancuernas, máquinas, barra o nada. Si una máquina no está, la app te da otro ejercicio que trabaja lo mismo."] as const,
     pick("¿Sirve si entreno en casa o sin equipo?"),
+    pick("Uso Ozempic o Mounjaro. ¿Es para mí?"),
     ["¿Cuánto tiempo al día necesito?", "Tú eliges: sesiones de 15 a 60 minutos, de 3 a 6 días por semana. En los días apretados hay entrenos exprés de 10, 20 o 30 minutos sin equipo."] as const,
     // #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse (offer.ts).
     ["¿Me cobran algo hoy?", offer(now).payNow ? `Sí: tu primer mes al ${PROMO_PCT} % (o el año), y entrenas ese mismo día. ${pick("¿Hay prueba gratis?")[1]}` : `No. ${offer(now).cardRequired ? "Creas tu cuenta, dejas tu tarjeta y hoy no se cobra nada." : "Creas tu cuenta sin tarjeta y pruebas todo gratis."} ${pick("¿Cómo funciona la prueba gratis?")[1]}`] as const,
@@ -68,7 +69,6 @@ export const homeFaq = (now = new Date()) => {
     pick("¿Por qué pagar si hay rutinas gratis en internet?"),
     pick("¿Cuánto peso voy a bajar?"),
     pick("¿Qué diferencia hay entre los planes?"),
-    pick("Uso Ozempic o Mounjaro. ¿Es para mí?"),
   ] as (readonly [string, string])[], cardTrust("es-419", now), ["Nunca he entrenado. ¿Me sirve?", "¿Sirve si entreno en casa o sin equipo?", "¿Me cobran algo hoy?", "¿Cómo cancelo? ¿Hay reembolso?"]);
 };
 
