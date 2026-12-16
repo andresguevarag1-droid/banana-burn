@@ -52,7 +52,7 @@ const CSP = [
   `media-src ${src("'self'", "blob:", media)}`,
   `font-src ${src("'self'", "data:", isPreview && "https://vercel.live")}`,
   `connect-src ${src("'self'", supabase, supabaseWs, ONVO, STRIPE_API, META_TR, META_JS, SENTRY, isDev && "ws:", isPreview && "https://vercel.live wss://ws-us3.pusher.com")}`,
-  `frame-src ${src(ONVO, STRIPE_JS, STRIPE_HOOKS, YT_FRAME, isPreview && "https://vercel.live")}`,
+  `frame-src ${src("'self'", ONVO, STRIPE_JS, STRIPE_HOOKS, YT_FRAME, isPreview && "https://vercel.live")}`,
   `worker-src 'self' blob:`,
   `manifest-src 'self'`,
   `object-src 'none'`,
