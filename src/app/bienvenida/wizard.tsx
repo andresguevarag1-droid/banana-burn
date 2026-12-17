@@ -22,7 +22,7 @@ import { TRIAL_DAYS } from "@/lib/copy";
 import { GOALS, goalError, paceFor, suggestDate, type Goal } from "./goal";
 import { safeAction } from "@/lib/action-client";
 import { CardForm, type CardSaved } from "@/components/pagos/card-form";
-import { ChargeSteps, SecurePay } from "@/components/card-trust";
+import { ChargeSteps, PayTrustStrip, SecurePay } from "@/components/card-trust";
 import { trustCopy } from "@/lib/card-trust";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
 import { PlanReady, type ReadyItem } from "./plan-ready";
@@ -427,7 +427,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   const readyItems: ReadyItem[] = fresh && full ? [
     { icon: "barbell", title: t("{days} entrenos por semana de {min} min", { days: full.days, min: full.minutes }), detail: t("Tu primer entreno está listo para hoy.") },
     { icon: "target", title: t("Meta: {kg} para el {date}", { kg: wlabel(full.goalWeight, 0), date: new Date(`${full.goalDate}T12:00:00`).toLocaleDateString(dateLocale, { day: "numeric", month: "long" }) }), detail: t("Coach Banana ajusta tus pesos y tu ritmo cada semana.") },
-    ...(tg ? [{ icon: "food" as const, title: t("{kcal} kcal y {protein} g de proteína al día", { kcal: fmtNumber(tg.kcal, locale), protein: tg.protein }), detail: t("Con Entreno + Nutrición, tus comidas del día ya calculadas.") }] : []),
+    ...(tg && choice.plan === "completo" ? [{ icon: "food" as const, title: t("{kcal} kcal y {protein} g de proteína al día", { kcal: fmtNumber(tg.kcal, locale), protein: tg.protein }), detail: t("Tus comidas del día ya calculadas.") }] : []),
   ] : [
     { icon: "barbell", title: t("Tu plan de entreno ya está guardado"), detail: t("Tu primer entreno queda listo en cuanto empiezas.") },
     { icon: "target", title: t("Hecho para tu meta"), detail: t("Coach Banana ajusta tus pesos y tu ritmo cada semana.") },
@@ -822,7 +822,8 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
             </div>
             {/* 15 dic 2026: con pago hoy, el formulario sube: antes la tarjeta empezaba a ~1,360 px (casi 2 pantallas de celular) y
                 nadie la tocaba. Plan elegido → tarjeta; el resumen del plan y los pasos del cobro van debajo del botón. */}
-            <PlanPicker value={choice} onChange={setChoice} disabled={pending} promo />
+            <PlanPicker value={choice} onChange={setChoice} disabled={pending} promo compact={payNow} />
+            {payNow && (payments || demo) && <PayTrustStrip trust={trustCopy(locale, payNow)} />}
             {!payNow && <ChargeSteps ariaLabel={requiredLine(chargeDay, choice, t)} rows={chargeRows(chargeDay, choice, t)} />}
             {payments || demo ? (
               <>

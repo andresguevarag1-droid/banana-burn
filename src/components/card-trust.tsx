@@ -101,6 +101,24 @@ export function SecurePay({ trust, className = "" }: { trust: CardTrust; classNa
   );
 }
 
+/** 17 dic 2026: una línea de confianza justo arriba de la tarjeta (en el celular nadie baja hasta "Pago seguro"). */
+export function PayTrustStrip({ trust }: { trust: CardTrust }) {
+  return (
+    <div data-pay-trust className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-line bg-white px-4 py-2.5">
+      <p className="flex items-center gap-1.5 text-sm font-extrabold text-ink"><Lock weight="bold" aria-hidden className="size-4 text-peel" />{trust.secureTitle}</p>
+      <ul aria-label={trust.brands} className="flex items-center gap-1.5">
+        {trust.brandList.map((b) => (
+          <li key={b} className="grid h-7 w-10 place-items-center rounded-md border border-line bg-white">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/pagos/${b.toLowerCase()}.svg`} alt={b} width={24} height={24} className="size-6" />
+          </li>
+        ))}
+      </ul>
+      <p className="w-full text-xs font-semibold text-muted">{trust.payNow ? "Garantía de 7 días y cancelas cuando quieras." : "Hoy no se cobra nada."}</p>
+    </div>
+  );
+}
+
 /** Línea chica debajo de cada botón de registro. */
 export function UnderCta({ trust, className = "" }: { trust: CardTrust; className?: string }) {
   return <p className={`text-xs font-semibold text-ink/75 text-pretty ${className}`}>{trust.underCta}</p>;
