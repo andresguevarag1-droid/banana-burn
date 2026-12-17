@@ -18,8 +18,9 @@ precios(plan, billing, minor) as (
          ('completo', 'mes', 1499), ('completo', 'anual', 8999)
 ),
 -- Comisiones confirmadas por Andrés el 31 oct 2026: ONVO (Costa Rica) y Tilopay (tarjetas de fuera de Costa Rica).
+-- Stripe (desde el 16 dic 2026): estimada, 2.9 % + 1.5 % por tarjeta de otro país y $0.30.
 comisiones(procesador, c, f) as (
-  values ('onvo', 0.039, 0.35), ('tilopay', 0.0425, 0.35)
+  values ('onvo', 0.039, 0.35), ('tilopay', 0.0425, 0.35), ('stripe', 0.044, 0.30)
 ),
 cortesia as (
   select distinct g.user_id from public.comp_grants g cross join semana q
@@ -39,12 +40,12 @@ cobros as (
 manuales as (
   select distinct on (s.user_id) s.user_id, s.provider as procesador, s.plan, s.billing, false as primer_mes_50, p.minor as amount_minor,
     (select min(s2.created_at) from public.subscriptions s2 where s2.user_id = s.user_id
-      and s2.provider in ('onvo', 'tilopay')) as pagado_en
+      and s2.provider in ('onvo', 'tilopay', 'stripe')) as pagado_en
   from public.subscriptions s cross join semana q
   join precios p on p.plan = s.plan and p.billing = s.billing
   where (s.status = 'active' or (s.status = 'canceled' and s.cancel_at_period_end))
     and s.current_period_end > q.observado_en
-    and s.provider in ('onvo', 'tilopay')
+    and s.provider in ('onvo', 'tilopay', 'stripe')
     and not exists (select 1 from cobros c where c.user_id = s.user_id)
   order by s.user_id, s.current_period_end desc
 ),

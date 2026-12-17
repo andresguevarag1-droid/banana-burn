@@ -5,8 +5,6 @@ import { fakeDb } from "./fake-db";
 vi.mock("server-only", () => ({}));
 const state = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("@/lib/supabase/admin", () => ({ adminClient: () => state.db }));
-const onvo = vi.hoisted(() => ({ cancelSubscription: vi.fn(async () => null) }));
-vi.mock("@/lib/onvo", async (orig) => ({ ...(await orig<object>()), ...onvo }));
 const mail = vi.hoisted(() => ({ notifyInApp: vi.fn(async () => true), sendSubscriptionCanceled: vi.fn(async () => ({ ok: true })), sendPaymentFailed: vi.fn(), sendPaymentReceipt: vi.fn() }));
 vi.mock("@/lib/email", () => mail);
 const avisos = vi.hoisted(() => ({ enqueueAdminEvent: vi.fn(async () => undefined), kickAdminDispatch: vi.fn(async () => undefined) }));
@@ -22,7 +20,7 @@ const CREATED = "2026-12-01T06:01:00.000Z";
 const PAID = "2026-12-01T06:03:00.000Z";
 const DAY = 86_400_000;
 const at = (iso: string, days: number) => new Date(Date.parse(iso) + days * DAY);
-const sub = (o: Record<string, unknown> = {}) => ({ id: 7, user_id: USER, status: "active", created_at: PAID, provider: "onvo", provider_subscription_id: "onvo-pi:pi_hoy", provider_customer_id: "cus_1", plan: "entreno", billing: "mes", price_id: "price", cancel_at_period_end: false, canceled_at: null, current_period_start: PAID, current_period_end: at(PAID, 30).toISOString(), ...o });
+const sub = (o: Record<string, unknown> = {}) => ({ id: 7, user_id: USER, status: "active", created_at: PAID, provider: "stripe", provider_subscription_id: "str:bbsp-hoy", provider_customer_id: "cus_1", plan: "entreno", billing: "mes", price_id: "price", cancel_at_period_end: false, canceled_at: null, current_period_start: PAID, current_period_end: at(PAID, 30).toISOString(), ...o });
 const viewer = { demo: false, id: USER, email: "ana@prueba.test", name: "Ana", role: "free" as const, plan: "entreno", onboarded: true, tz: "America/Costa_Rica", country: "CR" };
 
 describe("cuándo aplica", () => {
@@ -65,20 +63,13 @@ describe("pedirla", () => {
     const r = await requestGuarantee(viewer, "No tengo tiempo ahora", at(PAID, 2));
     vi.useRealTimers();
     expect(r).toEqual({ amountMinor: 499 });
-    expect(f.tables.refund_requests[0]).toMatchObject({ user_id: USER, subscription_id: 7, provider: "onvo", reference: "onvo-pi:pi_hoy", amount_minor: 499, paid_at: PAID, reason: "No tengo tiempo ahora", status: "pendiente" });
+    expect(f.tables.refund_requests[0]).toMatchObject({ user_id: USER, subscription_id: 7, provider: "stripe", reference: "str:bbsp-hoy", amount_minor: 499, paid_at: PAID, reason: "No tengo tiempo ahora", status: "pendiente" });
     expect(f.tables.subscriptions[0]).toMatchObject({ status: "canceled", cancel_at_period_end: true, current_period_end: at(PAID, 2).toISOString() });
     expect(f.tables.profiles[0].plan).toBe("free");
-    // El primer mes con 50 % lo renovamos nosotros: no hay suscripción que cancelar en ONVO.
-    expect(onvo.cancelSubscription).not.toHaveBeenCalled();
     expect(avisos.enqueueAdminEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ kind: "sistema", userId: USER, amountMinor: 499, data: expect.objectContaining({ motivo: "garantia" }) }));
     expect(mail.notifyInApp).toHaveBeenCalledWith(USER, expect.objectContaining({ kind: "garantia" }));
   });
 
-  it("anual con suscripción recurrente de ONVO: la cancela allá también", async () => {
-    setup(sub({ provider_subscription_id: "sub_onvo_1", billing: "anual" }));
-    await requestGuarantee(viewer, null, at(PAID, 1));
-    expect(onvo.cancelSubscription).toHaveBeenCalledWith("sub_onvo_1");
-  });
 
   it("dos veces: la segunda responde que ya la pidió y no toca nada más", async () => {
     const f = setup();
@@ -105,7 +96,7 @@ describe("pedirla", () => {
   });
 
   it("el aviso al dueño dice el monto y lleva a Pagos", () => {
-    const t = alertText({ id: 1, event_key: "garantia:x", kind: "sistema", user_id: USER, amount_minor: 499, currency: "USD", data: { motivo: "garantia", plan: "entreno", billing: "mes", provider: "onvo" }, created_at: PAID } as never, { firstName: "Ana", country: "CR" });
+    const t = alertText({ id: 1, event_key: "garantia:x", kind: "sistema", user_id: USER, amount_minor: 499, currency: "USD", data: { motivo: "garantia", plan: "entreno", billing: "mes", provider: "stripe" }, created_at: PAID } as never, { firstName: "Ana", country: "CR" });
     expect(t.title).toBe("Pidió su garantía: $4.99");
     expect(t.url).toBe("/admin/pagos#garantia");
   });

@@ -1,15 +1,17 @@
 import "server-only";
 // Comprobante electrónico de Hacienda (Costa Rica) por cada cobro exitoso (#334, 0074). Diseño y preguntas abiertas en
 // docs/pagos/factura-electronica.md.
-//   - Cola: notifyPaid (billing.ts) deja un billing_documents en 'pendiente', una sola vez por cobro (charge_id único).
+//   - Hoy no se usa: cobra Atlas Solutions CR LLC (Estados Unidos) con Stripe, que no emite comprobantes de Hacienda.
+//   - Cola: enqueueBillingDocument deja un billing_documents en 'pendiente', una sola vez por cobro (charge_id único).
 //   - Emisión: solo con ALEGRA_ENABLED=1 y las credenciales de Alegra. Apagada (por defecto) no se llama a Alegra y las
 //     filas se quedan en 'pendiente' hasta que Andrés la prenda. Nunca bloquea el cobro ni el recibo.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PayProvider } from "@/lib/pay-provider";
 
 export type DocKind = "tiquete" | "factura" | "exportacion";
 export type DocStatus = "pendiente" | "emitido" | "error";
 export type BillingDocument = {
-  id: number; charge_id: string; user_id: string | null; provider: "onvo" | "tilopay" | "stripe"; kind: DocKind; status: DocStatus;
+  id: number; charge_id: string; user_id: string | null; provider: PayProvider; kind: DocKind; status: DocStatus;
   amount_minor: number | null; currency: string | null; number: string | null; hacienda_key: string | null; pdf_url: string | null;
   provider_document_id: string | null; attempts: number;
 };
@@ -25,7 +27,7 @@ export function alegraEnabled(vars: NodeJS.ProcessEnv = process.env): boolean {
 }
 
 /** Un comprobante por cobro: la misma referencia que hace idempotente el recibo. */
-export const chargeIdFor = (provider: "onvo" | "tilopay" | "stripe", reference: string) => `${provider}:${reference}`;
+export const chargeIdFor = (provider: PayProvider, reference: string) => `${provider}:${reference}`;
 
 /** Base imponible e IVA (en centavos) de un total con IVA incluido. El IVA es lo que falta para llegar al total. */
 export function splitIva(totalMinor: number, rate = IVA_CR): { netMinor: number; ivaMinor: number } {
@@ -34,7 +36,7 @@ export function splitIva(totalMinor: number, rate = IVA_CR): { netMinor: number;
 }
 
 /** Deja el comprobante del cobro en 'pendiente'. Un segundo aviso del mismo cobro no crea otro. */
-export async function enqueueBillingDocument(db: SupabaseClient, c: { userId: string; provider: "onvo" | "tilopay" | "stripe"; reference: string; amountMinor: number | null; currency: string | null }): Promise<"creado" | "duplicado"> {
+export async function enqueueBillingDocument(db: SupabaseClient, c: { userId: string; provider: PayProvider; reference: string; amountMinor: number | null; currency: string | null }): Promise<"creado" | "duplicado"> {
   const { error } = await db.from("billing_documents").insert({
     charge_id: chargeIdFor(c.provider, c.reference), user_id: c.userId, provider: c.provider, kind: "tiquete", status: "pendiente", attempts: 0,
     amount_minor: c.amountMinor, currency: c.currency?.toUpperCase() ?? null,

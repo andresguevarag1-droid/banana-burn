@@ -4,7 +4,7 @@
 //      código original. Con Sentry los mapas se suben en el build y se borran antes de publicar: aquí se comprueba;
 //   2. aparece el VALOR de una variable secreta del entorno actual (en CI se construye con valores "canario");
 //   3. aparece el NOMBRE de una variable solo de servidor: señal de que un módulo de servidor terminó en el cliente;
-//   4. aparece el prefijo de una llave secreta real (ONVO, Anthropic, Supabase, Resend);
+//   4. aparece el prefijo de una llave secreta real (Stripe, Anthropic, Supabase, Resend);
 //   5. un archivo .js grande no está minificado.
 // Uso: node scripts/check-client-bundle.mjs [carpeta .next] [carpeta public]   (por defecto ./.next y ./public)
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
@@ -13,8 +13,8 @@ import { join, relative } from "node:path";
 /** Variables que NUNCA deben llegar al navegador (ni su valor ni su nombre). */
 export const SERVER_SECRETS = [
   "SUPABASE_SERVICE_ROLE_KEY",
-  "ONVO_SECRET_KEY",
-  "ONVO_WEBHOOK_SECRET",
+  "STRIPE_SECRET_KEY",
+  "STRIPE_WEBHOOK_SECRET",
   "ANTHROPIC_API_KEY",
   "CRON_SECRET",
   "RESEND_API_KEY",
@@ -28,7 +28,7 @@ export const SERVER_SECRETS = [
 ];
 
 /** Prefijos de llaves secretas reales: si aparecen en el cliente, alguien pegó una llave en código o en NEXT_PUBLIC_. */
-export const SECRET_PREFIXES = [/onvo_(?:live|test)_secret_key_/, /webhook_secret_[A-Za-z0-9]/, /sk-ant-[A-Za-z0-9]/, /sb_secret_[A-Za-z0-9]/, /\bre_[A-Za-z0-9]{8,}_[A-Za-z0-9]{8,}/];
+export const SECRET_PREFIXES = [/\b[sr]k_(?:live|test)_[A-Za-z0-9]{8,}/, /\bwhsec_[A-Za-z0-9]{8,}/, /sk-ant-[A-Za-z0-9]/, /sb_secret_[A-Za-z0-9]/, /\bre_[A-Za-z0-9]{8,}_[A-Za-z0-9]{8,}/];
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {

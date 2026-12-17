@@ -21,7 +21,7 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/entitlements", () => ({ getEntitlements: async () => ({ app: true, nutrition: true }) }));
 vi.mock("@/lib/athlete", () => ({ getAthlete: async () => ({ name: "Ana" }) }));
 vi.mock("@/lib/admin-avisos-server", () => ({ dispatchAdminEvents: async () => ({ events: 0 }) }));
-vi.mock("@/lib/billing", () => ({ processWebhook: async () => ({ status: "processed" }) }));
+vi.mock("@/lib/stripe-billing", () => ({ handleStripeEvent: async () => "ignorado" }));
 vi.mock("@/lib/attribution-server", () => ({ attributeNewAccount: async () => {} }));
 vi.mock("@/lib/email", () => ({ sendWelcomeEmail: async () => {} }));
 vi.mock("@/lib/admin-auth", () => ({ getAdminViewer: async () => ({ id: "staff-1", role: "superadmin", demo: false }) }));
@@ -57,16 +57,16 @@ describe("429 al pasar el límite de cada ruta crítica", () => {
     await hitsLimit(first("avisos:despachar"), () => POST());
   });
 
-  it("/api/pagos/webhook: tope holgado por IP del procesador, que reintenta un 429", async () => {
-    process.env.ONVO_WEBHOOK_SECRET = "secreto-de-prueba";
-    const { POST } = await import("@/app/api/pagos/webhook/route");
+  it("/api/pagos/stripe/webhook: tope holgado por IP del procesador, que reintenta un 429", async () => {
+    for (const [k, v] of Object.entries({ STRIPE_SECRET_KEY: "sk_test_x", NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_x", STRIPE_ENABLED: "1" })) vi.stubEnv(k, v);
+    const { POST } = await import("@/app/api/pagos/stripe/webhook/route");
     expect(first("pagos:webhook")).toBeGreaterThanOrEqual(300);
-    const body = JSON.stringify({ type: "payment-intent.succeeded", data: { id: "pi_1" } });
-    await hitsLimit(first("pagos:webhook"), () => POST(req("/api/pagos/webhook", { method: "POST", body, headers: { "x-webhook-secret": "secreto-de-prueba" } })));
+    const body = JSON.stringify({ type: "payment_intent.succeeded", data: { id: "pi_1" } });
+    await hitsLimit(first("pagos:webhook"), () => POST(req("/api/pagos/stripe/webhook", { method: "POST", body, headers: { "stripe-signature": "t=1,v1=mal" } })));
     // Otra IP (u otro minuto) sigue entrando: el límite no apaga los webhooks.
     net.ip = "10.250.0.1";
-    expect((await POST(req("/api/pagos/webhook", { method: "POST", body, headers: { "x-webhook-secret": "secreto-de-prueba" } }))).status).not.toBe(429);
-    delete process.env.ONVO_WEBHOOK_SECRET;
+    expect((await POST(req("/api/pagos/stripe/webhook", { method: "POST", body, headers: { "stripe-signature": "t=1,v1=mal" } }))).status).not.toBe(429);
+    vi.unstubAllEnvs();
   });
 
   it("/api/coach", async () => {

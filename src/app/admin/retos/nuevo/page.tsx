@@ -14,7 +14,7 @@ export default async function NuevoReto({ searchParams }: { searchParams: Promis
       {v.demo && <DemoNotice what="los datos de este reto" />}
       <ChallengeEditor canSell={can(v.role, "challenges.sales")} init={{
         title: "", desc: "", days: 21, verify: "manual", icon: "medal", cover: "banana", difficulty: "media", minutes: 10, grace: 2, xp: 250, badge: "",
-        rewardTitle: null, priceUsd: 0, onvoPriceId: null, startMode: "libre", startDate: null, featured: false, comingSoon: false, safetyNote: null, status: "borrador", sort: 500, plan: [],
+        rewardTitle: null, priceUsd: 0, startMode: "libre", startDate: null, featured: false, comingSoon: false, safetyNote: null, status: "borrador", sort: 500, plan: [],
         kind: prog ? "programa" : "reto", program: null, sessions: [], names: {},
         ...(prog ? { priceUsd: 9.99, minutes: 45, xp: 400, cover: "noche" as const } : {}),
       }} />

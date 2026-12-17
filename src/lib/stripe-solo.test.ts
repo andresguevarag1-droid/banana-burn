@@ -1,5 +1,5 @@
 // 16 dic 2026: todo pago y toda tarjeta nueva van por Stripe, en todos los países. Recorre los cobros de punta a punta con un
-// Stripe simulado (API REST) y una base en memoria. Si algo llama a ONVO o Tilopay, la prueba falla.
+// Stripe simulado (API REST) y una base en memoria. Si algo llama a otro sitio, la prueba falla.
 // Empezó por un caso real: el 15 dic una cuenta vieja tocó el plan anual 3 veces en el muro y ONVO respondió 400.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -22,8 +22,6 @@ vi.mock("@/lib/email", () => mail);
 vi.mock("@/lib/push", () => ({ sendPush: vi.fn(async () => 1), pushToUser: vi.fn(async () => 1) }));
 vi.mock("@/lib/monitor/server", () => ({ recordServerError: vi.fn() }));
 vi.mock("@/lib/meta-capi", () => ({ sendChargeSubscribe: vi.fn(async () => {}), sendCapi: vi.fn(async () => {}) }));
-const legacy = vi.hoisted(() => ({ cancelSubscription: vi.fn(async () => null) }));
-vi.mock("@/lib/onvo", async (orig) => ({ ...(await orig<typeof import("./onvo")>()), ...legacy }));
 
 const sb = await import("./stripe-billing");
 const tb = await import("./trial-billing");
@@ -91,7 +89,7 @@ function setup(extra: Record<string, Record<string, unknown>[]> = {}) {
   state.db = f.db;
   return f;
 }
-const sub = (over: Record<string, unknown>) => ({ id: 5, user_id: U, provider: "onvo", provider_subscription_id: "sub_vieja", status: "active", plan: "entreno", billing: "mes", cancel_at_period_end: false, canceled_at: null, current_period_start: "2026-12-01T00:00:00.000Z", current_period_end: "2027-01-01T00:00:00.000Z", created_at: "2026-11-01T00:00:00.000Z", last_renewal_error: null, renewal_attempts: 0, next_renewal_attempt_at: null, ...over });
+const sub = (over: Record<string, unknown>) => ({ id: 5, user_id: U, provider: "stripe", provider_subscription_id: "str:bbs-vieja", status: "active", plan: "entreno", billing: "mes", cancel_at_period_end: false, canceled_at: null, current_period_start: "2026-12-01T00:00:00.000Z", current_period_end: "2027-01-01T00:00:00.000Z", created_at: "2026-11-01T00:00:00.000Z", last_renewal_error: null, renewal_attempts: 0, next_renewal_attempt_at: null, ...over });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -129,13 +127,11 @@ describe("pagar un plan hoy", () => {
     expect((await sb.startStripePayToday(viewer(), "entreno", "mes", accept("entreno", "mes", false))).amountMinor).toBe(999);
   });
 
-  it("cambia de plan con uno viejo de ONVO: al confirmarse, el viejo se cancela allá y no cobra más", async () => {
+  it("cambia de plan: al confirmarse, el viejo se cancela y no se renueva", async () => {
     const f = setup({ subscriptions: [sub({})] });
     await sb.startStripePayToday(viewer(), "completo", "anual", accept("completo", "anual", false));
-    expect(legacy.cancelSubscription).not.toHaveBeenCalled();
     await sb.confirmStripePayment(pay(), U);
-    expect(legacy.cancelSubscription).toHaveBeenCalledWith("sub_vieja");
-    expect(f.tables.subscriptions.map((s) => [s.provider, s.status])).toEqual([["onvo", "canceled"], ["stripe", "active"]]);
+    expect(f.tables.subscriptions.map((s) => [s.provider, s.status])).toEqual([["stripe", "canceled"], ["stripe", "active"]]);
     expect(f.tables.profiles[0].plan).toBe("completo");
   });
 
@@ -358,19 +354,14 @@ describe("retos y temporadas: un solo pago", () => {
   });
 });
 
-describe("nada nuevo puede empezar en ONVO ni en Tilopay", () => {
+describe("solo Stripe", () => {
   const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n) ? [p] : []; });
 
-  // Menos /admin (enlaza sus paneles para devolver cobros viejos) y el webhook que cierra lo que ya existía en ONVO.
-  it("las pantallas no cargan sus formularios ni eligen procesador", () => {
-    for (const p of [...walk("src/components"), ...walk("src/app")].filter((x) => !/\/admin\/|api\/pagos\/webhook\//.test(x))) {
-      const s = readFileSync(p, "utf8");
-      expect(s, p).not.toMatch(/onvopay\.com|tilopay\.com|NEXT_PUBLIC_ONVO|tilopayOfferedTo|isOnvoConfigured|providerFor/);
+  // Lo único que queda es el nombre de dos columnas de la base (0051): la comisión del procesador para los referidores.
+  it("el código no nombra a ONVO ni a Tilopay", () => {
+    for (const p of walk("src")) {
+      const s = readFileSync(p, "utf8").replace(/onvo_fee_(pct|fixed_minor|\*)/g, "").replace(/startOnVoice/g, "");
+      expect(s, p).not.toMatch(/onvo|tilopay/i);
     }
-  });
-
-  it("sus módulos no pueden crear clientes, guardar tarjetas ni abrir una página de pago", () => {
-    expect(readFileSync("src/lib/onvo.ts", "utf8")).not.toMatch(/export (async )?function (createCustomer|createSubscription|getPaymentMethod)\(/);
-    expect(readFileSync("src/lib/tilopay.ts", "utf8")).not.toMatch(/processTokenize"|processPayment"/);
   });
 });

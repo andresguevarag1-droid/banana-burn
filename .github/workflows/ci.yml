@@ -47,8 +47,8 @@ jobs:
       NEXT_PUBLIC_SITE_URL: https://www.bananaburn.app
       # Valores canario: si alguno aparece en .next/static, el paso "Revisar bundle" falla.
       SUPABASE_SERVICE_ROLE_KEY: ci_canary_service_role_8f2a91
-      ONVO_SECRET_KEY: ci_canary_onvo_secret_3b7c40
-      ONVO_WEBHOOK_SECRET: ci_canary_onvo_webhook_5d1e62
+      STRIPE_SECRET_KEY: ci_canary_stripe_secret_3b7c40
+      STRIPE_WEBHOOK_SECRET: ci_canary_stripe_webhook_5d1e62
       ANTHROPIC_API_KEY: ci_canary_anthropic_9a0b13
       CRON_SECRET: ci_canary_cron_secret_7c4d85
       RESEND_API_KEY: ci_canary_resend_key_2e6f37

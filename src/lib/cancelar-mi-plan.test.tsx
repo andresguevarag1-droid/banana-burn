@@ -1,5 +1,5 @@
 // #326: "Cancelas en 2 toques desde Mi plan. Si cancelas antes del día 8, no pagas nada." Esa promesa (anuncios, redes,
-// marketing/plan-cobro-23-nov.md y /terminos) tiene que ser verdad exacta. Aquí se recorre con ONVO y Tilopay simulados,
+// marketing/plan-cobro-23-nov.md y /terminos) tiene que ser verdad exacta. Aquí se recorre con Stripe simulado,
 // como el simulacro de #313: una cuenta en prueba con tarjeta (creada después de CARD_REQUIRED_FROM) cancela desde Mi plan,
 // el cobro del día 8 deja de estar programado y el cron no cobra; un plan pagado cancela y no se renueva; los dos reciben
 // su correo (es y en) con la fecha hasta la que tienen acceso y cómo volver.
@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { approved } from "./stripe-fixture";
 import { guardarTarjeta } from "./card-fixture";
 import { fakeDb } from "./fake-db";
 import type { CardRow, TrialChargeRow } from "./trial";
@@ -21,20 +22,8 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, s
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {}, unstable_cache: (f: unknown) => f }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }), usePathname: () => "/app/suscripcion", useSearchParams: () => new URLSearchParams(), redirect: () => {} }));
 vi.mock("@/components/analytics", () => ({ FunnelTracker: () => null, track: () => {} }));
-const onvo = vi.hoisted(() => ({
-  createChargedSubscription: vi.fn(), getPaymentMethod: vi.fn(), detachPaymentMethod: vi.fn(), cancelSubscription: vi.fn(),
-  listCustomerSubscriptions: vi.fn(), getSubscription: vi.fn(), createCustomer: vi.fn(),
-  createPaymentIntent: vi.fn(), confirmPaymentIntent: vi.fn(), getPaymentIntent: vi.fn(),
-}));
-vi.mock("@/lib/onvo", async (orig) => {
-  const real = await orig<typeof import("./onvo")>();
-  return { ...real, ...onvo, isOnvoConfigured: () => true, priceIdFor: (p: string, b: string) => `price_${p}_${b}` };
-});
-const tlp = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), consultOrder: vi.fn(), removeCardToken: vi.fn(), createTokenizeUrl: vi.fn(), createPaymentUrl: vi.fn() }));
-vi.mock("@/lib/tilopay", async (orig) => {
-  const real = await orig<typeof import("./tilopay")>();
-  return { ...real, ...tlp, isTilopayConfigured: () => true, tilopayOfferedTo: () => true };
-});
+const stripe = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), findIntentByOrder: vi.fn(), detachPaymentMethod: vi.fn() }));
+vi.mock("@/lib/stripe", async (orig) => ({ ...(await orig<typeof import("./stripe")>()), ...stripe, isStripeConfigured: () => true }));
 const mail = vi.hoisted(() => ({
   notifyInApp: vi.fn(async () => true), sendChargeCanceled: vi.fn(async () => ({ ok: true })), sendChargeReminder: vi.fn(async () => ({ ok: true })),
   sendPaymentFailed: vi.fn(async () => ({ ok: true })), sendTrialStarted: vi.fn(async () => ({ ok: true })), sendPaymentReceipt: vi.fn(async () => ({ ok: true })),
@@ -89,20 +78,15 @@ const miPlan = (f: F) => {
   return renderToStaticMarkup(createElement(CardPanel, { step: ent.cardStep ?? "none", charge: ent.charge ?? null, card: ent.card ?? null, demo: false, payments: true, tz: "America/Costa_Rica", betaFirstPaid: "8 de noviembre", initial: { plan: "entreno", billing: "mes" } }));
 };
 const noCharges = () => {
-  expect(onvo.createPaymentIntent).not.toHaveBeenCalled();
-  expect(onvo.createChargedSubscription).not.toHaveBeenCalled();
-  expect(tlp.chargeSavedCard).not.toHaveBeenCalled();
+  expect(stripe.chargeSavedCard).not.toHaveBeenCalled();
 };
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  for (const m of [...Object.values(onvo), ...Object.values(mail), ...Object.values(tlp)]) m.mockReset();
+  for (const m of [...Object.values(stripe), ...Object.values(mail)]) m.mockReset();
   for (const m of Object.values(mail)) m.mockResolvedValue({ ok: true } as never);
-  onvo.cancelSubscription.mockResolvedValue(null);
-  onvo.detachPaymentMethod.mockResolvedValue(null);
-  tlp.removeCardToken.mockResolvedValue(true);
+  stripe.detachPaymentMethod.mockResolvedValue(null);
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
-  vi.stubEnv("NEXT_PUBLIC_ONVO_PUBLISHABLE_KEY", "onvo_test_publishable");
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -134,7 +118,7 @@ describe("los toques desde Mi plan", () => {
   });
 });
 
-describe("1. ONVO: prueba con tarjeta, cancelar antes del día 8", () => {
+describe("1. Prueba con tarjeta, cancelar antes del día 8", () => {
   it("borra el cobro programado, conserva el acceso hasta el fin de la prueba, manda el correo y el cron no cobra", async () => {
     const f = setup("CR");
     clock(plus(CREATED, 0.001));
@@ -152,7 +136,7 @@ describe("1. ONVO: prueba con tarjeta, cancelar antes del día 8", () => {
     const res = await pruebaRoute.POST(post("/api/pagos/prueba", { action: "cancelar", keepCard: false }));
     expect(await res.json()).toEqual({ ok: true, accessUntil: trialEnd, cardKept: false });
     expect(f.tables.trial_charges[0]).toMatchObject({ status: "canceled", next_attempt_at: null });
-    expect(onvo.detachPaymentMethod).toHaveBeenCalledWith("pm_cr");
+    expect(stripe.detachPaymentMethod).toHaveBeenCalledWith("pm_cr");
     expect(mail.sendChargeCanceled).toHaveBeenCalledOnce();
     expect((mail.sendChargeCanceled.mock.calls as unknown as [Record<string, unknown>][])[0][0]).toMatchObject({ userId: USER, accessUntil: trialEnd, cardKept: false });
 
@@ -172,11 +156,11 @@ describe("1. ONVO: prueba con tarjeta, cancelar antes del día 8", () => {
   });
 });
 
-describe("2. Tilopay: prueba con tarjeta extranjera, cancelar y conservar la tarjeta", () => {
+describe("2. Prueba con tarjeta extranjera, cancelar y conservar la tarjeta", () => {
   it("con la tarjeta guardada el día 8 tampoco se cobra", async () => {
     const f = setup("CO");
     clock(plus(CREATED, 0.002));
-    f.tables.payment_methods.push({ user_id: USER, provider: "tilopay", provider_payment_method_id: "tok_co", status: "active", brand: "visa", last4: "1111", exp_month: 12, exp_year: 2030 } as never);
+    f.tables.payment_methods.push({ user_id: USER, provider: "stripe", provider_customer_id: "cus_co", provider_payment_method_id: "pm_co", status: "active", brand: "visa", last4: "1111", exp_month: 12, exp_year: 2030 } as never);
     f.tables.trial_charges.push({ id: 7, user_id: USER, idem_key: `prueba:${USER}`, kind: "prueba", plan: "completo", billing: "mes", amount_minor: 749, promo: "primer_mes_50", trial_started_at: CREATED, trial_ends_at: plus(CREATED, 7).toISOString(), charge_at: plus(CREATED, 7).toISOString(), next_attempt_at: plus(CREATED, 7).toISOString(), status: "scheduled", attempts: 0, last_attempt_at: null, provider_subscription_id: null, last_error: null, reminder_sent_at: null, failure_notified_attempt: null, canceled_at: null, created_at: CREATED, updated_at: CREATED } as never);
     expect(access(f, new Date())).toMatchObject({ access: "trial", cardStep: "none" });
     expect(access(f, new Date()).charge).toMatchObject({ phase: "programado", amount: 7.49 });
@@ -184,11 +168,11 @@ describe("2. Tilopay: prueba con tarjeta extranjera, cancelar y conservar la tar
     clock(plus(CREATED, 6.5));
     const res = await pruebaRoute.POST(post("/api/pagos/prueba", { action: "cancelar", keepCard: true }));
     expect(await res.json()).toMatchObject({ ok: true, cardKept: true });
-    expect(tlp.removeCardToken).not.toHaveBeenCalled();
+    expect(stripe.detachPaymentMethod).not.toHaveBeenCalled();
     expect(f.tables.payment_methods[0]).toMatchObject({ status: "active" });
     expect(f.tables.trial_charges[0]).toMatchObject({ status: "canceled", next_attempt_at: null });
 
-    tlp.chargeSavedCard.mockResolvedValue({ state: "approved", auth: "a1", transactionId: "t1", description: null });
+    stripe.chargeSavedCard.mockImplementation(approved);
     clock(DAY8);
     await tb.sweepTrialCharges(new Date(), { skipReminders: true });
     noCharges();
@@ -197,19 +181,17 @@ describe("2. Tilopay: prueba con tarjeta extranjera, cancelar y conservar la tar
 });
 
 describe("3. Plan pagado: cancelar no renueva y manda la confirmación", () => {
-  it("ONVO y Tilopay: cancel_at_period_end, la fecha del fin del periodo y el correo con esa fecha", async () => {
+  it("cancel_at_period_end, la fecha del fin del periodo y el correo con esa fecha", async () => {
     const f = setup("CR");
     clock(plus(CREATED, 10));
     const end = plus(CREATED, 37).toISOString();
     f.tables.subscriptions.push(
-      { id: "s1", user_id: USER, provider: "onvo", provider_subscription_id: "sub_onvo_1", plan: "entreno", billing: "mes", status: "active", cancel_at_period_end: false, canceled_at: null, current_period_start: plus(CREATED, 7).toISOString(), current_period_end: end, created_at: plus(CREATED, 7).toISOString() } as never,
-      { id: "s2", user_id: USER, provider: "tilopay", provider_subscription_id: "tlp:sub_2", plan: "entreno", billing: "mes", status: "active", cancel_at_period_end: false, canceled_at: null, current_period_start: plus(CREATED, 7).toISOString(), current_period_end: end, created_at: plus(CREATED, 7).toISOString() } as never,
+      { id: "s1", user_id: USER, provider: "stripe", provider_subscription_id: "str:bbs-1", plan: "entreno", billing: "mes", status: "active", cancel_at_period_end: false, canceled_at: null, current_period_start: plus(CREATED, 7).toISOString(), current_period_end: end, created_at: plus(CREATED, 7).toISOString() } as never,
     );
     const res = await cancelarRoute.POST(post("/api/pagos/cancelar", { reason: "No lo estoy usando" }));
     expect(await res.json()).toEqual({ ok: true, endsAt: end });
-    expect(onvo.cancelSubscription).toHaveBeenCalledWith("sub_onvo_1");
     expect(f.tables.subscriptions.every((s) => s.cancel_at_period_end === true)).toBe(true);
-    expect(mail.sendSubscriptionCanceled).toHaveBeenCalledTimes(2);
+    expect(mail.sendSubscriptionCanceled).toHaveBeenCalledOnce();
     for (const [arg] of mail.sendSubscriptionCanceled.mock.calls as unknown as [Record<string, unknown>][]) expect(arg).toMatchObject({ userId: USER, accessUntil: end, byUser: true });
     expect(access(f, new Date())).toMatchObject({ status: "canceling", endsAt: end, locked: false });
   });
@@ -259,8 +241,8 @@ describe("4. Correos de confirmación en es y en", () => {
     expect(visible(en)).not.toMatch(SPANISH);
   });
 
-  it("los envíos del sistema (ONVO terminal, Tilopay e intro tras reintentos) no marcan byUser", () => {
-    for (const f of ["src/lib/billing.ts", "src/lib/tilopay-billing.ts", "src/lib/onvo-intro.ts"]) {
+  it("los envíos del sistema (renovación cancelada tras los reintentos) no marcan byUser", () => {
+    for (const f of ["src/lib/billing.ts", "src/lib/stripe-billing.ts"]) {
       const calls = readFileSync(f, "utf8").match(/sendSubscriptionCanceled\(\{[^}]*\}/g) ?? [];
       expect(calls.length).toBeGreaterThan(0);
       expect(calls.filter((c) => c.includes("byUser: true")).length).toBe(f === "src/lib/billing.ts" ? 1 : 0);

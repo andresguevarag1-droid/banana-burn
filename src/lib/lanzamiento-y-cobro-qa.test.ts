@@ -65,7 +65,7 @@ describe("checklist del lanzamiento y del primer cobro", () => {
       expect(adminNav).toContain(`href: "${href}"`);
     }
     expect(adminNav).toContain('href: "/admin/notificaciones", label: "Avisos"');
-    for (const f of ["docs/simulacro-cobros.md", "docs/metas/tablero-diario.md", "marketing/estrategia/correos/08-oferta-50-tarjeta.md", "supabase/migrations/0062_llaves_cobro.sql", "src/app/api/pagos/webhook/route.ts", "src/app/api/salud/route.ts"]) {
+    for (const f of ["docs/simulacro-cobros.md", "docs/metas/tablero-diario.md", "marketing/estrategia/correos/08-oferta-50-tarjeta.md", "supabase/migrations/0062_llaves_cobro.sql", "src/app/api/salud/route.ts"]) {
       expect(existsSync(f), f).toBe(true);
     }
     for (const code of ["pagos/llave-ocupada", "pagos/llave-error", "pagos/cobro-por-confirmar", "pagos/renovacion-por-confirmar"]) {
@@ -76,8 +76,8 @@ describe("checklist del lanzamiento y del primer cobro", () => {
   it("nombra variables de entorno que existen (en .env.example, o NEXT_PUBLIC_BETA_ENDS_AT en plans.ts)", () => {
     const example = readFileSync(".env.example", "utf8");
     const plans = readFileSync("src/lib/plans.ts", "utf8");
-    const named = [...doc.matchAll(/`([A-Z][A-Z0-9_]+)`/g)].map((m) => m[1]).filter((v) => /^(ONVO|TILOPAY|RESEND|CRON|NEXT_PUBLIC|OPS)_/.test(v));
-    expect(named.length).toBeGreaterThan(5);
+    const named = [...doc.matchAll(/`([A-Z][A-Z0-9_]+)`/g)].map((m) => m[1]).filter((v) => /^(RESEND|CRON|NEXT_PUBLIC|OPS)_/.test(v) && !/ONVO|TILOPAY/.test(v));
+    expect(named.length).toBeGreaterThan(2);
     for (const v of named) expect(new RegExp(`^#?\\s*${v}=`, "m").test(example) || plans.includes(`process.env.${v}`), v).toBe(true);
   });
 });

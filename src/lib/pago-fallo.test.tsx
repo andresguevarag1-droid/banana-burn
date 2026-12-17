@@ -9,11 +9,6 @@ import { FAIL_KINDS, FAIL_MESSAGE, PAYMENT_FAILED, canRetry, failKind, failNote,
 vi.mock("server-only", () => ({}));
 const state: { db: SupabaseClient | null } = { db: null };
 vi.mock("@/lib/supabase/admin", () => ({ adminClient: () => state.db }));
-const tilo = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), consultOrder: vi.fn(), removeCardToken: vi.fn() }));
-vi.mock("@/lib/tilopay", async (orig) => {
-  const real = await orig<typeof import("./tilopay")>();
-  return { ...real, ...tilo, isTilopayConfigured: () => true };
-});
 vi.mock("@/lib/email", () => ({
   notifyInApp: vi.fn(async () => true), sendChargeCanceled: vi.fn(async () => ({ ok: true })), sendChargeReminder: vi.fn(async () => ({ ok: true })),
   sendPaymentFailed: vi.fn(async () => ({ ok: true })), sendTrialStarted: vi.fn(async () => ({ ok: true })), sendPaymentReceipt: vi.fn(async () => ({ ok: true })),
@@ -24,17 +19,16 @@ vi.mock("@/lib/monitor/server", () => ({ recordServerError: vi.fn() }));
 vi.mock("@/lib/meta-capi", () => ({ sendChargeSubscribe: vi.fn(async () => {}), sendCapi: vi.fn(async () => {}) }));
 
 const { recordPaymentFailed } = await import("./pago-fallo-server");
-const tlb = await import("./tilopay-billing");
 
 const USER = "33333333-3333-4333-8333-333333333333";
 const ORDER = "bbc-c5c579309c5bfc5b3b2832fd";
-const SUB = `tlp:${ORDER}`;
+const SUB = `str:${ORDER}`;
 const NOW = new Date("2026-11-07T20:00:00.000Z");
 
 function setup(createdAt = new Date(NOW.getTime() - 5 * 60_000).toISOString()) {
   const f = fakeDb({
     profiles: [{ id: USER, plan: "free", email: "ana@prueba.test" }], users: [{ id: USER, email: "ana@prueba.test" }],
-    subscriptions: [{ id: 7, user_id: USER, provider: "tilopay", provider_customer_id: `tlp:${USER}`, provider_subscription_id: SUB, status: "incomplete", price_id: null, plan: "completo", billing: "anual", cancel_at_period_end: false, canceled_at: null, current_period_start: null, current_period_end: null, created_at: createdAt }],
+    subscriptions: [{ id: 7, user_id: USER, provider: "stripe", provider_customer_id: "cus_1", provider_subscription_id: SUB, status: "incomplete", price_id: null, plan: "completo", billing: "anual", cancel_at_period_end: false, canceled_at: null, current_period_start: null, current_period_end: null, created_at: createdAt }],
     payment_events: [], payment_methods: [], trial_charges: [], charge_keys: [], billing_customers: [], comp_grants: [], tester_grants: [], notification_prefs: [], push_subscriptions: [],
   }, { payment_events: ["event_key"] });
   state.db = f.db;
@@ -42,7 +36,7 @@ function setup(createdAt = new Date(NOW.getTime() - 5 * 60_000).toISOString()) {
 }
 const failures = (f: ReturnType<typeof setup>) => f.tables.payment_events.filter((e) => e.type === PAYMENT_FAILED);
 
-beforeEach(() => { for (const m of Object.values(tilo)) m.mockReset(); vi.spyOn(console, "warn").mockImplementation(() => {}); vi.spyOn(console, "info").mockImplementation(() => {}); });
+beforeEach(() => { vi.spyOn(console, "warn").mockImplementation(() => {}); vi.spyOn(console, "info").mockImplementation(() => {}); });
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("mapeo de errores a mensajes", () => {
@@ -59,7 +53,7 @@ describe("mapeo de errores a mensajes", () => {
     expect(failKind("cards.invalid_card_info")).toBe("datos");
     expect(failKind("expired_card")).toBe("vencida");
     expect(failKind("processor_error")).toBe("conexion");
-    expect(failKind("tilopay_502")).toBe("conexion");
+    expect(failKind("http_502")).toBe("conexion");
     expect(failKind("abandono")).toBe("abandono");
     expect(failKind("sin_confirmar")).toBe("sin_confirmar");
     expect(failKind("algo_nuevo")).toBe("error");
@@ -88,10 +82,10 @@ describe("mapeo de errores a mensajes", () => {
   });
 
   it("nota y motivo para /admin/pagos", () => {
-    expect(failNote("tilopay", "vuelta", "2")).toBe("Tilopay, al volver del banco: Banco rechazó (código 2)");
+    expect(failNote("vuelta", "2")).toBe("Stripe, al volver del banco: Banco rechazó (código 2)");
     expect(pendingReason({ status: "incomplete", created_at: NOW.toISOString() }, null, new Date(NOW.getTime() + 60_000))).toBe("Pago en curso");
     expect(pendingReason({ status: "incomplete", created_at: NOW.toISOString() }, null, new Date(NOW.getTime() + 3 * 3600_000))).toMatch(/no volvió del pago/);
-    expect(pendingReason({ status: "incomplete", created_at: NOW.toISOString() }, "Tilopay, al confirmar: Banco rechazó (código 2)")).toMatch(/código 2/);
+    expect(pendingReason({ status: "incomplete", created_at: NOW.toISOString() }, "Stripe, al confirmar: Banco rechazó (código 2)")).toMatch(/código 2/);
     expect(pendingReason({ status: "past_due" }, null)).toBeNull();
   });
 });
@@ -99,11 +93,11 @@ describe("mapeo de errores a mensajes", () => {
 describe("registro del fallo (payment_failed)", () => {
   it("guarda proveedor, etapa y código; una sola fila por suscripción y motivo", async () => {
     const f = setup();
-    expect(await recordPaymentFailed(f.db, { userId: USER, provider: "tilopay", stage: "vuelta", code: "2", hint: "Denegada", subId: SUB, plan: "completo", billing: "anual" }, NOW)).toBe("rechazada");
-    await recordPaymentFailed(f.db, { userId: USER, provider: "tilopay", stage: "vuelta", code: "2", subId: SUB }, NOW);
+    expect(await recordPaymentFailed(f.db, { userId: USER, provider: "stripe", stage: "vuelta", code: "2", hint: "Denegada", subId: SUB, plan: "completo", billing: "anual" }, NOW)).toBe("rechazada");
+    await recordPaymentFailed(f.db, { userId: USER, provider: "stripe", stage: "vuelta", code: "2", subId: SUB }, NOW);
     const rows = failures(f);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ provider: "tilopay", user_id: USER, provider_subscription_id: SUB, status: "processed", payload: { provider: "tilopay", stage: "vuelta", code: "2", kind: "rechazada", plan: "completo", billing: "anual" } });
+    expect(rows[0]).toMatchObject({ provider: "stripe", user_id: USER, provider_subscription_id: SUB, status: "processed", payload: { provider: "stripe", stage: "vuelta", code: "2", kind: "rechazada", plan: "completo", billing: "anual" } });
     // La descripción del procesador solo clasifica: nunca se guarda.
     expect(JSON.stringify(rows[0])).not.toContain("Denegada");
     expect(console.warn).toHaveBeenCalledWith(expect.stringMatching(/"code":"payment_failed".*"failCode":"2"/));
@@ -111,31 +105,15 @@ describe("registro del fallo (payment_failed)", () => {
 
   it("un código con datos raros queda como desconocido y sin base no lanza", async () => {
     const f = setup();
-    await recordPaymentFailed(f.db, { userId: USER, provider: "onvo", stage: "tarjeta", code: "4111 1111 1111 1111" }, NOW);
+    await recordPaymentFailed(f.db, { userId: USER, provider: "stripe", stage: "tarjeta", code: "4111 1111 1111 1111" }, NOW);
     expect(JSON.stringify(f.tables.payment_events)).not.toContain("4111");
     expect(failures(f)[0].payload).toMatchObject({ code: "desconocido" });
-    await expect(recordPaymentFailed(null, { userId: USER, provider: "onvo", stage: "checkout", code: "x" })).resolves.toBe("error");
+    await expect(recordPaymentFailed(null, { userId: USER, provider: "stripe", stage: "checkout", code: "x" })).resolves.toBe("error");
     const broken = { from: () => { throw new Error("db caída"); } } as unknown as SupabaseClient;
-    await expect(recordPaymentFailed(broken, { userId: USER, provider: "onvo", stage: "checkout", code: "x" })).resolves.toBe("error");
+    await expect(recordPaymentFailed(broken, { userId: USER, provider: "stripe", stage: "checkout", code: "x" })).resolves.toBe("error");
   });
 });
 
-describe("compras viejas de Tilopay por confirmar (cron)", () => {
-  it("cerró el navegador a mitad del pago: el cron consulta y, pasadas 2 horas, guarda 'abandono'", async () => {
-    const f = setup(new Date(NOW.getTime() - 3 * 3600_000).toISOString());
-    tilo.consultOrder.mockResolvedValue({ state: "unknown", why: "sin_orden" });
-    const out = await tlb.sweepTilopayRenewals(NOW);
-    expect(out?.checkouts).toBe(1);
-    expect(failures(f)[0]).toMatchObject({ provider_subscription_id: SUB, payload: { stage: "confirmacion", code: "abandono", kind: "abandono" } });
-    expect(f.tables.subscriptions[0].status).toBe("incomplete");
-  });
-
-  it("una compra de minutos antes del cron también se consulta en la corrida del día siguiente (ventana de 26 h)", async () => {
-    setup(new Date(NOW.getTime() - 24.5 * 3600_000).toISOString());
-    tilo.consultOrder.mockResolvedValue({ state: "unknown", why: "sin_orden" });
-    expect((await tlb.sweepTilopayRenewals(NOW))?.checkouts).toBe(1);
-  });
-});
 
 describe("reintento", () => {
   it("un toque abre la página de pago de Stripe con el mismo plan y periodo", async () => {

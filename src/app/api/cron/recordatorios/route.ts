@@ -7,8 +7,7 @@ import { deliverPendingGifts } from "@/lib/gifts-server";
 import { deliverTesterNotices } from "@/lib/testers-server";
 import { deliverSupportNotices } from "@/lib/support-server";
 import { sweepTrialCharges } from "@/lib/trial-billing";
-import { sweepTilopayRenewals } from "@/lib/tilopay-billing";
-import { sweepOnvoIntro } from "@/lib/onvo-intro";
+import { sweepStripeRenewals } from "@/lib/stripe-billing";
 import { purgeIdentityFiles } from "@/lib/identity-server";
 import { nudgeUnseenNews } from "@/lib/novedades-server";
 import { purgeHousekeeping } from "@/lib/housekeeping";
@@ -36,7 +35,7 @@ const authorized = (req: Request) => bearerOk(req.headers.get("authorization"), 
  * También el monitoreo (0041): purga de errores viejos, aviso si se dispararon y registro de esta corrida. Si la corrida
  * falla, aviso de sistema en Admin > Avisos (0063) y evento en Sentry.
  * Y la limpieza de tablas que crecen sin fin (0040).
- * Y las renovaciones con Tilopay (0042), que cobramos nosotros con la tarjeta guardada.
+ * Y las renovaciones, que cobramos nosotros con la tarjeta guardada en Stripe (respaldo del cron de las 00:20).
  * Y los condominios afiliados (0053): plan del condominio para sus residentes y aviso de fin del mes gratis.
  * Antes de los avisos, los correos que rebotaron o marcaron spam (0072) se guardan para no volver a escribirles.
  * Y revisa que el cron de cobros de las 00:20 haya corrido hoy (#330): si no, aviso de sistema por cronFailed.
@@ -63,16 +62,14 @@ export async function GET(req: Request) {
     return { ok: false, mode: "daily" as const, scanned: 0, candidates: 0, sent: {}, push: 0, email: 0, errors: 1 };
   });
   // Tarjeta guardada (0026): aviso del día 5, cobro del día 7, reintento del día 8 y reconciliación. Idempotente: lo que no
-  // alcance hoy lo toma la visita de la persona a la app o la próxima corrida. Cada llamada a ONVO tiene su tiempo límite (15 s).
+  // alcance hoy lo toma la visita de la persona a la app o la próxima corrida. Cada llamada a Stripe tiene su tiempo límite.
   // Cobros nuevos solo hasta el segundo 35: un cobro puede tardar 20 s y la función se corta a los 60 (maxDuration). Lo que
   // no alcance lo toma la próxima corrida o la visita de la persona. Las consultas (sin cobro) pueden seguir hasta el límite.
   const chargeBy = t0 + 35_000;
   const cobros = await sweepTrialCharges(new Date(), { deadline: t0 + 42_000, chargeBy }).catch((e) => { logError("cron:cobros", "run_failed", { kind: errCode(e) }); return null; });
-  // Tilopay (0042): renovaciones que cobramos nosotros (vence el periodo, se cobra la tarjeta guardada; rechazo = 3 intentos
-  // diarios y luego se cancela) y compras directas por confirmar. null si Tilopay no está encendido.
-  const renovaciones = await sweepTilopayRenewals(new Date(), { deadline: t0 + 47_000, chargeBy }).catch((e) => { logError("cron:renovaciones", "run_failed", { kind: errCode(e) }); return null; });
-  // Primer mes con 50 % en ONVO (0043): al terminar ese mes se crea la suscripción normal a precio completo.
-  const primerMes = await sweepOnvoIntro(new Date(), { deadline: t0 + 50_000, chargeBy }).catch((e) => { logError("cron:primer-mes", "run_failed", { kind: errCode(e) }); return null; });
+  // Renovaciones (vence el periodo, se cobra la tarjeta guardada; rechazo = 3 intentos diarios y luego se cancela) y pagos de
+  // hoy por confirmar. null si Stripe no está encendido.
+  const renovaciones = await sweepStripeRenewals(new Date(), { deadline: t0 + 50_000, chargeBy }).catch((e) => { logError("cron:renovaciones", "run_failed", { kind: errCode(e) }); return null; });
   // Condominios afiliados (0053): plan del condominio activo para sus residentes y aviso de fin del mes gratis.
   const condominios = await sweepCondos(new Date(), { deadline: t0 + 51_500 }).catch((e) => { logError("cron:condominios", "run_failed", { kind: errCode(e) }); return null; });
   const retos = await sweepChallenges(new Date(), { deadline: t0 + 52_000 }).catch((e) => { logError("cron:retos", "run_failed", { kind: errCode(e) }); return null; });
@@ -92,5 +89,5 @@ export async function GET(req: Request) {
   await beat("cron:recordatorios", stats.ok, Date.now() - t0, { scanned: stats.scanned, errors: stats.errors, monitoreo: monitoreo !== null }).catch(() => {});
   // Falla = las consultas de recordatorios fallaron o el cobro de pruebas se cortó con un error (cobros null).
   if (!stats.ok || cobros === null) await cronFailed("recordatorios", { errores: stats.errors, cobros: cobros !== null });
-  return NextResponse.json({ ...stats, retos, regalos, cobros, renovaciones, primerMes, testers, identidad, soporte, novedades, referidores, condominios, monitoreo, limpieza, supresion }, { status: stats.ok ? 200 : 500 });
+  return NextResponse.json({ ...stats, retos, regalos, cobros, renovaciones, testers, identidad, soporte, novedades, referidores, condominios, monitoreo, limpieza, supresion }, { status: stats.ok ? 200 : 500 });
 }

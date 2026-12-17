@@ -124,14 +124,12 @@ export default async function Referidores() {
       </section>
 
       <section className="space-y-3">
-        <SectionHeading id="ajustes" title="Ajustes del programa" desc="Aplican a los pagos nuevos. Comisiones de ONVO y Tilopay e IVA 13 % incluido en el precio: confirmados (oct 2026)." />
+        <SectionHeading id="ajustes" title="Ajustes del programa" desc="Aplican a los pagos nuevos. La comisión del procesador se descuenta antes de calcular la del referidor. IVA 13 % incluido en el precio." />
         <Example s={s} />
         <div className={`${panel} p-5`}>
           <ActionForm action={saveAffiliateSettings} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="ONVO: comisión (%)" htmlFor="onvo_fee_pct"><input id="onvo_fee_pct" name="onvo_fee_pct" type="number" step="0.01" min="0" max="20" defaultValue={s.onvo_fee_pct} className={inputSm} /></Field>
-            <Field label="ONVO: fijo por cobro ($)" htmlFor="onvo_fee_fixed"><input id="onvo_fee_fixed" name="onvo_fee_fixed" type="number" step="0.01" min="0" max="5" defaultValue={(s.onvo_fee_fixed_minor / 100).toFixed(2)} className={inputSm} /></Field>
-            <Field label="Tilopay: comisión (%)" htmlFor="tilopay_fee_pct"><input id="tilopay_fee_pct" name="tilopay_fee_pct" type="number" step="0.01" min="0" max="20" defaultValue={s.tilopay_fee_pct} className={inputSm} /></Field>
-            <Field label="Tilopay: fijo por cobro ($)" htmlFor="tilopay_fee_fixed"><input id="tilopay_fee_fixed" name="tilopay_fee_fixed" type="number" step="0.01" min="0" max="5" defaultValue={(s.tilopay_fee_fixed_minor / 100).toFixed(2)} className={inputSm} /></Field>
+            <Field label="Stripe: comisión (%)" htmlFor="fee_pct"><input id="fee_pct" name="fee_pct" type="number" step="0.01" min="0" max="20" defaultValue={s.fee_pct} className={inputSm} /></Field>
+            <Field label="Stripe: fijo por cobro ($)" htmlFor="fee_fixed"><input id="fee_fixed" name="fee_fixed" type="number" step="0.01" min="0" max="5" defaultValue={(s.fee_fixed_minor / 100).toFixed(2)} className={inputSm} /></Field>
             <Field label="Impuesto incluido en el precio (%)" htmlFor="tax_pct" hint="IVA de Costa Rica: 13 %"><input id="tax_pct" name="tax_pct" type="number" step="0.01" min="0" max="40" defaultValue={s.tax_pct} className={inputSm} /></Field>
             <Field label="Días de espera" htmlFor="hold_days" hint="Por reembolsos"><input id="hold_days" name="hold_days" type="number" min="0" max="120" defaultValue={s.hold_days} className={inputSm} /></Field>
             <Field label="Pago mínimo ($)" htmlFor="min_payout"><input id="min_payout" name="min_payout" type="number" step="0.01" min="0" max="1000" defaultValue={(s.min_payout_minor / 100).toFixed(2)} className={inputSm} /></Field>
@@ -150,20 +148,20 @@ export default async function Referidores() {
   );
 }
 
-/** Ejemplo con los ajustes actuales: Entreno mensual de $9.99 pagado con ONVO, en cada nivel. */
+/** Ejemplo con los ajustes actuales: Entreno mensual de $9.99 pagado con Stripe, en cada nivel. */
 function Example({ s }: { s: AffSettings }) {
   const gross = 999;
-  const base = commissionLine({ grossMinor: gross, provider: "onvo", activeCount: 0, settings: s });
+  const base = commissionLine({ grossMinor: gross, activeCount: 0, settings: s });
   return (
     <div className={`${panel} p-5 text-sm`}>
-      <h3 className="font-extrabold text-ink">Ejemplo: Entreno mensual de {usd(gross)} pagado con ONVO</h3>
+      <h3 className="font-extrabold text-ink">Ejemplo: Entreno mensual de {usd(gross)} pagado con Stripe</h3>
       <dl className="mt-2 grid gap-1 sm:max-w-md">
         <div className="flex justify-between gap-2"><dt className="text-muted">Pagó</dt><dd className="tabular-nums">{usd(gross)}</dd></div>
         <div className="flex justify-between gap-2"><dt className="text-muted">Sin IVA ({usd(gross)} / {1 + s.tax_pct / 100})</dt><dd className="tabular-nums">{usd(gross - base.tax)}</dd></div>
-        <div className="flex justify-between gap-2"><dt className="text-muted">Menos ONVO ({s.onvo_fee_pct} % de {usd(gross)} + {usd(s.onvo_fee_fixed_minor)})</dt><dd className="tabular-nums">−{usd(base.fee)}</dd></div>
+        <div className="flex justify-between gap-2"><dt className="text-muted">Menos Stripe ({s.fee_pct} % de {usd(gross)} + {usd(s.fee_fixed_minor)})</dt><dd className="tabular-nums">−{usd(base.fee)}</dd></div>
         <div className="flex justify-between gap-2 border-t border-line pt-1 font-bold text-ink"><dt>Base de la comisión</dt><dd className="tabular-nums">{usd(base.net)}</dd></div>
       </dl>
-      <p className="mt-3 text-muted">Comisión por ese pago: {s.tiers.slice(0, 4).map((t) => { const c = commissionLine({ grossMinor: gross, provider: "onvo", activeCount: t.min, settings: s }); return `${c.rate} % = ${usd(c.commission)}`; }).join(", ")}. Se redondea hacia abajo al centavo.</p>
+      <p className="mt-3 text-muted">Comisión por ese pago: {s.tiers.slice(0, 4).map((t) => { const c = commissionLine({ grossMinor: gross, activeCount: t.min, settings: s }); return `${c.rate} % = ${usd(c.commission)}`; }).join(", ")}. Se redondea hacia abajo al centavo.</p>
     </div>
   );
 }

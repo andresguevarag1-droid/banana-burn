@@ -3,9 +3,7 @@ import "server-only";
 // cuenta nueva con la misma tarjeta no la vuelve a ganar si esa tarjeta ya la recibió o ya pagó en otra cuenta.
 // Guardar la tarjeta nunca se bloquea por esto: solo se pierde la promoción. Solo service_role lee y escribe la tabla.
 //
-//   ONVO: la huella del procesador si la devuelve (no está documentada); si no, sha256 de marca + últimos 4 + vencimiento.
-//   Tilopay: no devuelve datos de la tarjeta fiables en la vuelta; se usa el token (si Tilopay da el mismo token a la misma
-//   tarjeta, se detecta; si no, no se pierde nada).
+//   La huella que da Stripe; si falta, sha256 de marca + últimos 4 + vencimiento.
 // Riesgo aceptado: dos tarjetas distintas con la misma marca, últimos 4 y vencimiento comparten huella (poco probable); en
 // ese caso la segunda cuenta solo pierde la promoción.
 import { createHash } from "node:crypto";
@@ -20,9 +18,8 @@ export type FingerprintInput = { provider: PayProvider; paymentMethodId: string;
 /** Huella de la tarjeta (sha256 en hex) o null si no hay datos suficientes. Pura. */
 export function cardFingerprint(c: FingerprintInput): string | null {
   if (c.providerFingerprint && /^[A-Za-z0-9_-]{6,200}$/.test(c.providerFingerprint)) return sha(`${c.provider}|fp|${c.providerFingerprint}`);
-  if (c.provider === "tilopay") return c.paymentMethodId ? sha(`tilopay|tok|${c.paymentMethodId}`) : null;
   if (!c.brand || !c.last4 || !c.expMonth || !c.expYear) return null;
-  return sha(`onvo|${c.brand}|${c.last4}|${c.expMonth}|${c.expYear}`);
+  return sha(`stripe|${c.brand}|${c.last4}|${c.expMonth}|${c.expYear}`);
 }
 
 const keyOf = (fp: string, userId: string) => `${fp}:${userId}`;

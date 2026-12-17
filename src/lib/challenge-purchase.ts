@@ -5,7 +5,6 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/supabase/admin";
 import type { Viewer } from "@/lib/supabase/server";
-import { getPaymentIntent as getOnvoIntent } from "@/lib/onvo";
 import { createPurchaseIntent, getPaymentIntent, isStripeConfigured, stripeOfferedTo } from "@/lib/stripe";
 import { customerFor } from "@/lib/stripe-billing";
 import { BillingError } from "@/lib/billing";
@@ -91,11 +90,11 @@ export type GrantResult = { status: "processed" | "ignored"; note: string; userI
 /**
  * Webhook: si el PaymentIntent corresponde a una compra de reto, la marca pagada y otorga el acceso. Idempotente.
  * Devuelve null si el cobro no es de un reto (el webhook sigue con la lógica de suscripciones).
- * Si el evento no trae el monto, se consulta el pago en su procesador (servidor a servidor): Stripe (pi_…) o, en compras viejas, ONVO.
+ * Si el evento no trae el monto, se consulta el pago en Stripe (servidor a servidor).
  */
 export async function grantChallengePurchase(
   db: SupabaseClient, paymentIntentId: string, amountMinor: number | null, currency: string | null,
-  fetchIntent: (id: string) => Promise<{ status?: string; amount?: number; currency?: string }> = (id) => (id.startsWith("pi_") ? getPaymentIntent(id) : getOnvoIntent(id)),
+  fetchIntent: (id: string) => Promise<{ status?: string; amount?: number; currency?: string }> = getPaymentIntent,
 ): Promise<GrantResult | null> {
   const { data } = await db.from("challenge_purchases").select("id,user_id,challenge_slug,status,amount_minor,currency,provider_payment_intent_id,created_at").eq("provider_payment_intent_id", paymentIntentId).maybeSingle();
   const row = data as PurchaseRow | null;

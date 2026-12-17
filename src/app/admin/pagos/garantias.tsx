@@ -8,7 +8,6 @@ import { resolveRefund } from "@/app/admin/garantia-actions";
 
 type Row = { id: number; user_id: string; provider: string; reference: string | null; plan: string; billing: string; amount_minor: number; paid_at: string; reason: string | null; requested_at: string };
 const PLAN: Record<string, string> = { entreno: "Entreno", completo: "Entreno + Nutrición" };
-const PANEL: Record<string, [string, string]> = { onvo: ["ONVO", "https://dashboard.onvopay.com"], tilopay: ["Tilopay", "https://app.tilopay.com"], stripe: ["Stripe", "https://dashboard.stripe.com/payments"] };
 
 export async function Garantias({ demo }: { demo: boolean }) {
   const db = demo ? null : adminClient();
@@ -29,13 +28,12 @@ export async function Garantias({ demo }: { demo: boolean }) {
         <Table caption="Solicitudes pendientes, la más antigua primero" minWidth={720}>
           <thead className="border-b border-line"><tr><Th>Persona</Th><Th>Plan</Th><Th className="text-right">Devolver</Th><Th>Dónde</Th><Th>Pedida</Th><Th>Motivo</Th><Th><span className="sr-only">Acciones</span></Th></tr></thead>
           <tbody>{rows.map((r) => {
-            const [name, url] = PANEL[r.provider] ?? [r.provider, "#"];
             return (
               <tr key={r.id} className={tr}>
                 <Td><Link href={`/admin/usuarios/${r.user_id}`} className="font-semibold text-ink underline decoration-ink/30 underline-offset-4">{names.get(r.user_id) ?? "Cuenta"}</Link></Td>
                 <Td>{PLAN[r.plan] ?? r.plan} {r.billing === "anual" ? "anual" : "mensual"}</Td>
                 <Td className="text-right font-bold tabular-nums">{money(r.amount_minor / 100)}</Td>
-                <Td><a href={url} target="_blank" rel="noopener noreferrer" className="underline">{name}</a>{r.reference && <span className="block text-xs text-muted break-all">{r.reference}</span>}</Td>
+                <Td><a href="https://dashboard.stripe.com/payments" target="_blank" rel="noopener noreferrer" className="underline">Stripe</a>{r.reference && <span className="block text-xs text-muted break-all">{r.reference}</span>}</Td>
                 <Td className="whitespace-nowrap">{fmtDateTime(r.requested_at)}</Td>
                 <Td className="text-muted">{r.reason ?? "Sin motivo"}</Td>
                 <Td className="whitespace-nowrap">

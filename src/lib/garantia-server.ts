@@ -1,12 +1,11 @@
 // #357: pedir la garantía de 7 días (Mi plan) y marcarla como reembolsada (/admin/pagos). service_role solo aquí.
 // Pedirla corta el plan en el momento (sin más cobros ni acceso) y deja la solicitud; el dinero lo devuelve el equipo a mano
-// en el panel del procesador, porque desde la app no se mueve dinero.
+// en el panel de Stripe, porque desde la app no se mueve dinero.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/supabase/admin";
 import type { Viewer } from "@/lib/supabase/server";
-import { BillingError, isIntroSub, recordAppEvent, syncProfilePlan, SUB_COLS } from "@/lib/billing";
-import { OnvoError, cancelSubscription } from "@/lib/onvo";
+import { BillingError, recordAppEvent, syncProfilePlan, SUB_COLS } from "@/lib/billing";
 import { amountMinorFor } from "@/lib/trial";
 import { guaranteeFor, type GuaranteeRequest, type GuaranteeSub } from "@/lib/garantia";
 import { enqueueAdminEvent, kickAdminDispatch } from "@/lib/admin-avisos-server";
@@ -33,7 +32,7 @@ export async function loadGuarantee(sb: SupabaseClient, userId: string, createdA
 
 /** Monto del primer cobro: el que guardó el cobro de la tarjeta (con su 50 %), o el precio del plan si no lo hay. */
 async function paidAmount(d: SupabaseClient, userId: string, plan: PlanId, billing: Billing, subRef: string | null = null): Promise<number> {
-  // #357: pagado en la página de Tilopay (sin trial_charges): el monto verificado de ese cobro.
+  // #357: pago de hoy (sin trial_charges): el monto verificado de ese cobro.
   if (subRef) {
     const { data: ev } = await d.from("payment_events").select("amount_minor").eq("provider_subscription_id", subRef).eq("type", "charge.approved").eq("status", "processed").order("id", { ascending: true }).limit(1);
     const m = Number((ev as { amount_minor: number | null }[] | null)?.[0]?.amount_minor ?? 0);
@@ -51,11 +50,11 @@ export async function requestGuarantee(v: Viewer, reason?: string | null, now = 
   if (g.state === "pedida") throw new BillingError("Ya pediste tu devolución. Te escribimos cuando quede hecha.", 409);
   if (g.state !== "disponible") throw new BillingError("La garantía de 7 días ya no aplica a tu plan. Si crees que es un error, escríbenos a hola@bananaburn.app.", 400);
   const { data: rows } = await d.from("subscriptions").select(SUB_COLS).eq("id", g.sub.id).maybeSingle();
-  const sub = rows as { id: number; provider: string; provider_subscription_id: string | null; plan: PlanId | null; billing: Billing | null } | null;
+  const sub = rows as { id: number; provider_subscription_id: string | null; plan: PlanId | null; billing: Billing | null } | null;
   if (!sub || !sub.plan || !sub.billing) throw new BillingError(NOT_READY, 500);
-  const provider = sub.provider === "tilopay" || sub.provider === "stripe" ? sub.provider : "onvo";
-  // Tilopay y Stripe (0081): el monto verificado de ese cobro. El equipo devuelve en el panel de ese procesador.
-  const amountMinor = await paidAmount(d, v.id, sub.plan, sub.billing, provider !== "onvo" ? sub.provider_subscription_id : null);
+  const provider = "stripe";
+  // El monto verificado de ese cobro. El equipo lo devuelve en el panel de Stripe.
+  const amountMinor = await paidAmount(d, v.id, sub.plan, sub.billing, sub.provider_subscription_id);
   const at = now.toISOString();
 
   // Primero la solicitud: si no queda registrada, no se corta nada (y la única por cuenta frena un doble toque).
@@ -69,12 +68,7 @@ export async function requestGuarantee(v: Viewer, reason?: string | null, now = 
     throw new BillingError(NOT_READY, 503);
   }
 
-  // Sin más cobros: en ONVO la suscripción recurrente se cancela allá; Tilopay y el primer mes con 50 % los renovamos nosotros.
-  if (sub.provider_subscription_id && provider === "onvo" && !isIntroSub(sub.provider_subscription_id)) {
-    try { await cancelSubscription(sub.provider_subscription_id); } catch (e) {
-      if (!(e instanceof OnvoError && e.status === 404)) log("no se pudo cancelar en ONVO: queda para el equipo", { userId: v.id, subscriptionId: sub.provider_subscription_id });
-    }
-  }
+  // Sin más cobros: las renovaciones las hace nuestro motor desde esta fila.
   await d.from("subscriptions").update({ status: "canceled", cancel_at_period_end: true, canceled_at: at, current_period_end: at, updated_at: at }).eq("id", sub.id);
   await syncProfilePlan(d, v.id);
   await recordAppEvent(d, `app.guarantee_requested:${sub.provider_subscription_id ?? sub.id}`, "app.guarantee_requested", v.id, sub.provider_subscription_id, { amount_minor: amountMinor, reason: reason?.slice(0, 200) ?? null });

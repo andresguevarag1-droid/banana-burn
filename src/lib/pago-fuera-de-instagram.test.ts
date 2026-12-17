@@ -25,7 +25,5 @@ describe("abrir el pago fuera de Instagram", () => {
   });
   it("eventos del paso, sin datos personales", () => {
     expect(cleanEvent({ name: "card_browser_ask", props: { where: "bienvenida" } })?.props).toEqual({ where: "bienvenida" });
-    expect(cleanEvent({ name: "card_tilopay_go", props: { where: "mi-plan", inapp: true } })?.props).toEqual({ where: "mi-plan", inapp: true });
-    expect(cleanEvent({ name: "card_tilopay_go", props: { where: "mi-plan" } })).toBeNull();
   });
 });

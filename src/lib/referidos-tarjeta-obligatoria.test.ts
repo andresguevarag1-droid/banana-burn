@@ -1,8 +1,9 @@
-// #333: referidos con tarjeta obligatoria, por las rutas de la app con ONVO y Tilopay simulados (como el simulacro de #313).
+// #333: referidos con tarjeta obligatoria, por las rutas de la app con Stripe simulado (como el simulacro de #313).
 // El enlace /r/<código> guarda quién lo trajo y el registro lo atribuye; dejar la tarjeta (día 0) NO avisa un pago; el cobro
 // real del día 8 llama a referral_paid una vez por cobro (anual si el plan es anual); si cancela antes del día 8 no hay cobro
 // ni aviso. Lo que hace la base con esos avisos (premio al tercero, una sola vez) está en referidos-tarjeta-obligatoria-sql.test.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { approved } from "./stripe-fixture";
 import { guardarTarjeta } from "./card-fixture";
 import { fakeDb } from "./fake-db";
 
@@ -17,20 +18,8 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {}, unstable_cache: (f: unknown) => f }));
-const onvo = vi.hoisted(() => ({
-  createChargedSubscription: vi.fn(), getPaymentMethod: vi.fn(), detachPaymentMethod: vi.fn(), cancelSubscription: vi.fn(),
-  listCustomerSubscriptions: vi.fn(), getSubscription: vi.fn(), createCustomer: vi.fn(),
-  createPaymentIntent: vi.fn(), confirmPaymentIntent: vi.fn(), getPaymentIntent: vi.fn(),
-}));
-vi.mock("@/lib/onvo", async (orig) => {
-  const real = await orig<typeof import("./onvo")>();
-  return { ...real, ...onvo, isOnvoConfigured: () => true, priceIdFor: (p: string, b: string) => `price_${p}_${b}` };
-});
-const tlp = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), consultOrder: vi.fn(), removeCardToken: vi.fn() }));
-vi.mock("@/lib/tilopay", async (orig) => {
-  const real = await orig<typeof import("./tilopay")>();
-  return { ...real, ...tlp, isTilopayConfigured: () => true };
-});
+const stripe = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), findIntentByOrder: vi.fn(), detachPaymentMethod: vi.fn() }));
+vi.mock("@/lib/stripe", async (orig) => ({ ...(await orig<typeof import("./stripe")>()), ...stripe, isStripeConfigured: () => true }));
 const mail = vi.hoisted(() => ({
   notifyInApp: vi.fn(async () => true), sendChargeCanceled: vi.fn(async () => ({ ok: true })), sendChargeReminder: vi.fn(async () => ({ ok: true })),
   sendPaymentFailed: vi.fn(async () => ({ ok: true })), sendTrialStarted: vi.fn(async () => ({ ok: true })), sendPaymentReceipt: vi.fn(async () => ({ ok: true })),
@@ -44,7 +33,6 @@ const { DAY_MS } = await import("./trial");
 const tb = await import("./trial-billing");
 const { attributeReferral } = await import("./referrals-server");
 const refRoute = await import("@/app/r/[code]/route");
-const webhookRoute = await import("@/app/api/pagos/webhook/route");
 const { accept: acepta } = await import("@/lib/consent-fixture");
 
 const FRIEND = "33333333-3333-4333-8333-333333333333";
@@ -69,8 +57,8 @@ function setup(country: string | null = "CR") {
 type F = ReturnType<typeof setup>;
 const paidCalls = (f: F) => f.rpcCalls.filter((c) => c.fn === "referral_paid");
 
-/** Llega por el enlace de quien invita, crea su cuenta (atribución) y deja la tarjeta de ONVO. */
-async function arriveAndSaveOnvoCard(f: F, billing: "mes" | "anual" = "mes") {
+/** Llega por el enlace de quien invita, crea su cuenta (atribución) y deja la tarjeta. */
+async function arriveAndSaveCard(f: F, billing: "mes" | "anual" = "mes") {
   clock(plus(CREATED, -0.001));
   const res = await refRoute.GET(new Request(`${ORIGIN}/r/tarj2345?utm_source=whatsapp`), { params: Promise.resolve({ code: "tarj2345" }) });
   expect(res.status).toBe(303);
@@ -90,51 +78,38 @@ async function arriveAndSaveOnvoCard(f: F, billing: "mes" | "anual" = "mes") {
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  for (const m of [...Object.values(onvo), ...Object.values(mail), ...Object.values(tlp)]) m.mockReset();
+  for (const m of [...Object.values(stripe), ...Object.values(mail)]) m.mockReset();
   for (const m of Object.values(mail)) m.mockResolvedValue({ ok: true } as never);
-  onvo.cancelSubscription.mockResolvedValue(null);
-  onvo.detachPaymentMethod.mockResolvedValue(null);
-  tlp.removeCardToken.mockResolvedValue(true);
+  stripe.detachPaymentMethod.mockResolvedValue(null);
   state.refCookie = null;
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
-  vi.stubEnv("ONVO_WEBHOOK_SECRET", "webhook-de-prueba");
-  vi.stubEnv("NEXT_PUBLIC_ONVO_PUBLISHABLE_KEY", "onvo_test_publishable");
   vi.stubEnv("REFERRAL_SECRET", "referidos-de-prueba");
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-describe("referido con tarjeta obligatoria (ONVO)", () => {
-  it("dejar la tarjeta no es un pago; el cobro del día 8 avisa el pago una vez, aunque el cron corra dos veces y llegue el webhook", async () => {
+describe("referido con tarjeta obligatoria", () => {
+  it("dejar la tarjeta no es un pago; el cobro del día 8 avisa el pago una vez, aunque el cron corra dos veces", async () => {
     const f = setup();
-    await arriveAndSaveOnvoCard(f);
+    await arriveAndSaveCard(f);
     expect(paidCalls(f)).toEqual([]);
 
     // Durante la prueba: sin cobro, sin aviso.
     clock(plus(CREATED, 6.9));
     await tb.sweepTrialCharges(new Date(), { skipReminders: true });
-    expect(onvo.createPaymentIntent).not.toHaveBeenCalled();
     expect(paidCalls(f)).toEqual([]);
 
-    onvo.createPaymentIntent.mockResolvedValue({ id: "pi_ref" });
-    onvo.confirmPaymentIntent.mockResolvedValue({ id: "pi_ref", status: "succeeded" });
-    onvo.getPaymentIntent.mockResolvedValue({ id: "pi_ref", status: "succeeded", amount: 499, currency: "USD", customerId: "cus_ref" });
+    stripe.chargeSavedCard.mockImplementation(approved);
     clock(DAY8);
     await tb.sweepTrialCharges(new Date(), { skipReminders: true });
     await tb.sweepTrialCharges(new Date(), { skipReminders: true });
-    expect(onvo.createPaymentIntent).toHaveBeenCalledOnce();
+    expect(stripe.chargeSavedCard).toHaveBeenCalledOnce();
     expect(f.tables.subscriptions[0]).toMatchObject({ status: "active", plan: "entreno" });
     expect(paidCalls(f)).toEqual([{ fn: "referral_paid", args: { p_user: FRIEND, p_annual: false } }]);
-
-    const evt = { type: "payment-intent.succeeded", data: { id: "pi_ref", amount: 499, currency: "USD", customerId: "cus_ref" } };
-    const hook = await webhookRoute.POST(new Request(`${ORIGIN}/api/pagos/webhook`, { method: "POST", headers: { "x-webhook-secret": "webhook-de-prueba" }, body: JSON.stringify(evt) }));
-    expect(hook.status).toBe(200);
-    // El webhook del mismo cobro no vuelve a activar ni a avisar (y si lo hiciera, la base lo cuenta una sola vez: 0064).
-    expect(paidCalls(f)).toHaveLength(1);
   });
 
   it("cancela antes del día 8: no hay cobro ni aviso de pago, así que no cuenta", async () => {
     const f = setup();
-    await arriveAndSaveOnvoCard(f);
+    await arriveAndSaveCard(f);
     clock(plus(CREATED, 3));
     await tb.cancelTrial(state.viewer!, false);
     expect(f.tables.trial_charges[0].status).toBe("canceled");
@@ -143,8 +118,7 @@ describe("referido con tarjeta obligatoria (ONVO)", () => {
     await tb.sweepTrialCharges(new Date(), { skipReminders: true });
     clock(plus(DAY8, 3));
     await tb.sweepTrialCharges(new Date(), { skipReminders: true });
-    expect(onvo.createPaymentIntent).not.toHaveBeenCalled();
-    expect(onvo.createChargedSubscription).not.toHaveBeenCalled();
+    expect(stripe.chargeSavedCard).not.toHaveBeenCalled();
     expect(f.tables.subscriptions).toEqual([]);
     expect(paidCalls(f)).toEqual([]);
   });

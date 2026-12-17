@@ -93,7 +93,7 @@ const planLabel = (plan: unknown, billing: unknown) => {
   if (!name) return null;
   return billing === "anual" ? `${name} anual` : billing === "mes" ? `${name} mensual` : name;
 };
-const providerLabel = (p: unknown) => (p === "tilopay" ? "Tilopay" : p === "onvo" ? "ONVO" : null);
+const providerLabel = (p: unknown) => (p === "stripe" ? "Stripe" : null);
 function seasonLabel(slug: unknown): string | null {
   const s = typeof slug === "string" ? parseSeasonSlug(slug) : null;
   return s ? `Temporada ${SPORTS[s.sport].name}` : null;

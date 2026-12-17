@@ -28,13 +28,13 @@ describe("semanas de Costa Rica", () => {
 
 describe("neto y porcentajes", () => {
   it("quita el IVA incluido y la comisión del procesador, marcada como estimada", () => {
-    // $9.99 / 1.13 = 8.8407; ONVO 9.99 × 3.9 % + 0.35 = 0.7396 → 8.10
-    expect(netUsd(999, "onvo")).toEqual({ gross: 9.99, net: 8.1, estimated: true });
-    // $4.99 / 1.13 = 4.4159; Tilopay 4.99 × 4.25 % + 0.35 = 0.5621 → 3.85
-    expect(netUsd(499, "tilopay")).toEqual({ gross: 4.99, net: 3.85, estimated: true });
+    // $9.99 / 1.13 = 8.8407; comisión 9.99 × 4.4 % + 0.30 = 0.7396 → 8.10
+    expect(netUsd(999)).toEqual({ gross: 9.99, net: 8.1, estimated: true });
+    // $4.99 / 1.13 = 4.4159; comisión 4.99 × 4.4 % + 0.30 = 0.5196 → 3.90
+    expect(netUsd(499)).toEqual({ gross: 4.99, net: 3.9, estimated: true });
   });
   it("usa la comisión guardada cuando existe", () => {
-    expect(netUsd(999, "onvo", 70)).toEqual({ gross: 9.99, net: 8.14, estimated: false });
+    expect(netUsd(999, 70)).toEqual({ gross: 9.99, net: 8.14, estimated: false });
   });
   it("% con un decimal; sin registrados o sin dato no hay %", () => {
     expect(pctOf(1, 3)).toBe(33.3);
@@ -63,8 +63,8 @@ describe("neto y porcentajes", () => {
   });
 });
 
-/** Semana del 2 nov: 1 anuncio que paga con tarjeta Tilopay, 1 de condominio que termina y deja tarjeta, 1 orgánico que solo ve Hoy.
- *  Semana del 26 oct: 1 que paga en el muro (suscripción ONVO). Fuera: staff, tester. */
+/** Semana del 2 nov: 1 anuncio que paga, 1 de condominio que termina y deja tarjeta, 1 orgánico que solo ve Hoy.
+ *  Semana del 26 oct: 1 que paga en el muro . Fuera: staff, tester. */
 const sample = (): FunnelRows => ({
   profiles: [
     { id: id(1), created_at: "2026-11-03T15:00:00Z", role: "free", country: "CO" },
@@ -91,10 +91,10 @@ const sample = (): FunnelRows => ({
     { user_id: id(1), status: "succeeded", amount_minor: 499 },
     { user_id: id(2), status: "scheduled", amount_minor: 499 },
   ],
-  methods: [{ user_id: id(1), provider: "tilopay", status: "active" }],
+  methods: [{ user_id: id(1), provider: "stripe", status: "active" }],
   subs: [
-    { user_id: id(4), provider: "onvo", status: "active", plan: "entreno", billing: "mes", current_period_end: "2026-12-01T00:00:00Z", cancel_at_period_end: false },
-    { user_id: id(3), provider: "onvo", status: "incomplete", plan: "entreno", billing: "mes", current_period_end: null, cancel_at_period_end: false },
+    { user_id: id(4), provider: "stripe", status: "active", plan: "entreno", billing: "mes", current_period_end: "2026-12-01T00:00:00Z", cancel_at_period_end: false },
+    { user_id: id(3), provider: "stripe", status: "incomplete", plan: "entreno", billing: "mes", current_period_end: null, cancel_at_period_end: false },
   ],
 });
 
@@ -150,9 +150,9 @@ describe("cohortes por semana de registro", () => {
     expect(t[0]).toEqual({
       week: "2026-11-02", registrados: 3,
       steps: { hoy: 3, open: 2, firstView: 2, firstSet: 2, finished: 2, second: 1, third: 1, card: 2, paid: 1 },
-      net: 3.85, estimated: true,
+      net: 3.9, estimated: true,
     });
-    // Pago en el muro de planes: precio de lista $9.99 con ONVO.
+    // Pago en el muro de planes: precio de lista $9.99.
     expect(t[1]).toMatchObject({ week: "2026-10-26", registrados: 1, steps: { paid: 1, card: 0, finished: 0 }, net: 8.1 });
     expect(t.slice(2).every((r) => r.registrados === 0 && r.net === 0)).toBe(true);
   });
@@ -174,21 +174,20 @@ describe("cohortes por semana de registro", () => {
     ];
     const t = cohortTable(buildAccounts(r, NOW), weeks)[0];
     expect(t.steps).toMatchObject({ card: 2, paid: 1 });
-    expect(t.net).toBe(3.85);
+    expect(t.net).toBe(3.9);
   });
 
-  it("con un método inactivo y uno activo cuenta la tarjeta y usa el procesador del activo", () => {
+  it("con un método inactivo y uno activo cuenta la tarjeta una vez", () => {
     const r = sample();
     r.methods = [
-      { user_id: id(1), provider: "onvo", status: "inactive" },
-      { user_id: id(1), provider: "tilopay", status: "active" },
-      { user_id: id(3), provider: "onvo", status: "active" },
-      { user_id: id(3), provider: "onvo", status: "inactive" },
+      { user_id: id(1), provider: "stripe", status: "inactive" },
+      { user_id: id(1), provider: "stripe", status: "active" },
+      { user_id: id(3), provider: "stripe", status: "active" },
+      { user_id: id(3), provider: "stripe", status: "inactive" },
     ];
     const t = cohortTable(buildAccounts(r, NOW), weeks)[0];
     expect(t.steps.card).toBe(3);
-    // $4.99 con Tilopay: 4.99 / 1.13 - (4.99 * 0.0425 + 0.35) = 3.85 (con ONVO sería 3.87).
-    expect(t.net).toBe(3.85);
+    expect(t.net).toBe(3.9);
   });
 
   it("una fuente que falla deja sus columnas en sin dato, nunca en cero", () => {

@@ -388,7 +388,7 @@ async function loadSubs(v: Viewer) {
   const all = (data ?? []) as SubRow[];
   const ids = all.map((s) => s.user_id!).filter(Boolean);
   const [names, plans] = await Promise.all([profileNames(sb, ids), profilePlans(sb, ids)]);
-  // Cobros rechazados: eventos de ONVO guardados por el webhook (payment_events).
+  // Cobros rechazados: eventos guardados (payment_events).
   const [pay, why] = await Promise.all([
     sb.from("payment_events").select("id,user_id,amount_minor,type,note,received_at").ilike("type", "%failed%").order("received_at", { ascending: false }).limit(50),
     // Motivo guardado de cada suscripción que no se completó (#296): el más reciente por suscripción.

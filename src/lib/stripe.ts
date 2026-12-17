@@ -15,7 +15,7 @@ import "server-only";
 //                  con Idempotency-Key = la orden: repetirlo dentro de 24 h devuelve el MISMO cobro. Después cobraría otra
 //                  vez: un cobro por confirmar se busca por su orden (findIntentByOrder).
 //   Webhook        cabecera Stripe-Signature "t=…,v1=…" = HMAC-SHA256(secreto, "t.cuerpo").
-// Regla de oro (igual que Tilopay): solo lo que Stripe responde servidor a servidor (o un webhook firmado) da acceso.
+// Regla de oro: solo lo que Stripe responde servidor a servidor (o un webhook firmado) da acceso.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Role } from "./supabase/server";
 import { isStaff } from "./admin-perms";
@@ -271,7 +271,7 @@ export function parseEvent(raw: string): StripeEvent | null {
 
 // ───────────────────────── Identificadores ─────────────────────────
 
-/** subscriptions.provider_subscription_id de un plan con Stripe: "str:<orden>" (como "tlp:" en Tilopay). */
+/** subscriptions.provider_subscription_id de un plan con Stripe: "str:<orden>". */
 export const stripeSubId = (order: string) => `str:${order}`;
 export const orderFromSubId = (subId: string | null | undefined) => (subId?.startsWith("str:") ? subId.slice(4) : null);
 /** Orden del pago de hoy: "bbs-<nonce>" (o "bbsp-" con el 50 % del primer mes). */

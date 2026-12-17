@@ -32,8 +32,8 @@ export const RULES = {
   "auth:pase": { windows: [{ sec: 10 * MIN, max: 10 }], db: true, msg: SLOW },
   // ── Embudo (/api/track): un evento por clic; solo en memoria (una escritura en la base por evento costaría más).
   "track": { windows: [{ sec: MIN, max: 120 }], db: false, msg: SLOW },
-  // ── Webhook de ONVO, por IP del procesador. Muy por encima de cualquier ráfaga real (cobros del día, reintentos):
-  // ONVO reintenta con espera cualquier respuesta que no sea 2xx, así que un 429 solo atrasa la entrega, no la pierde.
+  // ── Webhook de Stripe, por IP del procesador. Muy por encima de cualquier ráfaga real (cobros del día, reintentos):
+  // Stripe reintenta con espera cualquier respuesta que no sea 2xx, así que un 429 solo atrasa la entrega, no la pierde.
   // Solo en memoria: el camino de los pagos no depende de una consulta extra.
   "pagos:webhook": { windows: [{ sec: MIN, max: 600 }], db: false, msg: SLOW },
   // ── Despachador de avisos al dueño (lo llama la base con pg_net): un solo contador para todas las instancias.

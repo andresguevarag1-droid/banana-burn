@@ -7,7 +7,7 @@
 //   - Guardar la tarjeta es opcional y nunca alarga la prueba: el primer cobro es al final de la prueba (alta + 7 días) o
 //     al fin de la beta para las cuentas de la beta. Quien la guarda antes de ese cobro y nunca pagó recibe 50 % de
 //     descuento en su PRIMER MES (solo plan mensual; el anual va a precio normal). Una sola vez por cuenta.
-//   - La tarjeta se GUARDA (no se cobra). ONVO no documenta pruebas nativas, así que el primer cobro lo programamos
+//   - La tarjeta se GUARDA (no se cobra). El primer cobro lo programamos
 //     nosotros (trial_charges).
 //   - Si el cobro del día 7 falla (#328): hasta 3 intentos automáticos (el del día, día +1 y día +3, con el cron de las 00:20
 //     de Costa Rica), un aviso distinto por intento y el acceso sigue hasta el segundo rechazo (gracia). Después, muro.
@@ -33,9 +33,9 @@ export const AUTO_ATTEMPTS = 3;
 export const GRACE_DAYS = 3;
 /** Intentos máximos en total (día 7, día 8 y algunos con tarjetas nuevas). Igual que el CHECK de 0026. */
 export const MAX_ATTEMPTS = 6;
-/** Un intento que lleva más de esto en "cobrando" se cayó a la mitad: pasa a "por confirmar" y se reconcilia con ONVO. */
+/** Un intento que lleva más de esto en "cobrando" se cayó a la mitad: pasa a "por confirmar" y se reconcilia con Stripe. */
 export const STALE_CHARGING_MS = 10 * 60_000;
-/** Si ONVO no muestra la suscripción de un intento "por confirmar" después de esto, el intento no llegó: se reprograma. */
+/** Si Stripe no muestra el cobro de un intento "por confirmar" después de esto, el intento no llegó: se reprograma. */
 export const UNKNOWN_GIVE_UP_MS = 30 * 60_000;
 
 export type ChargeKind = "prueba" | "beta" | "inmediato";
@@ -72,7 +72,7 @@ export type TrialChargeRow = {
   promo?: Promo | null;
 };
 
-/** Lo que la persona puede leer de su tarjeta (0026: sin IDs de ONVO). */
+/** Lo que la persona puede leer de su tarjeta (0026: sin IDs de Stripe). */
 export type CardRow = { brand: string | null; last4: string | null; exp_month: number | null; exp_year: number | null; status: "active" | "disconnected" };
 
 const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) : NaN);
@@ -129,7 +129,7 @@ export const promoFor = (kind: ChargeKind, paidBefore: boolean, offer = false): 
 
 /** Clave de idempotencia de la prueba: una por persona y para siempre (UNIQUE en 0026). */
 export const idemKeyFor = (userId: string) => `trial:${userId}`;
-/** Clave de cada intento de cobro: la lleva la suscripción de ONVO en `metadata` para reconocerla después de un corte. */
+/** Clave de cada intento de cobro: identifica sus avisos. */
 export const attemptKeyFor = (row: Pick<TrialChargeRow, "idem_key" | "attempts">) => `${row.idem_key}:${row.attempts}`;
 
 /** Fin del acceso gratis de las cuentas de la beta: 7 días después del lanzamiento (BETA_GRACE_UNTIL, 0045). */

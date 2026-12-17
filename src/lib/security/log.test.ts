@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { errInfo } from "./log";
-import { OnvoError } from "@/lib/onvo";
+import { StripeError } from "@/lib/stripe";
 
 describe("errInfo (logs sin datos personales)", () => {
   it("de un error del procesador solo deja tipo y estado, nunca el cuerpo", () => {
-    const e = new OnvoError("Customer ana@correo.com already exists", 409, { email: "ana@correo.com", name: "Ana Pérez" });
+    const e = new StripeError("Customer ana@correo.com already exists", 409);
     const out = JSON.stringify(errInfo(e));
     expect(out).not.toMatch(/ana@correo\.com|Ana/);
-    expect(errInfo(e)).toEqual({ name: "OnvoError", status: 409 });
+    expect(errInfo(e)).toEqual({ name: "StripeError", status: 409 });
   });
   it("errores de PostgREST: solo el código", () => {
     const pg = { code: "23505", message: "duplicate", details: "Key (email)=(ana@correo.com) already exists." };

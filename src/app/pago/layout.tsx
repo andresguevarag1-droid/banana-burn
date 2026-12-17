@@ -11,7 +11,7 @@ export default function PagoLayout({ children }: { children: React.ReactNode }) 
       <header className="border-b border-line/60 bg-paper/80 backdrop-blur-xl">
         <nav className="mx-auto max-w-xl h-16 px-4 flex items-center justify-between gap-3" aria-label="Pago">
           <Logo href="/app" />
-          {/* En pantallas angostas se parte en dos líneas parejas («Pago seguro» / «con ONVO Pay»), nunca con «Pay» suelto. */}
+          {/* En pantallas angostas se parte en dos líneas parejas («Pago seguro» / «y cifrado»). */}
           <span className="min-w-0 text-right text-xs font-semibold leading-tight text-muted"><ShieldCheck weight="duotone" className="mr-1.5 inline size-4 align-[-4px] text-peel" />Pago seguro <span className="whitespace-nowrap">y cifrado</span></span>
         </nav>
       </header>

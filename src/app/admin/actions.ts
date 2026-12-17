@@ -316,7 +316,7 @@ export async function setSuspended(_: ActionState, fd: FormData): Promise<Action
 }
 
 /**
- * Borra una cuenta desde el panel con la MISMA secuencia que el borrado del usuario (cancela cobros en ONVO,
+ * Borra una cuenta desde el panel con la MISMA secuencia que el borrado del usuario (quita la tarjeta en Stripe,
  * borra fotos y luego el usuario en Auth). La auditoría se escribe ANTES de borrar; si no se puede auditar, no se borra.
  */
 export async function deleteUserAccount(_: ActionState, fd: FormData): Promise<ActionState> {

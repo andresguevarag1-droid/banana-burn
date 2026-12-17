@@ -37,15 +37,14 @@ export async function createdAtOf(db: SupabaseClient, userId: string): Promise<s
   return (data as { created_at?: string | null } | null)?.created_at ?? null;
 }
 
-/** 0066: ¿la cuenta tiene tarjeta activa de ONVO y su primer cobro programado (lo que pide un condominio con tarjeta)? */
+/** 0066: ¿la cuenta tiene tarjeta activa en Stripe y su primer cobro programado (lo que pide un condominio con tarjeta)? */
 export async function condoCardReady(db: SupabaseClient, userId: string): Promise<boolean> {
   const [{ data: pm }, { data: ch }] = await Promise.all([
     db.from("payment_methods").select("status,provider").eq("user_id", userId).maybeSingle(),
     db.from("trial_charges").select("status").eq("user_id", userId).maybeSingle(),
   ]);
-  // Tilopay no cuenta: su token viene del navegador sin verificar y daría el acceso gratis sin una tarjeta real.
   const card = pm as { status?: string; provider?: string | null } | null;
-  return card?.status === "active" && card.provider !== "tilopay" && (ch as { status?: string } | null)?.status === "scheduled";
+  return card?.status === "active" && card.provider === "stripe" && (ch as { status?: string } | null)?.status === "scheduled";
 }
 
 /**

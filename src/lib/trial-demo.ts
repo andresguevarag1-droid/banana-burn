@@ -1,4 +1,4 @@
-// Modo demo (sin Supabase): estados de ejemplo de la tarjeta y del primer cobro, para ver cada pantalla sin llamar a ONVO.
+// Modo demo (sin Supabase): estados de ejemplo de la tarjeta y del primer cobro, para ver cada pantalla sin llamar a Stripe.
 // /app/suscripcion?demo=beta|prueba|nueva|fallo|procesando|cancelado|vencida. Sin parámetro: "beta" durante la beta y "prueba" después.
 import { BETA_GRACE_UNTIL, betaLive } from "./plans";
 import { DAY_MS, amountMinorFor, cardStepFor, firstChargeMinor, chargeView, type CardStep, type ChargeView, type TrialChargeRow } from "./trial";

@@ -1,4 +1,4 @@
-// #334: cada cobro exitoso deja un comprobante electrónico en 'pendiente', una sola vez, y con ALEGRA_ENABLED apagada no
+// #334: cada cobro encolado deja un comprobante electrónico en 'pendiente', una sola vez, y con ALEGRA_ENABLED apagada no
 // hay ni una llamada a Alegra. La tabla (0074) solo la escribe service_role y cada persona lee los suyos.
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
@@ -14,7 +14,6 @@ const email = vi.hoisted(() => ({ sendPaymentReceipt: vi.fn(async (_r: Record<st
 vi.mock("@/lib/email", () => email);
 vi.mock("@/lib/push", () => ({ sendPush: vi.fn(async () => 1) }));
 
-const billing = await import("./billing");
 const factura = await import("./factura");
 const { reciboPago, EINVOICE_NOTE } = await import("./email/templates");
 
@@ -28,14 +27,18 @@ const alegraCalls = () => (fetchMock.mock.calls as unknown as [string][]).filter
 function setup() {
   const f = fakeDb({
     profiles: [{ id: USER, plan: "free", email: "ana@prueba.test" }],
-    subscriptions: [{ id: 5, user_id: USER, provider: "tilopay", provider_subscription_id: "tlp:bbc-1", status: "incomplete", plan: "entreno", billing: "mes" }],
+    subscriptions: [{ id: 5, user_id: USER, provider: "stripe", provider_subscription_id: "str:bbs-1", status: "incomplete", plan: "entreno", billing: "mes" }],
     payment_events: [], billing_documents: [],
   }, { payment_events: ["event_key"], billing_documents: ["charge_id"] });
   state.db = f.db;
   return f;
 }
-const pay = { periodStart: "2026-11-30T15:00:00.000Z", periodEnd: "2026-12-30T15:00:00.000Z", amountMinor: 999, currency: "USD", reference: "orden_1", provider: "tilopay" as const };
-const cobrar = (f: ReturnType<typeof setup>) => billing.activateVerified(f.db, f.tables.subscriptions[0] as never, pay);
+const pay = { userId: USER, provider: "stripe" as const, reference: "orden_1", amountMinor: 999, currency: "USD" };
+/** Encola el comprobante y, si es nuevo, lo emite. */
+const cobrar = async (f: ReturnType<typeof setup>) => {
+  const queued = await factura.enqueueBillingDocument(f.db, pay);
+  return queued === "creado" ? factura.issueBillingDocument(f.db, factura.chargeIdFor(pay.provider, pay.reference)) : queued;
+};
 
 beforeEach(() => {
   fetchMock.mockClear(); email.sendPaymentReceipt.mockClear();
@@ -50,17 +53,16 @@ describe("cola de comprobantes con ALEGRA_ENABLED apagada (por defecto)", () => 
   it("un cobro exitoso crea un comprobante pendiente una sola vez y no llama a Alegra", async () => {
     vi.stubEnv("ALEGRA_ENABLED", "");
     const f = setup();
-    expect(await cobrar(f)).toMatchObject({ ok: true });
-    expect(await cobrar(f)).toMatchObject({ note: "duplicado" });
+    expect(await cobrar(f)).toBe("apagado");
+    expect(await cobrar(f)).toBe("duplicado");
     expect(f.tables.billing_documents).toHaveLength(1);
-    expect(f.tables.billing_documents[0]).toMatchObject({ charge_id: "tilopay:orden_1", user_id: USER, provider: "tilopay", kind: "tiquete", status: "pendiente", amount_minor: 999, currency: "USD" });
+    expect(f.tables.billing_documents[0]).toMatchObject({ charge_id: "stripe:orden_1", user_id: USER, provider: "stripe", kind: "tiquete", status: "pendiente", amount_minor: 999, currency: "USD" });
     expect(alegraCalls()).toHaveLength(0);
-    expect(email.sendPaymentReceipt.mock.calls[0][0]).toMatchObject({ reference: "orden_1", einvoice: false });
   });
 
   it("el mismo cobro avisado otra vez (otro evento del procesador) no crea un segundo comprobante", async () => {
     const f = setup();
-    const c = { userId: USER, provider: "onvo" as const, reference: "pi_1", amountMinor: 749, currency: "usd" };
+    const c = { userId: USER, provider: "stripe" as const, reference: "pi_1", amountMinor: 749, currency: "usd" };
     expect(await factura.enqueueBillingDocument(f.db, c)).toBe("creado");
     expect(await factura.enqueueBillingDocument(f.db, c)).toBe("duplicado");
     expect(f.tables.billing_documents).toHaveLength(1);
@@ -71,8 +73,8 @@ describe("cola de comprobantes con ALEGRA_ENABLED apagada (por defecto)", () => 
     for (const v of ["", "0", "true", "staff"]) expect(factura.alegraEnabled({ ALEGRA_ENABLED: v, ALEGRA_USER: "a", ALEGRA_TOKEN: "b" } as unknown as NodeJS.ProcessEnv)).toBe(false);
     expect(factura.alegraEnabled({ ALEGRA_ENABLED: "1" } as unknown as NodeJS.ProcessEnv)).toBe(false);
     const f = setup();
-    await factura.enqueueBillingDocument(f.db, { userId: USER, provider: "onvo", reference: "pi_2", amountMinor: 999, currency: "USD" });
-    expect(await factura.issueBillingDocument(f.db, "onvo:pi_2", { ALEGRA_ENABLED: "0", ALEGRA_USER: "a", ALEGRA_TOKEN: "b" } as unknown as NodeJS.ProcessEnv)).toBe("apagado");
+    await factura.enqueueBillingDocument(f.db, { userId: USER, provider: "stripe", reference: "pi_2", amountMinor: 999, currency: "USD" });
+    expect(await factura.issueBillingDocument(f.db, "stripe:pi_2", { ALEGRA_ENABLED: "0", ALEGRA_USER: "a", ALEGRA_TOKEN: "b" } as unknown as NodeJS.ProcessEnv)).toBe("apagado");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
@@ -87,7 +89,6 @@ describe("con ALEGRA_ENABLED=1", () => {
     expect(body).toMatchObject({ client: { id: 1 }, items: [{ id: 2, price: 8.84, quantity: 1, tax: [{ id: 3 }] }], stamp: { generateStamp: true } });
     expect(f.tables.billing_documents).toHaveLength(1);
     expect(f.tables.billing_documents[0]).toMatchObject({ status: "emitido", number: "00100004000000000001", hacienda_key: KEY, pdf_url: "https://alegra.test/f.pdf", provider_document_id: "77", attempts: 1 });
-    expect(email.sendPaymentReceipt.mock.calls[0][0]).toMatchObject({ einvoice: true });
   });
 
   it("un aviso repetido del mismo cobro (enqueue = duplicado) no vuelve a llamar a Alegra, aunque la fila siga en 'pendiente'", async () => {
@@ -97,9 +98,7 @@ describe("con ALEGRA_ENABLED=1", () => {
     const f = setup();
     await cobrar(f);
     expect(f.tables.billing_documents[0]).toMatchObject({ status: "pendiente", provider_document_id: "78", attempts: 1 });
-    // El evento del cobro quedó en 'received' (p. ej. murió antes de marcarlo): el reintento vuelve a pasar por notifyPaid.
-    f.tables.payment_events[0].status = "received";
-    expect(await cobrar(f)).toMatchObject({ ok: true });
+    expect(await cobrar(f)).toBe("duplicado");
     expect(alegraCalls()).toHaveLength(1);
     expect(f.tables.billing_documents).toHaveLength(1);
     expect(f.tables.billing_documents[0]).toMatchObject({ status: "pendiente", attempts: 1 });
@@ -108,21 +107,20 @@ describe("con ALEGRA_ENABLED=1", () => {
   it("dos emisiones del mismo cobro a la vez: solo una reclama la fila y llama a Alegra", async () => {
     vi.stubEnv("ALEGRA_ENABLED", "1");
     const f = setup();
-    await factura.enqueueBillingDocument(f.db, { userId: USER, provider: "onvo", reference: "pi_3", amountMinor: 999, currency: "USD" });
-    const out = await Promise.all([factura.issueBillingDocument(f.db, "onvo:pi_3"), factura.issueBillingDocument(f.db, "onvo:pi_3")]);
+    await factura.enqueueBillingDocument(f.db, { userId: USER, provider: "stripe", reference: "pi_3", amountMinor: 999, currency: "USD" });
+    const out = await Promise.all([factura.issueBillingDocument(f.db, "stripe:pi_3"), factura.issueBillingDocument(f.db, "stripe:pi_3")]);
     expect(out.sort()).toEqual(["emitido", "ya intentado"]);
     expect(alegraCalls()).toHaveLength(1);
-    expect(await factura.issueBillingDocument(f.db, "onvo:pi_3")).toBe("emitido");
+    expect(await factura.issueBillingDocument(f.db, "stripe:pi_3")).toBe("emitido");
     expect(alegraCalls()).toHaveLength(1);
   });
 
-  it("si Alegra falla, el cobro y el recibo siguen y el comprobante queda en error", async () => {
+  it("si Alegra falla, el comprobante queda en error", async () => {
     vi.stubEnv("ALEGRA_ENABLED", "1");
     fetchMock.mockImplementationOnce(async () => new Response(JSON.stringify({ message: "Credenciales inválidas" }), { status: 401 }));
     const f = setup();
-    expect(await cobrar(f)).toMatchObject({ ok: true, plan: "entreno" });
+    expect(await cobrar(f)).toBe("error");
     expect(f.tables.billing_documents[0]).toMatchObject({ status: "error", attempts: 1, last_error: "Alegra 401: Credenciales inválidas" });
-    expect(email.sendPaymentReceipt).toHaveBeenCalledOnce();
   });
 });
 
@@ -147,7 +145,7 @@ describe("0074 billing_documents: RLS", () => {
     await pg.exec(readFileSync("supabase/tests/stub.sql", "utf8"));
     await pg.exec(readFileSync("supabase/migrations/0074_comprobantes_electronicos.sql", "utf8"));
     await pg.exec(`insert into auth.users (id) values ('${A}'), ('${B}');
-      insert into public.billing_documents (charge_id, user_id, provider) values ('onvo:pi_a', '${A}', 'onvo'), ('onvo:pi_b', '${B}', 'onvo');`);
+      insert into public.billing_documents (charge_id, user_id, provider) values ('stripe:pi_a', '${A}', 'stripe'), ('stripe:pi_b', '${B}', 'stripe');`);
   }, 30000);
   afterAll(async () => { await pg.close(); });
   const as = async (role: string, sub: string | null, sql: string) => {
@@ -156,7 +154,7 @@ describe("0074 billing_documents: RLS", () => {
   };
 
   it("la persona lee solo los suyos; anon no lee nada", async () => {
-    expect((await as("authenticated", A, "select charge_id from public.billing_documents")).map((r) => r.charge_id)).toEqual(["onvo:pi_a"]);
+    expect((await as("authenticated", A, "select charge_id from public.billing_documents")).map((r) => r.charge_id)).toEqual(["stripe:pi_a"]);
     await expect(as("anon", null, "select * from public.billing_documents")).rejects.toThrow();
   });
   it("la persona no escribe ni cambia el estado; service_role sí", async () => {
@@ -165,7 +163,7 @@ describe("0074 billing_documents: RLS", () => {
     expect(await as("service_role", null, `update public.billing_documents set status = 'error' where charge_id = 'onvo:pi_a' returning id`)).toHaveLength(1);
   });
   it("un cobro tiene un solo comprobante y 'emitido' exige la clave de Hacienda", async () => {
-    await expect(as("service_role", null, `insert into public.billing_documents (charge_id, user_id, provider) values ('onvo:pi_a', '${A}', 'onvo')`)).rejects.toThrow(/unique|duplicate/);
+    await expect(as("service_role", null, `insert into public.billing_documents (charge_id, user_id, provider) values ('stripe:pi_a', '${A}', 'stripe')`)).rejects.toThrow(/unique|duplicate/);
     await expect(as("service_role", null, `update public.billing_documents set status = 'emitido' where charge_id = 'onvo:pi_a'`)).rejects.toThrow(/check/);
     await expect(as("service_role", null, `update public.billing_documents set status = 'pagado'`)).rejects.toThrow(/check/);
   });

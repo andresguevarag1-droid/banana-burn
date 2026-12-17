@@ -2,7 +2,7 @@
 
 /**
  * Lo mínimo para diagnosticar un error: tipo, estado HTTP y código. Nunca el mensaje completo ni el cuerpo de la
- * respuesta: los errores de ONVO, Resend o PostgREST pueden repetir el correo, el nombre o los valores de la fila.
+ * respuesta: los errores de Stripe, Resend o PostgREST pueden repetir el correo, el nombre o los valores de la fila.
  */
 export function errInfo(e: unknown): { name: string; status?: number; code?: string } {
   if (!e || typeof e !== "object") return { name: typeof e };

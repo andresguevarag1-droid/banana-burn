@@ -22,7 +22,7 @@ describe("revisión del bundle del cliente", () => {
     expect(scan([{ path: "static/chunks/a.js", text: `${min}process.env.SUPABASE_SERVICE_ROLE_KEY` }]).join()).toMatch(/SUPABASE_SERVICE_ROLE_KEY/);
   });
   it("detecta prefijos de llaves reales", () => {
-    expect(scan([{ path: "static/chunks/a.js", text: `${min}"onvo_live_secret_key_abc"` }]).length).toBe(1);
+    expect(scan([{ path: "static/chunks/a.js", text: `${min}"sk_live_abcdefgh1234"` }]).length).toBe(1);
     expect(scan([{ path: "static/chunks/a.js", text: `${min}"sk-ant-api03-xyz"` }]).length).toBe(1);
   });
   it("detecta JavaScript sin minificar", () => {

@@ -37,7 +37,7 @@ suscripcion as (
   from public.subscriptions s cross join parametros q
   where (s.status = 'active' or (s.status = 'canceled' and s.cancel_at_period_end))
     and s.current_period_end > q.observado_en
-    and s.provider in ('onvo', 'tilopay')
+    and s.provider in ('onvo', 'tilopay', 'stripe')
   order by s.user_id, s.current_period_end desc
 ),
 personas as (
@@ -58,7 +58,7 @@ personas as (
     -- Fecha del primer pago, como en rentabilidad-semanal.sql.
     case when t.status = 'succeeded' then coalesce(t.last_attempt_at, t.updated_at)
       else (select min(s2.created_at) from public.subscriptions s2
-        where s2.user_id = c.id and s2.provider in ('onvo', 'tilopay')) end as pagado_en,
+        where s2.user_id = c.id and s2.provider in ('onvo', 'tilopay', 'stripe')) end as pagado_en,
     exists (select 1 from cortesia k where k.user_id = c.id) as cortesia,
     exists (select 1 from public.funnel_events e
       where e.user_id = c.id and e.name = 'card_banner_view'

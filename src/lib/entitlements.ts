@@ -2,7 +2,7 @@
 // Política (decidida por el dueño):
 //   - Hasta BETA_ENDS_AT (1 nov 2026, beta): todo gratis para todos, sin tarjeta.
 //   - Desde BETA_ENDS_AT: prueba gratis de TRIAL_DAYS días con TODO incluido, SOLO para cuentas nuevas y con la tarjeta
-//     guardada en ONVO; el día 7 se cobra el plan elegido (trial.ts, trial-billing.ts, 0026). Las cuentas de la beta no
+//     guardada en Stripe; el día 7 se cobra el plan elegido (trial.ts, trial-billing.ts, 0026). Las cuentas de la beta no
 //     tienen días extra: muro hasta que guardan tarjeta y pagan.
 //   - Después: plan "entreno" = entreno, coach, comunidad, retos y progreso; plan "completo" = todo (incluye nutrición y Banana Shield).
 //   - Cortesías vigentes (source 'cortesia') y staff = completo.
@@ -19,7 +19,7 @@ import { cache } from "react";
 import { createClient, STAFF, type Role, type Viewer } from "@/lib/supabase/server";
 import { adminClient } from "@/lib/supabase/admin";
 import { BETA_ENDS_AT, type Billing, type PlanId } from "@/lib/plans";
-import { profilePlanFor } from "@/lib/onvo";
+import { profilePlanFor } from "@/lib/plan-period";
 import { APP_LOCKED_MSG, NUTRITION_LOCKED_MSG, type Need } from "@/lib/plan-access";
 import { bestLiveComp, compChainEnd, compPlan } from "@/lib/gifts";
 import { cardRequiredFor } from "@/lib/card-required";
@@ -54,7 +54,7 @@ export type Entitlements = {
   endsAt?: string;
   /** Fin del acceso continuo por cortesías y regalos (incluye regalos apilados que siguen). ISO. */
   compEndsAt?: string;
-  /** ¿El plan viene de una suscripción de ONVO (vs. cortesía, staff o asignado a mano)? */
+  /** ¿El plan viene de una suscripción pagada (vs. cortesía, staff o asignado a mano)? */
   fromSubscription: boolean;
   /** Invitación anual: solo mensual pagado con al menos 20 días desde el inicio pagado. */
   annualUpsell?: boolean;
@@ -80,7 +80,7 @@ export type SubscriptionRow = {
   current_period_start: string | null;
   current_period_end: string | null;
   created_at: string;
-  /** 'onvo' o 'tilopay' (0042). Puede no venir en selects viejos. */
+  /** 'stripe'; las filas viejas tienen otro. Puede no venir en selects viejos. */
   provider?: string | null;
 };
 

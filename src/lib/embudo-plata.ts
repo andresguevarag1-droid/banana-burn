@@ -12,9 +12,11 @@ import type { Role } from "@/lib/supabase/server";
 export const WEEKS = 8;
 /** IVA de Costa Rica, incluido en el precio. */
 export const IVA = 0.13;
-/** Comisiones confirmadas por Andrés el 31 oct 2026 (las mismas de docs/metas/rentabilidad-semanal.sql). */
-export const FEES = { onvo: { pct: 0.039, fixed: 0.35 }, tilopay: { pct: 0.0425, fixed: 0.35 } } as const;
-export type Processor = keyof typeof FEES;
+/**
+ * Comisión estimada de Stripe por cobro, para una cuenta de Estados Unidos y una tarjeta de otro país: 2.9 % + 1.5 % y $0.30.
+ * Solo para el panel y el resumen; lo que Stripe descuenta de verdad se ve en su panel.
+ */
+export const FEE = { pct: 0.044, fixed: 0.3 } as const;
 
 export type Origin = "anuncio" | "condominio" | "organico";
 export const ORIGIN_LABEL: Record<Origin, string> = { anuncio: "Anuncio", condominio: "Condominio", organico: "Orgánico" };
@@ -44,7 +46,7 @@ export const STEP_EVENTS = STEPS.flatMap((s) => ("event" in s ? [s.event] : []))
 
 /**
  * Pedido de tarjeta (#308): lo vio, se le mostró el formulario, la guardó. Todos con el `where` del pedido. #325: también
- * empezó (tocó el formulario o el botón de Tilopay) y el procesador la rechazó.
+ * empezó (tocó el formulario) y el procesador la rechazó.
  */
 export const CARD_ASK_EVENTS = { view: "card_ask_view", form: "card_form_view", start: "card_form_start", error: "card_step_error", saved: "card_saved" } as const;
 export type CardAskStep = keyof typeof CARD_ASK_EVENTS;
@@ -82,10 +84,10 @@ export function crWeeks(now = new Date(), n = WEEKS): Week[] {
 }
 
 /** Neto de un cobro en USD: el cobro sin IVA menos la comisión. Sin comisión guardada se calcula con la tarifa (estimada). */
-export function netUsd(amountMinor: number, processor: Processor, feeMinor?: number | null): { gross: number; net: number; estimated: boolean } {
+export function netUsd(amountMinor: number, feeMinor?: number | null): { gross: number; net: number; estimated: boolean } {
   const gross = amountMinor / 100;
   const estimated = feeMinor == null;
-  const fee = estimated ? gross * FEES[processor].pct + FEES[processor].fixed : feeMinor / 100;
+  const fee = estimated ? gross * FEE.pct + FEE.fixed : feeMinor / 100;
   return { gross, net: Math.round((gross / (1 + IVA) - fee) * 100) / 100, estimated };
 }
 
@@ -150,8 +152,6 @@ export type Account = {
   estimated: boolean;
 };
 
-const PROCESSORS = Object.keys(FEES) as Processor[];
-const isProcessor = (p: string): p is Processor => (PROCESSORS as string[]).includes(p);
 /** Precio de lista en centavos (con IVA) de un plan y periodo, o null si no se conoce. */
 export const listPrice = (plan: string | null, billing: string | null) => {
   const p = PLANS.find((x) => x.id === plan);
@@ -160,7 +160,7 @@ export const listPrice = (plan: string | null, billing: string | null) => {
 
 /**
  * Una fila por cuenta, sin datos personales. Pago como en rentabilidad-semanal.sql: el cobro de la prueba con status
- * 'succeeded' (procesador de la tarjeta guardada, ONVO si no hay); si no, una suscripción ONVO/Tilopay vigente y pagada,
+ * 'succeeded'; si no, una suscripción de Stripe vigente y pagada,
  * al precio de lista.
  */
 export function buildAccounts(r: FunnelRows, now = new Date()): Account[] {
@@ -182,7 +182,7 @@ export function buildAccounts(r: FunnelRows, now = new Date()): Account[] {
   const finished = r.finished && new Set(r.finished);
   const second = r.second && new Set(r.second);
   const third = r.third && new Set(r.third);
-  // Una cuenta puede tener varios métodos (ONVO y Tilopay, o una tarjeta vieja inactiva): cuenta el activo.
+  // Una cuenta puede tener varios métodos (p. ej. una tarjeta vieja inactiva): cuenta el activo.
   const method = r.methods && new Map<string, NonNullable<FunnelRows["methods"]>[number]>();
   for (const m of r.methods ?? []) if (m.status === "active" && !method!.has(m.user_id)) method!.set(m.user_id, m);
   // Varios cobros por cuenta: basta con tener alguno; el pago es el primer 'succeeded' (las filas llegan por id).
@@ -192,7 +192,7 @@ export function buildAccounts(r: FunnelRows, now = new Date()): Account[] {
   const seen = now.getTime();
   const liveSub = r.subs && new Map(
     r.subs
-      .filter((s) => isProcessor(s.provider) && (s.status === "active" || (s.status === "canceled" && s.cancel_at_period_end)) && s.current_period_end != null && Date.parse(s.current_period_end) > seen)
+      .filter((s) => s.provider === "stripe" && (s.status === "active" || (s.status === "canceled" && s.cancel_at_period_end)) && s.current_period_end != null && Date.parse(s.current_period_end) > seen)
       .map((s) => [s.user_id, s]),
   );
 
@@ -209,13 +209,13 @@ export function buildAccounts(r: FunnelRows, now = new Date()): Account[] {
       if (charge && method && liveSub) {
         paid = false; net = 0;
         if (c) {
-          const n = netUsd(c.amount_minor, m && isProcessor(m.provider) ? m.provider : "onvo", c.fee_minor);
+          const n = netUsd(c.amount_minor, c.fee_minor);
           paid = true; net = n.net; estimated = n.estimated;
         } else {
           const s = liveSub.get(p.id);
           const price = s ? listPrice(s.plan, s.billing) : null;
           if (s) paid = true;
-          if (s && price != null) { const n = netUsd(price, s.provider as Processor); net = n.net; estimated = n.estimated; }
+          if (s && price != null) { const n = netUsd(price); net = n.net; estimated = n.estimated; }
           else if (s) net = null; // pagó, pero sin plan conocido no hay monto: sin dato.
         }
       }

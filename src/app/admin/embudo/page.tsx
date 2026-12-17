@@ -203,13 +203,13 @@ export default async function Embudo({ searchParams }: { searchParams: Promise<P
         )}
         <p className="text-xs text-muted text-pretty">
           Lo vieron: card_ask_view. Vieron el formulario: card_form_view, que existe desde el 12 nov 2026 (antes sale 0): al llegar a Mi plan desde el pedido o al abrir la hoja tras la primera serie.
-          En la bienvenida y en Mi plan el formulario va dentro del pedido, así que coincide con Lo vieron. Empezaron: card_form_start (tocó un campo o el botón de Tilopay) y
+          En la bienvenida y en Mi plan el formulario va dentro del pedido, así que coincide con Lo vieron. Empezaron: card_form_start (tocó un campo) y
           Error: card_step_error (el procesador la rechazó), por ahora solo en la bienvenida (#325; antes sale 0). Guardaron: card_saved con el mismo lugar.
         </p>
       </section>
 
       <section aria-labelledby="tabla" className="space-y-2.5">
-        <SectionHeading id="tabla" title="Últimas 8 semanas" desc="Cantidad y % sobre los registrados de cada semana. Pagaron: cobro de la prueba aprobado o suscripción vigente pagada. Ingreso neto: primer pago sin IVA (13 %) ni comisión (ONVO 3.9 % + $0.35, Tilopay 4.25 % + $0.35)." />
+        <SectionHeading id="tabla" title="Últimas 8 semanas" desc="Cantidad y % sobre los registrados de cada semana. Pagaron: cobro de la prueba aprobado o suscripción vigente pagada. Ingreso neto: primer pago sin IVA (13 %) ni comisión estimada de Stripe (4.4 % + $0.30)." />
         {!table ? (
           <div className={`${panel} p-4`}><NoData /></div>
         ) : (

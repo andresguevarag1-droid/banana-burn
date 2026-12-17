@@ -32,7 +32,7 @@ primer_pago as (
     union all
     select s.user_id, min(s.created_at)
     from public.subscriptions s
-    where s.provider in ('onvo', 'tilopay')
+    where s.provider in ('onvo', 'tilopay', 'stripe')
       and not exists (select 1 from public.trial_charges t where t.user_id = s.user_id and t.status = 'succeeded')
     group by s.user_id
   ) x group by x.user_id

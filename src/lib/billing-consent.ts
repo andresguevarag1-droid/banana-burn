@@ -1,5 +1,5 @@
 // Consentimiento del cobro recurrente (#329, Ley 7472 y evidencia ante contracargos). Justo arriba del botón que guarda la
-// tarjeta (bienvenida, Mi plan, condominio, primera serie y antes de ir a Tilopay) se dice qué se cobra, cuándo y cada cuánto.
+// tarjeta (bienvenida, Mi plan, condominio, primera serie) se dice qué se cobra, cuándo y cada cuánto.
 // Al tocar el botón el navegador manda `consent: { version, first_amount_minor, full_amount_minor }`: lo que la persona vio.
 // El servidor lo compara con lo que va a cobrar (409 con los montos correctos si no coincide), guarda una fila en
 // billing_consents (0074) y, sin esa fila, no programa ni cobra un plan nuevo (saveVerifiedCard en trial-billing.ts).

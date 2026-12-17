@@ -103,5 +103,5 @@ export function startTrialEvent(c: { id: number | string; plan: PlanId; billing:
 /** Parámetros de StartTrial para Meta (píxel y servidor). */
 export const startTrialParams = (t: StartTrial) => ({ value: t.value, currency: "USD", predicted_ltv: t.predicted_ltv });
 
-/** event_id válido de StartTrial (para leerlo de la URL a la vuelta de Tilopay). */
+/** event_id válido de StartTrial (para leerlo de la URL). */
 export const isTrialEventId = (v: unknown): v is string => typeof v === "string" && /^trial-[a-z0-9-]{1,34}$/i.test(v);

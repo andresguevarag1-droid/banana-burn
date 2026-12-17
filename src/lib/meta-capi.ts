@@ -51,7 +51,7 @@ function websitePayload(name: string, eventId: string, params: Record<string, st
 }
 
 /**
- * StartTrial (#331) desde el servidor al guardar la tarjeta (ONVO en /api/pagos/tarjeta, Tilopay a su vuelta), con el mismo
+ * StartTrial (#331) desde el servidor al guardar la tarjeta (/api/pagos/stripe/tarjeta/confirmar), con el mismo
  * event_id que el píxel (startTrialEvent): Meta lo cuenta una vez aunque el navegador bloquee el píxel. null = no se envía.
  */
 export function startTrialPayload(t: StartTrial | null | undefined, ctx: BrowserCtx & { path?: string }) {

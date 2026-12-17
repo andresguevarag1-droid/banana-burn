@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { addDays, addMonths, crDay } from "./admin-kpis";
 import { demoAudit, demoWorld } from "./admin-demo";
 import { getDashboard, getUserDetail, listSubscriptions, listUsers } from "./admin";
-import { profilePlanFor } from "./onvo";
+import { profilePlanFor } from "./plan-period";
 import type { Viewer } from "@/lib/supabase/server";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: () => { throw new Error("sin Supabase en pruebas"); } }));

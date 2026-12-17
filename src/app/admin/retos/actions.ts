@@ -57,7 +57,7 @@ function readForm(fd: FormData) {
   const verify = prog ? ("workout" as const) : val.oneOf(fd, "verify", VERIFY, { label: "Verificación" });
   const price = val.num(fd, "price_usd", { label: "Precio", min: 0, max: MAX_PRICE_USD }) ?? 0;
   if (!prog && price === 0 && statusEarly === "publicado" && days > FREE_MAX_DAYS) throw new ValidationError(`Un reto gratis publicado dura como máximo ${FREE_MAX_DAYS} días.`);
-  if (price > 0 && price < MIN_PRICE_USD) throw new ValidationError(`El precio mínimo de un reto de pago es $${MIN_PRICE_USD.toFixed(2)} (mínimo de ONVO).`);
+  if (price > 0 && price < MIN_PRICE_USD) throw new ValidationError(`El precio mínimo de un reto de pago es $${MIN_PRICE_USD.toFixed(2)} (mínimo de Stripe).`);
   const startMode = val.oneOf(fd, "start_mode", ["libre", "fecha"] as const, { fallback: "libre" });
   const startDate = startMode === "fecha" ? val.date(fd, "start_date", { label: "Fecha de inicio", required: true }) : null;
   const status = statusEarly;
@@ -65,8 +65,6 @@ function readForm(fd: FormData) {
   if (grace >= days) throw new ValidationError("Los comodines deben ser menos que los días del reto.");
   const icon = val.text(fd, "icon", { max: 24 }) || "medal";
   if (!ICONS.includes(icon)) throw new ValidationError("Ícono inválido.");
-  const onvo = val.text(fd, "onvo_price_id", { label: "ID de precio de ONVO", max: 80 }) || null;
-  if (onvo && !/^[A-Za-z0-9_\-]+$/.test(onvo)) throw new ValidationError("El ID de precio de ONVO solo lleva letras, números, guiones y guiones bajos.");
   let plan: ReturnType<typeof parsePlan>;
   try { plan = parsePlan(JSON.parse(val.text(fd, "plan", { max: 200_000 }) || "[]"), days); } catch { throw new ValidationError("El plan día a día no es válido."); }
   if (!prog && status === "publicado" && plan.length < days) throw new ValidationError(`Para publicar, el plan debe tener los ${days} días (tiene ${plan.length}). Usa los ayudantes para rellenarlo.`);
@@ -75,7 +73,6 @@ function readForm(fd: FormData) {
       title, days, verify, status, icon, grace,
       description: val.text(fd, "description", { label: "Descripción", max: 600 }) || null,
       price_usd: Math.round(price * 100) / 100,
-      onvo_price_id: onvo,
       difficulty: val.oneOf(fd, "difficulty", DIFF, { fallback: "media" }),
       minutes: val.int(fd, "minutes", { label: "Minutos al día", required: true, min: 1, max: 240 })!,
       cover: val.oneOf(fd, "cover", COVERS, { fallback: "banana" }),

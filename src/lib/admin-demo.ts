@@ -4,7 +4,7 @@
 // Deterministas: misma semilla y mismo "hoy" (crToday) → mismos datos en cada render.
 import { crToday } from "@/lib/today";
 import { addDays, crDay, nextRenewal, RETENTION_WINDOWS, type SubRow } from "@/lib/admin-kpis";
-import { profilePlanFor } from "@/lib/onvo";
+import { profilePlanFor } from "@/lib/plan-period";
 import type { Billing, PlanId } from "@/lib/plans";
 import type { Role } from "@/lib/supabase/server";
 
@@ -89,7 +89,7 @@ export function demoWorld(): DemoWorld {
       billing = r() < 0.22 ? "anual" : "mes";
       const lag = r() < 0.7 ? 0 : 1 + Math.floor(r() * 3);
       const first = addDays(signup, Math.min(lag, ago));
-      const base = { id: subs.length + 1, user_id: demoUuid(i + 1), plan, billing, provider: "onvo", created_at: `${first}T${String(7 + Math.floor(r() * 14)).padStart(2, "0")}:${String(Math.floor(r() * 60)).padStart(2, "0")}:00-06:00`, provider_customer_id: `cus_${hex(20)}`, provider_subscription_id: `sub_${hex(20)}` };
+      const base = { id: subs.length + 1, user_id: demoUuid(i + 1), plan, billing, provider: "stripe", created_at: `${first}T${String(7 + Math.floor(r() * 14)).padStart(2, "0")}:${String(Math.floor(r() * 60)).padStart(2, "0")}:00-06:00`, provider_customer_id: `cus_${hex(20)}`, provider_subscription_id: `sub_${hex(20)}` };
       if (ago <= 6 && r() < 0.45) {
         // Prueba de 7 días: sin cobro todavía.
         sub = { ...base, status: "trialing", current_period_start: null, current_period_end: `${addDays(first, 7)}T23:59:00-06:00`, cancel_at_period_end: false, canceled_at: null };

@@ -17,20 +17,8 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, s
 vi.mock("next/server", async (orig) => ({ ...(await orig<object>()), after: (task: () => unknown) => { void task(); } }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {}, unstable_cache: (f: unknown) => f }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }), usePathname: () => "/bienvenida", useSearchParams: () => new URLSearchParams(), redirect: () => {} }));
-const onvo = vi.hoisted(() => ({
-  createChargedSubscription: vi.fn(), getPaymentMethod: vi.fn(), detachPaymentMethod: vi.fn(), cancelSubscription: vi.fn(),
-  listCustomerSubscriptions: vi.fn(), getSubscription: vi.fn(), createCustomer: vi.fn(),
-  createPaymentIntent: vi.fn(), confirmPaymentIntent: vi.fn(), getPaymentIntent: vi.fn(),
-}));
-vi.mock("@/lib/onvo", async (orig) => {
-  const real = await orig<typeof import("./onvo")>();
-  return { ...real, ...onvo, isOnvoConfigured: () => true, priceIdFor: (p: string, b: string) => `price_${p}_${b}` };
-});
-const tlp = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), consultOrder: vi.fn(), removeCardToken: vi.fn() }));
-vi.mock("@/lib/tilopay", async (orig) => {
-  const real = await orig<typeof import("./tilopay")>();
-  return { ...real, ...tlp, isTilopayConfigured: () => true };
-});
+const stripe = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), findIntentByOrder: vi.fn(), detachPaymentMethod: vi.fn() }));
+vi.mock("@/lib/stripe", async (orig) => ({ ...(await orig<typeof import("./stripe")>()), ...stripe, isStripeConfigured: () => true }));
 const mail = vi.hoisted(() => ({
   notifyInApp: vi.fn(async () => true), sendChargeCanceled: vi.fn(async () => ({ ok: true })), sendChargeReminder: vi.fn(async () => ({ ok: true })),
   sendPaymentFailed: vi.fn(async () => ({ ok: true })), sendTrialStarted: vi.fn(async () => ({ ok: true })), sendPaymentReceipt: vi.fn(async () => ({ ok: true })),
@@ -78,18 +66,14 @@ const access = (f: F, now: Date, createdAt = CREATED) => entitlementsFrom({
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  for (const m of [...Object.values(onvo), ...Object.values(mail), ...Object.values(tlp)]) m.mockReset();
+  for (const m of [...Object.values(stripe), ...Object.values(mail)]) m.mockReset();
   for (const m of Object.values(mail)) m.mockResolvedValue({ ok: true } as never);
   mail.notifyInApp.mockResolvedValue(true as never);
-  onvo.cancelSubscription.mockResolvedValue(null);
-  onvo.detachPaymentMethod.mockResolvedValue(null);
-  tlp.removeCardToken.mockResolvedValue(true);
+  stripe.detachPaymentMethod.mockResolvedValue(null);
   fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("META_CAPI_TOKEN", "token-de-prueba");
   vi.stubEnv("META_CAPI_TEST_CODE", "");
-  vi.stubEnv("ONVO_WEBHOOK_SECRET", "webhook-de-prueba");
-  vi.stubEnv("NEXT_PUBLIC_ONVO_PUBLISHABLE_KEY", "onvo_test_publishable");
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -136,7 +120,7 @@ describe("la bienvenida con pago desde el día 1", () => {
     expect(html).toContain("Empezar hoy por $4.99");
     expect(html).toContain("Garantía de 7 días");
     expect(html).toContain("Tu plan de entreno ya está guardado");
-    expect(html).not.toMatch(/días gratis|Hoy no se cobra nada|sin tarjeta|ONVO|Tilopay/i);
+    expect(html).not.toMatch(/días gratis|Hoy no se cobra nada|sin tarjeta/i);
     expect(html).not.toContain('aria-label="Atrás"');
   });
 
@@ -171,15 +155,15 @@ describe("la bienvenida con pago desde el día 1", () => {
     expect(before.securePoints[0][0]).toBe("Hoy no se cobra nada");
     expect(after.securePoints[0][0]).toBe("Garantía de 7 días, sin preguntas");
     expect(after.underCta).toBe("Garantía de 7 días sin preguntas · Primer mes al 50 % · Cancelas cuando quieras");
-    expect(JSON.stringify(after)).not.toMatch(/Hoy no se cobra nada|días gratis|ONVO|Tilopay/);
-    expect(JSON.stringify(cardTrust("en-US", new Date(CREATED)))).not.toMatch(/Nothing is charged today|free days|ONVO|Tilopay/);
+    expect(JSON.stringify(after)).not.toMatch(/Hoy no se cobra nada|días gratis/);
+    expect(JSON.stringify(cardTrust("en-US", new Date(CREATED)))).not.toMatch(/Nothing is charged today|free days/);
   });
 
   it("la oferta de la portada y precios cambia el 1 dic", async () => {
     const { offer } = await import("./offer");
     const o = offer(new Date(CREATED));
     expect(o).toMatchObject({ payNow: true, cardRequired: true, signupChecks: ["Garantía de 7 días", "50 % el primer mes"] });
-    expect(JSON.stringify({ ...o, from: null, pricingIntro: o.pricingIntro(17), faqTrial: o.faqTrial("Entreno + Nutrición") })).not.toMatch(/días gratis|Hoy no se cobra nada|ONVO|Tilopay/);
+    expect(JSON.stringify({ ...o, from: null, pricingIntro: o.pricingIntro(17), faqTrial: o.faqTrial("Entreno + Nutrición") })).not.toMatch(/días gratis|Hoy no se cobra nada/);
     expect(offer(new Date(BEFORE)).payNow).toBe(false);
   });
 });

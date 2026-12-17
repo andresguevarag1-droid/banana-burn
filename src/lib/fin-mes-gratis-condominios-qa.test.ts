@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { profilePlanFor } from "./onvo";
+import { profilePlanFor } from "./plan-period";
 
 const doc = readFileSync("marketing/condominios/fin-mes-gratis.md", "utf8");
 const sql = [...doc.matchAll(/```sql\n([\s\S]*?)```/g)].map((m) => m[1])[0];
@@ -68,7 +68,7 @@ describe("QA: la consulta de la pieza 4 corre y solo devuelve conteos", () => {
   });
 
   // Hallazgo: quien pagó y apagó la renovación queda en status 'canceled' con cancel_at_period_end y sigue con su plan
-  // hasta current_period_end (profilePlanFor en src/lib/onvo.ts), pero la consulta solo cuenta 'active' y 'past_due'.
+  // hasta current_period_end (profilePlanFor en src/lib/plan-period.ts), pero la consulta solo cuenta 'active' y 'past_due'.
   it.fails("cuenta a quien pagó y apagó la renovación, que la app todavía trata como plan pagado", async () => {
     const end = new Date(Date.now() + 20 * 864e5).toISOString();
     expect(profilePlanFor({ plan: "completo", status: "canceled", current_period_end: end, cancel_at_period_end: true })).toBe("completo");

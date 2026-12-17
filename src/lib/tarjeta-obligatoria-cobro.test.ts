@@ -1,6 +1,7 @@
 // #269 de punta a punta: una cuenta creada el 23 de noviembre de 2026 a las 00:00 de Costa Rica deja su tarjeta en el registro,
-// tiene 7 días gratis con todo incluido y el día 8 se cobra su primer mes con el 50 % (PaymentIntent de ONVO por $4.99).
+// tiene 7 días gratis con todo incluido y el día 8 se cobra su primer mes con el 50 % ($4.99).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { approved } from "./stripe-fixture";
 import { guardarTarjeta } from "./card-fixture";
 import { accept } from "./consent-fixture";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -14,15 +15,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ STAFF: ["admin", "superadmin"], createClient: async () => ({}) }));
 const state: { db: SupabaseClient | null } = { db: null };
 vi.mock("@/lib/supabase/admin", () => ({ adminClient: () => state.db }));
-const onvo = vi.hoisted(() => ({
-  createChargedSubscription: vi.fn(), detachPaymentMethod: vi.fn(), cancelSubscription: vi.fn(),
-  listCustomerSubscriptions: vi.fn(), getSubscription: vi.fn(),
-  createPaymentIntent: vi.fn(), confirmPaymentIntent: vi.fn(), getPaymentIntent: vi.fn(),
-}));
-vi.mock("@/lib/onvo", async (orig) => {
-  const real = await orig<typeof import("./onvo")>();
-  return { ...real, ...onvo, isOnvoConfigured: () => true, priceIdFor: (p: string, b: string) => `price_${p}_${b}` };
-});
+const stripe = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), findIntentByOrder: vi.fn(), detachPaymentMethod: vi.fn() }));
+vi.mock("@/lib/stripe", async (orig) => ({ ...(await orig<typeof import("./stripe")>()), ...stripe, isStripeConfigured: () => true }));
 const mail = vi.hoisted(() => ({
   notifyInApp: vi.fn(async () => true), sendChargeCanceled: vi.fn(async () => ({ ok: true })), sendChargeReminder: vi.fn(async () => ({ ok: true })),
   sendPaymentFailed: vi.fn(async () => ({ ok: true })), sendTrialStarted: vi.fn(async () => ({ ok: true })), sendPaymentReceipt: vi.fn(async () => ({ ok: true })),
@@ -56,10 +50,9 @@ const access = (f: ReturnType<typeof setup>, now: Date) => entitlementsFrom({
 });
 
 beforeEach(() => {
-  for (const m of [...Object.values(onvo), ...Object.values(mail)]) m.mockReset();
+  for (const m of [...Object.values(stripe), ...Object.values(mail)]) m.mockReset();
   for (const m of Object.values(mail)) m.mockResolvedValue({ ok: true } as never);
   mail.notifyInApp.mockResolvedValue(true as never);
-  onvo.cancelSubscription.mockResolvedValue(null);
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
 });
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -74,8 +67,7 @@ describe("tarjeta obligatoria: registro, 7 días gratis y cobro del día 8 con e
     // Deja su tarjeta en la bienvenida con Entreno mensual: hoy no se cobra nada.
     const saved = await guardarTarjeta(viewer, { paymentMethodId: "pm_1", plan: "entreno", billing: "mes", consent: accept("entreno", "mes") }, signup);
     expect(saved.outcome).toBe("programado");
-    expect(onvo.createPaymentIntent).not.toHaveBeenCalled();
-    expect(onvo.createChargedSubscription).not.toHaveBeenCalled();
+    expect(stripe.chargeSavedCard).not.toHaveBeenCalled();
     expect(f.tables.trial_charges[0]).toMatchObject({ kind: "prueba", status: "scheduled", promo: "primer_mes_50", amount_minor: 499, trial_started_at: CREATED, charge_at: "2026-11-30T06:00:00.000Z" });
     expect((mail.sendTrialStarted.mock.calls as unknown[][])[0][0]).toMatchObject({ amount: 4.99, promo: true, chargeAt: "2026-11-30T06:00:00.000Z" });
 
@@ -85,32 +77,26 @@ describe("tarjeta obligatoria: registro, 7 días gratis y cobro del día 8 con e
 
     // Día 7 (antes del cobro): todavía nada.
     expect(await tb.attemptCharge(f.db, f.tables.trial_charges[0] as unknown as TrialChargeRow, plus(CREATED, 6.99))).toBe("omitido");
-    expect(onvo.createPaymentIntent).not.toHaveBeenCalled();
 
     // Día 8: el cron cobra el primer mes con el 50 %, una sola vez aunque corra dos veces.
-    onvo.createPaymentIntent.mockResolvedValue({ id: "pi_8" });
-    onvo.confirmPaymentIntent.mockResolvedValue({ id: "pi_8", status: "succeeded" });
-    onvo.getPaymentIntent.mockResolvedValue({ id: "pi_8", status: "succeeded", amount: 499, currency: "USD" });
+    stripe.chargeSavedCard.mockImplementation(approved);
     const day8 = new Date("2026-11-30T06:05:00.000Z");
     await tb.sweepTrialCharges(day8, { skipReminders: true });
     await tb.sweepTrialCharges(day8, { skipReminders: true });
-    expect(onvo.createPaymentIntent).toHaveBeenCalledOnce();
-    expect((onvo.createPaymentIntent.mock.calls as unknown[][])[0][0]).toMatchObject({ amountMinor: 499, customerId: "cus_new", metadata: { promo: "primer_mes_50" } });
-    expect(onvo.confirmPaymentIntent).toHaveBeenCalledWith("pi_8", "pm_1");
-    expect(f.tables.trial_charges[0]).toMatchObject({ attempts: 1, provider_subscription_id: "onvo-pi:pi_8" });
-    expect(["pending", "succeeded"]).toContain((f.tables.trial_charges[0] as { status: string }).status);
+    expect(stripe.chargeSavedCard).toHaveBeenCalledOnce();
+    expect((stripe.chargeSavedCard.mock.calls as unknown[][])[0][0]).toMatchObject({ amountMinor: 499, customerId: "cus_new", paymentMethodId: "pm_1" });
+    expect(f.tables.trial_charges[0]).toMatchObject({ attempts: 1, status: "succeeded" });
   });
 
   it("cancelar antes del día 8 no cobra y deja el acceso hasta el fin de la prueba", async () => {
     const f = setup();
-    onvo.detachPaymentMethod.mockResolvedValue(null);
+    stripe.detachPaymentMethod.mockResolvedValue(null);
     await guardarTarjeta(viewer, { paymentMethodId: "pm_1", plan: "completo", billing: "mes", consent: accept("completo", "mes") }, plus(CREATED, 0.01));
     expect(f.tables.trial_charges[0]).toMatchObject({ amount_minor: 749 });
     const r = await tb.cancelTrial(viewer, false, plus(CREATED, 2));
     expect(r.accessUntil).toBe("2026-11-30T06:00:00.000Z");
     expect(access(f, plus(CREATED, 3))).toMatchObject({ access: "trial", locked: false });
     await tb.sweepTrialCharges(new Date("2026-11-30T06:05:00.000Z"), { skipReminders: true });
-    expect(onvo.createPaymentIntent).not.toHaveBeenCalled();
     expect(access(f, plus(CREATED, 7.1))).toMatchObject({ locked: true, cardStep: "pay" });
   });
 });

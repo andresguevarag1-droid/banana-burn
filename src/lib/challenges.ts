@@ -58,7 +58,7 @@ export const MAX_ACTIVE = 3;
 export const PREVIEW_DAYS = 3;
 /** Un reto con fecha fija acepta inscripciones durante sus primeros 3 días (lo repite public.challenge_open en 0018). */
 export const JOIN_WINDOW_DAYS = 3;
-/** Mínimo que cobra ONVO en USD. */
+/** Precio mínimo de un reto de pago, en USD. */
 export const MIN_PRICE_USD = 0.5;
 export const MAX_PRICE_USD = 200;
 
@@ -234,7 +234,7 @@ export function storeSection(c: Pick<Challenge, "status" | "priceUsd" | "startMo
   return isPaid(c) ? "premium" : "gratis";
 }
 
-/** Precio final en centavos de USD con el descuento por nivel (nunca menos que el mínimo de ONVO). */
+/** Precio final en centavos de USD con el descuento por nivel (nunca menos que el mínimo). */
 export function priceMinor(priceUsd: number, discountPct = 0) {
   const base = Math.round(Math.max(0, priceUsd) * 100);
   if (!base) return 0;

@@ -1,5 +1,5 @@
 import "server-only";
-// Llave única de cobro (0062): (usuario, periodo, procesador). El cron la reserva justo antes de llamar a ONVO o Tilopay;
+// Llave única de cobro (0062): (usuario, periodo, procesador). El cron la reserva justo antes de llamar a Stripe;
 // el índice único parcial de la base deja una sola reservada, así que un mismo cobro nunca se manda dos veces, aunque haya
 // dos procesos, dos filas de la misma persona o un error en el reclamo de la fila. Se libera SOLO cuando se sabe que no se
 // cobró (rechazo, intento devuelto): así el reintento del mismo periodo puede reservarla de nuevo.
@@ -10,10 +10,10 @@ import { recordServerError } from "@/lib/monitor/server";
 
 /** Periodo del primer cobro de la prueba o de la beta: uno por cuenta (trial_charges es una fila por persona). */
 export const FIRST_CHARGE_PERIOD = "primer_cobro";
-/** Periodo de una renovación o del paso a la suscripción normal: el inicio del periodo que se cobra, en ISO UTC. */
+/** Periodo de una renovación: el inicio del periodo que se cobra, en ISO UTC. */
 export const periodOf = (iso: string) => new Date(iso).toISOString();
 
-export type ChargeOrigin = "primer_cobro" | "primer_mes_normal" | "cambio_tarjeta" | "renovacion";
+export type ChargeOrigin = "primer_cobro" | "renovacion";
 export type ChargeKey = { userId: string; periodo: string; procesador: PayProvider };
 
 const alert = (msg: string, meta?: Record<string, unknown>) => console.error(JSON.stringify({ scope: "llave-cobro", msg: `ALERTA ${msg}`, ...meta }));

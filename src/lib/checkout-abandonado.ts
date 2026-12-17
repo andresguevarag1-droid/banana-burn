@@ -1,5 +1,5 @@
 // Correo de checkout abandonado (#237): a quien abrió el pago (app.checkout_started en payment_events, billing.ts o
-// tilopay-billing.ts) y no pagó en 1 hora. Reglas puras (checkout-abandonado.test.ts); el envío lo hace
+// stripe-billing.ts) y no pagó en 1 hora. Reglas puras (checkout-abandonado.test.ts); el envío lo hace
 // sendAbandonedCheckoutEmails en notify-run.ts, dentro del cron de recordatorios.
 //
 // - Mira el último checkout de la persona: sale cuando ya pasó 1 hora y antes de 24 h (en modo diario la corrida siguiente).

@@ -4,7 +4,7 @@ import "server-only";
 //   - Atribución: attributeAffiliate() justo al crear la cuenta (mismos lugares que los referidos de amigos). Si la cuenta
 //     queda atribuida a un referidor, NO se atribuye a "Invita y gana": nunca hay doble recompensa por la misma persona.
 //   - Comisiones: affiliateOnPaid() desde notifyPaid() en billing.ts, que es el único punto por donde pasa todo pago
-//     verificado (ONVO webhook, primer mes con 50 %, Tilopay, renovaciones y anuales). Idempotente por pago.
+//     verificado (primer cobro, renovaciones y anuales). Idempotente por pago.
 //   - Barrido diario (cron): en espera → disponible, acceso gratis del nivel máximo y avisos.
 //   - Pagos: runPayouts() arma el pago del mes por referidor (saldo disponible ≥ mínimo y con método de pago) y el dueño los
 //     marca como pagados con la referencia del SINPE o la transferencia.
@@ -14,11 +14,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { adminClient } from "@/lib/supabase/admin";
 import { SITE_URL } from "@/lib/env";
-import { expectedAmountMinor } from "@/lib/onvo";
+import { expectedAmountMinor } from "@/lib/plan-period";
+import type { PayProvider } from "@/lib/pay-provider";
 import type { Billing, PlanId } from "@/lib/plans";
 import {
   AFF_COOKIE, DEFAULT_SETTINGS, INVITE_DAYS, availableAt, cleanUtm, commissionLine, normInviteEmail, normalizeAffCode, parseAffCookie,
-  payoutDue, perkTarget, periodOf, sanitizeTiers, tierFor, type AffSettings, type Provider,
+  payoutDue, perkTarget, periodOf, tierFor, settingsFromRow, type AffSettings,
 } from "@/lib/affiliates";
 
 const log = (msg: string, meta?: Record<string, unknown>) => console.info(JSON.stringify({ scope: "referidores", msg, ...meta }));
@@ -29,15 +30,7 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 export async function getAffSettings(db: SupabaseClient): Promise<AffSettings> {
   const { data, error } = await db.from("affiliate_settings").select("*").eq("id", 1).maybeSingle();
-  if (error || !data) return DEFAULT_SETTINGS;
-  const d = data as Record<string, unknown>;
-  const n = (k: keyof AffSettings) => (d[k] == null ? (DEFAULT_SETTINGS[k] as number) : Number(d[k]));
-  return {
-    onvo_fee_pct: n("onvo_fee_pct"), onvo_fee_fixed_minor: n("onvo_fee_fixed_minor"),
-    tilopay_fee_pct: n("tilopay_fee_pct"), tilopay_fee_fixed_minor: n("tilopay_fee_fixed_minor"),
-    tax_pct: n("tax_pct"), hold_days: n("hold_days"), min_payout_minor: n("min_payout_minor"), cookie_days: n("cookie_days"),
-    tiers: sanitizeTiers(d.tiers), perk_min: n("perk_min"),
-  };
+  return error || !data ? DEFAULT_SETTINGS : settingsFromRow(data as Record<string, unknown>);
 }
 
 /**
@@ -61,7 +54,7 @@ export async function activeCount(db: SupabaseClient, affiliateId: string, now =
 
 // ───────────────────────── Comisiones ─────────────────────────
 
-export type PaidInput = { userId: string; provider: Provider; reference: string; amountMinor: number | null; currency: string | null; plan: PlanId | null; billing: Billing | null };
+export type PaidInput = { userId: string; provider: PayProvider; reference: string; amountMinor: number | null; currency: string | null; plan: PlanId | null; billing: Billing | null };
 
 /** ¿El referido pagó con una tarjeta que también usa su propio referidor? (autorreferido con otra cuenta). */
 async function sameCard(db: SupabaseClient, a: string, b: string): Promise<boolean> {
@@ -90,7 +83,7 @@ export async function affiliateOnPaid(db: SupabaseClient, p: PaidInput, now = ne
     if (await sameCard(db, affId, p.userId)) { warn("autorreferido con la misma tarjeta: sin comisión", { affiliateId: affId }); return "misma_tarjeta"; }
     const s = await getAffSettings(db);
     const count = await activeCount(db, affId, now);
-    const line = commissionLine({ grossMinor: gross, provider: p.provider, activeCount: count, settings: s });
+    const line = commissionLine({ grossMinor: gross, activeCount: count, settings: s });
     const { error } = await db.from("affiliate_commissions").insert({
       affiliate_id: affId, referred_user: p.userId, payment_ref: `${p.provider}:${p.reference}`, kind: "pago", provider: p.provider,
       plan: p.plan, billing: p.billing, gross_minor: gross, currency: "USD", fee_minor: line.fee, tax_minor: line.tax, net_minor: line.net,

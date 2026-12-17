@@ -86,7 +86,7 @@ export async function loadAdminAffiliate(id: string, demo: boolean): Promise<Adm
   if (demo) {
     const d = demoAdminAffiliates();
     const aff = d.affiliates.find((a) => a.userId === id) ?? d.affiliates[0];
-    return { aff, referrals: [{ userId: "x1", name: "Laura Q.", email: "laura@ejemplo.com", createdAt: new Date(Date.now() - 20 * 864e5).toISOString(), plan: "completo", status: "pagando", utm: { utm_source: "instagram" } }], lines: [{ id: 1, createdAt: new Date(Date.now() - 12 * 864e5).toISOString(), kind: "pago", referred: "Laura Q.", provider: "onvo", gross: 1499, fee: 93, tax: 172, net: 1234, rate: 40, activeCount: 34, commission: 493, status: "pending", availableAt: new Date(Date.now() + 18 * 864e5).toISOString(), note: null, payoutId: null }] };
+    return { aff, referrals: [{ userId: "x1", name: "Laura Q.", email: "laura@ejemplo.com", createdAt: new Date(Date.now() - 20 * 864e5).toISOString(), plan: "completo", status: "pagando", utm: { utm_source: "instagram" } }], lines: [{ id: 1, createdAt: new Date(Date.now() - 12 * 864e5).toISOString(), kind: "pago", referred: "Laura Q.", provider: "stripe", gross: 1499, fee: 93, tax: 172, net: 1234, rate: 40, activeCount: 34, commission: 493, status: "pending", availableAt: new Date(Date.now() + 18 * 864e5).toISOString(), note: null, payoutId: null }] };
   }
   const db = adminClient();
   if (!db) return { aff: null, referrals: [], lines: [] };

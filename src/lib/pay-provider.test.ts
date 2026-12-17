@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { providerOfRow } from "./pay-provider";
+import { processorLabel } from "./pay-provider";
 
 describe("procesador de una fila guardada", () => {
-  it("lee el de la fila; sin dato, ONVO (el valor por defecto de la base)", () => {
-    expect(providerOfRow({ provider: "stripe" })).toBe("stripe");
-    expect(providerOfRow({ provider: "tilopay" })).toBe("tilopay");
-    expect(providerOfRow({ provider: "onvo" })).toBe("onvo");
-    expect(providerOfRow({})).toBe("onvo");
-    expect(providerOfRow(null)).toBe("onvo");
+  it("Stripe por su nombre; las filas de antes quedan como historial", () => {
+    expect(processorLabel("stripe")).toBe("Stripe");
+    for (const p of ["otro", null, undefined]) expect(processorLabel(p)).toBe("Procesador anterior");
   });
 });

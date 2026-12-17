@@ -12,15 +12,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ STAFF: ["admin", "superadmin"], createClient: async () => ({}) }));
 const state: { db: SupabaseClient | null } = { db: null };
 vi.mock("@/lib/supabase/admin", () => ({ adminClient: () => state.db }));
-const onvo = vi.hoisted(() => ({
-  createChargedSubscription: vi.fn(), detachPaymentMethod: vi.fn(), cancelSubscription: vi.fn(),
-  listCustomerSubscriptions: vi.fn(), getSubscription: vi.fn(),
-  createPaymentIntent: vi.fn(), confirmPaymentIntent: vi.fn(), getPaymentIntent: vi.fn(),
-}));
-vi.mock("@/lib/onvo", async (orig) => {
-  const real = await orig<typeof import("./onvo")>();
-  return { ...real, ...onvo, isOnvoConfigured: () => true, priceIdFor: (p: string, b: string) => `price_${p}_${b}` };
-});
+const stripe = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), findIntentByOrder: vi.fn(), detachPaymentMethod: vi.fn() }));
+vi.mock("@/lib/stripe", async (orig) => ({ ...(await orig<typeof import("./stripe")>()), ...stripe, isStripeConfigured: () => true }));
 vi.mock("@/lib/email", () => ({
   notifyInApp: vi.fn(async () => true), sendChargeCanceled: vi.fn(async () => ({ ok: true })), sendChargeReminder: vi.fn(async () => ({ ok: true })),
   sendPaymentFailed: vi.fn(async () => ({ ok: true })), sendTrialStarted: vi.fn(async () => ({ ok: true })), sendPaymentReceipt: vi.fn(async () => ({ ok: true })),
@@ -54,7 +47,7 @@ function setup() {
 }
 
 beforeEach(() => {
-  for (const m of Object.values(onvo)) m.mockReset();
+  for (const m of Object.values(stripe)) m.mockReset();
   fbq.mockReset();
   fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);

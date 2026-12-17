@@ -5,15 +5,15 @@ const jwt = (role: string) => `x.${Buffer.from(JSON.stringify({ role, iss: "supa
 
 describe("publicEnvProblems (llaves secretas en variables NEXT_PUBLIC_)", () => {
   it("configuración correcta: sin problemas", () => {
-    expect(publicEnvProblems({ NEXT_PUBLIC_SUPABASE_ANON_KEY: jwt("anon"), SUPABASE_SERVICE_ROLE_KEY: jwt("service_role"), NEXT_PUBLIC_ONVO_PUBLISHABLE_KEY: "onvo_live_publishable_key_abc", NEXT_PUBLIC_VAPID_PUBLIC_KEY: "BPub" })).toEqual([]);
+    expect(publicEnvProblems({ NEXT_PUBLIC_SUPABASE_ANON_KEY: jwt("anon"), SUPABASE_SERVICE_ROLE_KEY: jwt("service_role"), NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_live_abc", NEXT_PUBLIC_VAPID_PUBLIC_KEY: "BPub" })).toEqual([]);
     expect(publicEnvProblems({ NEXT_PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_abc" })).toEqual([]);
   });
   it("detecta la service_role en la llave pública de Supabase (JWT o formato nuevo)", () => {
     expect(publicEnvProblems({ NEXT_PUBLIC_SUPABASE_ANON_KEY: jwt("service_role") })).toHaveLength(1);
     expect(publicEnvProblems({ NEXT_PUBLIC_SUPABASE_ANON_KEY: "sb_secret_abc" })).toHaveLength(1);
   });
-  it("detecta la llave secreta de ONVO en la publicable", () => {
-    expect(publicEnvProblems({ NEXT_PUBLIC_ONVO_PUBLISHABLE_KEY: "onvo_live_secret_key_abc" })).toHaveLength(1);
+  it("detecta la llave secreta de Stripe en la publicable", () => {
+    expect(publicEnvProblems({ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "sk_live_abc" })).toHaveLength(1);
   });
   it("detecta nombres sospechosos y valores copiados de secretos", () => {
     expect(publicEnvProblems({ NEXT_PUBLIC_CRON_SECRET: "abc" })[0]).toMatch(/NEXT_PUBLIC_CRON_SECRET/);

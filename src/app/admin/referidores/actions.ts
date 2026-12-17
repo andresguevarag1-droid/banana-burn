@@ -120,8 +120,8 @@ export async function saveAffiliateSettings(_: ActionState, fd: FormData): Promi
     const tiers = sanitizeTiers([1, 2, 3, 4].map((i) => ({ min: Number(fd.get(`tier${i}_min`)), rate: Number(fd.get(`tier${i}_rate`)) })));
     if (tiers.length !== 4) return fail("Revisa los niveles: cada uno necesita un mínimo de referidos (1 o más) y un porcentaje (1 a 100).");
     const row = {
-      onvo_fee_pct: n("onvo_fee_pct", "Comisión de ONVO (%)", 0, 20), onvo_fee_fixed_minor: Math.round(n("onvo_fee_fixed", "Fijo de ONVO ($)", 0, 5) * 100),
-      tilopay_fee_pct: n("tilopay_fee_pct", "Comisión de Tilopay (%)", 0, 20), tilopay_fee_fixed_minor: Math.round(n("tilopay_fee_fixed", "Fijo de Tilopay ($)", 0, 5) * 100),
+      // Columnas de 0051: la comisión del procesador se guarda en onvo_fee_*.
+      onvo_fee_pct: n("fee_pct", "Comisión de Stripe (%)", 0, 20), onvo_fee_fixed_minor: Math.round(n("fee_fixed", "Fijo de Stripe ($)", 0, 5) * 100),
       tax_pct: n("tax_pct", "Impuesto (%)", 0, 40), hold_days: Math.round(n("hold_days", "Días de espera", 0, 120)),
       min_payout_minor: Math.round(n("min_payout", "Pago mínimo ($)", 0, 1000) * 100), cookie_days: Math.round(n("cookie_days", "Días de la cookie", 1, 365)),
       tiers, perk_min: tiers[tiers.length - 1].min, updated_at: new Date().toISOString(), updated_by: v.id,

@@ -12,12 +12,12 @@ describe("textos de los avisos", () => {
     expect(t.url).toBe("/admin/usuarios/u1");
   });
   it("pago: monto, plan, país y procesador", () => {
-    const t = alertText(ev({ kind: "pago", amount_minor: 1499, currency: "USD", data: { plan: "completo", billing: "mes", provider: "tilopay" } }), { firstName: "Juan", country: "CO" });
+    const t = alertText(ev({ kind: "pago", amount_minor: 1499, currency: "USD", data: { plan: "completo", billing: "mes", provider: "stripe" } }), { firstName: "Juan", country: "CO" });
     expect(t.title).toBe("Pago recibido: $14.99");
-    expect(t.body).toBe("Entreno + Nutrición mensual, Juan, Colombia, Tilopay");
+    expect(t.body).toBe("Entreno + Nutrición mensual, Juan, Colombia, Stripe");
   });
   it("temporada: nombre del deporte", () => {
-    const t = alertText(ev({ kind: "temporada", amount_minor: 1499, currency: "USD", data: { slug: "temporada-running-1", provider: "onvo" } }), maria);
+    const t = alertText(ev({ kind: "temporada", amount_minor: 1499, currency: "USD", data: { slug: "temporada-running-1", provider: "stripe" } }), maria);
     expect(t.title).toBe("Temporada comprada: $14.99");
     expect(t.body).toContain("Temporada Running");
   });
@@ -107,7 +107,7 @@ describe("utilidades", () => {
     expect(firstName("")).toBeNull();
   });
   it("la clave de un pago es estable (el mismo cobro no avisa dos veces)", () => {
-    expect(paymentKey("onvo", "pi_123")).toBe(paymentKey("onvo", "pi_123"));
-    expect(paymentKey("onvo", "x".repeat(400)).length).toBeLessThanOrEqual(160);
+    expect(paymentKey("stripe", "pi_123")).toBe(paymentKey("stripe", "pi_123"));
+    expect(paymentKey("stripe", "x".repeat(400)).length).toBeLessThanOrEqual(160);
   });
 });

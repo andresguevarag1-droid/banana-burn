@@ -21,7 +21,7 @@ export type Activation = {
   terminados: number;
   /** Tarjetas guardadas en el día (filas nuevas de trial_charges). */
   tarjetas: number;
-  /** Personas cuyo primer pago cae en el día (cobro de la prueba o primera suscripción ONVO/Tilopay). */
+  /** Personas cuyo primer pago cae en el día (cobro de la prueba o primera suscripción pagada). */
   pagos: number;
 };
 
@@ -37,7 +37,7 @@ export type ActivationRows = {
   cards: number;
   /** Cobros de la prueba con status 'succeeded'. */
   trialPaid: { user_id: string; last_attempt_at: string | null; updated_at: string }[];
-  /** Suscripciones ONVO/Tilopay creadas antes del fin del día. */
+  /** Suscripciones pagadas con Stripe, creadas antes del fin del día. */
   subs: { user_id: string; created_at: string }[];
 };
 

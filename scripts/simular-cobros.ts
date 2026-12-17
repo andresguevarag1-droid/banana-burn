@@ -1,11 +1,11 @@
 // Simulacro de cobros: corre la lógica del cron /api/cron/cobros en dryRun con una fecha fija (por defecto el 8 de
 // noviembre de 2026 a las 06:20 UTC, fin de los 7 días de la beta) y lista, SIN COBRAR, a quién se cobraría, cuánto y con
-// qué procesador. Nunca llama a ONVO ni a Tilopay y nunca escribe en la base: los barridos usan un cliente de solo lectura
+// qué procesador. Nunca llama a Stripe y nunca escribe en la base: los barridos usan un cliente de solo lectura
 // que lanza ante cualquier insert, update, upsert, delete o rpc. El reporte identifica a cada persona solo por su id.
 //
 // Uso (contra producción, solo lectura; ver el PR #47):
 //   npx --yes tsx --conditions=react-server --env-file=.env.simulacro scripts/simular-cobros.ts [--fecha ISO] [--salida carpeta]
-// .env.simulacro necesita NEXT_PUBLIC_SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY (nunca las llaves de ONVO ni de Tilopay).
+// .env.simulacro necesita NEXT_PUBLIC_SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY (nunca las llaves de Stripe).
 // Deja <salida>/cobros-<fecha>.json y .csv (por defecto simulacro-cobros/, ignorada por git) y un resumen en la consola.
 // Corre el simulacro dos veces seguidas y sale con error si las dos corridas no coinciden, si hay un cobro duplicado
 // (usuario, periodo, procesador) o si algún barrido falló.

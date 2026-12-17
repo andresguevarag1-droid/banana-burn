@@ -21,7 +21,7 @@ export const maxDuration = 60;
  * cada cobro reserva su llave única (0062) antes de llamar al procesador.
  *
  * Simulacro: ?dryRun=1 (con el mismo CRON_SECRET) calcula a quién se cobraría, cuánto y con qué procesador, sin llamar a
- * ONVO ni a Tilopay y sin escribir nada (ni el latido del monitor). &at=<ISO> simula otra fecha (solo con dryRun).
+ * Stripe y sin escribir nada (ni el latido del monitor). &at=<ISO> simula otra fecha (solo con dryRun).
  * Si la corrida real falla o algún cobro terminó con error, deja un aviso de sistema en Admin > Avisos (y en Sentry); también
  * revisa la tasa de errores. Al terminar manda el resumen del día a hola@bananaburn.app (#330), solo si hubo cobros.
  */
@@ -40,24 +40,24 @@ export async function GET(req: Request) {
   // #269: el 23 de noviembre de 2026 las páginas públicas se regeneran ya, sin esperar su hora de caché ("sin tarjeta" sale ese día).
   // #357: también el día del pago desde el día 1 (1 dic), para que nadie vea "7 días gratis" una hora más.
   if (cardSwitchDay() || cardSwitchDay(new Date(), PAY_NOW_FROM)) for (const p of CARD_COPY_PATHS) { try { revalidatePath(p); } catch { /* la caché vence sola en 1 h */ } }
-  const { cobros, primerMes, renovaciones } = await runCobros(new Date(), { t0 });
+  const { cobros, renovaciones } = await runCobros(new Date(), { t0 });
   const ok = cobros !== null;
   await beat("cron:cobros", ok, Date.now() - t0, { intentados: cobros?.attempted ?? 0, enviados: cobros?.sent ?? 0, errores: cobros?.errors ?? 0 }).catch(() => {});
-  if (!ok) await cronFailed("cobros", { renovaciones: renovaciones !== null, primerMes: primerMes !== null });
+  if (!ok) await cronFailed("cobros", { renovaciones: renovaciones !== null });
   else {
-    // Un error en cualquiera de los tres barridos avisa, aunque los cobros de prueba hayan salido bien.
+    // Un error en cualquiera de los dos barridos avisa, aunque los cobros de prueba hayan salido bien.
     // runCobros convierte una excepción de un barrido en null: eso también avisa (no es "cero errores").
-    const introErr = primerMes?.errors ?? 0, renewErr = renovaciones?.errors ?? 0;
-    const introThrew = primerMes === null, renewThrew = renovaciones === null;
-    if (cobros.errors + introErr + renewErr > 0 || introThrew || renewThrew) {
+    const renewErr = renovaciones?.errors ?? 0;
+    const renewThrew = renovaciones === null;
+    if (cobros.errors + renewErr > 0 || renewThrew) {
       await cronFailed("cobros", {
         errores: cobros.errors, intentados: cobros.attempted,
-        ...(introErr > 0 ? { erroresPrimerMes: introErr } : {}), ...(renewErr > 0 ? { erroresRenovaciones: renewErr } : {}),
-        ...(introThrew ? { primerMesFallo: true } : {}), ...(renewThrew ? { renovacionesFallo: true } : {}),
+        ...(renewErr > 0 ? { erroresRenovaciones: renewErr } : {}),
+        ...(renewThrew ? { renovacionesFallo: true } : {}),
       });
     }
   }
   await sendCobrosResumen().catch(() => {});
   await checkErrorRate().catch(() => {});
-  return NextResponse.json({ ok, cobros, primerMes, renovaciones }, { status: ok ? 200 : 500 });
+  return NextResponse.json({ ok, cobros, renovaciones }, { status: ok ? 200 : 500 });
 }

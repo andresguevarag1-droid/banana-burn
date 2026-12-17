@@ -8,10 +8,7 @@ vi.mock("@/lib/billing", () => billing);
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fakeDb } from "@/lib/fake-db";
-import {
-  affCookieValue, availableAt, balances, commissionLine, DEFAULT_SETTINGS, endOfMonthCR, netBase, normalizeAffCode,
-  parseAffCookie, payoutDue, perkTarget, tierFor,
-} from "@/lib/affiliates";
+import { affCookieValue, availableAt, balances, commissionLine, DEFAULT_SETTINGS, endOfMonthCR, netBase, normalizeAffCode, parseAffCookie, payoutDue, perkTarget, tierFor, settingsFromRow } from "@/lib/affiliates";
 import { affiliateOnPaid, reverseCommission, runPayouts, syncPerk } from "@/lib/affiliates-server";
 
 const AFF = "00000000-0000-4000-8000-0000000000a1";
@@ -42,20 +39,22 @@ describe("niveles", () => {
   });
 });
 
-describe("base neta (ajustes confirmados: ONVO 3.9 % + $0.35, Tilopay 4.25 % + $0.35, IVA 13 % incluido)", () => {
-  it("ejemplo del dueño: Entreno mensual $9.99 con ONVO", () => {
-    // 9.99 / 1.13 = 8.84; ONVO = 9.99 × 0.039 + 0.35 = 0.74; base = 8.84 − 0.74 = 8.10
-    expect(netBase(999, "onvo")).toEqual({ tax: 115, fee: 74, net: 810 });
-    const at = (n: number) => commissionLine({ grossMinor: 999, provider: "onvo", activeCount: n }).commission;
+describe("base neta (ajustes por defecto: 3.9 % + $0.35, IVA 13 % incluido)", () => {
+  it("ejemplo del dueño: Entreno mensual $9.99", () => {
+    // 9.99 / 1.13 = 8.84; comisión = 9.99 × 0.039 + 0.35 = 0.74; base = 8.84 − 0.74 = 8.10
+    expect(netBase(999)).toEqual({ tax: 115, fee: 74, net: 810 });
+    const at = (n: number) => commissionLine({ grossMinor: 999, activeCount: n }).commission;
     expect([at(5), at(15), at(25), at(35)]).toEqual([81, 162, 243, 324]); // $0.81, $1.62, $2.43, $3.24
   });
-  it("Tilopay", () => {
-    // 9.99 × 0.0425 = 0.42 + 0.35 = 0.77; base = 8.84 − 0.77 = 8.07
-    expect(netBase(999, "tilopay")).toEqual({ tax: 115, fee: 77, net: 807 });
+  it("los ajustes del panel se leen de sus columnas originales (0051)", () => {
+    const s = settingsFromRow({ onvo_fee_pct: "4.40", onvo_fee_fixed_minor: 30, tax_pct: "13.00" });
+    expect(s).toMatchObject({ fee_pct: 4.4, fee_fixed_minor: 30, tax_pct: 13, hold_days: 30 });
+    expect(netBase(999, s).fee).toBe(74); // 9.99 × 0.044 + 0.30
+    expect(settingsFromRow(null)).toEqual(DEFAULT_SETTINGS);
   });
   it("nunca negativa ni redondea hacia arriba", () => {
-    expect(netBase(30, "onvo").net).toBe(0);
-    expect(commissionLine({ grossMinor: 1001, provider: "onvo", activeCount: 1 }).commission).toBe(Math.floor(netBase(1001, "onvo").net / 10));
+    expect(netBase(30).net).toBe(0);
+    expect(commissionLine({ grossMinor: 1001, activeCount: 1 }).commission).toBe(Math.floor(netBase(1001).net / 10));
   });
 });
 
@@ -91,31 +90,31 @@ describe("espera y pago mínimo", () => {
 describe("comisiones con la base", () => {
   it("una por pago (idempotente) con el % del nivel actual", async () => {
     const db = world(12);
-    const p = { userId: REF(1), provider: "onvo" as const, reference: "pay_1", amountMinor: 999, currency: "USD", plan: "entreno" as const, billing: "mensual" as never };
+    const p = { userId: REF(1), provider: "stripe" as const, reference: "pay_1", amountMinor: 999, currency: "USD", plan: "entreno" as const, billing: "mensual" as never };
     expect(await affiliateOnPaid(db, p, NOW)).toBe("creada");
     expect(await affiliateOnPaid(db, p, NOW)).toBe("duplicada");
     const lines = await all(db, "affiliate_commissions");
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatchObject({ payment_ref: "onvo:pay_1", rate_pct: 20, net_minor: 810, commission_minor: 162, status: "pending", active_count: 12 });
+    expect(lines[0]).toMatchObject({ payment_ref: "stripe:pay_1", rate_pct: 20, net_minor: 810, commission_minor: 162, status: "pending", active_count: 12 });
   });
   it("sin comisión si paga con la misma tarjeta del referidor", async () => {
     const db = world(3);
     await db.from("card_fingerprints").insert([{ user_id: AFF, fingerprint: "fp1" }, { user_id: REF(1), fingerprint: "fp1" }]);
-    expect(await affiliateOnPaid(db, { userId: REF(1), provider: "tilopay", reference: "t1", amountMinor: 999, currency: "USD", plan: "entreno", billing: "mensual" as never }, NOW)).toBe("misma_tarjeta");
+    expect(await affiliateOnPaid(db, { userId: REF(1), provider: "stripe", reference: "t1", amountMinor: 999, currency: "USD", plan: "entreno", billing: "mensual" as never }, NOW)).toBe("misma_tarjeta");
   });
   it("sin comisión si el referidor fue revocado", async () => {
     const db = world(3);
     await db.from("affiliates").update({ active: false }).eq("user_id", AFF);
-    expect(await affiliateOnPaid(db, { userId: REF(1), provider: "onvo", reference: "x", amountMinor: 999, currency: "USD", plan: "entreno", billing: "mensual" as never }, NOW)).toBe("inactivo");
+    expect(await affiliateOnPaid(db, { userId: REF(1), provider: "stripe", reference: "x", amountMinor: 999, currency: "USD", plan: "entreno", billing: "mensual" as never }, NOW)).toBe("inactivo");
   });
   it("reembolso: revierte; si ya se pagó, ajuste negativo (una sola vez)", async () => {
     const db = world(2);
-    await affiliateOnPaid(db, { userId: REF(1), provider: "onvo", reference: "r1", amountMinor: 999, currency: "USD", plan: "entreno", billing: "mensual" as never }, NOW);
+    await affiliateOnPaid(db, { userId: REF(1), provider: "stripe", reference: "r1", amountMinor: 999, currency: "USD", plan: "entreno", billing: "mensual" as never }, NOW);
     const [l] = await all(db, "affiliate_commissions");
     expect(await reverseCommission(db, l.id as number, "reembolso", null, NOW)).toBe("revertida");
     expect(await reverseCommission(db, l.id as number, "reembolso", null, NOW)).toBe("ya");
-    await affiliateOnPaid(db, { userId: REF(2), provider: "onvo", reference: "r2", amountMinor: 999, currency: "USD", plan: "entreno", billing: "mensual" as never }, NOW);
-    const l2 = (await all(db, "affiliate_commissions")).find((x) => x.payment_ref === "onvo:r2")!;
+    await affiliateOnPaid(db, { userId: REF(2), provider: "stripe", reference: "r2", amountMinor: 999, currency: "USD", plan: "entreno", billing: "mensual" as never }, NOW);
+    const l2 = (await all(db, "affiliate_commissions")).find((x) => x.payment_ref === "stripe:r2")!;
     await db.from("affiliate_commissions").update({ status: "paid" }).eq("id", l2.id);
     expect(await reverseCommission(db, l2.id as number, "contracargo", null, NOW)).toBe("ajuste");
     expect(await reverseCommission(db, l2.id as number, "contracargo", null, NOW)).toBe("ya");

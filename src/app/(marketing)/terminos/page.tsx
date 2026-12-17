@@ -107,7 +107,7 @@ const SECTIONS: LegalSection[] = [
   ] },
   { id: "prueba", t: "Prueba gratis", p: [] },
   { id: "planes", t: "Planes, pagos y renovación", p: [
-    "Los planes y precios vigentes se muestran en la página de precios, en dólares estadounidenses (USD). Los pagos los procesa Stripe y se cobran a nombre de Atlas Solutions CR LLC. Algunos cobros, como las renovaciones de planes anteriores, los procesan ONVO Pay o Tilopay a nombre de Atlas Resources SRL. Si tu tarjeta es en otra moneda, tu banco hace la conversión y puede cobrar comisiones propias.",
+    "Los planes y precios vigentes se muestran en la página de precios, en dólares estadounidenses (USD). Los pagos los procesa Stripe y se cobran a nombre de Atlas Solutions CR LLC. Si tu tarjeta es en otra moneda, tu banco hace la conversión y puede cobrar comisiones propias.",
     ["Las suscripciones se renuevan automáticamente al final de cada periodo (mensual o anual) hasta que las canceles.", "Puedes cancelar cuando quieras en 2 toques desde Mi plan: tocas Cancelar mi plan y confirmas. Sigues con acceso hasta el final del periodo ya pagado y no se renueva. Te enviamos la confirmación por correo.", (payNowNow() ? "Si un cobro de renovación no pasa, el acceso se pausa en ese momento hasta que se pague; te avisamos y lo reintentamos. Tus datos quedan guardados." : "Si un cobro de renovación falla, lo reintentaremos y te avisaremos. Si no se resuelve, el acceso se pausa hasta que actualices tu pago o elijas un plan; tus datos quedan guardados."), "Si cambiamos un precio, te avisaremos con al menos 30 días de anticipación y aplicará desde tu siguiente renovación."],
   ] },
   // #329: lo mismo que dice el texto de consentimiento arriba del botón que guarda la tarjeta (src/lib/billing-consent.ts).

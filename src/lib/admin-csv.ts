@@ -28,7 +28,7 @@ export function csvCell(v: unknown): string {
 type CsvSub = SubRow & { name: string | null; email: string | null; planLabel: string; monthly: number };
 
 export function subsCsv(rows: CsvSub[]): string {
-  const head = ["Usuario", "Correo", "ID usuario", "Plan", "Estado", "Desde", "Último cobro", "Renueva o termina", "Cancelada el", "MRR (USD)", "Cliente ONVO", "Suscripción ONVO"];
+  const head = ["Usuario", "Correo", "ID usuario", "Plan", "Estado", "Desde", "Último cobro", "Renueva o termina", "Cancelada el", "MRR (USD)", "Cliente", "Suscripción"];
   const day = (s?: string | null) => (s ? crDay(s) : "");
   const lines = rows.map((r) => [
     r.name, r.email, r.user_id, r.planLabel, STATUS_ES[r.status ?? ""] ?? r.status, day(r.created_at), day(r.current_period_start), day(r.current_period_end), day(r.canceled_at),

@@ -174,14 +174,13 @@ describe("textos", () => {
 });
 
 describe("eventos del paso de la tarjeta (sin datos personales)", () => {
-  it("card_form_start, card_step_error y card_tilopay_hint con el `where` del pedido", () => {
+  it("card_form_start y card_step_error con el `where` del pedido", () => {
     expect(cleanEvent({ name: "card_form_start", props: { where: "bienvenida", email: "a@b.co" } })).toEqual({ name: "card_form_start", props: { where: "bienvenida" } });
     expect(cleanEvent({ name: "card_form_start", props: {} })).toBeNull();
     expect(cleanEvent({ name: "card_step_error", props: { where: "bienvenida", reason: "rechazada", code: "issuer_declined" } })).toEqual({ name: "card_step_error", props: { where: "bienvenida", reason: "rechazada" } });
     // El código crudo del procesador no entra.
     expect(cleanEvent({ name: "card_step_error", props: { where: "bienvenida", reason: "issuer_declined" } })).toBeNull();
     expect(cleanEvent({ name: "card_step_error", props: { reason: "rechazada" } })).toBeNull();
-    expect(cleanEvent({ name: "card_tilopay_hint", props: { where: "bienvenida" } })).toEqual({ name: "card_tilopay_hint", props: { where: "bienvenida" } });
   });
   it("email_click solo con un correo conocido", () => {
     expect(cleanEvent({ name: "email_click", props: { kind: "tarjeta_rescate_2", path: "/bienvenida" } })).toEqual({ name: "email_click", props: { kind: "tarjeta_rescate_2", path: "/bienvenida" } });

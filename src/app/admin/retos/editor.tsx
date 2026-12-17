@@ -12,7 +12,7 @@ import { weeksOf, type ProgramMeta, type ProgramSession } from "@/lib/programs";
 
 export type EditorValue = {
   uuid?: string; slug?: string; title: string; desc: string; days: number; verify: string; stepsGoal?: number; icon: string; cover: CoverStyle;
-  difficulty: string; minutes: number; grace: number; xp: number; badge: string; rewardTitle: string | null; priceUsd: number; onvoPriceId: string | null;
+  difficulty: string; minutes: number; grace: number; xp: number; badge: string; rewardTitle: string | null; priceUsd: number;
   startMode: "libre" | "fecha"; startDate: string | null; featured: boolean; comingSoon: boolean; safetyNote: string | null; status: string; sort: number; plan: DayTask[];
   /** Programa (0024): tipo, meta, sesiones y nombres de sus ejercicios. */
   kind: "reto" | "programa"; program: ProgramMeta | null; sessions: ProgramSession[]; names: Record<string, string>;
@@ -105,7 +105,6 @@ export function ChallengeEditor({ init, canSell }: { init: EditorValue; canSell:
       <section className={`${panel} grid gap-3 p-4 sm:p-5 sm:grid-cols-2 lg:grid-cols-4`} aria-label="Precio, recompensas e inicio">
         <h2 className="font-extrabold text-ink sm:col-span-2 lg:col-span-4">Precio, recompensas e inicio</h2>
         <Field label="Precio en USD" htmlFor={`p-${k}`} hint="0 = gratis. Mínimo $0.50 si es de pago"><input id={`p-${k}`} name="price_usd" type="number" min={0} max={200} step={0.01} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0" className={inputSm} /></Field>
-        <Field label="ID de precio de ONVO (opcional)" htmlFor={`op-${k}`} hint="Referencia del producto en ONVO; el cobro usa el precio de aquí"><input id={`op-${k}`} name="onvo_price_id" maxLength={80} defaultValue={init.onvoPriceId ?? ""} disabled={!Number(price)} className={inputSm} /></Field>
         <Field label="XP al completar" htmlFor={`x-${k}`} hint={`Máximo ${MAX_CHALLENGE_XP}`}><input id={`x-${k}`} name="xp" type="number" required min={0} max={MAX_CHALLENGE_XP} defaultValue={init.xp} className={inputSm} /></Field>
         <Field label="Medalla" htmlFor={`b-${k}`}><input id={`b-${k}`} name="badge" required minLength={3} maxLength={60} defaultValue={init.badge} className={inputSm} /></Field>
         <Field label="Título de recompensa (opcional)" htmlFor={`rt-${k}`}><input id={`rt-${k}`} name="reward_title" maxLength={40} defaultValue={init.rewardTitle ?? ""} className={inputSm} /></Field>

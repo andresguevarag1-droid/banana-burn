@@ -38,9 +38,9 @@ describe("QA: embudo de pago sobre el esquema de las migraciones", () => {
     for (const name of used) expect(FUNNEL_EVENTS as readonly string[]).toContain(name);
   });
 
-  it("solo usa tipos de payment_events que escriben los webhooks y el cobro verificado", () => {
+  it("solo usa tipos de payment_events que escribe el cobro verificado", () => {
     const types = sql.match(/e\.type in \(([^)]*)\)/)![1].match(/'([^']+)'/g)!.map(t => t.slice(1, -1));
-    const code = readFileSync("src/lib/onvo.ts", "utf8") + readFileSync("src/lib/billing.ts", "utf8");
+    const code = readFileSync("src/lib/billing.ts", "utf8");
     for (const t of types) expect(code).toContain(`"${t}"`);
   });
 });

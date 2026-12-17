@@ -86,8 +86,8 @@ describe("condominios con la tarjeta obligatoria (#269)", () => {
     const later = new Date(JOIN.getTime() + 3 * DAY);
     expect(await pendingCardCondo(db, NEW, later)).toMatchObject({ code: "las-palmas", freeUntil: plus(JOIN, CONDO_FREE_DAYS), tryUntil: plus(JOIN, CONDO_TRY_DAYS) });
 
-    // Deja la tarjeta (ONVO) en el día 3: su cobro de la prueba queda programado con el 50 %; el condominio lo mueve.
-    tables.payment_methods.push({ user_id: NEW, status: "active", provider: "onvo" });
+    // Deja la tarjeta en el día 3: su cobro de la prueba queda programado con el 50 %; el condominio lo mueve.
+    tables.payment_methods.push({ user_id: NEW, status: "active", provider: "stripe" });
     tables.trial_charges.push({ id: 7, user_id: NEW, status: "scheduled", plan: "entreno", billing: "mes", amount_minor: 499, promo: "primer_mes_50", charge_at: "2026-12-08T06:00:00.000Z", moved_from: null });
     expect((await joinCondo(NEW, "las-palmas", later)).kind).toBe("join");
     expect(grantOf(NEW).expires_at).toBe(plus(JOIN, CONDO_FREE_DAYS));
@@ -97,7 +97,7 @@ describe("condominios con la tarjeta obligatoria (#269)", () => {
 
   it("si cancela, vuelve a su prueba del condominio; su mes no se reinicia al volver a abrir el enlace", async () => {
     await joinCondo(NEW, "las-palmas", JOIN);
-    tables.payment_methods.push({ user_id: NEW, status: "active", provider: "onvo" });
+    tables.payment_methods.push({ user_id: NEW, status: "active", provider: "stripe" });
     tables.trial_charges.push({ id: 7, user_id: NEW, status: "scheduled", plan: "entreno", billing: "mes", amount_minor: 499, promo: "primer_mes_50", charge_at: "2026-12-08T06:00:00.000Z", moved_from: null });
     await joinCondo(NEW, "las-palmas", JOIN);
     const cancelAt = new Date(JOIN.getTime() + 2 * DAY);
@@ -108,9 +108,9 @@ describe("condominios con la tarjeta obligatoria (#269)", () => {
     expect(await pendingCardCondo(db, NEW, new Date(JOIN.getTime() + (CONDO_FREE_DAYS + 1) * DAY))).toBeNull();
   });
 
-  it("Tilopay no cuenta para el condominio (como en Soho Paradisus)", async () => {
+  it("una tarjeta que no es de Stripe no cuenta para el condominio (como en Soho Paradisus)", async () => {
     await joinCondo(NEW, "las-palmas", JOIN);
-    tables.payment_methods.push({ user_id: NEW, status: "active", provider: "tilopay" });
+    tables.payment_methods.push({ user_id: NEW, status: "active", provider: "otro" });
     tables.trial_charges.push({ id: 7, user_id: NEW, status: "scheduled", plan: "entreno", billing: "mes", amount_minor: 499, promo: "primer_mes_50", charge_at: "2026-12-08T06:00:00.000Z" });
     expect((await joinCondo(NEW, "las-palmas", JOIN)).kind).toBe("ya_vinculado");
     expect(grantOf(NEW).expires_at).toBe(plus(JOIN, CONDO_TRY_DAYS));

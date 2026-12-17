@@ -1,14 +1,15 @@
 // #313: simulacro del 23 de noviembre de 2026. Desde CARD_REQUIRED_FROM (00:00 de Costa Rica) toda cuenta nueva deja tarjeta
 // para empezar su prueba. Aquí se recorre la cadena completa de una cuenta creada el 1 dic a las 00:01 de Costa Rica, con
 // (El recorrido de cobro de hoy está en stripe-solo.test.ts; aquí quedan las reglas de fechas con tarjetas ya guardadas.)
-// ONVO y Tilopay simulados (sin red ni base real): bienvenida, tarjeta, prueba activa, cobro del
-// día 8 por el cron y Subscribe por la API de Conversiones. Tilopay no manda webhook: el cobro se confirma con su respuesta
+// Stripe simulado (sin red ni base real): bienvenida, tarjeta, prueba activa, cobro del
+// día 8 por el cron y Subscribe por la API de Conversiones. El cobro se confirma con la respuesta de Stripe
 // servidor a servidor (o con la consulta de la orden). La guía para probarlo en producción: docs/qa/simulacro-1-diciembre.md.
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { accept } from "./consent-fixture";
+import { approved } from "./stripe-fixture";
 import { guardarTarjeta } from "./card-fixture";
 import { fakeDb } from "./fake-db";
 import type { CardRow, TrialChargeRow } from "./trial";
@@ -24,20 +25,8 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, s
 vi.mock("next/server", async (orig) => ({ ...(await orig<object>()), after: (task: () => unknown) => { void task(); } }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {}, unstable_cache: (f: unknown) => f }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }), usePathname: () => "/bienvenida", useSearchParams: () => new URLSearchParams(), redirect: () => {} }));
-const onvo = vi.hoisted(() => ({
-  createChargedSubscription: vi.fn(), getPaymentMethod: vi.fn(), detachPaymentMethod: vi.fn(), cancelSubscription: vi.fn(),
-  listCustomerSubscriptions: vi.fn(), getSubscription: vi.fn(), createCustomer: vi.fn(),
-  createPaymentIntent: vi.fn(), confirmPaymentIntent: vi.fn(), getPaymentIntent: vi.fn(),
-}));
-vi.mock("@/lib/onvo", async (orig) => {
-  const real = await orig<typeof import("./onvo")>();
-  return { ...real, ...onvo, isOnvoConfigured: () => true, priceIdFor: (p: string, b: string) => `price_${p}_${b}` };
-});
-const tlp = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), consultOrder: vi.fn(), removeCardToken: vi.fn() }));
-vi.mock("@/lib/tilopay", async (orig) => {
-  const real = await orig<typeof import("./tilopay")>();
-  return { ...real, ...tlp, isTilopayConfigured: () => true };
-});
+const stripe = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), findIntentByOrder: vi.fn(), detachPaymentMethod: vi.fn() }));
+vi.mock("@/lib/stripe", async (orig) => ({ ...(await orig<typeof import("./stripe")>()), ...stripe, isStripeConfigured: () => true }));
 const mail = vi.hoisted(() => ({
   notifyInApp: vi.fn(async () => true), sendChargeCanceled: vi.fn(async () => ({ ok: true })), sendChargeReminder: vi.fn(async () => ({ ok: true })),
   sendPaymentFailed: vi.fn(async () => ({ ok: true })), sendTrialStarted: vi.fn(async () => ({ ok: true })), sendPaymentReceipt: vi.fn(async () => ({ ok: true })),
@@ -89,18 +78,14 @@ const clock = (iso: string | Date) => vi.setSystemTime(new Date(iso));
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  for (const m of [...Object.values(onvo), ...Object.values(mail), ...Object.values(tlp)]) m.mockReset();
+  for (const m of [...Object.values(stripe), ...Object.values(mail)]) m.mockReset();
   for (const m of Object.values(mail)) m.mockResolvedValue({ ok: true } as never);
   mail.notifyInApp.mockResolvedValue(true as never);
-  onvo.cancelSubscription.mockResolvedValue(null);
-  onvo.detachPaymentMethod.mockResolvedValue(null);
-  tlp.removeCardToken.mockResolvedValue(true);
+  stripe.detachPaymentMethod.mockResolvedValue(null);
   fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("META_CAPI_TOKEN", "token-de-prueba");
   vi.stubEnv("META_CAPI_TEST_CODE", "");
-  vi.stubEnv("ONVO_WEBHOOK_SECRET", "webhook-de-prueba");
-  vi.stubEnv("NEXT_PUBLIC_ONVO_PUBLISHABLE_KEY", "onvo_test_publishable");
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -128,17 +113,15 @@ describe("4. Condominio después del corte", () => {
     // Día 8: no se cobra nada.
     clock(DAY8);
     await tb.sweepTrialCharges(new Date(), { skipReminders: true });
-    expect(onvo.createChargedSubscription).not.toHaveBeenCalled();
-    expect(onvo.createPaymentIntent).not.toHaveBeenCalled();
+    expect(stripe.chargeSavedCard).not.toHaveBeenCalled();
     expect(f.tables.trial_charges[0]).toMatchObject({ status: "scheduled", attempts: 0 });
 
-    // Al terminar su mes gratis: el primer cobro, a precio normal, con una suscripción de ONVO.
-    onvo.createChargedSubscription.mockResolvedValue({ id: "sub_condo", status: "active" });
+    // Al terminar su mes gratis: el primer cobro, a precio normal.
+    stripe.chargeSavedCard.mockImplementation(approved);
     clock(plus(freeEnd, 0.01));
     await tb.sweepTrialCharges(new Date(), { skipReminders: true });
-    expect(onvo.createChargedSubscription).toHaveBeenCalledOnce();
-    expect((onvo.createChargedSubscription.mock.calls as unknown[][])[0][0]).toMatchObject({ customerId: "cus_condo", paymentMethodId: "pm_condo", plan: "entreno", billing: "mes" });
-    expect(onvo.createPaymentIntent).not.toHaveBeenCalled();
+    expect(stripe.chargeSavedCard).toHaveBeenCalledOnce();
+    expect((stripe.chargeSavedCard.mock.calls as unknown[][])[0][0]).toMatchObject({ customerId: "cus_condo", paymentMethodId: "pm_condo", amountMinor: 999 });
   });
 });
 

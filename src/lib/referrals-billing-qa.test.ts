@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { fakeDb } from "./fake-db";
 import type { SubscriptionRow } from "./entitlements";
-import { expectedAmountMinor } from "./onvo";
+import { expectedAmountMinor } from "./plan-period";
 import { activateVerified } from "./billing";
 
 vi.mock("@/lib/trial-billing", () => ({ trialOnActivated: vi.fn(async () => {}) }));
@@ -9,7 +9,8 @@ vi.mock("@/lib/email", () => ({ sendPaymentReceipt: vi.fn(async () => {}), sendP
 vi.mock("@/lib/affiliates-server", () => ({ affiliateOnPaid: vi.fn(async () => {}) }));
 vi.mock("@/lib/admin-avisos-server", () => ({ enqueueAdminEvent: vi.fn(async () => {}), kickAdminDispatch: vi.fn(async () => {}) }));
 
-it.each(["onvo", "tilopay"] as const)("%s: verified monthly and annual payments notify referrals once per payment", async provider => {
+it("verified monthly and annual payments notify referrals once per payment", async () => {
+  const provider = "stripe" as const;
   for (const billing of ["mes", "anual"] as const) {
     const row: SubscriptionRow = { id: 1, user_id: "qa-friend", provider, provider_customer_id: null, provider_subscription_id: "qa-sub", status: "incomplete", price_id: null, plan: "entreno", billing, cancel_at_period_end: false, canceled_at: null, current_period_start: null, current_period_end: null, created_at: "2026-11-01T00:00:00Z" };
     const f = fakeDb({ subscriptions: [row], profiles: [{ id: row.user_id, plan: "free" }], card_fingerprints: [{ user_id: row.user_id, paid: false }] }, { payment_events: ["event_key"] });

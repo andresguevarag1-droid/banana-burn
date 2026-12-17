@@ -1,4 +1,4 @@
-// Correos transaccionales listos para llamar desde otros módulos (auth, onboarding, pagos ONVO).
+// Correos transaccionales listos para llamar desde otros módulos (auth, onboarding, pagos).
 import "server-only";
 // Todas las funciones son seguras sin variables de entorno: devuelven { ok:false, skipped:true } y no lanzan.
 import { adminClient } from "@/lib/supabase/admin";
@@ -81,7 +81,7 @@ export async function sendPlanReadyEmail(r: Recipient & Omit<Parameters<typeof T
 
 type Pay = Omit<T.PaymentData, "name">;
 
-/** Webhook ONVO: pago exitoso. `reference` (id del cargo) hace el envío idempotente. */
+/** Pago exitoso. `reference` (id del cargo) hace el envío idempotente. */
 export async function sendPaymentReceipt(r: Recipient & Pay): Promise<SendResult> {
   const to = await resolve(r);
   if (!to) return skip();

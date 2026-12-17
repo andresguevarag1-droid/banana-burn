@@ -5,8 +5,6 @@
 /** Tipo de la fila en payment_events. /admin/pagos la lista con los cobros rechazados (type ilike %failed%). */
 export const PAYMENT_FAILED = "app.payment_failed";
 
-export type FailProvider = "onvo" | "tilopay" | "stripe";
-
 /** Dónde se cayó: dejar la tarjeta, abrir el pago, la vuelta del banco (3D Secure) o la confirmación con el procesador. */
 export const FAIL_STAGES = ["tarjeta", "checkout", "vuelta", "confirmacion"] as const;
 export type FailStage = (typeof FAIL_STAGES)[number];
@@ -32,8 +30,7 @@ const OWN: Record<string, FailKind> = {
 };
 
 /**
- * Clase de un código. ONVO manda razones como issuer_declined o insufficient_funds; Tilopay devuelve code=1 si se aprobó y
- * cualquier otro valor si no. `hint` es la descripción del procesador: solo se usa aquí para reconocer 3D Secure o fondos y
+ * Clase de un código. Stripe manda razones como card_declined o insufficient_funds. `hint` es la descripción del procesador: solo se usa aquí para reconocer 3D Secure o fondos y
  * NUNCA se guarda.
  */
 export function failKind(code: string | null | undefined, hint?: string | null): FailKind {
@@ -45,9 +42,9 @@ export function failKind(code: string | null | undefined, hint?: string | null):
   if (/insufficient|fondos|funds/.test(both)) return "fondos";
   if (/expired|vencid|caducad/.test(both)) return "vencida";
   if (/invalid_card|incorrect|invalid_number|invalid_cvc|invalid_expiry|cvv|cvc/.test(both)) return "datos";
-  if (/timeout|network|conexi|processor_error|http_5|tilopay_5|onvo_5/.test(both)) return "conexion";
+  if (/timeout|network|conexi|processor_error|http_5/.test(both)) return "conexion";
   if (/declin|rechaz|denied|denegad|not_permitted|do_not_honor|fraud|lost|stolen|restricted/.test(both)) return "rechazada";
-  // Tilopay: code distinto de "1" = rechazado por el banco.
+  // Código numérico del banco: rechazado.
   if (/^\d{1,4}$/.test(c) && c !== "1") return "rechazada";
   return "error";
 }
@@ -76,12 +73,11 @@ export const FAIL_LABEL: Record<FailKind, string> = {
 /** ¿Tiene sentido ofrecer reintentar ya? Sin confirmar, no: podría cobrarse dos veces. */
 export const canRetry = (k: FailKind) => k !== "sin_confirmar";
 
-const PROVIDER_NAME: Record<FailProvider, string> = { onvo: "ONVO", tilopay: "Tilopay", stripe: "Stripe" };
 const STAGE_NAME: Record<FailStage, string> = { tarjeta: "al dejar la tarjeta", checkout: "al abrir el pago", vuelta: "al volver del banco", confirmacion: "al confirmar" };
 
-/** Nota que se guarda en payment_events y se ve en /admin/pagos, p. ej. "Tilopay, al volver del banco: Banco rechazó (código 2)". */
-export function failNote(provider: FailProvider, stage: FailStage, code: string, kind: FailKind = failKind(code)): string {
-  return `${PROVIDER_NAME[provider]}, ${STAGE_NAME[stage]}: ${FAIL_LABEL[kind]} (código ${code})`;
+/** Nota que se guarda en payment_events y se ve en /admin/pagos, p. ej. "Stripe, al volver del banco: Banco rechazó (código 2)". */
+export function failNote(stage: FailStage, code: string, kind: FailKind = failKind(code)): string {
+  return `Stripe, ${STAGE_NAME[stage]}: ${FAIL_LABEL[kind]} (código ${code})`;
 }
 
 /**

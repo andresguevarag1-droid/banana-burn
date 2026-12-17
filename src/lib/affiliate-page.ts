@@ -5,7 +5,7 @@ import { cache } from "react";
 import { createClient, type Viewer } from "@/lib/supabase/server";
 import { SITE_URL } from "@/lib/env";
 import { installQrSvg } from "@/lib/install-qr";
-import { balances, DEFAULT_SETTINGS, maskMethod, sanitizeTiers, tierFor, type AffSettings } from "@/lib/affiliates";
+import { balances, DEFAULT_SETTINGS, maskMethod, settingsFromRow, tierFor, type AffSettings } from "@/lib/affiliates";
 
 export type AffRefRow = { label: string; created_at: string; plan: string | null; status: "pagando" | "pago_fallido" | "cancelado" | "registrado"; earned_minor: number };
 export type AffMonth = { period: string; earned: number; reversed: number; paid: number };
@@ -92,9 +92,7 @@ export async function getAffiliatePage(v: Viewer): Promise<AffiliatePage | null>
     sb.from("affiliate_payout_methods").select("kind,sinpe_phone,iban,holder_name").eq("user_id", v.id).maybeSingle(),
     sb.from("affiliate_settings").select("*").eq("id", 1).maybeSingle(),
   ]);
-  const raw = (set.data as Partial<AffSettings> | null) ?? {};
-  const settings: AffSettings = { ...DEFAULT_SETTINGS, ...Object.fromEntries(Object.entries(raw).filter(([, x]) => x !== null)), tiers: sanitizeTiers(raw.tiers) } as AffSettings;
-  for (const k of ["onvo_fee_pct", "tilopay_fee_pct", "tax_pct"] as const) settings[k] = Number(settings[k]);
+  const settings = settingsFromRow(set.data as Record<string, unknown> | null);
   const s = (st.data as Record<string, number> | null) ?? {};
   const referrals = ((refs.data as AffRefRow[] | null) ?? []).map((r) => ({ ...r, earned_minor: Number(r.earned_minor) }));
   const ln = (lines.data as { created_at: string; status: string; commission_minor: number; available_at: string }[] | null) ?? [];

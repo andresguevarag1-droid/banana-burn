@@ -13,7 +13,6 @@ export const metadata = { title: "Pagos" };
 
 const PLAN_KEY: Record<string, string> = { "entreno:mes": "Entreno mensual", "entreno:anual": "Entreno anual", "completo:mes": "Entreno + Nutrición mensual", "completo:anual": "Entreno + Nutrición anual", "desconocido:mes": "Sin plan identificado", "desconocido:anual": "Sin plan identificado (anual)" };
 const STRIPE_DASHBOARD = "https://dashboard.stripe.com/payments";
-const PROCESSOR: Record<string, string> = { stripe: "Stripe", tilopay: "Tilopay", onvo: "ONVO" };
 
 export default async function Pagos({ searchParams }: { searchParams: Promise<SubFilterInput> }) {
   const v = await requireSection("pagos");
@@ -28,7 +27,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<Su
 
   return (
     <div className="space-y-7">
-      <PageHeader title="Pagos" desc="Ingresos, fallos de cobro y renovaciones. Los reembolsos se hacen en el panel de Stripe (los cobros viejos, en el de ONVO o Tilopay).">
+      <PageHeader title="Pagos" desc="Ingresos, fallos de cobro y renovaciones. Los reembolsos se hacen en el panel de Stripe.">
         <a href={STRIPE_DASHBOARD} target="_blank" rel="noopener noreferrer" className={btnGhost}>Panel de Stripe<ExternalLink className="size-4" aria-hidden /><span className="sr-only">(abre en otra pestaña)</span></a>
       </PageHeader>
       {v.demo && <DemoNotice what="las suscripciones" />}
@@ -66,15 +65,14 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<Su
               ))}</tbody>
             </Table>
             <Table caption="Cobros programados" captionHidden minWidth={760}>
-              <thead className="border-b border-line"><tr><Th>Fecha</Th><Th>Usuario</Th><Th>Plan</Th><Th className="text-right">Monto</Th><Th className="text-right">Neto sin IVA</Th><Th>Procesador</Th><Th>Intento</Th></tr></thead>
+              <thead className="border-b border-line"><tr><Th>Fecha</Th><Th>Usuario</Th><Th>Plan</Th><Th className="text-right">Monto</Th><Th className="text-right">Neto sin IVA</Th><Th>Intento</Th></tr></thead>
               <tbody>{days.flatMap((x) => x.rows).map((c, i) => (
                 <tr key={`${c.userId}-${c.kind}-${i}`} className={tr}>
                   <Td className="whitespace-nowrap">{fmtDateTime(c.at)}</Td>
                   <Td><Link href={`/admin/usuarios/${c.userId}`} className={link}>{c.alias}</Link></Td>
                   <Td><PlanText label={PLAN_LABEL(c.plan, c.billing)} /></Td>
                   <Td className="text-right">{money(c.amountMinor / 100)}</Td>
-                  <Td className="text-right text-muted">{money(splitMinor(c.amountMinor, c.processor).netoMinor / 100)}</Td>
-                  <Td>{PROCESSOR[c.processor ?? "onvo"] ?? c.processor}</Td>
+                  <Td className="text-right text-muted">{money(splitMinor(c.amountMinor).netoMinor / 100)}</Td>
                   <Td className="whitespace-nowrap">{KIND_LABEL[c.kind]} <span className="text-muted tabular-nums">({c.attempt})</span></Td>
                 </tr>))}</tbody>
             </Table>
@@ -187,7 +185,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<Su
           : <Empty title="Todavía no hay suscripciones">Aparecen aquí cuando alguien paga un plan.</Empty>)}
         <Pagination page={f.page} total={d.total} pageSize={PAGE_SIZE} basePath="/admin/pagos" params={params} />
       </section>
-      <Notice title="Cómo se calcula">MRR: suscripciones activas con su precio mensual, o el anual dividido entre 12. Churn 30 d: cancelaciones en la ventana dividido entre los suscriptores pagos al inicio. Mensual renueva un mes después del último cobro; anual, un año después. Próximos cobros: neto sin IVA (13 %) ni la comisión de cada procesador (ONVO 3.9 % + $0.35, Tilopay 4.25 % + $0.35).</Notice>
+      <Notice title="Cómo se calcula">MRR: suscripciones activas con su precio mensual, o el anual dividido entre 12. Churn 30 d: cancelaciones en la ventana dividido entre los suscriptores pagos al inicio. Mensual renueva un mes después del último cobro; anual, un año después. Próximos cobros: neto sin IVA (13 %) ni la comisión estimada de Stripe (4.4 % + $0.30).</Notice>
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createHmac } from "node:crypto";
 import { bearerOk, isKnownPushEndpoint, isSameOrigin, isUuid, memoryRateLimit, safeEqual, safeNext, singleFlight } from "./index";
-import { verifyWebhook } from "@/lib/onvo";
 import { checkPaidAmount } from "@/lib/billing";
 import { validateUsername } from "@/lib/username";
 import { coachSystem, dataText, sanitizeMessages } from "@/lib/coach";
@@ -45,11 +44,6 @@ describe("comparaciones en tiempo constante", () => {
     expect(bearerOk("Bearer ", "")).toBe(false);
     expect(bearerOk("Bearer undefined", undefined)).toBe(false);
   });
-  it("webhook ONVO (X-Webhook-Secret)", () => {
-    expect(verifyWebhook("webhook_secret_abc", "webhook_secret_abc")).toBe(true);
-    expect(verifyWebhook("webhook_secret_abX", "webhook_secret_abc")).toBe(false);
-    expect(verifyWebhook(undefined, "webhook_secret_abc")).toBe(false);
-  });
 });
 
 describe("cobros del webhook vs. precio del servidor", () => {
@@ -58,7 +52,7 @@ describe("cobros del webhook vs. precio del servidor", () => {
   it("monto menor NO activa", () => expect(checkPaidAmount(row, 1, "USD").ok).toBe(false));
   it("otra moneda NO activa", () => expect(checkPaidAmount(row, 999, "CRC").ok).toBe(false));
   it("monto mayor activa con nota", () => expect(checkPaidAmount(row, 1100, "usd")).toMatchObject({ ok: true }));
-  it("sin monto informado activa (evento autenticado, priceId del servidor)", () => expect(checkPaidAmount(row, null, null).ok).toBe(true));
+  it("sin monto informado activa (cobro verificado)", () => expect(checkPaidAmount(row, null, null).ok).toBe(true));
 });
 
 describe("push: solo servicios conocidos (anti-SSRF)", () => {

@@ -2,6 +2,7 @@
 // rechazo, un aviso distinto por intento, cambiar la tarjeta cobra en el momento y nunca se cobra dos veces (charge-keys).
 import { readFileSync, readdirSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { approved, DECLINED } from "./stripe-fixture";
 import { guardarTarjeta } from "./card-fixture";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PGlite } from "@electric-sql/pglite";
@@ -14,15 +15,8 @@ import { firstChargeFailures } from "./admin";
 
 const state: { db: SupabaseClient | null } = { db: null };
 vi.mock("@/lib/supabase/admin", () => ({ adminClient: () => state.db }));
-const onvo = vi.hoisted(() => ({
-  createChargedSubscription: vi.fn(), detachPaymentMethod: vi.fn(), cancelSubscription: vi.fn(),
-  listCustomerSubscriptions: vi.fn(), getSubscription: vi.fn(),
-  createPaymentIntent: vi.fn(), confirmPaymentIntent: vi.fn(), getPaymentIntent: vi.fn(),
-}));
-vi.mock("@/lib/onvo", async (orig) => {
-  const real = await orig<typeof import("./onvo")>();
-  return { ...real, ...onvo, isOnvoConfigured: () => true, priceIdFor: (p: string, b: string) => `price_${p}_${b}` };
-});
+const stripe = vi.hoisted(() => ({ chargeSavedCard: vi.fn(), findIntentByOrder: vi.fn(), detachPaymentMethod: vi.fn() }));
+vi.mock("@/lib/stripe", async (orig) => ({ ...(await orig<typeof import("./stripe")>()), ...stripe, isStripeConfigured: () => true }));
 const mail = vi.hoisted(() => ({
   notifyInApp: vi.fn(async () => true), sendChargeCanceled: vi.fn(async () => ({ ok: true })), sendChargeReminder: vi.fn(async () => ({ ok: true })),
   sendPaymentFailed: vi.fn(async () => ({ ok: true })), sendTrialStarted: vi.fn(async () => ({ ok: true })), sendPaymentReceipt: vi.fn(async () => ({ ok: true })),
@@ -31,7 +25,6 @@ const mail = vi.hoisted(() => ({
 vi.mock("@/lib/email", () => mail);
 vi.mock("@/lib/push", () => ({ sendPush: vi.fn(async () => 1) }));
 
-const { OnvoError } = await import("./onvo");
 const tb = await import("./trial-billing");
 const { accept: acepta } = await import("@/lib/consent-fixture");
 
@@ -48,14 +41,14 @@ const CARD = { brand: "visa", last4: "4242", exp_month: 12, exp_year: 2030, stat
 function setup() {
   const f = fakeDb({
     profiles: [{ id: USER, created_at: CREATED, plan: "free" }], billing_customers: [{ user_id: USER, provider_customer_id: "cus_1" }],
-    subscriptions: [], trial_charges: [], payment_methods: [{ user_id: USER, provider_customer_id: "cus_1", provider_payment_method_id: "pm_1", ...CARD }],
+    subscriptions: [], trial_charges: [], payment_methods: [{ user_id: USER, provider: "stripe", provider_customer_id: "cus_1", provider_payment_method_id: "pm_1", ...CARD }],
     payment_events: [], charge_keys: [], notification_prefs: [], push_subscriptions: [], comp_grants: [], tester_grants: [],
   }, { trial_charges: ["user_id", "idem_key"], payment_methods: ["provider_payment_method_id"], charge_keys: [KEY_UNIQUE] });
   state.db = f.db;
   return f;
 }
 function scheduled(f: ReturnType<typeof setup>, over: Partial<TrialChargeRow> = {}) {
-  // El cobro vence el 30 y lo toma el cron de las 00:20. Sin el 50 % (ese va por PaymentIntent, onvoIntroCharge): mismo calendario.
+  // El cobro vence el 30 y lo toma el cron de las 00:20.
   const r = { id: 1, user_id: USER, idem_key: idemKeyFor(USER), kind: "prueba", plan: "entreno", billing: "mes", amount_minor: amountMinorFor("entreno", "mes"), promo: null, trial_started_at: CREATED, trial_ends_at: TRIAL_END, charge_at: "2026-11-30T06:00:00.000Z", next_attempt_at: "2026-11-30T06:00:00.000Z", status: "scheduled", attempts: 0, last_attempt_at: null, provider_subscription_id: null, last_error: null, reminder_sent_at: "2026-11-28T06:00:00.000Z", failure_notified_attempt: null, canceled_at: null, created_at: CREATED, updated_at: CREATED, ...over };
   f.tables.trial_charges.push(r);
   return r as TrialChargeRow;
@@ -65,10 +58,9 @@ const access = (row: TrialChargeRow, now: Date) => entitlementsFrom({ profilePla
 const failedCalls = () => (mail.sendPaymentFailed.mock.calls as unknown as [Record<string, unknown>][]).map((c) => c[0]);
 
 beforeEach(() => {
-  for (const m of [...Object.values(onvo), ...Object.values(mail)]) m.mockReset();
+  for (const m of [...Object.values(stripe), ...Object.values(mail)]) m.mockReset();
   for (const m of Object.values(mail)) m.mockResolvedValue({ ok: true } as never);
-  onvo.cancelSubscription.mockResolvedValue(null);
-  onvo.detachPaymentMethod.mockResolvedValue(null);
+  stripe.detachPaymentMethod.mockResolvedValue(null);
 });
 
 describe("calendario de reintentos (puro)", () => {
@@ -108,7 +100,7 @@ describe("gracia: el acceso se pausa recién con el segundo rechazo", () => {
 describe("del cobro del lunes 30 al tercer intento, con el cron de las 00:20", () => {
   it("3 intentos, un aviso distinto por intento, gracia hasta el segundo rechazo y la llave de cobro liberada en cada rechazo", async () => {
     const f = setup(); scheduled(f);
-    onvo.createChargedSubscription.mockRejectedValue(new OnvoError("Fondos insuficientes", 402));
+    stripe.chargeSavedCard.mockResolvedValue(DECLINED);
 
     await tb.sweepTrialCharges(CRON_30);
     expect(charge(f)).toMatchObject({ status: "retry_scheduled", attempts: 1, next_attempt_at: "2026-12-01T06:00:00.000Z" });
@@ -123,33 +115,33 @@ describe("del cobro del lunes 30 al tercer intento, con el cron de las 00:20", (
 
     // El miércoles 2 no se intenta nada.
     await tb.sweepTrialCharges(new Date("2026-12-02T06:20:00.000Z"));
-    expect(onvo.createChargedSubscription).toHaveBeenCalledTimes(2);
+    expect(stripe.chargeSavedCard).toHaveBeenCalledTimes(2);
 
     await tb.sweepTrialCharges(CRON_3);
     expect(charge(f)).toMatchObject({ status: "failed", attempts: 3, next_attempt_at: null });
     expect(failedCalls()[2]).toMatchObject({ attempt: 3, paused: true, retryDate: null });
 
     await tb.sweepTrialCharges(new Date("2026-12-04T06:20:00.000Z"));
-    expect(onvo.createChargedSubscription).toHaveBeenCalledTimes(3);
+    expect(stripe.chargeSavedCard).toHaveBeenCalledTimes(3);
     expect(mail.sendPaymentFailed).toHaveBeenCalledTimes(3);
-    // Cada intento con su propia llave de ONVO (metadata attempt) y la llave de cobro liberada al saber que no se cobró.
-    expect(onvo.createChargedSubscription.mock.calls.map((c) => c[0].attempt)).toEqual([1, 2, 3]);
+    // Cada intento con su propia orden y la llave de cobro liberada al saber que no se cobró.
+    expect(new Set(stripe.chargeSavedCard.mock.calls.map((c) => c[0].order)).size).toBe(3);
     expect(f.tables.charge_keys.filter((k) => k.estado === "reservado")).toHaveLength(0);
   });
 
   it("dos corridas del cron a la vez el día +1: un solo cobro y un solo aviso", async () => {
     const f = setup(); scheduled(f, { status: "retry_scheduled", attempts: 1, failure_notified_attempt: 1, last_attempt_at: CRON_30.toISOString(), next_attempt_at: "2026-12-01T06:00:00.000Z" });
-    onvo.createChargedSubscription.mockRejectedValue(new OnvoError("Fondos insuficientes", 402));
+    stripe.chargeSavedCard.mockResolvedValue(DECLINED);
     await Promise.all([tb.sweepTrialCharges(CRON_1), tb.sweepTrialCharges(CRON_1)]);
-    expect(onvo.createChargedSubscription).toHaveBeenCalledOnce();
+    expect(stripe.chargeSavedCard).toHaveBeenCalledOnce();
     expect(mail.sendPaymentFailed).toHaveBeenCalledOnce();
   });
 
-  it("si la llave del primer cobro sigue reservada (otro cobro en vuelo), el reintento no llama a ONVO", async () => {
+  it("si la llave del primer cobro sigue reservada (otro cobro en vuelo), el reintento no llama a Stripe", async () => {
     const f = setup(); scheduled(f, { status: "retry_scheduled", attempts: 1, failure_notified_attempt: 1, last_attempt_at: CRON_30.toISOString(), next_attempt_at: "2026-12-01T06:00:00.000Z" });
-    f.tables.charge_keys.push({ id: 9, user_id: USER, periodo: "primer_cobro", procesador: "onvo", origen: "primer_cobro", referencia: "otro", estado: "reservado" });
+    f.tables.charge_keys.push({ id: 9, user_id: USER, periodo: "primer_cobro", procesador: "stripe", origen: "primer_cobro", referencia: "otro", estado: "reservado" });
     expect(await tb.attemptCharge(f.db, charge(f), CRON_1)).toBe("aplazado");
-    expect(onvo.createChargedSubscription).not.toHaveBeenCalled();
+    expect(stripe.chargeSavedCard).not.toHaveBeenCalled();
     expect(charge(f)).toMatchObject({ status: "retry_scheduled", attempts: 1 });
   });
 });
@@ -158,26 +150,25 @@ describe("cambiar la tarjeta desde el banner", () => {
   const viewer = { demo: false, id: USER, email: "ana@prueba.test", name: "Ana", role: "free" as const, plan: "free", onboarded: true, tz: "America/Costa_Rica", country: "CR" };
   it("durante la gracia cobra en el momento con la tarjeta nueva, sin esperar al cron", async () => {
     const f = setup(); scheduled(f, { status: "retry_scheduled", attempts: 1, failure_notified_attempt: 1, last_attempt_at: CRON_30.toISOString(), next_attempt_at: "2026-12-01T06:00:00.000Z" });
-    onvo.createChargedSubscription.mockResolvedValue({ id: "sub_nueva", status: "pending" });
+    stripe.chargeSavedCard.mockImplementation(approved);
     const now = new Date("2026-11-30T18:00:00.000Z");
     const r = await guardarTarjeta(viewer, { paymentMethodId: "pm_2", plan: "entreno", billing: "mes", consent: acepta("entreno", "mes", false) }, now);
     expect(r.outcome).toBe("enviado");
-    expect(onvo.createChargedSubscription).toHaveBeenCalledOnce();
-    expect(onvo.createChargedSubscription.mock.calls[0][0]).toMatchObject({ paymentMethodId: "pm_2", attempt: 2 });
-    // Mientras ONVO confirma, sigue con acceso; el webhook lo activa (trialOnActivated).
-    expect(charge(f)).toMatchObject({ status: "pending", attempts: 2, provider_subscription_id: "sub_nueva" });
-    expect(access(charge(f), now)).toMatchObject({ app: true, locked: false });
+    expect(stripe.chargeSavedCard).toHaveBeenCalledOnce();
+    expect(stripe.chargeSavedCard.mock.calls[0][0]).toMatchObject({ paymentMethodId: "pm_2" });
+    expect(charge(f)).toMatchObject({ status: "succeeded", attempts: 2 });
+    expect(f.tables.profiles[0].plan).toBe("entreno");
     // El cron del día +1 ya no vuelve a cobrar.
     await tb.sweepTrialCharges(CRON_1);
-    expect(onvo.createChargedSubscription).toHaveBeenCalledOnce();
+    expect(stripe.chargeSavedCard).toHaveBeenCalledOnce();
   });
 
   it("después del tercer rechazo también cobra en el momento (reactiva sin esperar)", async () => {
     const f = setup(); scheduled(f, { status: "failed", attempts: 3, failure_notified_attempt: 3, last_attempt_at: CRON_3.toISOString(), next_attempt_at: null });
-    onvo.createChargedSubscription.mockResolvedValue({ id: "sub_3", status: "pending" });
+    stripe.chargeSavedCard.mockImplementation(approved);
     const r = await guardarTarjeta(viewer, { paymentMethodId: "pm_3", plan: "entreno", billing: "mes", consent: acepta("entreno", "mes", false) }, new Date("2026-12-04T15:00:00.000Z"));
     expect(r.outcome).toBe("enviado");
-    expect(onvo.createChargedSubscription.mock.calls[0][0]).toMatchObject({ paymentMethodId: "pm_3", attempt: 4 });
+    expect(stripe.chargeSavedCard.mock.calls[0][0]).toMatchObject({ paymentMethodId: "pm_3" });
   });
 });
 
@@ -211,7 +202,7 @@ describe("/admin/pagos: intento y próxima fecha de cada primer cobro rechazado"
   it("muestra el intento y la próxima fecha; sin próxima fecha si ya no hay intentos", () => {
     const rows = firstChargeFailures([
       { id: 1, user_id: USER, plan: "entreno", billing: "mes", amount_minor: 499, status: "retry_scheduled", attempts: 2, next_attempt_at: "2026-12-03T06:00:00.000Z", last_attempt_at: CRON_1.toISOString(), last_error: "Fondos insuficientes" },
-      { id: 2, user_id: "u2", plan: "completo", billing: "anual", amount_minor: 8999, status: "failed", attempts: 3, next_attempt_at: null, last_attempt_at: CRON_3.toISOString(), last_error: "ONVO: canceled" },
+      { id: 2, user_id: "u2", plan: "completo", billing: "anual", amount_minor: 8999, status: "failed", attempts: 3, next_attempt_at: null, last_attempt_at: CRON_3.toISOString(), last_error: "Stripe: card_declined" },
       { id: 3, user_id: "u3", plan: "entreno", billing: "mes", amount_minor: 499, status: "retry_scheduled", attempts: 0, next_attempt_at: null, last_attempt_at: null, last_error: null },
     ], new Map([[USER, "Ana"]]));
     expect(rows.map((r) => [r.id, r.attempt, r.nextAt])).toEqual([[2, 3, null], [1, 2, "2026-12-03T06:00:00.000Z"]]);

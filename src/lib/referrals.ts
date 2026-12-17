@@ -7,8 +7,7 @@
 //   1. Cada persona tiene un enlace /r/<código> (8 caracteres sin 0, 1, i, l ni o). El enlace guarda una cookie y abre el registro.
 //   2. La cuenta nueva se atribuye en el servidor al crearse: una sola vez, nunca a sí misma, solo en sus primeras 72 horas
 //      y una sola vez por correo (aunque la cuenta se borre y se vuelva a crear).
-//   3. "Calificado" = hizo su primer pago verificado de un plan (Entreno o Entreno + Nutrición, mensual o anual, por ONVO o
-//      Tilopay) dentro de los 60 días desde que se registró con el enlace; y no parece la misma persona que invita:
+//   3. "Calificado" = hizo su primer pago verificado de un plan (Entreno o Entreno + Nutrición, mensual o anual) dentro de los 60 días desde que se registró con el enlace; y no parece la misma persona que invita:
 //        - mismo correo normalizado (sin +etiqueta; en Gmail sin puntos): no cuenta;
 //        - misma tarjeta que quien invita: no cuenta;
 //        - mismo prefijo de red que quien invita y mismo dominio de correo: en revisión (un admin aprueba o descarta);

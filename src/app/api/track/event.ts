@@ -25,9 +25,8 @@ export const FUNNEL_EVENTS = [
   // Se mostró el formulario de la tarjeta (#308), con el `where` del pedido que lo trajo: separa no tocar el pedido de abandonar el formulario.
   "card_form_view",
   "card_saved",
-  // Paso de la tarjeta (#325), con el `where` del pedido: tocó el primer campo o el botón de Tilopay (una vez por pantalla),
-  // el procesador la rechazó (`reason`: la clase de pago-fallo, nunca el código crudo) y se ofreció Tilopay porque ONVO
-  // falló o tardó más de 8 s. card_step_view: llegó al paso de la tarjeta (además de card_ask_view, que se mantiene).
+  // Paso de la tarjeta (#325), con el `where` del pedido: tocó el primer campo (una vez por pantalla) y
+  // el procesador la rechazó (`reason`: la clase de pago-fallo, nunca el código crudo). card_step_view: llegó al paso de la tarjeta (además de card_ask_view, que se mantiene).
   "card_step_view",
   "card_form_start",
   // Formulario de Stripe (dic 2026): llenó todos los datos de la tarjeta (card_complete) y tocó el botón de pagar o de guardar
@@ -39,14 +38,11 @@ export const FUNNEL_EVENTS = [
   "card_form_ready",
   "card_form_fail",
   "card_step_error",
-  "card_tilopay_hint",
   // #362: tarjeta de otro país desde Instagram/Facebook: se le pidió abrir el pago en Chrome o Safari (card_browser_ask),
-  // tocó abrirlo o copiar el enlace (card_browser_open) o siguió dentro de la app (card_browser_stay). card_tilopay_go:
-  // salió a la página de Tilopay, con `inapp`.
+  // tocó abrirlo o copiar el enlace (card_browser_open) o siguió dentro de la app (card_browser_stay).
   "card_browser_ask",
   "card_browser_open",
   "card_browser_stay",
-  "card_tilopay_go",
   // Clic en un correo (#320/#325): `e` es el correo de origen (?e= del enlace).
   "email_click",
   "install_view",
@@ -135,11 +131,9 @@ const STRICT: Partial<Record<string, Rule>> = {
   card_form_ready: { key: "where", ok: isWhere, also: { key: "secs", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 300 } },
   card_form_fail: { key: "where", ok: isWhere, also: { key: "reason", ok: (v) => v === "error" || v === "slow" } },
   card_step_error: { key: "where", ok: isWhere, also: { key: "reason", ok: (v) => (FAIL_KINDS as readonly unknown[]).includes(v) } },
-  card_tilopay_hint: { key: "where", ok: isWhere },
   card_browser_ask: { key: "where", ok: isWhere },
   card_browser_open: { key: "where", ok: isWhere },
   card_browser_stay: { key: "where", ok: isWhere },
-  card_tilopay_go: { key: "where", ok: isWhere, also: { key: "inapp", ok: (v) => typeof v === "boolean" } },
   email_click: { key: "kind", ok: (v) => isComebackKind(v) || isEmailClickKind(v) },
   onboarding_step: { key: "step", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < ONBOARDING_STEPS },
   quiz_step: { key: "step", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < ONBOARDING_STEPS },

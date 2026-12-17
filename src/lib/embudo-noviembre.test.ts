@@ -161,7 +161,7 @@ describe("eventos que se disparan de verdad", () => {
     expect(emitters).toEqual([join("src", "app", "pago", "exito", "page.tsx")]);
     const billing = readFileSync("src/lib/trial-billing.ts", "utf8");
     expect(billing).not.toMatch(/purchase_success|sendCapi/);
-    expect(billing.match(/auto: true/g)).toHaveLength(3);
+    expect(billing.match(/auto: true/g)).toHaveLength(1);
   });
 });
 

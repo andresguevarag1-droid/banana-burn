@@ -14,23 +14,19 @@
 //   base neta = bruto − impuesto − procesador (nunca menos de 0)
 //   comisión = base neta × % del nivel (redondeada hacia abajo al centavo)
 
-export type Provider = "onvo" | "tilopay" | "stripe";
 export type Tier = { min: number; rate: number };
 export type AffSettings = {
-  onvo_fee_pct: number; onvo_fee_fixed_minor: number;
-  tilopay_fee_pct: number; tilopay_fee_fixed_minor: number;
+  fee_pct: number; fee_fixed_minor: number;
   tax_pct: number; hold_days: number; min_payout_minor: number; cookie_days: number;
   tiers: Tier[]; perk_min: number;
 };
 
 /**
- * Valores por defecto (iguales a 0051). Comisiones confirmadas por el dueño (oct 2026): ONVO tarjeta 3.9 % + $0.35 por cobro
- * exitoso; Tilopay (Visa, Mastercard, Amex) 4.25 % + $0.35; IVA 13 % incluido en el precio (lo que paga Atlas Resources SRL).
+ * Valores por defecto (iguales a 0051). Comisión del procesador: 3.9 % + $0.35 por cobro exitoso; IVA 13 % incluido en el precio.
  * Todo se puede cambiar en el panel.
  */
 export const DEFAULT_SETTINGS: AffSettings = {
-  onvo_fee_pct: 3.9, onvo_fee_fixed_minor: 35,
-  tilopay_fee_pct: 4.25, tilopay_fee_fixed_minor: 35,
+  fee_pct: 3.9, fee_fixed_minor: 35,
   tax_pct: 13, hold_days: 30, min_payout_minor: 2000, cookie_days: 60,
   tiers: [{ min: 1, rate: 10 }, { min: 11, rate: 20 }, { min: 21, rate: 30 }, { min: 31, rate: 40 }],
   perk_min: 31,
@@ -77,6 +73,17 @@ export function sanitizeTiers(t: unknown): Tier[] {
   return sorted.length ? sorted : DEFAULT_SETTINGS.tiers;
 }
 
+/** Ajustes desde la fila de affiliate_settings (0051). La comisión del procesador vive en sus columnas originales, onvo_fee_*. */
+export function settingsFromRow(d: Record<string, unknown> | null | undefined): AffSettings {
+  const n = (k: string, def: number) => (d?.[k] == null ? def : Number(d[k]));
+  const z = DEFAULT_SETTINGS;
+  return {
+    fee_pct: n("onvo_fee_pct", z.fee_pct), fee_fixed_minor: n("onvo_fee_fixed_minor", z.fee_fixed_minor),
+    tax_pct: n("tax_pct", z.tax_pct), hold_days: n("hold_days", z.hold_days), min_payout_minor: n("min_payout_minor", z.min_payout_minor), cookie_days: n("cookie_days", z.cookie_days),
+    tiers: sanitizeTiers(d?.tiers), perk_min: n("perk_min", z.perk_min),
+  };
+}
+
 /** Nivel según referidos pagando hoy. Con 0 activos no hay nivel (0 %). */
 export function tierFor(active: number, tiers: Tier[] = DEFAULT_SETTINGS.tiers): { level: number; rate: number; next: Tier | null; toNext: number } {
   const t = sanitizeTiers(tiers);
@@ -87,12 +94,10 @@ export function tierFor(active: number, tiers: Tier[] = DEFAULT_SETTINGS.tiers):
 }
 
 /** Comisión del procesador y del impuesto, base neta. Todo en centavos (enteros). */
-export function netBase(grossMinor: number, provider: Provider, s: AffSettings = DEFAULT_SETTINGS): { fee: number; tax: number; net: number } {
+export function netBase(grossMinor: number, s: AffSettings = DEFAULT_SETTINGS): { fee: number; tax: number; net: number } {
   const gross = Math.max(0, Math.round(grossMinor));
   const tax = s.tax_pct > 0 ? gross - Math.round(gross / (1 + s.tax_pct / 100)) : 0;
-  const pct = provider === "tilopay" ? s.tilopay_fee_pct : s.onvo_fee_pct;
-  const fixed = provider === "tilopay" ? s.tilopay_fee_fixed_minor : s.onvo_fee_fixed_minor;
-  const fee = gross > 0 ? Math.round((gross * pct) / 100) + fixed : 0;
+  const fee = gross > 0 ? Math.round((gross * s.fee_pct) / 100) + s.fee_fixed_minor : 0;
   return { fee, tax, net: Math.max(0, gross - tax - fee) };
 }
 
@@ -100,9 +105,9 @@ export function netBase(grossMinor: number, provider: Provider, s: AffSettings =
 export const commissionOf = (netMinor: number, ratePct: number) => Math.max(0, Math.floor((netMinor * ratePct) / 100));
 
 /** Cálculo completo de una línea del libro para un pago verificado. */
-export function commissionLine(a: { grossMinor: number; provider: Provider; activeCount: number; settings?: AffSettings }) {
+export function commissionLine(a: { grossMinor: number; activeCount: number; settings?: AffSettings }) {
   const s = a.settings ?? DEFAULT_SETTINGS;
-  const { fee, tax, net } = netBase(a.grossMinor, a.provider, s);
+  const { fee, tax, net } = netBase(a.grossMinor, s);
   const { level, rate } = tierFor(a.activeCount, s.tiers);
   return { fee, tax, net, level, rate, commission: commissionOf(net, rate) };
 }

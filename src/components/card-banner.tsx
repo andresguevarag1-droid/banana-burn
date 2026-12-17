@@ -94,7 +94,7 @@ export function FailedBanner({ charge, tz }: { charge: ChargeView; tz: string })
   );
 }
 
-/** Cobro enviado: esperando la confirmación de ONVO (el webhook). */
+/** Cobro enviado: esperando la confirmación de Stripe. */
 export function ProcessingBanner() {
   return (
     <aside aria-live="polite" className="mb-5 flex items-center gap-2.5 rounded-2xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink">

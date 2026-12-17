@@ -46,7 +46,7 @@ export default async function EditarReto({ params, searchParams }: { params: Pro
 
       <ChallengeEditor canSell={sales} init={{
         uuid: c.uuid, slug: c.id, title: c.title, desc: c.desc, days: c.days, verify: c.verify, stepsGoal: c.stepsGoal, icon: c.icon, cover: c.cover,
-        difficulty: c.difficulty, minutes: c.minutes, grace: c.grace, xp: c.xp, badge: c.badge, rewardTitle: c.rewardTitle, priceUsd: c.priceUsd, onvoPriceId: c.onvoPriceId,
+        difficulty: c.difficulty, minutes: c.minutes, grace: c.grace, xp: c.xp, badge: c.badge, rewardTitle: c.rewardTitle, priceUsd: c.priceUsd,
         startMode: c.startMode, startDate: c.startDate, featured: c.featured, comingSoon: c.comingSoon, safetyNote: c.safetyNote, status: c.status, sort: c.sort, plan,
         kind: c.kind, program: c.program, sessions, names,
       }} />

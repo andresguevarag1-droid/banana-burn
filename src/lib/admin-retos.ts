@@ -6,24 +6,24 @@ import { fromCatalogRow, parsePlan, SEED_CHALLENGES, type CatalogRow, type Chall
 import { parseSession, type ProgramSession } from "@/lib/programs";
 import { PROGRAM_SEED_BY_SLUG } from "@/lib/program-seed";
 
-export const ADMIN_COLS = "id,slug,title,description,days,rules,status,price_usd,onvo_price_id,difficulty,minutes,cover,icon,verify,grace,xp,steps_goal,badge,reward_title,start_mode,start_date,featured,coming_soon,safety_note,sort,updated_at";
+export const ADMIN_COLS = "id,slug,title,description,days,rules,status,price_usd,difficulty,minutes,cover,icon,verify,grace,xp,steps_goal,badge,reward_title,start_mode,start_date,featured,coming_soon,safety_note,sort,updated_at";
 /** Con los programas (0024). */
 export const ADMIN_COLS_24 = `${ADMIN_COLS},kind,program`;
 
-export type AdminChallenge = Challenge & { uuid: string; onvoPriceId: string | null; updatedAt: string | null };
+export type AdminChallenge = Challenge & { uuid: string; updatedAt: string | null };
 export type ChallengeStats = { active: number; joined: number; completed: number; purchases: number | null; revenueMinor: number | null; comps: number | null;
   /** Programas (0024): personas con el programa activo, en pausa y completado. */
   program?: { active: number; paused: number; completed: number } };
 export type Buyer = { userId: string; name: string; source: "compra" | "cortesia"; at: string; amountMinor: number | null; reason: string | null };
 
-type AdminRow = CatalogRow & { id: string; onvo_price_id: string | null; updated_at: string | null };
+type AdminRow = CatalogRow & { id: string; updated_at: string | null };
 
 const toAdmin = (r: AdminRow, plan?: DayTask[] | null): AdminChallenge | null => {
   const c = fromCatalogRow(r, plan);
-  return c ? { ...c, uuid: r.id, onvoPriceId: r.onvo_price_id, updatedAt: r.updated_at } : null;
+  return c ? { ...c, uuid: r.id, updatedAt: r.updated_at } : null;
 };
 /** En demo, el catálogo sembrado (id = slug). Sin estadísticas: no se inventan ventas ni personas. */
-const demoAdmin = (): AdminChallenge[] => SEED_CHALLENGES.map((c) => ({ ...c, uuid: c.id, onvoPriceId: null, updatedAt: null }));
+const demoAdmin = (): AdminChallenge[] => SEED_CHALLENGES.map((c) => ({ ...c, uuid: c.id, updatedAt: null }));
 
 export async function listAdminChallenges(v: Viewer, status?: ChallengeStatus | null): Promise<{ rows: { c: AdminChallenge; stats: ChallengeStats | null }[]; needsMigration: boolean }> {
   if (v.demo) return { rows: demoAdmin().filter((c) => !status || c.status === status).map((c) => ({ c, stats: null })), needsMigration: false };

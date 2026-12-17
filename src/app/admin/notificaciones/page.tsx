@@ -18,7 +18,7 @@ const TONE: Record<string, "good" | "warn" | "info" | "muted"> = { pago: "good",
 const KIND_SHORT: Record<string, string> = { registro: "Registro", pago: "Pago", tarjeta: "Tarjeta", cobro_fallido: "Rechazo", cancelacion: "Cancelación", temporada: "Temporada", reto: "Reto", condominio: "Condominio", referidor: "Referidor", sistema: "Sistema", prueba: "Prueba" };
 
 const DEMO_ROWS: Row[] = [
-  { id: 3, event_key: "pago:onvo:demo", kind: "pago", user_id: null, amount_minor: 749, currency: "USD", data: { plan: "completo", billing: "mes", provider: "onvo" }, created_at: new Date(Date.now() - 20 * 60_000).toISOString(), dispatched_at: new Date().toISOString(), push_sent: 1, email_sent: false },
+  { id: 3, event_key: "pago:stripe:demo", kind: "pago", user_id: null, amount_minor: 749, currency: "USD", data: { plan: "completo", billing: "mes", provider: "stripe" }, created_at: new Date(Date.now() - 20 * 60_000).toISOString(), dispatched_at: new Date().toISOString(), push_sent: 1, email_sent: false },
   { id: 2, event_key: "tarjeta:demo", kind: "tarjeta", user_id: null, amount_minor: 499, currency: "USD", data: { plan: "entreno", billing: "mes" }, created_at: new Date(Date.now() - 3 * 3600_000).toISOString(), dispatched_at: new Date().toISOString(), push_sent: 1, email_sent: false },
   { id: 1, event_key: "registro:demo", kind: "registro", user_id: null, amount_minor: null, currency: null, data: {}, created_at: new Date(Date.now() - 5 * 3600_000).toISOString(), dispatched_at: new Date().toISOString(), push_sent: 1, email_sent: false },
 ];

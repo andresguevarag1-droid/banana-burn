@@ -1,5 +1,5 @@
 "use client";
-// Botón para copiar un identificador (p. ej. cliente o suscripción de ONVO) con confirmación accesible.
+// Botón para copiar un identificador (p. ej. cliente o suscripción de Stripe) con confirmación accesible.
 import { useState } from "react";
 import { Check, Copy } from "@/components/icons";
 

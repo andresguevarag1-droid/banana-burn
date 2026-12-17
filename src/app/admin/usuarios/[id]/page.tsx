@@ -1,3 +1,4 @@
+import { processorLabel } from "@/lib/pay-provider";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Flask, Gift, HandCoins, Lock, ArrowCounterClockwise as RotateCcw, Trash, UserGear as UserCog, ShieldWarning } from "@/components/icons";
@@ -239,7 +240,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
                             `${PLAN[k.plan] ?? k.plan} (${k.billing === "anual" ? "anual" : "mensual"})`,
                             `Primer cobro ${money(k.first_amount_minor / 100)} el ${fmtDate(k.first_charge_at)}`,
                             `Luego ${money(k.full_amount_minor / 100)} ${k.billing === "anual" ? "cada año" : "cada mes"}`,
-                            k.processor === "stripe" ? "Stripe" : k.processor === "tilopay" ? "Tilopay" : "ONVO",
+                            processorLabel(k.processor),
                             k.ip_country && `Conexión desde ${COUNTRY[k.ip_country] ?? k.ip_country}`,
                             `Texto ${k.text_version}`,
                           ]} />

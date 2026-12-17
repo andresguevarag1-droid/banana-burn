@@ -1,3 +1,4 @@
+import { processorLabel } from "@/lib/pay-provider";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSection } from "@/lib/admin-auth";
@@ -92,7 +93,7 @@ export default async function ReferidorDetalle({ params }: { params: Promise<{ i
               return (
                 <tr key={l.id} className={tr}>
                   <Td>{fmtDate(l.createdAt)}</Td>
-                  <Td>{l.kind === "ajuste" ? <span>Ajuste<div className="text-xs text-muted">{l.note}</div></span> : <span>{l.referred}<div className="text-xs text-muted">{l.provider === "tilopay" ? "Tilopay" : "ONVO"}{l.activeCount ? `, ${l.activeCount} pagando` : ""}</div></span>}</Td>
+                  <Td>{l.kind === "ajuste" ? <span>Ajuste<div className="text-xs text-muted">{l.note}</div></span> : <span>{l.referred}<div className="text-xs text-muted">{processorLabel(l.provider)}{l.activeCount ? `, ${l.activeCount} pagando` : ""}</div></span>}</Td>
                   <Td className="text-right tabular-nums">{l.kind === "ajuste" ? "" : usd(l.gross)}</Td>
                   <Td className="text-right tabular-nums">{l.kind === "ajuste" ? "" : usd(l.tax)}</Td>
                   <Td className="text-right tabular-nums">{l.kind === "ajuste" ? "" : usd(l.fee)}</Td>

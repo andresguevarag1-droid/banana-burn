@@ -20,7 +20,7 @@ export async function loadActivation(db: SupabaseClient, range: { start: string;
     db.from("workouts").select("user_id").not("finished_at", "is", null).gte("finished_at", start).lt("finished_at", end).limit(5000),
     db.from("trial_charges").select("id", { count: "exact", head: true }).gte("created_at", start).lt("created_at", end),
     db.from("trial_charges").select("user_id,last_attempt_at,updated_at").eq("status", "succeeded").limit(10000),
-    db.from("subscriptions").select("user_id,created_at").in("provider", ["onvo", "tilopay"]).lt("created_at", end).limit(10000),
+    db.from("subscriptions").select("user_id,created_at").eq("provider", "stripe").in("status", ["active", "past_due", "canceled"]).lt("created_at", end).limit(10000),
   ]);
   if (signups.error) throw signups.error;
   if (cards.error) throw cards.error;

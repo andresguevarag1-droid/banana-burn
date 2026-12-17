@@ -3,7 +3,7 @@
 // Nunca lleva correo ni datos de tarjeta: cada persona va por su alias.
 import { SITE_URL } from "@/lib/env";
 import { esc } from "@/lib/email/templates";
-import { FEES, IVA, type Processor } from "@/lib/embudo-plata";
+import { FEE, IVA } from "@/lib/embudo-plata";
 import { PLANS } from "@/lib/plans";
 
 const DAY = 86400_000;
@@ -29,10 +29,10 @@ export function aliasOf(p: { username?: string | null; full_name?: string | null
   return first && !first.includes("@") ? first : "Sin nombre";
 }
 
-/** Comisión (tarifa de FEES) y neto sin IVA ni comisión de un cobro, en centavos. */
-export function splitMinor(amountMinor: number, processor: Processor): { comisionMinor: number; netoMinor: number } {
+/** Comisión (tarifa de FEE) y neto sin IVA ni comisión de un cobro, en centavos. */
+export function splitMinor(amountMinor: number): { comisionMinor: number; netoMinor: number } {
   if (amountMinor <= 0) return { comisionMinor: 0, netoMinor: 0 };
-  const comisionMinor = Math.round(amountMinor * FEES[processor].pct + FEES[processor].fixed * 100);
+  const comisionMinor = Math.round(amountMinor * FEE.pct + FEE.fixed * 100);
   return { comisionMinor, netoMinor: Math.round(amountMinor / (1 + IVA)) - comisionMinor };
 }
 
@@ -54,7 +54,6 @@ export type UpcomingCharge = {
   plan: string | null;
   billing: string | null;
   amountMinor: number;
-  processor: Processor;
   /** Número del intento que viene (1 = primero). */
   attempt: number;
   kind: UpcomingKind;
@@ -74,7 +73,7 @@ export function groupUpcoming(rows: UpcomingCharge[], now = new Date(), days = U
     const key = crDayKey(r.at) < today ? today : crDayKey(r.at);
     const d = out.find((x) => x.day === key);
     if (!d) continue;
-    const s = splitMinor(r.amountMinor, r.processor);
+    const s = splitMinor(r.amountMinor);
     d.rows.push(r);
     d.brutoMinor += r.amountMinor;
     d.comisionMinor += s.comisionMinor;
@@ -86,7 +85,7 @@ export function groupUpcoming(rows: UpcomingCharge[], now = new Date(), days = U
 // ───────────────────────── Resumen diario por correo ─────────────────────────
 
 /** Un cobro intentado en el día (trial_charges con last_attempt_at ese día). */
-export type DayCharge = { status: string; amountMinor: number; processor: Processor; lastError: string | null };
+export type DayCharge = { status: string; amountMinor: number; lastError: string | null };
 
 /** Motivo genérico de un rechazo: nunca el texto crudo del procesador (puede traer datos de la tarjeta). */
 export function genericReason(err: string | null | undefined): string {
@@ -120,7 +119,7 @@ export function buildResumen(rows: DayCharge[], day: string, paidBefore: boolean
     if (c.status === "succeeded") {
       r.pasaron++;
       r.brutoMinor += c.amountMinor;
-      r.netoMinor += splitMinor(c.amountMinor, c.processor).netoMinor;
+      r.netoMinor += splitMinor(c.amountMinor).netoMinor;
     } else if (c.status === "failed" || c.status === "retry_scheduled") {
       r.fallaron++;
       const m = genericReason(c.lastError);
@@ -159,7 +158,7 @@ export function resumenEmail(r: CobrosResumen) {
 <p style="margin:0 0 14px;line-height:1.5;">Resultado del cron de cobros de las 00:20 (hora de Costa Rica).</p>
 <table style="width:100%;border-collapse:collapse;">${row("Pasaron", String(r.pasaron))}${row("Fallaron", String(r.fallaron))}${motivos}${r.enProceso ? row("En proceso", String(r.enProceso)) : ""}${row("Cobrado", usd2(r.brutoMinor))}${row("Neto sin IVA ni comisiones", usd2(r.netoMinor))}</table>
 <p style="margin:16px 0 0;"><a href="${esc(url)}" style="display:inline-block;background:#1B1505;color:#fff;text-decoration:none;border-radius:999px;padding:10px 18px;font-weight:700;">Abrir Pagos en el panel</a></p>
-<p style="margin:14px 0 0;font-size:12px;color:#6A604B;line-height:1.5;">Llega una vez por día, solo si hubo cobros. El neto usa la tarifa de cada procesador.</p>
+<p style="margin:14px 0 0;font-size:12px;color:#6A604B;line-height:1.5;">Llega una vez por día, solo si hubo cobros. El neto usa la tarifa estimada de Stripe.</p>
 </div></div></body></html>`;
   const text = `${subject}\n\n${lines.join("\n")}\n\nPanel: ${url}`;
   return { subject, html, text };

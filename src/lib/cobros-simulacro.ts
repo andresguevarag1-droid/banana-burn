@@ -13,11 +13,9 @@ export const SIMULACRO_AT = "2026-11-08T06:20:00.000Z";
  *   prueba             cuenta nueva al terminar sus 7 días (kind "prueba").
  *   inmediato          tarjeta guardada después de terminar la prueba (kind "inmediato").
  *   reintento          segundo intento del primer cobro después de un rechazo (retry_scheduled).
- *   primer_mes_normal  ONVO: termina el primer mes con 50 % y se crea la suscripción normal a precio completo.
- *   cambio_tarjeta     ONVO: suscripción normal con la renovación rechazada y la tarjeta cambiada.
- *   renovacion         Tilopay: renovación mensual o anual con la tarjeta guardada.
+ *   renovacion         renovación mensual o anual con la tarjeta guardada en Stripe.
  */
-export type ChargeSource = "fin_beta" | "prueba" | "inmediato" | "reintento" | "primer_mes_normal" | "cambio_tarjeta" | "renovacion";
+export type ChargeSource = "fin_beta" | "prueba" | "inmediato" | "reintento" | "renovacion";
 /** cobrar: llamaría al procesador. consultar: hay un cobro en vuelo y solo se consulta (nunca se cobra de nuevo). omitir: no se cobra. */
 export type PlanAction = "cobrar" | "consultar" | "omitir";
 
@@ -95,7 +93,7 @@ export type SimulacroSummary = {
 
 export function summarize(list: PlannedCharge[], at: string): SimulacroSummary {
   const s: SimulacroSummary = {
-    at, cobros: 0, montoMinor: 0, porProcesador: { onvo: bucket(), tilopay: bucket(), stripe: bucket() }, porOrigen: {}, primerMes50: {},
+    at, cobros: 0, montoMinor: 0, porProcesador: { stripe: bucket() }, porOrigen: {}, primerMes50: {},
     mensual: bucket(), anual: bucket(), temporadasIncluidas: 0, conCortesia: 0, montoDistinto: 0, consultar: 0, omitidos: {}, duplicados: duplicateKeys(list).length,
   };
   for (const p of list) {
@@ -133,8 +131,7 @@ export function summaryLines(s: SimulacroSummary): string[] {
   const lines = [
     `Simulacro de cobros al ${s.at} (no se cobró ni se escribió nada)`,
     `Total a cobrar: ${b({ cobros: s.cobros, montoMinor: s.montoMinor })}`,
-    `  ONVO: ${b(s.porProcesador.onvo)}`,
-    `  Tilopay: ${b(s.porProcesador.tilopay)}`,
+    `  Stripe: ${b(s.porProcesador.stripe)}`,
     `  Mensual: ${b(s.mensual)}`,
     `  Anual: ${b(s.anual)} (${s.temporadasIncluidas} con temporada incluida para canjear, sin cobro aparte)`,
     ...Object.entries(s.porOrigen).map(([k, v]) => `  Origen ${k}: ${b(v!)}`),

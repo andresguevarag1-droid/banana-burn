@@ -23,7 +23,7 @@ import { BillingError, SUB_COLS, activateVerified, recordAppEvent, syncProfilePl
 import { CONSENT_MISSING, CHARGE_COLS, cardSaveContext, checkConsent, paidBefore, promoOffer, recordConsent, saveVerifiedCard, startsRecurring, type Consent, type SaveCardResult } from "@/lib/trial-billing";
 import { chargeBusy, chargeView, type Promo, type TrialChargeRow } from "@/lib/trial";
 import { PROMO_ID, REMINDER_DAYS_BEFORE, amountMinorFor, discountedMinor, firstChargeMinor } from "@/lib/trial";
-import { estimatePeriodEnd, expectedAmountMinor, profilePlanFor } from "@/lib/onvo";
+import { estimatePeriodEnd, expectedAmountMinor, profilePlanFor } from "@/lib/plan-period";
 import {
   StripeError, chargeSavedCard, createCardSetupIntent, createCustomer, createPayTodayIntent, createTrialSetupIntent, findIntentByOrder, getPaymentIntent, getSetupIntent, intentOutcome, isPromoOrder,
   isStripeConfigured, isStripeTestMode, isTrialOrder, orderFromSubId, payTodayOrder, publishableKey, renewalOrder, setupCardOf, stripeOfferedTo, stripeSubId,
@@ -37,8 +37,10 @@ import { failKind, type FailKind } from "@/lib/pago-fallo";
 import { sendPaymentFailed, sendSubscriptionCanceled } from "@/lib/email";
 import { recordServerError } from "@/lib/monitor/server";
 import { errInfo } from "@/lib/security/log";
-import { PENDING_PREFIX, RENEWAL_REVIEW_AFTER_MS, REVIEW_PREFIX, pendingRef, releaseKeyAfter, renewalInFlight, renewalNext, type RenewalStep } from "@/lib/tilopay-renewal";
-import { periodOf, releaseChargeKey, reserveChargeKey } from "@/lib/charge-keys";
+import { PENDING_PREFIX, RENEWAL_REVIEW_AFTER_MS, REVIEW_PREFIX, pendingRef, releaseKeyAfter, renewalInFlight, renewalNext, type RenewalStep } from "@/lib/renewal-steps";
+import { chargeKeyHeld, periodOf, releaseChargeKey, reserveChargeKey } from "@/lib/charge-keys";
+import { readOnly } from "@/lib/supabase/read-only";
+import { readAll, type PlannedCharge } from "@/lib/cobros-simulacro";
 import { parseIntent } from "@/lib/checkout-intent";
 
 const log = (msg: string, meta?: Record<string, unknown>) => console.info(JSON.stringify({ scope: "stripe", msg, ...meta }));
@@ -200,7 +202,7 @@ export async function confirmStripePayment(paymentIntentId: string, viewerId: st
   return r.ok ? { outcome: "pago_ok" } : { outcome: "confirmando" };
 }
 
-/** Tarjeta para renovar (una por persona, como ONVO y Tilopay). Si falla, el plan se activa igual y queda la alerta. */
+/** Tarjeta para renovar (una por persona). Si falla, el plan se activa igual y queda la alerta. */
 async function saveCard(db: SupabaseClient, userId: string, customerId: string, card: SavedStripeCard | null, now: Date) {
   if (!card || !customerId) { alert("pago de Stripe aprobado sin tarjeta guardada: no podrá renovarse solo", { userId }); return; }
   const { error } = await db.from("payment_methods").upsert({
@@ -237,7 +239,7 @@ export async function handleStripeEvent(evt: StripeEvent, now = new Date()): Pro
 
 type RenewalRow = SubscriptionRow & { renewal_attempts: number; next_renewal_attempt_at: string | null; last_renewal_error: string | null };
 const RENEW_COLS = `${SUB_COLS},renewal_attempts,next_renewal_attempt_at,last_renewal_error`;
-export type StripeRenewalStats = { due: number; renewed: number; failed: number; canceled: number; pending: number; errors: number };
+export type StripeRenewalStats = { due: number; renewed: number; failed: number; canceled: number; pending: number; errors: number; planned?: PlannedCharge[] };
 
 const pendingDue = (db: SupabaseClient, at: string) => db.from("subscriptions").select(RENEW_COLS).eq("provider", "stripe").in("status", ["active", "trialing", "past_due"])
   .not("last_renewal_error", "is", null).lte("next_renewal_attempt_at", at);
@@ -245,11 +247,20 @@ const renewalsDue = (db: SupabaseClient, at: string) => db.from("subscriptions")
   .lte("current_period_end", at).or(`next_renewal_attempt_at.is.null,next_renewal_attempt_at.lte.${at}`);
 const keyOf = (r: RenewalRow) => ({ userId: r.user_id, periodo: periodOf(r.current_period_end!), procesador: "stripe" as const });
 
-export async function sweepStripeRenewals(now = new Date(), opts: { deadline?: number; chargeBy?: number; limit?: number } = {}): Promise<StripeRenewalStats | null> {
-  if (!isStripeConfigured()) return null;
+export async function sweepStripeRenewals(now = new Date(), opts: { deadline?: number; chargeBy?: number; limit?: number; dryRun?: boolean } = {}): Promise<StripeRenewalStats | null> {
+  if (!opts.dryRun && !isStripeConfigured()) return null;
   const db = adminClient();
   if (!db) return null;
   const out: StripeRenewalStats = { due: 0, renewed: 0, failed: 0, canceled: 0, pending: 0, errors: 0 };
+  if (opts.dryRun) {
+    try {
+      out.planned = await planRenewals(readOnly(db), now);
+    } catch (e) {
+      out.errors++;
+      log("simulacro falló", { error: errInfo(e) });
+    }
+    return out;
+  }
   const time = () => !opts.deadline || Date.now() < opts.deadline;
   const canCharge = () => time() && (!opts.chargeBy || Date.now() < opts.chargeBy);
   const limit = Math.min(opts.limit ?? 100, 500);
@@ -416,6 +427,34 @@ async function renewOne(db: SupabaseClient, r: RenewalRow, now: Date, canCharge:
   await sendSubscriptionCanceled({ userId: r.user_id, plan: pn, accessUntil: r.current_period_end, subscriptionId: r.provider_subscription_id ?? undefined }).catch(() => null);
   log("renovación cancelada tras los reintentos", { userId: r.user_id, subId: r.id });
   return "cancel";
+}
+
+/** Simulacro: todas las renovaciones que tocaría el barrido (sin el límite de una corrida), solo leyendo. */
+async function planRenewals(db: SupabaseClient, now: Date): Promise<PlannedCharge[]> {
+  const at = now.toISOString();
+  const pend = (await readAll<RenewalRow>((a, b) => pendingDue(db, at).order("id").range(a, b))).filter((x) => pendingRef(x.last_renewal_error));
+  const due = (await readAll<RenewalRow>((a, b) => renewalsDue(db, at).order("id").range(a, b))).filter((x) => !pendingRef(x.last_renewal_error));
+  const out: PlannedCharge[] = [];
+  for (const r of [...pend, ...due]) { const p = await previewRenewal(db, r); if (p) out.push(p); }
+  return out;
+}
+
+/** Lo que haría renewOne con esta fila, SOLO leyendo: sin reclamarla y sin llamar a Stripe. */
+async function previewRenewal(db: SupabaseClient, r: RenewalRow): Promise<PlannedCharge | null> {
+  if (!r.plan || !r.billing || !r.current_period_end) return null;
+  const firstTrial = isTrialOrder(orderFromSubId(r.provider_subscription_id)) && !(await trialFirstCharged(db, r.user_id));
+  const amount = firstTrial ? firstChargeMinor(r.plan, r.billing, PROMO_ID) : expectedAmountMinor(r.plan, r.billing);
+  const p: PlannedCharge = {
+    userId: r.user_id, fila: r.id, origen: "renovacion", procesador: "stripe", plan: r.plan, billing: r.billing, montoMinor: amount, montoEsperadoMinor: amount,
+    promo50: firstTrial && r.billing === "mes", periodo: periodOf(r.current_period_end), accion: "cobrar", motivo: null, cortesia: false, temporadaIncluida: r.billing === "anual",
+  };
+  if (pendingRef(r.last_renewal_error)) return { ...p, accion: "consultar", motivo: "por confirmar" };
+  const { data: card } = await db.from("payment_methods").select("provider,status").eq("user_id", r.user_id).maybeSingle();
+  if (!card || card.provider !== "stripe" || card.status !== "active") return { ...p, accion: "omitir", motivo: "sin_tarjeta" };
+  const held = await chargeKeyHeld(db, keyOf(r));
+  if (held === null) return { ...p, accion: "omitir", motivo: "sin_llaves_0062" };
+  if (held) return { ...p, accion: "omitir", motivo: "llave_ocupada" };
+  return p;
 }
 
 // ───────────────────────── 4. Prueba de un socio (0082) ─────────────────────────

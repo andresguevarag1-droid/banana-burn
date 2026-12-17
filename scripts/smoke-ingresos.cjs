@@ -44,10 +44,10 @@ async function visit(b, path, { ua, check } = {}) {
       if (ua) { const g = await pg.$("text=/Google/i"); ok(!g || !(await g.isVisible()), "registro en Instagram: se ve el botón de Google"); }
     } });
   }
-  // Tilopay en demo no corre (necesita una cuenta real); al menos que la ruta no falle sin sesión.
+  // El pago en demo no corre (necesita una cuenta real); al menos que la página no falle sin sesión.
   {
-    const r = await fetch(base + "/api/pagos/tilopay");
-    ok(r.status < 500, `/api/pagos/tilopay sin sesión: ${r.status}`);
+    const r = await fetch(base + "/pago/checkout?plan=entreno&pago=mes");
+    ok(r.status < 500, `/pago/checkout?plan=entreno&pago=mes sin sesión: ${r.status}`);
   }
   await visit(b, "/precios", { check: async (pg, t) => {
     for (const p of ["$9.99", "$14.99"]) ok(t.includes(p), `/precios: falta ${p}`);

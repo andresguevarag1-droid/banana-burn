@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { offer } from "./offer";
 import { trialNudge } from "./copy";
 import { cardInputErrors, formatCardNumber, formatExp, luhnOk, parseExp } from "./card-input";
-import { firstChargeFailed, listOf, matchesAttempt } from "./onvo";
 import { pagoFallido, pruebaIniciada, recordatorioCobro, cobroCancelado } from "./email/templates";
 import { demoCardState } from "./trial-demo";
 
@@ -63,18 +62,6 @@ describe("formulario de tarjeta (navegador)", () => {
   });
 });
 
-describe("tarjeta según ONVO (servidor)", () => {
-  it("lista de ONVO en cualquiera de las dos formas y reconoce el intento por metadata", () => {
-    expect(listOf([{ id: "a" }, { x: 1 }])).toEqual([{ id: "a" }]);
-    expect(listOf({ data: [{ id: "b" }] })).toEqual([{ id: "b" }]);
-    expect(listOf("raro")).toEqual([]);
-    expect(matchesAttempt({ id: "s", metadata: { trialKey: "trial:u", attempt: "2" } }, "trial:u", 2)).toBe(true);
-    expect(matchesAttempt({ id: "s", metadata: { trialKey: "trial:u", attempt: "1" } }, "trial:u", 2)).toBe(false);
-    expect(matchesAttempt({ id: "s" }, "trial:u", 1)).toBe(false);
-    expect(firstChargeFailed({ id: "s", status: "past_due" })).toBe(true);
-    expect(firstChargeFailed({ id: "s", status: "active" })).toBe(false);
-  });
-});
 
 describe("correos del cobro", () => {
   const d = { name: "Ana López", plan: "Entreno + Nutrición", amount: 14.99, chargeAt: "2026-11-17T15:00:00Z", kind: "prueba" as const, card: "Visa terminada en 4242" };
