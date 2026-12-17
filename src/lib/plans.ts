@@ -26,7 +26,7 @@ export const PLANS: { id: PlanId; name: string; tagline: string; nutrition: bool
     excluded: ["Calorías y macros calculados para ti", "Registro de comidas, recetas y menú", "Banana Shield para GLP-1"],
   },
   {
-    id: "completo", name: "Entreno + Nutrición", tagline: "El plan completo para bajar de peso", nutrition: true,
+    id: "completo", name: "Entreno + Nutrición", tagline: "Tu entreno, más tus comidas y calorías calculadas", nutrition: true,
     price: { mes: 14.99, anual: 89.99 },
     feats: [
       "Todo lo de Entreno",

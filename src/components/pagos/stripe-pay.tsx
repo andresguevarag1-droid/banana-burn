@@ -114,7 +114,7 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
         <p className="mt-2 text-xs text-muted text-pretty">Con Apple Pay o Google Pay aplican las mismas condiciones de arriba.</p>
         <div className="mt-4 flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line" />o paga con tarjeta<span className="h-px flex-1 bg-line" /></div>
       </div>
-      <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "auto" } } }} />
+      <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "if_required" } } }} />
       {!express && consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
@@ -243,7 +243,7 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "auto" } } }} />
+      <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "if_required" } } }} />
       {consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">

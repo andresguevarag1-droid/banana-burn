@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { Check } from "@/components/icons";
 import { ANNUAL_SEASON_NOTE, PLANS, annualSaving, annualSavingPct, perDayLine, usd, type Billing, type PlanId } from "@/lib/plans";
 import { money } from "@/lib/copy";
@@ -11,8 +12,31 @@ export type PlanChoice = { plan: PlanId; billing: Billing };
  * decide el servidor con plans.ts. Sin descuentos por nivel (esos son solo para programas Premium).
  * `promo` (0043): el plan mensual muestra el precio tachado y el del primer mes con 50 %; el anual va a precio normal.
  */
-export function PlanPicker({ value, onChange, disabled, promo = false }: { value: PlanChoice; onChange: (v: PlanChoice) => void; disabled?: boolean; promo?: boolean }) {
+export function PlanPicker({ value, onChange, disabled, promo = false, compact = false }: { value: PlanChoice; onChange: (v: PlanChoice) => void; disabled?: boolean; promo?: boolean; compact?: boolean }) {
   const promoOn = promo && value.billing === "mes";
+  const [open, setOpen] = useState(!compact);
+  // 17 dic 2026 (compact, pantalla de pago): un solo plan ya elegido y los demás detrás de "Ver otros planes". Elegir entre
+  // 4 combinaciones justo al sacar la tarjeta hacía dudar. El precio dice USD para que nadie dude de la moneda.
+  if (!open) {
+    const p = PLANS.find((x) => x.id === value.plan) ?? PLANS[0];
+    return (
+      <div data-plan-compact className="rounded-2xl border-2 border-ink bg-banana-soft p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <span className="block font-extrabold text-ink">{p.name}{value.billing === "anual" ? " anual" : ""}</span>
+            <span className="block text-sm text-muted text-pretty">{p.tagline}</span>
+          </div>
+          <div className="text-right shrink-0">
+            {promoOn && <span className="block text-xs text-muted tabular-nums"><s><span className="sr-only">Precio normal </span>{usd(p.price.mes)}</s></span>}
+            <span className="block font-extrabold tabular-nums text-ink">{promoOn ? money(promoPrice(p.id)) : usd(p.price[value.billing])} USD</span>
+            <span className="block text-xs text-muted">{promoOn ? "tu primer mes" : value.billing === "anual" ? "al año" : "al mes"}</span>
+          </div>
+        </div>
+        <p className="mt-2 text-xs text-muted text-pretty">{promoOn ? `Luego ${usd(p.price.mes)} USD al mes. ` : ""}Precios en dólares: tu banco lo convierte a tu moneda.</p>
+        <button type="button" disabled={disabled} onClick={() => setOpen(true)} className="pressable mt-2 text-sm font-bold text-ink underline underline-offset-4">Ver otros planes</button>
+      </div>
+    );
+  }
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 rounded-full bg-white border border-line p-1" role="radiogroup" aria-label="Periodo de pago">
