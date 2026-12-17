@@ -23,7 +23,7 @@ const GO = "/h2u/empezar";
 const FULL = PLANS.find((p) => p.id === "entreno")!.price.mes;
 
 const GAINS = [
-  { Icon: Target, title: "Un plan según tu nivel y tu meta", body: "Bajar grasa, tonificar o ganar fuerza. Lo armamos con tus respuestas en 1 minuto." },
+  { Icon: Target, title: "Un plan según tu nivel y tu meta", body: "Bajar grasa, tonificar o ganar fuerza. Lo armamos a tu medida con lo que nos cuentas de ti." },
   { Icon: Barbell, title: "Cada serie, guiada", body: "Qué máquina, cuánto peso, cuántas repeticiones y cuánto descansar. Sin adivinar." },
   { Icon: House, title: "También en casa", body: "Entrenos de 12 minutos sin equipo para los días que no llegas al gym." },
 ];
@@ -51,7 +51,7 @@ export default function H2uHome() {
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-balance">Tu entrenador personal, gratis por {H2U.trialDays} días</h1>
         <p className="mt-2 text-body text-pretty">Banana Burn te dice qué ejercicio hacer, con cuánto peso y cuántas repeticiones. En el gym o en casa, desde tu celular.</p>
         <div className="mt-5"><Cta id="arriba" /></div>
-        <p className="mt-2 text-sm font-semibold text-muted">Hoy $0 · Tu plan en 1 minuto · Cancelas cuando quieras</p>
+        <p className="mt-2 text-sm font-semibold text-muted">Hoy $0 · Tu plan a tu medida · Cancelas cuando quieras</p>
       </section>
 
       {/* Lo que te llevas. */}
