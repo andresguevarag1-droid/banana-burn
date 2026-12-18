@@ -93,7 +93,7 @@ const PAY_NOW_SECTIONS: Record<string, LegalSection> = {
 const SECTIONS: LegalSection[] = [
   { id: "servicio", t: "El servicio", p: [
     // TODO(dueño): agregar la cédula jurídica de Atlas Resources SRL cuando esté confirmada.
-    "Banana Burn es una aplicación web de entrenamiento y nutrición con un entrenador basado en inteligencia artificial, Es una marca de Atlas Solutions CR LLC, la empresa que cobra los planes. La aplicación la opera Atlas Resources SRL, sociedad costarricense con domicilio en San José, Costa Rica, que también responde por tus datos. Te da rutinas, cargas sugeridas, metas de calorías y proteína, recetas, retos y una comunidad. Al crear una cuenta aceptas estos términos y la Política de privacidad.",
+    "Banana Burn es una aplicación web de entrenamiento y nutrición con un entrenador basado en inteligencia artificial, Es una marca de Atlas Solutions CR LLC (9251 SW 13th St, Miami, FL 33174, Estados Unidos), la empresa que cobra los planes. La aplicación la opera Atlas Resources SRL, sociedad costarricense con domicilio en San José, Costa Rica, que también responde por tus datos. Te da rutinas, cargas sugeridas, metas de calorías y proteína, recetas, retos y una comunidad. Al crear una cuenta aceptas estos términos y la Política de privacidad.",
   ] },
   { id: "salud", t: "Salud y seguridad", p: [
     "Banana Burn no es un servicio médico ni sustituye la consulta con un profesional de salud. La información es general y educativa.",
@@ -143,7 +143,7 @@ const SECTIONS: LegalSection[] = [
     "Trabajamos para que la app esté siempre disponible, pero puede haber interrupciones por mantenimiento o fallas de proveedores. En la medida que permita la ley, no somos responsables por lesiones derivadas de ejercicios realizados sin seguir estas indicaciones, ni por daños indirectos. Nada en estos términos limita los derechos que te da la ley de protección al consumidor.",
   ] },
   { id: "ley", t: "Ley aplicable y contacto", p: [
-    "Estos términos se rigen por las leyes de la República de Costa Rica, sin perjuicio de los derechos que te dé la ley de protección al consumidor de tu país. Cualquier consulta o reclamo: hola@bananaburn.app. Si hacemos cambios importantes, te avisaremos antes de que entren en vigor.",
+    "Estos términos se rigen por las leyes de la República de Costa Rica, sin perjuicio de los derechos que te dé la ley de protección al consumidor de tu país. Si vives en Estados Unidos, también te protegen las leyes de consumo de tu estado, incluidas las de renovación automática: te mostramos el precio, la frecuencia del cobro y cómo cancelar antes de que pagues, y puedes cancelar en línea desde Mi plan en cualquier momento. Cualquier consulta o reclamo: hola@bananaburn.app o por correo postal a Atlas Solutions CR LLC, 9251 SW 13th St, Miami, FL 33174, Estados Unidos. Si hacemos cambios importantes, te avisaremos antes de que entren en vigor.",
   ] },
 ];
 

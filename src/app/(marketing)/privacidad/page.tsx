@@ -10,7 +10,7 @@ export const metadata = { title: "Política de privacidad", description: DESCRIP
 const S: LegalSection[] = [
   { id: "responsable", t: "Quién es responsable de tus datos", p: [
     // TODO(dueño): agregar la cédula jurídica de Atlas Resources SRL cuando esté confirmada (p. ej. "cédula jurídica 3-102-…").
-    "Banana Burn es una marca de Atlas Solutions CR LLC, la empresa que cobra los planes. El responsable de la base de datos es Atlas Resources SRL, sociedad costarricense con domicilio en San José, Costa Rica, que opera la aplicación. Para cualquier asunto de privacidad escríbenos a hola@bananaburn.app.",
+    "Banana Burn es una marca de Atlas Solutions CR LLC (9251 SW 13th St, Miami, FL 33174, Estados Unidos), la empresa que cobra los planes. El responsable de la base de datos es Atlas Resources SRL, sociedad costarricense con domicilio en San José, Costa Rica, que opera la aplicación. Para cualquier asunto de privacidad escríbenos a hola@bananaburn.app.",
   ] },
   { id: "datos", t: "Qué datos recopilamos", p: [
     "Solo pedimos lo necesario para crear tu plan y acompañarte:",
@@ -47,6 +47,11 @@ const S: LegalSection[] = [
     "Puedes ejercer en cualquier momento tus derechos de acceso, rectificación, cancelación (eliminación) y oposición, y retirar tu consentimiento:",
     ["Descargar todos tus datos desde Perfil (Descargar mis datos).", "Corregir tus datos desde Perfil.", "Borrar tu cuenta desde Perfil (Borrar mi cuenta): eliminamos tus datos y fotos de forma definitiva.", "Escribir a hola@bananaburn.app; respondemos en un máximo de 5 días hábiles."],
     "Si consideras que no atendimos tu solicitud, puedes acudir a la Agencia de Protección de Datos de los Habitantes (PRODHAB).",
+  ] },
+  { id: "estados-unidos", t: "Si vives en Estados Unidos", p: [
+    "Tienes los mismos derechos de esta política: ver, descargar, corregir y borrar tus datos, desde Perfil o escribiendo a hola@bananaburn.app. No vendemos tus datos personales ni los cambiamos por dinero.",
+    "Los correos de novedades y recordatorios llevan siempre un enlace para dejar de recibirlos, que atendemos en un máximo de 10 días hábiles, y la dirección postal de la empresa. Los correos de tu cuenta y de tus cobros te siguen llegando mientras tengas cuenta.",
+    "También puedes escribirnos por correo postal a Atlas Solutions CR LLC, 9251 SW 13th St, Miami, FL 33174, Estados Unidos.",
   ] },
   { id: "conservacion", t: "Cuánto tiempo los guardamos", p: [
     "Guardamos tus datos mientras tu cuenta esté activa. Si la borras, los eliminamos en un plazo máximo de 30 días, salvo los registros de pagos que debamos conservar por obligaciones contables o tributarias.",

@@ -10,6 +10,7 @@
 // - Cifras es-419 de la marca ($9.99 · 2.5 kg · 1,200) con tabular-nums. Sin emojis, sin "·" en el texto, sin IA.
 // - Coach Banana firma cada correo; nunca se repite la misma pose de la mascota en un correo.
 // Los correos no transaccionales llevan enlace de baja; los transaccionales (bienvenida, plan, pagos) no lo necesitan.
+import { LLC_LINE } from "@/lib/company";
 import { SITE_URL } from "../env";
 import { nfmt, usd2 } from "../num";
 import { ANNUAL_SEASON_NOTE, BETA_GRACE_UNTIL, PLANS, annualSaving, type Billing, type PlanId } from "../plans";
@@ -193,7 +194,7 @@ function layout(o: LayoutOpts) {
 ${heroBlock(o.hero, site)}
 <tr><td style="padding:26px 24px 24px;">${o.body}${o.coach ? coachNote(o.coach, site, !o.hero.mascot) : ""}</td></tr>
 </table>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;"><tr><td style="padding:20px 12px 0;font-size:12px;line-height:20px;color:${C.faint};text-align:center;">${links}<br>${reason}<br>${t("Banana Burn, tu entrenador personal en el celular.")} Atlas Solutions CR LLC.</td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;"><tr><td style="padding:20px 12px 0;font-size:12px;line-height:20px;color:${C.faint};text-align:center;">${links}<br>${reason}<br>${t("Banana Burn, tu entrenador personal en el celular.")}<br>${esc(LLC_LINE)}</td></tr></table>
 </td></tr></table></body></html>`;
 }
 
@@ -201,7 +202,7 @@ function textLayout(lines: string[], unsubscribe?: string, reason?: string, coac
   const t = tr(locale);
   const out = [...lines];
   if (coach) out.push("", `"${coach.replace(/<[^>]+>/g, "")}"`, "Coach Banana");
-  out.push("", "-- ", t("Banana Burn, tu entrenador personal en el celular"), t("Ayuda: {email}", { email: SUPPORT }));
+  out.push("", "-- ", t("Banana Burn, tu entrenador personal en el celular"), LLC_LINE, t("Ayuda: {email}", { email: SUPPORT }));
   if (reason) out.push(reason);
   if (unsubscribe) out.push(t("Dejar de recibir estos correos: {url}", { url: unsubscribe }));
   return out.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n");
