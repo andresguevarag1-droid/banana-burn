@@ -133,7 +133,7 @@ describe("la bienvenida con pago desde el día 1", () => {
     // El botón lo dibuja Stripe en el navegador: aquí se ve con el formulario de la demo, que lleva el mismo texto.
     const html = renderToStaticMarkup(createElement(Wizard, { ...props, demo: true }));
     expect(html).toContain("Tu plan está listo. Empieza hoy");
-    expect(html).toContain("Empezar hoy por $4.99");
+    expect(html).toContain("Empezar hoy por $4.99 USD");
     expect(html).toContain("Garantía de 7 días");
     expect(html).toContain("Tu plan de entreno ya está guardado");
     expect(html).not.toMatch(/días gratis|Hoy no se cobra nada|sin tarjeta|ONVO|Tilopay/i);
@@ -144,8 +144,8 @@ describe("la bienvenida con pago desde el día 1", () => {
     const { Wizard } = await import("@/app/bienvenida/wizard");
     const html = renderToStaticMarkup(createElement(Wizard, { ...props, demo: true }));
     const i = html.indexOf("data-pay-assurance");
-    expect(html).toContain("Empezar hoy por $4.99");
-    expect(i).toBeGreaterThan(html.indexOf("Empezar hoy por $4.99"));
+    expect(html).toContain("Empezar hoy por $4.99 USD");
+    expect(i).toBeGreaterThan(html.indexOf("Empezar hoy por $4.99 USD"));
     const block = html.slice(i, i + 2500);
     expect(block).toContain("te devolvemos el 100 %");
     expect(block).toContain("Cancelas en 2 toques");
@@ -154,14 +154,14 @@ describe("la bienvenida con pago desde el día 1", () => {
 
   it("textos del cobro: mensual con 50 % y anual a precio completo", async () => {
     const w = await import("@/app/bienvenida/wizard");
-    expect(w.payNowLabel({ plan: "entreno", billing: "mes" })).toBe("Empezar hoy por $4.99");
+    expect(w.payNowLabel({ plan: "entreno", billing: "mes" })).toBe("Empezar hoy por $4.99 USD");
     expect(w.payNowLine({ plan: "entreno", billing: "mes" })).toBe("Hoy se cobra $4.99, tu primer mes con 50 %. Garantía de 7 días: si no es para ti, te devolvemos el 100 %. Desde el segundo mes, $9.99 al mes. Cancelas cuando quieras desde Mi plan.");
     expect(w.payNowRows({ plan: "completo", billing: "anual" })[0][1]).toMatch(/del plan anual/);
   });
 
   it("el consentimiento dice que el cobro es hoy", async () => {
     const { consentFor } = await import("./billing-consent");
-    expect(consentFor({ button: "Empezar hoy por $4.99", plan: "entreno", billing: "mes", promo: true, day: null, today: true }).text).toMatch(/autorizas que hoy se cobre \$4\.99/);
+    expect(consentFor({ button: "Empezar hoy por $4.99 USD", plan: "entreno", billing: "mes", promo: true, day: null, today: true }).text).toMatch(/autorizas que hoy se cobre \$4\.99/);
   });
 
   it("los textos de confianza cambian el 1 dic: garantía en vez de «hoy no se cobra nada»", async () => {

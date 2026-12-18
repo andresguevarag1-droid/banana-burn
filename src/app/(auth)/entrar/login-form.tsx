@@ -269,7 +269,7 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
       {step === "email" && (
         <>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance">{isSignup ? (fromPlan ? t("Guarda tu plan") : payNow ? t("Crea tu cuenta") : t("Crea tu cuenta gratis")) : fromPlan ? t("Entra para guardar tu plan") : fromPay ? t("Entra para terminar tu pago") : t("Qué bueno verte")}</h1>
-          <p className="mt-2 text-muted text-pretty">{isSignup ? (fromPlan ? t("Crea tu cuenta con tu correo. Tu plan ya está armado: en el siguiente paso lo activas y entrenas hoy.") : payNow ? t("Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tu plan queda listo para entrenar hoy.") : t("Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tienes {n} días gratis con todo incluido.", { n: TRIAL_DAYS })) : fromPay ? t("Usa el mismo correo de tu cuenta. Sigues justo en el pago, con tu plan guardado.") : t("Entra para ver qué te toca hoy.")}</p>
+          <p className="mt-2 text-muted text-pretty">{isSignup ? (fromPlan ? t("Crea tu cuenta con tu correo. Tu plan ya está armado: en el siguiente paso lo activas y entrenas hoy.") : payNow ? t("Solo necesitas tu correo. Después nos cuentas de ti y armamos tu plan para entrenar hoy.") : t("Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tienes {n} días gratis con todo incluido.", { n: TRIAL_DAYS })) : fromPay ? t("Usa el mismo correo de tu cuenta. Sigues justo en el pago, con tu plan guardado.") : t("Entra para ver qué te toca hoy.")}</p>
           {isSignup && chosen && intent && (
             <p className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl bg-cream px-4 py-3 text-sm text-body">
               <span>{t("Elegiste")} <b className="text-ink">{t(chosen.name)}</b>, {intent.billing === "anual" ? t("pago anual") : t("pago mensual")}. {payNow ? t("Lo eliges de nuevo antes de pagar.") : t("Lo activas cuando termine tu prueba.")}</span>
@@ -301,7 +301,7 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
             {isSignup && (
               <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 pt-1 text-xs font-semibold text-muted">
                 {signupChecks.map((s) => <li key={s} className="inline-flex items-center gap-1"><Check weight="bold" aria-hidden className="size-3.5 text-peel" />{s}</li>)}
-                <li className="inline-flex items-center gap-1"><Check weight="bold" aria-hidden className="size-3.5 text-peel" />{t("Tu plan en 2 minutos")}</li>
+                <li className="inline-flex items-center gap-1"><Check weight="bold" aria-hidden className="size-3.5 text-peel" />{t("Tu plan a tu medida")}</li>
               </ul>
             )}
           </form>

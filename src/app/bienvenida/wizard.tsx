@@ -181,7 +181,7 @@ const todayPrice = (c: PlanChoice) => (c.billing === "mes" ? promoPrice(c.plan) 
 
 /** #357: el botón del paso de la tarjeta con pago desde el día 1. */
 export function payNowLabel(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): string {
-  return t("Empezar hoy por {price}", { price: money2(todayPrice(c)) });
+  return t("Empezar hoy por {price} USD", { price: money2(todayPrice(c)) });
 }
 
 /** #357: lo mismo que payNowRows en una línea (para el lector de pantalla y las pruebas). */

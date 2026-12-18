@@ -328,4 +328,11 @@ export const WIZARD: Record<string, string> = {
   "Cada entreno suma a tu nivel y a tu racha, y ves cómo sube tu fuerza semana a semana. Eso es lo que hace que vuelvas.": "Every workout adds to your level and your streak, and you see your strength go up week by week. That's what brings you back.",
   "Entrena donde te sientas bien.": "Train where you feel comfortable.",
   "Puedes empezar en casa o sin equipo. Y cuando vayas al gym, llegas con tu plan en el celular, sin preguntarle a nadie.": "You can start at home or with no equipment. And when you go to the gym, your plan is on your phone, no need to ask anyone.",
+  "Empezar hoy por {price} USD": "Start today for {price} USD",
+  "Tu entrenador personal, desde el primer día.": "Your personal trainer, from day one.",
+  "Coach Banana te guía serie por serie": "Coach Banana guides you set by set",
+  "Ves cómo sube tu fuerza semana a semana": "See your strength go up week by week",
+  "En el gym o en casa, desde 12 minutos": "At the gym or at home, from 12 minutes",
+  "Solo necesitas tu correo. Después nos cuentas de ti y armamos tu plan para entrenar hoy.": "All you need is your email. Then you tell us about you and we build your plan to train today.",
+  "Tu plan a tu medida": "A plan made for you",
 };
