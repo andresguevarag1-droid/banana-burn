@@ -25,6 +25,14 @@ export const metadata = { title: "Entrar", robots: { index: false, follow: true 
 
 export const dynamic = "force-dynamic";
 
+/** 17 dic 2026: con pago desde el día 1 se vende Entreno, así que aquí va solo lo que trae Entreno (nada de nutrición). */
+const PAY_INCLUDES = [
+  "Rutina diaria con el peso exacto de cada serie",
+  "Coach Banana te guía serie por serie",
+  "Ves cómo sube tu fuerza semana a semana",
+  "En el gym o en casa, desde 12 minutos",
+];
+
 /** Lo que trae la prueba gratis: se muestra junto al registro en escritorio. Cifras reales del producto. */
 const TRIAL_INCLUDES = [
   "Rutina diaria con el peso exacto de cada serie",
@@ -97,9 +105,9 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
         <Banana weight="fill" className="absolute -top-20 -right-20 size-[420px] text-ink opacity-10 rotate-12 select-none" />
         {signup ? (
           <div className="relative max-w-md">
-            <p className="text-4xl font-extrabold tracking-tight text-ink leading-tight text-balance">{o.payNow ? t("Tu plan trae todo incluido desde el primer día.") : t("Tu prueba de {n} días trae todo incluido.", { n: TRIAL_DAYS })}</p>
+            <p className="text-4xl font-extrabold tracking-tight text-ink leading-tight text-balance">{o.payNow ? t("Tu entrenador personal, desde el primer día.") : t("Tu prueba de {n} días trae todo incluido.", { n: TRIAL_DAYS })}</p>
             <ul className="mt-8 space-y-3 text-lg font-semibold text-ink">
-              {TRIAL_INCLUDES.map((s) => <li key={s} className="flex gap-3"><Check weight="bold" aria-hidden className="mt-1 size-5 shrink-0" />{t(s)}</li>)}
+              {(o.payNow ? PAY_INCLUDES : TRIAL_INCLUDES).map((s) => <li key={s} className="flex gap-3"><Check weight="bold" aria-hidden className="mt-1 size-5 shrink-0" />{t(s)}</li>)}
             </ul>
             <p className="mt-8 flex items-center gap-2 font-semibold text-ink/70 text-pretty"><Monkey className="size-6 shrink-0" />{o.signupLine}</p>
           </div>

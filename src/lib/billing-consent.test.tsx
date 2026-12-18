@@ -26,29 +26,29 @@ const BTN = "Empezar mis 7 días gratis";
 describe("texto del consentimiento", () => {
   it("mensual: el día 8 se cobra el primer mes con 50 % y luego el precio normal cada mes", () => {
     expect(nb(consentLine({ button: BTN, plan: "entreno", billing: "mes", promo: true, day: "30 de noviembre" }))).toBe(
-      "Al tocar «Empezar mis 7 días gratis» autorizas que el 30 de noviembre se cobre $4.99 (Entreno) y luego $9.99 cada mes, hasta que canceles en Mi plan. Hoy no se cobra nada.");
-    expect(nb(consentLine({ button: BTN, plan: "completo", billing: "mes", promo: true, day: "30 de noviembre" }))).toContain("se cobre $7.49 (Entreno + Nutrición) y luego $14.99 cada mes");
+      "Al tocar «Empezar mis 7 días gratis» autorizas que el 30 de noviembre se cobre $4.99 USD (Entreno) y luego $9.99 USD cada mes, hasta que canceles en Mi plan. Hoy no se cobra nada.");
+    expect(nb(consentLine({ button: BTN, plan: "completo", billing: "mes", promo: true, day: "30 de noviembre" }))).toContain("se cobre $7.49 USD (Entreno + Nutrición) y luego $14.99 USD cada mes");
   });
 
   it("anual: sin el 50 %, el precio del año y luego lo mismo cada año", () => {
     expect(nb(consentLine({ button: BTN, plan: "completo", billing: "anual", promo: true, day: "30 de noviembre" }))).toBe(
-      "Al tocar «Empezar mis 7 días gratis» autorizas que el 30 de noviembre se cobre $89.99 (Entreno + Nutrición) y luego $89.99 cada año, hasta que canceles en Mi plan. Hoy no se cobra nada.");
+      "Al tocar «Empezar mis 7 días gratis» autorizas que el 30 de noviembre se cobre $89.99 USD (Entreno + Nutrición) y luego $89.99 USD cada año, hasta que canceles en Mi plan. Hoy no se cobra nada.");
   });
 
   it("sin el 50 % (condominio), sin fecha (al terminar la prueba) y con el cobro de hoy", () => {
-    expect(nb(consentLine({ button: "Seguir", plan: "entreno", billing: "mes", promo: false, day: "1 de enero" }))).toContain("el 1 de enero se cobre $9.99 (Entreno) y luego $9.99 cada mes");
-    expect(nb(consentLine({ button: BTN, plan: "entreno", billing: "mes", promo: true, day: null }))).toContain("al terminar tu prueba se cobre $4.99");
+    expect(nb(consentLine({ button: "Seguir", plan: "entreno", billing: "mes", promo: false, day: "1 de enero" }))).toContain("el 1 de enero se cobre $9.99 USD (Entreno) y luego $9.99 USD cada mes");
+    expect(nb(consentLine({ button: BTN, plan: "entreno", billing: "mes", promo: true, day: null }))).toContain("al terminar tu prueba se cobre $4.99 USD");
     const hoy = nb(consentLine({ button: "Guardar tarjeta y pagar $9.99", plan: "entreno", billing: "mes", promo: false, day: null, today: true }));
-    expect(hoy).toBe("Al tocar «Guardar tarjeta y pagar $9.99» autorizas que hoy se cobre $9.99 (Entreno) y luego $9.99 cada mes, hasta que canceles en Mi plan.");
+    expect(hoy).toBe("Al tocar «Guardar tarjeta y pagar $9.99» autorizas que hoy se cobre $9.99 USD (Entreno) y luego $9.99 USD cada mes, hasta que canceles en Mi plan.");
     expect(hoy).not.toContain("Hoy no se cobra nada");
   });
 
   it("en inglés", () => {
     const t = tr("en-US");
     expect(nb(consentLine({ button: t("Empezar mis {n} días gratis", { n: 7 }), plan: "entreno", billing: "mes", promo: true, day: "November 30" }, t))).toBe(
-      "By tapping “Start my 7 free days” you authorize a charge of $4.99 (Training) on November 30, then $9.99 every month, until you cancel in My plan. Nothing is charged today.");
+      "By tapping “Start my 7 free days” you authorize a charge of $4.99 USD (Training) on November 30, then $9.99 USD every month, until you cancel in My plan. Nothing is charged today.");
     expect(consentLine({ button: "X", plan: "completo", billing: "anual", promo: false, day: null, today: true }, t)).toBe(
-      "By tapping “X” you authorize a charge of $89.99 (Training + Nutrition) today, then $89.99 every year, until you cancel in My plan.");
+      "By tapping “X” you authorize a charge of $89.99 USD (Training + Nutrition) today, then $89.99 USD every year, until you cancel in My plan.");
   });
 
   it("montos en centavos para el registro; solo la versión vigente cuenta como aceptada; solo el país, nunca la IP", () => {
@@ -72,7 +72,7 @@ describe("pantallas: el texto va justo arriba del botón", () => {
   it("bienvenida con la tarjeta obligatoria", () => {
     const html = renderToStaticMarkup(<Wizard {...props} cardOffer cardRequired />);
     const t = text(html);
-    const consent = "Al tocar «Empezar mis 7 días gratis» autorizas que el 30 de noviembre se cobre $4.99 (Entreno) y luego $9.99 cada mes, hasta que canceles en Mi plan. Hoy no se cobra nada.";
+    const consent = "Al tocar «Empezar mis 7 días gratis» autorizas que el 30 de noviembre se cobre $4.99 USD (Entreno) y luego $9.99 USD cada mes, hasta que canceles en Mi plan. Hoy no se cobra nada.";
     expect(t).toContain(consent);
     const at = html.indexOf(`data-consent="${CONSENT_VERSION}"`);
     expect(at).toBeGreaterThan(0);
@@ -82,15 +82,15 @@ describe("pantallas: el texto va justo arriba del botón", () => {
 
   it("bienvenida en inglés", () => {
     const t = text(renderToStaticMarkup(<Wizard {...props} locale="en-US" cardOffer cardRequired />));
-    expect(t).toContain("you authorize a charge of $4.99 (Training) on November 30, then $9.99 every month, until you cancel in My plan.");
+    expect(t).toContain("you authorize a charge of $4.99 USD (Training) on November 30, then $9.99 USD every month, until you cancel in My plan.");
   });
 
   it("Mi plan con la tarjeta obligatoria (step card): mensual con el 50 %, como la bienvenida y el cobro programado; anual al precio normal", () => {
     const panel = (billing: "mes" | "anual") => text(renderToStaticMarkup(<CardPanel step="card" charge={null} card={null} demo payments
       initial={{ plan: "entreno", billing }} tz="America/Costa_Rica" betaFirstPaid="8 de noviembre" trialEndsAt="2026-11-30T15:00:00.000Z" />));
-    expect(panel("mes")).toContain("Al tocar «Empezar mis 7 días gratis» autorizas que el 30 de noviembre se cobre $4.99 (Entreno) y luego $9.99 cada mes, hasta que canceles en Mi plan. Hoy no se cobra nada.");
+    expect(panel("mes")).toContain("Al tocar «Empezar mis 7 días gratis» autorizas que el 30 de noviembre se cobre $4.99 USD (Entreno) y luego $9.99 USD cada mes, hasta que canceles en Mi plan. Hoy no se cobra nada.");
     expect(panel("mes")).toContain("se cobra $4.99 , tu primer mes con 50 %");
-    expect(panel("anual")).toContain("el 30 de noviembre se cobre $59.99 (Entreno) y luego $59.99 cada año");
+    expect(panel("anual")).toContain("el 30 de noviembre se cobre $59.99 USD (Entreno) y luego $59.99 USD cada año");
   });
 
   it("todos los formularios que pueden programar un cobro mandan el consentimiento", () => {

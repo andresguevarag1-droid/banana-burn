@@ -116,7 +116,7 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
         <div className="mt-4 flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line" />o paga con tarjeta<span className="h-px flex-1 bg-line" /></div>
       </div>
       <PaymentSlot ready={ready}>
-        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "if_required" } } }} />
+        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
       </PaymentSlot>
       {!express && consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
@@ -278,7 +278,7 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       <PaymentSlot ready={ready}>
-        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "if_required" } } }} />
+        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
       </PaymentSlot>
       {consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}

@@ -53,7 +53,7 @@ export type ConsentTerms = { button: string; plan: PlanId; billing: Billing; pro
 export function consentFor(i: ConsentTerms, t: T = tr(DEFAULT_LOCALE)): ConsentShown {
   const { firstMinor, fullMinor } = consentAmounts(i.plan, i.billing, i.promo);
   const vars = {
-    button: i.button, day: i.day ?? "", first: usd2(firstMinor / 100), full: usd2(fullMinor / 100),
+    button: i.button, day: i.day ?? "", first: `${usd2(firstMinor / 100)} USD`, full: `${usd2(fullMinor / 100)} USD`,
     plan: t(PLANS.find((p) => p.id === i.plan)!.name), every: i.billing === "anual" ? t("cada año") : t("cada mes"),
   };
   const text = i.today ? t("Al tocar «{button}» autorizas que hoy se cobre {first} ({plan}) y luego {full} {every}, hasta que canceles en Mi plan.", vars)
