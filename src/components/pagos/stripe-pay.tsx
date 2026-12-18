@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { Elements, ExpressCheckoutElement, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
+import Image from "next/image";
 import { CircleNotch, Lock } from "@/components/icons";
 import type { PlanChoice } from "./plan-picker";
 import type { CardSaved } from "./card-form";
@@ -114,7 +115,9 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
         <p className="mt-2 text-xs text-muted text-pretty">Con Apple Pay o Google Pay aplican las mismas condiciones de arriba.</p>
         <div className="mt-4 flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line" />o paga con tarjeta<span className="h-px flex-1 bg-line" /></div>
       </div>
-      <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "if_required" } } }} />
+      <PaymentSlot ready={ready}>
+        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "if_required" } } }} />
+      </PaymentSlot>
       {!express && consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
@@ -123,6 +126,37 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
       </button>
       <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Pago seguro procesado por Stripe para Atlas Solutions CR LLC. Banana Burn nunca ve el número de tu tarjeta. En tu estado de cuenta aparece como ATLASLLC* BANANA BURN.</p>
     </form>
+  );
+}
+
+/**
+ * Mientras aparece el formulario de Stripe (17 dic 2026; tarda 1 a 3 s, más en el navegador de Instagram): la forma de los
+ * campos en gris y Coach Banana pequeño con "Preparando tu pago seguro". Así la pantalla no salta cuando llega el
+ * formulario y la espera refuerza que el pago es seguro. Si pasan 4 s, avisa que la conexión va lenta.
+ */
+function CardLoading() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const id = window.setTimeout(() => setSlow(true), 4000); return () => window.clearTimeout(id); }, []);
+  const bar = "rounded-xl bg-[linear-gradient(90deg,rgba(27,21,5,.06)_0%,rgba(27,21,5,.11)_50%,rgba(27,21,5,.06)_100%)] bg-[length:200%_100%] motion-safe:animate-[bb-shimmer_1.4s_linear_infinite]";
+  return (
+    <div role="status" aria-live="polite" data-card-loading className="space-y-3">
+      <div className="flex items-center gap-3">
+        <Image src="/brand/mascota-sola.webp" alt="" width={44} height={44} priority className="size-11 shrink-0 rounded-full bg-banana object-cover object-top motion-safe:animate-[floaty_1.6s_ease-in-out_infinite]" />
+        <p className="text-sm font-bold text-ink text-pretty">{slow ? "Casi listo, tu conexión está un poco lenta." : "Preparando tu pago seguro…"}</p>
+      </div>
+      <div className={`h-12 ${bar}`} />
+      <div className="grid grid-cols-2 gap-3"><div className={`h-12 ${bar}`} /><div className={`h-12 ${bar}`} /></div>
+    </div>
+  );
+}
+
+/** El formulario de Stripe con su espera: CardLoading encima hasta que Stripe avisa que está listo, luego aparece con un fundido corto. */
+function PaymentSlot({ ready, children }: { ready: boolean; children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      {!ready && <CardLoading />}
+      <div className={ready ? "motion-safe:animate-[fade_200ms_ease-out]" : "pointer-events-none absolute inset-x-0 top-0 opacity-0"} aria-hidden={!ready}>{children}</div>
+    </div>
   );
 }
 
@@ -243,7 +277,9 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "if_required" } } }} />
+      <PaymentSlot ready={ready}>
+        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "if_required" } } }} />
+      </PaymentSlot>
       {consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
@@ -292,7 +328,9 @@ function OnceInner({ label, successHref }: { label: string; successHref: string 
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <PaymentElement onReady={() => setReady(true)} onLoadError={() => setErr("No pudimos cargar el formulario. Revisa tu conexión y vuelve a abrir esta página.")} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" } }} />
+      <PaymentSlot ready={ready}>
+        <PaymentElement onReady={() => setReady(true)} onLoadError={() => setErr("No pudimos cargar el formulario. Revisa tu conexión y vuelve a abrir esta página.")} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" } }} />
+      </PaymentSlot>
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} aria-busy={busy} className="btn-primary w-full h-14 text-base">
         {busy ? <CircleNotch className="size-5 animate-spin" aria-hidden /> : null}
