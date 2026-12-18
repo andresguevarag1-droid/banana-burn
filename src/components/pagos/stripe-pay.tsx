@@ -15,6 +15,7 @@ import type { CardSaved } from "./card-form";
 import { track, trackStartTrial } from "@/components/analytics";
 import type { StartTrial } from "@/lib/meta-pixel";
 import { failKind, FAIL_MESSAGE } from "@/lib/pago-fallo";
+import { useT } from "@/lib/i18n/client";
 import type { CardAskWhere } from "@/app/api/track/event";
 
 const PK = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
@@ -32,7 +33,8 @@ type Accepted = { consent?: { version: string; first_amount_minor: number; full_
 
 export function StripePay(props: { choice: PlanChoice; amountMinor: number; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onPaid: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; onFirstInput?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere }) {
   const stripe = useMemo(getStripe, []);
-  if (!PK) return <p className="text-sm text-muted">Este pago no está disponible por ahora.</p>;
+  const tt = useT();
+  if (!PK) return <p className="text-sm text-muted">{tt("Este pago no está disponible por ahora.")}</p>;
   return (
     <Elements stripe={stripe} options={{ mode: "payment", amount: props.amountMinor, currency: "usd", setupFutureUsage: "off_session", allowedPaymentMethodTypes: ["card"], appearance, locale: "es-419" }}>
       <Inner {...props} />
@@ -41,6 +43,7 @@ export function StripePay(props: { choice: PlanChoice; amountMinor: number; subm
 }
 
 function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFix, onStart, onFirstInput, beforeStart, where }: Parameters<typeof StripePay>[0]) {
+  const t = useT();
   const watch = useCardWatch(where, onFirstInput);
   const load = useLoadWatch(where);
   const stripe = useStripe();
@@ -119,12 +122,12 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
         <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
       </PaymentSlot>
       {!express && consentText}
-      {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
+      {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{t(err)}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
         {busy ? <CircleNotch className="size-5 animate-spin" aria-hidden /> : null}
-        {busy ? "Procesando tu pago" : submitLabel}
+        {busy ? t("Procesando tu pago") : submitLabel}
       </button>
-      <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Pago seguro procesado por Stripe para Atlas Solutions CR LLC. Banana Burn nunca ve el número de tu tarjeta. En tu estado de cuenta aparece como ATLASLLC* BANANA BURN.</p>
+      <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />{t("Pago seguro procesado por Stripe para Atlas Solutions CR LLC. Banana Burn nunca ve el número de tu tarjeta. En tu estado de cuenta aparece como ATLASLLC* BANANA BURN.")}</p>
     </form>
   );
 }
@@ -135,6 +138,7 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
  * formulario y la espera refuerza que el pago es seguro. Si pasan 4 s, avisa que la conexión va lenta.
  */
 function CardLoading() {
+  const t = useT();
   const [slow, setSlow] = useState(false);
   useEffect(() => { const id = window.setTimeout(() => setSlow(true), 4000); return () => window.clearTimeout(id); }, []);
   const bar = "rounded-xl bg-[linear-gradient(90deg,rgba(27,21,5,.06)_0%,rgba(27,21,5,.11)_50%,rgba(27,21,5,.06)_100%)] bg-[length:200%_100%] motion-safe:animate-[bb-shimmer_1.4s_linear_infinite]";
@@ -142,7 +146,7 @@ function CardLoading() {
     <div role="status" aria-live="polite" data-card-loading className="space-y-3">
       <div className="flex items-center gap-3">
         <Image src="/brand/mascota-sola.webp" alt="" width={44} height={44} priority className="size-11 shrink-0 rounded-full bg-banana object-cover object-top motion-safe:animate-[floaty_1.6s_ease-in-out_infinite]" />
-        <p className="text-sm font-bold text-ink text-pretty">{slow ? "Casi listo, tu conexión está un poco lenta." : "Preparando tu pago seguro…"}</p>
+        <p className="text-sm font-bold text-ink text-pretty">{slow ? t("Casi listo, tu conexión está un poco lenta.") : t("Preparando tu pago seguro…")}</p>
       </div>
       <div className={`h-12 ${bar}`} />
       <div className="grid grid-cols-2 gap-3"><div className={`h-12 ${bar}`} /><div className={`h-12 ${bar}`} /></div>
@@ -208,7 +212,8 @@ const SAVE_API = { prueba: "/api/pagos/stripe/prueba", tarjeta: "/api/pagos/stri
 
 export function StripeCardSave(props: { kind: keyof typeof SAVE_API; choice: PlanChoice; condo?: string; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onSaved: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; onFirstInput?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere }) {
   const stripe = useMemo(getStripe, []);
-  if (!PK) return <p className="text-sm text-muted">No se puede guardar la tarjeta por ahora. Escríbenos a hola@bananaburn.app.</p>;
+  const tt = useT();
+  if (!PK) return <p className="text-sm text-muted">{tt("No se puede guardar la tarjeta por ahora. Escríbenos a hola@bananaburn.app.")}</p>;
   return (
     <Elements stripe={stripe} options={{ mode: "setup", currency: "usd", setupFutureUsage: "off_session", allowedPaymentMethodTypes: ["card"], appearance, locale: "es-419" }}>
       <SaveInner {...props} />
@@ -217,6 +222,7 @@ export function StripeCardSave(props: { kind: keyof typeof SAVE_API; choice: Pla
 }
 
 function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentText, onSaved, onConsentFix, onStart, onFirstInput, beforeStart, where }: Parameters<typeof StripeCardSave>[0]) {
+  const t = useT();
   const watch = useCardWatch(where, onFirstInput);
   const load = useLoadWatch(where);
   const stripe = useStripe();
@@ -281,12 +287,12 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
         <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
       </PaymentSlot>
       {consentText}
-      {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
+      {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{t(err)}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
         {busy ? <CircleNotch className="size-5 animate-spin" aria-hidden /> : null}
-        {busy ? "Guardando tu tarjeta" : submitLabel}
+        {busy ? t("Guardando tu tarjeta") : submitLabel}
       </button>
-      <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Hoy no se cobra nada. Tu tarjeta la guarda Stripe para Atlas Solutions CR LLC. Banana Burn nunca ve su número.</p>
+      <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />{t("Hoy no se cobra nada. Tu tarjeta la guarda Stripe para Atlas Solutions CR LLC. Banana Burn nunca ve su número.")}</p>
     </form>
   );
 }
@@ -294,7 +300,8 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
 /** Compra de un reto o una temporada: un solo cobro, sin guardar la tarjeta. El servidor ya creó el pago (clientSecret). */
 export function StripeOncePay({ clientSecret, label, successHref }: { clientSecret: string; label: string; successHref: string }) {
   const stripe = useMemo(getStripe, []);
-  if (!PK) return <p className="text-sm text-muted">Este pago no está disponible por ahora.</p>;
+  const tt = useT();
+  if (!PK) return <p className="text-sm text-muted">{tt("Este pago no está disponible por ahora.")}</p>;
   return (
     <Elements stripe={stripe} options={{ clientSecret, appearance, locale: "es-419" }}>
       <OnceInner label={label} successHref={successHref} />
@@ -303,6 +310,7 @@ export function StripeOncePay({ clientSecret, label, successHref }: { clientSecr
 }
 
 function OnceInner({ label, successHref }: { label: string; successHref: string }) {
+  const t = useT();
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
@@ -331,10 +339,10 @@ function OnceInner({ label, successHref }: { label: string; successHref: string 
       <PaymentSlot ready={ready}>
         <PaymentElement onReady={() => setReady(true)} onLoadError={() => setErr("No pudimos cargar el formulario. Revisa tu conexión y vuelve a abrir esta página.")} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" } }} />
       </PaymentSlot>
-      {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{err}</p>}
+      {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{t(err)}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} aria-busy={busy} className="btn-primary w-full h-14 text-base">
         {busy ? <CircleNotch className="size-5 animate-spin" aria-hidden /> : null}
-        {busy ? "Procesando tu pago" : label}
+        {busy ? t("Procesando tu pago") : label}
       </button>
       <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Pago seguro procesado por Stripe para Atlas Solutions CR LLC. En tu estado de cuenta aparece como ATLASLLC* BANANA BURN.</p>
     </form>

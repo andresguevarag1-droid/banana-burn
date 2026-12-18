@@ -134,7 +134,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
             <ul aria-label="Condiciones" className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-bold text-ink">
               {heroTrust().map((t) => <li key={t} className="flex items-center gap-1.5"><Check weight="bold" aria-hidden className="size-4 shrink-0" />{t}</li>)}
             </ul>
-            <p className="mt-3 text-sm text-ink/75">{o.from(FROM)} ¿Ya tienes cuenta? <Link href="/entrar" data-cta="hero-entrar" className="tap inline-flex font-bold text-ink underline underline-offset-4">Entrar</Link></p>
+            <p className="mt-3 text-sm text-ink/75">{o.from(FROM)} ¿Ya tienes cuenta? <Link href="/entrar" data-cta="hero-entrar" className="tap inline-flex min-h-11 items-center font-bold text-ink underline underline-offset-4">Entrar</Link></p>
           </div>
 
           <div className="relative isolate mx-auto h-[460px] w-full max-w-[470px] sm:h-[640px]">

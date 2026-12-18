@@ -144,7 +144,7 @@ function Choice({ on, onClick, icon, t, d, href }: { on: boolean; onClick: () =>
   // Instagram tarda 2 s o más): sin JavaScript el toque navega a la pregunta 2 con la respuesta; con JavaScript, avanza aquí.
   const Tag = href ? "a" : "button";
   return (
-    <Tag {...(href ? { href, onClick: (e: React.MouseEvent) => { e.preventDefault(); onClick(); } } : { type: "button" as const, onClick })} className={`pressable w-full flex items-center gap-4 rounded-3xl border-2 p-4 text-left transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[.98] ${on ? "border-ink bg-banana" : "border-line bg-white hover:border-ink/40"}`} aria-pressed={on}>
+    <Tag {...(href ? { href, onClick: (e: React.MouseEvent) => { e.preventDefault(); onClick(); } } : { type: "button" as const, onClick })} className={`pressable w-full flex items-center gap-4 rounded-3xl border-2 p-4 text-left transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[.98] ${on ? "border-ink bg-banana" : "border-line bg-white hover:border-ink/40"}`} {...(href ? { "aria-current": on ? ("true" as const) : undefined } : { "aria-pressed": on })}>
       <span className={`grid place-items-center size-12 shrink-0 rounded-2xl [&>svg]:size-7 ${on ? "bg-white/70 text-ink" : "bg-banana-soft text-banana-ink"}`}>{icon}</span>
       <span className="flex-1 min-w-0"><span className="block font-extrabold text-ink">{t}</span>{d && <span className="block text-sm text-ink/70">{d}</span>}</span>
       <span aria-hidden className={`grid place-items-center size-6 shrink-0 rounded-full border-2 transition-colors duration-150 ${on ? "bg-ink border-ink text-white" : "border-line"}`}><Check weight="bold" className={`size-4 transition-[opacity,transform] duration-200 ease-[cubic-bezier(.23,1,.32,1)] ${on ? "opacity-100 scale-100" : "opacity-0 scale-50"}`} /></span>
@@ -823,7 +823,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
             {/* 15 dic 2026: con pago hoy, el formulario sube: antes la tarjeta empezaba a ~1,360 px (casi 2 pantallas de celular) y
                 nadie la tocaba. Plan elegido → tarjeta; el resumen del plan y los pasos del cobro van debajo del botón. */}
             <PlanPicker value={choice} onChange={setChoice} disabled={pending} promo compact={payNow} />
-            {payNow && (payments || demo) && <PayTrustStrip trust={trustCopy(locale, payNow)} />}
+            {payNow && (payments || demo) && <PayTrustStrip trust={trustCopy(locale, payNow)} line={t("Garantía de {n} días y cancelas cuando quieras.", { n: GUARANTEE_DAYS })} />}
             {!payNow && <ChargeSteps ariaLabel={requiredLine(chargeDay, choice, t)} rows={chargeRows(chargeDay, choice, t)} />}
             {payments || demo ? (
               <>

@@ -115,7 +115,7 @@ function Panel({ steps, input, onClose, closing }: { steps: GuideStep[]; input: 
           </div>
 
           {/* Contenido del paso */}
-          <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-6">
+          <div ref={scroller} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 outline-none sm:px-6">
             <div key={step.id} className="guide-step grid gap-5 sm:min-h-[calc(100%-1.5rem)] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] sm:content-center sm:items-center sm:gap-8" style={{ "--guide-dx": `${dir * 12}px` } as React.CSSProperties}>
               {/* Alto mínimo (no fijo): un visual más alto que la caja en pantallas bajas (la doble progresión en 360x640)
                   crece en vez de quedar cortado arriba y abajo. Grid: los hijos h-full toman el alto de la fila. */}

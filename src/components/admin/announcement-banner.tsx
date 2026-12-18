@@ -17,7 +17,7 @@ const TONES: Record<string, string> = {
 export function AnnouncementCard({ a, locale = DEFAULT_LOCALE }: { a: LiveAnnouncement; locale?: Locale }) {
   const tc = (s: string) => translateContent(locale, s);
   return (
-    <aside aria-label={tr(locale)("Anuncio")} className={`flex items-start gap-3 rounded-2xl border p-4 ${TONES[a.tone] ?? TONES.banana}`}>
+    <div role="note" aria-label={tr(locale)("Anuncio")} className={`flex items-start gap-3 rounded-2xl border p-4 ${TONES[a.tone] ?? TONES.banana}`}>
       <Megaphone className="size-5 shrink-0 mt-0.5" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="font-bold leading-snug">{tc(a.title)}</p>
@@ -28,7 +28,7 @@ export function AnnouncementCard({ a, locale = DEFAULT_LOCALE }: { a: LiveAnnoun
           ? <Link href={a.cta_href} className="btn-primary h-11! px-4! text-sm! shrink-0">{tc(a.cta_label)}</Link>
           : <a href={a.cta_href} target="_blank" rel="noopener noreferrer" className="btn-primary h-11! px-4! text-sm! shrink-0">{tc(a.cta_label)}</a>
       )}
-    </aside>
+    </div>
   );
 }
 
