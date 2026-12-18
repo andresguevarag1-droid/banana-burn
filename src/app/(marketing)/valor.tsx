@@ -39,7 +39,7 @@ export function Comparison() {
     <section id="comparar" aria-labelledby="comparar-t" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
       <h2 id="comparar-t" className={`${H2} max-w-3xl`}><Tp>Lo que hace un entrenador personal, al precio de una app.</Tp></h2>
       <p className="mt-5 max-w-[58ch] text-lg sm:text-xl text-muted leading-relaxed text-pretty">Una rutina de internet no sabe cuánto levantas. Ir al gym sin plan es adivinar. Un entrenador sí lo sabe, pero se paga por sesión y no está contigo a las 6 de la mañana. Banana Burn junta lo mejor de cada uno.</p>
-      <div className="mt-8 overflow-x-auto rounded-[1.5rem] border border-line bg-white [contain:inline-size]">
+      <div tabIndex={0} role="region" aria-label="Comparación de opciones" className="mt-8 overflow-x-auto rounded-[1.5rem] border border-line bg-white [contain:inline-size] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-banana/50">
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead>
             <tr>

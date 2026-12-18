@@ -193,7 +193,7 @@ export default function EnglishHome() {
         </div>
       </section>
 
-      <StickyCta note={o.note}><Link href={SIGNUP_EN} data-cta="sticky" className="btn-primary h-12 shrink-0 px-5">Try it free <ArrowRight className="size-4" /></Link></StickyCta>
+      <StickyCta note={o.note}><Link href={SIGNUP_EN} data-cta="sticky" className="btn-primary h-12 shrink-0 px-5">{ctaEn()} <ArrowRight className="size-4" /></Link></StickyCta>
     </>
   );
 }

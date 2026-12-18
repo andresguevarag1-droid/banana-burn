@@ -52,7 +52,7 @@ export default function EnglishPricing() {
       <script type="application/ld+json" dangerouslySetInnerHTML={ldScript(faqJsonLd(faq))} />
       <section id="hero" className="bg-banana">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-          <p className="text-sm font-bold text-ink tabular-nums">{o.payNow ? `${GUARANTEE_DAYS}-day guarantee, everything included` : <>{TRIAL_DAYS} days free{o.cardRequired ? ", everything included" : ", no card needed"}</>}</p>
+          <p className="text-sm font-bold text-ink tabular-nums">{o.payNow ? `${GUARANTEE_DAYS}-day guarantee, cancel anytime` : <>{TRIAL_DAYS} days free{o.cardRequired ? ", everything included" : ", no card needed"}</>}</p>
           <h1 className="mt-3 max-w-2xl text-4xl font-extrabold tracking-tight text-ink text-balance sm:text-5xl">Get stronger with a plan that guides you every day</h1>
           <p className="mt-4 max-w-xl text-body text-pretty">Your workouts, your weights and your progress in one place. Try everything, then decide if you want to add nutrition.</p>
           <div data-sticky-anchor className="mt-5"><Link href={SIGNUP_EN} data-cta="precios-hero" className="btn-primary min-h-12 w-full sm:w-auto">{ctaEn()}<ArrowRight aria-hidden className="size-5" /></Link></div>
@@ -84,7 +84,7 @@ export default function EnglishPricing() {
           {trust && <><UnderCta trust={trust} className="mt-2" /><SecurePay trust={trust} className="mt-4 max-w-xl" /></>}
         </div>
       </section>
-      <StickyCta note={o.note}><Link href={SIGNUP_EN} data-cta="precios-sticky" className="btn-primary min-h-12 px-4 text-sm">Try it free</Link></StickyCta>
+      <StickyCta note={o.note}><Link href={SIGNUP_EN} data-cta="precios-sticky" className="btn-primary min-h-12 px-4 text-sm">{ctaEn()}</Link></StickyCta>
     </>
   );
 }

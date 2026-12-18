@@ -44,7 +44,7 @@ export function WeekCard({ goal, week, sched, todayIso, locale = DEFAULT_LOCALE 
     <section className="card p-4 sm:p-5" aria-labelledby="semana-t">
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="semana-t" className="text-lg font-extrabold text-ink">{tx("Tu semana")}</h2>
-        <Link href="/app/entrenar" className="tap inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink">{tx("Ver plan")} <ArrowRight weight="bold" className="size-3.5" /></Link>
+        <Link href="/app/entrenar" className="tap inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted hover:text-ink">{tx("Ver plan")} <ArrowRight weight="bold" className="size-3.5" /></Link>
       </div>
 
       <WeekLine {...goal} locale={locale} />

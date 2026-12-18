@@ -63,7 +63,7 @@ export function ChargeSteps({ rows, ariaLabel, className = "", payNow = false }:
  */
 export function SecurePay({ trust, className = "" }: { trust: CardTrust; className?: string }) {
   return (
-    <section aria-label={trust.secureTitle} className={`rounded-[1.5rem] border border-line bg-white p-5 text-left shadow-sm ${className}`}>
+    <div role="group" aria-label={trust.secureTitle} className={`rounded-[1.5rem] border border-line bg-white p-5 text-left shadow-sm ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-base font-extrabold text-ink">
           <span aria-hidden className="grid size-9 place-items-center rounded-full bg-peel/10"><ShieldCheck weight="fill" className="size-5 text-peel" /></span>
@@ -97,12 +97,12 @@ export function SecurePay({ trust, className = "" }: { trust: CardTrust; classNa
       <p className="mt-4 flex items-center gap-1.5 border-t border-line pt-3 text-xs text-muted text-pretty">
         <Lock weight="bold" aria-hidden className="size-3.5 shrink-0" />{trust.secure}
       </p>
-    </section>
+    </div>
   );
 }
 
 /** 17 dic 2026: una línea de confianza justo arriba de la tarjeta (en el celular nadie baja hasta "Pago seguro"). */
-export function PayTrustStrip({ trust }: { trust: CardTrust }) {
+export function PayTrustStrip({ trust, line }: { trust: CardTrust; line: string }) {
   return (
     <div data-pay-trust className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-line bg-white px-4 py-2.5">
       <p className="flex items-center gap-1.5 text-sm font-extrabold text-ink"><Lock weight="bold" aria-hidden className="size-4 text-peel" />{trust.secureTitle}</p>
@@ -114,7 +114,7 @@ export function PayTrustStrip({ trust }: { trust: CardTrust }) {
           </li>
         ))}
       </ul>
-      <p className="w-full text-xs font-semibold text-muted">{trust.payNow ? "Garantía de 7 días y cancelas cuando quieras." : "Hoy no se cobra nada."}</p>
+      <p className="w-full text-xs font-semibold text-muted">{line}</p>
     </div>
   );
 }
