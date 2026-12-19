@@ -41,6 +41,8 @@ const TRIAL_INCLUDES = [
   "Banana Shield si usas Ozempic o Mounjaro",
 ];
 
+import { warmStripe } from "@/lib/stripe-warmup";
+
 export default async function Entrar({ searchParams }: { searchParams: Promise<{ modo?: string }> }) {
   const signup = (await searchParams).modo === "registro";
   // Con sesión abierta no rebotamos a la app: mostramos con qué cuenta estás y dejamos cambiarla.
@@ -60,6 +62,8 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   const trust = signup && !condo ? cardTrust(locale) : null;
   // Dentro de Instagram o Facebook: sin Google (lo bloquea ahí) y con el enlace para abrirla en Safari o Chrome.
   const openIn = inAppOpenIn(detectInstallEnv((await headers()).get("user-agent") ?? ""));
+  // Quien crea su cuenta desde el plan paga en la pantalla siguiente: stripe.js baja mientras escribe su correo.
+  if (o.payNow && !condo) warmStripe();
   return (
     <div className="min-h-dvh grid lg:grid-cols-2">
       <FunnelTracker view="page_view" props={{ screen: signup ? "registro" : "entrar" }} />

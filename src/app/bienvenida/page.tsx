@@ -9,6 +9,7 @@ import { TzSync } from "@/components/tz-sync";
 import type { Goal } from "./goal";
 import { BETA_GRACE_UNTIL, betaLive } from "@/lib/plans";
 import { stripeOfferedTo } from "@/lib/stripe";
+import { warmStripe } from "@/lib/stripe-warmup";
 import { betaDates } from "@/components/beta-notice";
 import { cardRequiredDemo, payNowDemo, payNowFor } from "@/lib/card-required";
 import { isEmailClickKind } from "@/app/api/track/event";
@@ -94,6 +95,8 @@ export default async function Bienvenida({ searchParams }: { searchParams: Promi
   // Ya tenía su plan y entró desde /empezar con su cuenta de antes: a la app, sin rehacer la bienvenida.
   if (params.borrador === "1" && !v.demo && v.onboarded && !resumeCard) redirect("/app");
 
+  // La tarjeta sale al entrar (o dos pasos después): stripe.js empieza a bajar ya, no al llegar al formulario.
+  if (stripeOfferedTo(v.role) && (payNow || cardRequired || startOnCard || resumeCard)) warmStripe();
   return (
     <>
       <TzSync current={v.tz} />

@@ -21,6 +21,8 @@ import type { CardAskWhere } from "@/app/api/track/event";
 const PK = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
 let stripePromise: Promise<Stripe | null> | null = null;
 const getStripe = () => (stripePromise ??= PK ? loadStripe(PK, { locale: "es-419" }) : Promise.resolve(null));
+// 19 dic: Stripe arranca en cuanto este archivo llega al navegador (dos pasos antes de la tarjeta), no al dibujar el formulario.
+if (typeof window !== "undefined") void getStripe();
 
 /** Colores de la marca para el formulario de Stripe (sin emojis, tipografía del sistema). */
 const appearance = {
