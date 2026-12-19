@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { usd2 } from "@/lib/num";
-import { ANNUAL_SEASON_NOTE, PLANS, annualSaving } from "@/lib/plans";
+import { ANNUAL_SEASON_NOTE, MODE_LINE_ES, PLANS, annualSaving } from "@/lib/plans";
 
 const doc = readFileSync("docs/emails/secuencia-prueba.md", "utf8");
 const nav = readFileSync("src/components/app-nav.tsx", "utf8");
@@ -31,13 +31,13 @@ describe("secuencia de correos durante la prueba", () => {
     }
   });
 
-  it("mantiene la promesa de temporadas alineada con ANNUAL_SEASON_NOTE", () => {
+  it("19 dic 2026: ofrece el Modo deporte como extra, sin prometer temporadas incluidas", () => {
     for (const day of [4, 6]) {
       const body = field(emails.find((email) => email.day === day)!.text, "Cuerpo");
-      const sentence = body.match(/Todos los planes incluyen [^.,]+/)?.[0];
-      expect(sentence, `temporadas del día ${day}`).toBeDefined();
-      expect(sentence!.replace(/^Todos los planes incluyen /, "Incluye ")).toBe(ANNUAL_SEASON_NOTE);
+      expect(body, `día ${day}`).toContain(MODE_LINE_ES);
+      expect(body).not.toContain("Temporada 2");
     }
+    expect(ANNUAL_SEASON_NOTE).toContain("Modo deporte");
   });
 
   it("cada asunto tiene menos de 45 caracteres y cada cuerpo menos de 120 palabras", () => {

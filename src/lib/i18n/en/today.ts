@@ -182,7 +182,7 @@ export const TODAY: Record<string, string> = {
   "Ahorra {amount} al año": "Save {amount} a year",
   "{plan} por {price}, en USD, IVA incluido, en un solo pago por 12 meses, frente a pagar mes a mes.": "{plan} for {price}, in USD, tax included, in a single payment for 12 months, compared with paying month to month.",
   "{price}/año": "{price}/year",
-  "Incluye la Temporada 2": "Includes Season 2",
+  "Suma el Modo deporte cuando quieras": "Add Sport Mode whenever you like",
   "El anual empieza al confirmar el pago y reemplaza tu plan actual, sin prorrateo.": "The yearly plan starts when your payment is confirmed and replaces your current plan, with no proration.",
   "Ver cambio a anual": "See the switch to yearly",
   "Ahora no": "Not now",

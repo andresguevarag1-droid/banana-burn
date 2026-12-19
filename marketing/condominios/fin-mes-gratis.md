@@ -110,7 +110,7 @@ Después de tus 30 días, cada residente decide si sigue y elige su propio plan.
 Plan anual, un solo pago al año:
 Entreno: $59.99 al año. Ahorras $59.89 frente a pagar $9.99 al mes.
 Entreno + Nutrición: $89.99 al año. Ahorras $89.89 frente a pagar $14.99 al mes.
-Todos los planes incluyen la Temporada 2.
+Suma el Modo deporte cuando quieras.
 
 Plan mensual, sin permanencia:
 Entreno: $9.99 al mes.

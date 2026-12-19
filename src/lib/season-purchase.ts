@@ -3,6 +3,7 @@
 // (Stripe, con confirmPurchase de challenge-purchase.ts) o con el canje del plan anual
 // verificado aquí con la suscripción guardada. Nunca con datos del navegador. El precio es el de public.seasons.
 import "server-only";
+import { isModeSlug } from "./modo-deporte";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/supabase/admin";
 import type { Viewer } from "@/lib/supabase/server";
@@ -87,6 +88,8 @@ export function canJoinIncluded(ent: Pick<Entitlements, "app" | "plan" | "trial"
  * bloquea completa, temporada incluida.
  */
 export async function joinIncludedSeason(v: Viewer, slug: string): Promise<RedeemResult> {
+  // 19 dic 2026: la Temporada 2 es el Modo deporte (extra mensual): ya no se une gratis desde aquí.
+  if (isModeSlug(slug)) return { ok: false, error: "Este deporte se activa con el Modo deporte, desde la sección Modo deporte.", status: 409 };
   const db = admin();
   const s = await getSeason(false, slug);
   if (!s) return { ok: false, error: "Esta temporada no existe.", status: 404 };

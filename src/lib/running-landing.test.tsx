@@ -32,9 +32,11 @@ describe("/running: oferta y conversión (#131)", () => {
     expect(html).toContain("data-sticky-hide");
   });
 
-  it("muestra las fechas de la Temporada 2, incluida en el plan, y los precios reales de los planes", () => {
-    for (const date of [running.startsOn, running.endsOn]) expect(html).toContain(`dateTime="${date}"`);
-    expect(html).toContain("Incluida en tu plan");
+  it("ofrece el Modo Running sin fechas, como extra mensual, y los precios reales de los planes", () => {
+    expect(html).not.toContain(`dateTime="${running.startsOn}"`);
+    expect(html).toContain("Modo Running");
+    expect(html).toContain("US$2.99 al mes");
+    expect(html).not.toContain("Incluida en tu plan");
     expect(html).not.toContain("pago único");
     for (const plan of PLANS) { expect(html).toContain(`US${usd2(plan.price.anual)}`); expect(html).toContain(`US${usd2(plan.price.mes)}`); }
     expect(html).not.toMatch(/1 temporada deportiva gratis/);

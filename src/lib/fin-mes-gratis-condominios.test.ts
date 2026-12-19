@@ -116,8 +116,9 @@ describe("precios: los de plans.ts, con el anual primero", () => {
     expect(precio.indexOf("Plan anual")).toBeLessThan(precio.indexOf("Plan mensual"));
     expect(pricing).toMatch(/initialBilling = "anual"/);
   });
-  it("la temporada incluida es la del código (desde la T2, en todos los planes)", () => {
-    expect(precio).toContain(`${ANNUAL_SEASON_NOTE.replace("Incluye", "Todos los planes incluyen")}.`);
+  it("el Modo deporte se ofrece con la frase del código (19 dic 2026: extra mensual)", () => {
+    expect(precio).toContain(`${ANNUAL_SEASON_NOTE}.`);
+    expect(precio).not.toContain("Temporada 2");
   });
 });
 

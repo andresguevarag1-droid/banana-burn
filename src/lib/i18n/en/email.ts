@@ -2,12 +2,12 @@
 // segundo entreno, meta semanal y activación A0 a A2, más el pie de todos los correos. El copy completo está en
 // docs/emails/en.md. Las frases con precios se arman igual que en src/lib/email/templates.ts (PLANS y ANNUAL_SEASON_NOTE):
 // si cambia un precio, la clave cambia con él; email-en.test.ts avisa si una frase queda sin traducir.
-import { ANNUAL_SEASON_NOTE, PLANS, annualSaving } from "@/lib/plans";
+import { MODE_LINE_EN, MODE_LINE_ES, PLANS, annualSaving } from "@/lib/plans";
 import { usd2 } from "@/lib/num";
 
 const [ENTRENO, COMPLETO] = PLANS;
-const seasonEs = `Todos los planes ${ANNUAL_SEASON_NOTE.replace(/^Incluye /, "incluyen ")}`;
-const SEASON = "Every plan includes Season 2";
+const seasonEs = MODE_LINE_ES;
+const SEASON = MODE_LINE_EN;
 const TRAINING = "Training", FULL = "Training + Nutrition";
 
 export const EMAIL: Record<string, string> = {
@@ -41,8 +41,8 @@ export const EMAIL: Record<string, string> = {
     "Keeping going lets you compare your strength, weight, measurements and photos in Progress. Not all progress shows up on the scale.",
   [`Con ${COMPLETO.name} también puedes registrar tus comidas y consultar tus calorías y macros. La nutrición está incluida durante tu prueba; después depende del plan que elijas.`]:
     `With ${FULL} you can also log your meals and check your calories and macros. Nutrition is included during your trial. After that, it depends on the plan you choose.`,
-  [`¿También corres? Banana Run registra tus carreras con GPS. Para un plan de carrera guiado, explora la Temporada Running. ${seasonEs}, sin pagos extra.`]:
-    `Do you run too? Banana Run tracks your runs with GPS. For a guided running plan, check out the Running Season. ${SEASON}, at no extra cost.`,
+  [`¿También corres? Banana Run registra tus carreras con GPS. Para un plan de carrera guiado, explora el Modo Running. ${seasonEs}.`]:
+    `Do you run too? Banana Run tracks your runs with GPS. For a guided running plan, check out Running Mode. ${SEASON}.`,
   "Revisa qué quieres mantener en tu rutina y qué plan lo incluye.": "Look at what you want to keep in your routine and which plan includes it.",
   "Ver qué incluye mi plan": "See what my plan includes",
   "Elige cómo quieres seguir": "Choose how you want to keep going",

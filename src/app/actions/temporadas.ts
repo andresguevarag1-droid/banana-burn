@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient, getViewer } from "@/lib/supabase/server";
 import { todayFor } from "@/lib/today";
 import { limitError } from "@/lib/security/limits";
-import { getSeason } from "@/lib/seasons-server";
+import { getSeasonFor } from "@/lib/seasons-server";
 import { isSeasonSlug, parseIntake, parseSeasonSlug, planWeek, seasonWeek, type SeasonIntake, type WeekPlan } from "@/lib/seasons";
 import { startProgram, type ProgramResult } from "@/app/actions/programs";
 
@@ -22,7 +22,7 @@ export async function saveSeasonIntake(slug: string, raw: unknown): Promise<Inta
   const plan = planWeek(m.sport, answers);
   if (v.demo) return { ok: true, demo: true, plan, fromWeek: 1 };
   { const lim = await limitError("programas", v.id); if (lim) return { ok: false, error: lim }; }
-  const s = await getSeason(false, slug);
+  const s = await getSeasonFor(v, slug);
   if (!s) return { ok: false, error: "Esta temporada no existe." };
   const fromWeek = Math.max(1, Math.min(8, seasonWeek(s, todayFor(v).iso) || 1));
   const sb = await createClient();

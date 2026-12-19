@@ -5,10 +5,11 @@ import { sweepTrialCharges, type SweepStats } from "@/lib/trial-billing";
 import { sweepTilopayRenewals, type RenewalStats } from "@/lib/tilopay-billing";
 import { sweepOnvoIntro, type IntroStats } from "@/lib/onvo-intro";
 import { sweepStripeRenewals, type StripeRenewalStats } from "@/lib/stripe-billing";
+import { sweepModeRenewals, type ModeRenewalStats } from "@/lib/modo-deporte-server";
 import { errCode, logError } from "@/lib/log";
 import type { PlannedCharge } from "@/lib/cobros-simulacro";
 
-export type CobrosRun = { cobros: SweepStats | null; primerMes: IntroStats | null; renovaciones: RenewalStats | null; stripe?: StripeRenewalStats | null };
+export type CobrosRun = { cobros: SweepStats | null; primerMes: IntroStats | null; renovaciones: RenewalStats | null; stripe?: StripeRenewalStats | null; modo?: ModeRenewalStats | null };
 
 export async function runCobros(now: Date, opts: { t0?: number; dryRun?: boolean } = {}): Promise<CobrosRun> {
   if (opts.dryRun) {
@@ -26,7 +27,9 @@ export async function runCobros(now: Date, opts: { t0?: number; dryRun?: boolean
   const renovaciones = await sweepTilopayRenewals(now, { deadline: t0 + 57_000, chargeBy }).catch((e) => { logError("cron:cobros", "renewals_failed", { kind: errCode(e) }); return null; });
   // Stripe (0081): mismas renovaciones con nuestro motor. null si Stripe no está encendido.
   const stripe = await sweepStripeRenewals(now, { deadline: t0 + 58_500, chargeBy }).catch((e) => { logError("cron:cobros", "stripe_renewals_failed", { kind: errCode(e) }); return null; });
-  return { cobros, primerMes, renovaciones, stripe };
+  // Modo deporte (0085): el extra mensual, con la misma tarjeta guardada. Después del plan, que va primero.
+  const modo = await sweepModeRenewals(now, { deadline: t0 + 59_000 }).catch((e) => { logError("cron:cobros", "modo_renewals_failed", { kind: errCode(e) }); return null; });
+  return { cobros, primerMes, renovaciones, stripe, modo };
 }
 
 /**

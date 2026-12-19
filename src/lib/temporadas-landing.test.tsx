@@ -1,33 +1,23 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import TemporadasLanding from "@/app/(marketing)/temporadas/page";
-import { SEASONS_T2, SPORTS, longDate } from "@/lib/seasons";
+import { SEASONS_T2, SPORTS } from "@/lib/seasons";
 
-// Temporada 2 (0080): incluida en todos los planes, con Quema primero. Comprueba la oferta con el calendario del código.
-afterEach(() => vi.useRealTimers());
-describe("oferta pública de la Temporada 2", () => {
-  it("cada temporada incluida en el plan, sin precio aparte, con su enlace para unirse", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-12-02T18:00:00Z"));
+// 19 dic 2026: /temporadas vende el Modo deporte, un extra mensual sin fechas, con Quema primero.
+describe("oferta pública del Modo deporte", () => {
+  it("cada deporte con su enlace para activarlo, el precio mensual y sin fechas oficiales", () => {
     const html = renderToStaticMarkup(<TemporadasLanding />);
     for (const s of SEASONS_T2) {
       expect(html).toContain(`href="/app/temporadas/${s.slug}"`);
-      expect(html).toContain(`Unirme a ${SPORTS[s.sport].name}`);
+      expect(html).toContain(`Activar ${SPORTS[s.sport].mode}`);
     }
-    expect(html.indexOf("Unirme a Quema")).toBeLessThan(html.indexOf("Unirme a Running"));
-    expect(html).toContain(longDate(SEASONS_T2[0].startsOn));
-    expect(html).toContain(longDate(SEASONS_T2[0].endsOn));
-    expect(html).toContain("Incluida en tu plan");
-    expect(html).not.toMatch(/pago único|US?\$1[468]\.99|1 temporada deportiva gratis/);
-    expect(html).toContain("Te puedes unir desde hoy y durante toda la temporada.");
+    expect(html.indexOf("Activar Modo Quema")).toBeLessThan(html.indexOf("Activar Modo Running"));
+    expect(html).toContain("US$2.99");
+    expect(html).not.toMatch(/Incluida en tu plan|pago único|1 temporada deportiva gratis|Va en la semana/);
   });
-  it("a mitad de temporada dice en qué semana entras; al terminar retira los enlaces", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2027-02-01T18:00:00Z"));
-    expect(renderToStaticMarkup(<TemporadasLanding />)).toContain("Va en la semana 5 de 8");
-    vi.setSystemTime(new Date("2027-03-01T18:00:00Z"));
-    const html = renderToStaticMarkup(<TemporadasLanding />);
-    expect(html).toContain("Esta temporada terminó");
-    expect(html).not.toContain('data-cta="temporadas-unirme-');
+  it("es igual en cualquier fecha: no cierra inscripciones", () => {
+    const a = renderToStaticMarkup(<TemporadasLanding />);
+    expect(a).not.toContain("Esta temporada terminó");
+    expect(a).toContain('data-cta="temporadas-unirme-quema"');
   });
 });

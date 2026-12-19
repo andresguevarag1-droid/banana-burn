@@ -12,6 +12,7 @@ import { listRuns } from "@/lib/runs-server";
 import { fmtKm, longRunShift } from "@/lib/runs";
 import { SeasonActivate } from "./season-activate";
 import { SeasonFeedback } from "./season-feedback";
+import { ModeAction } from "./mode-manage";
 
 /** La última sesión de temporada (hoy o ayer) sin opinión, con sus ejercicios. */
 async function pendingFeedback(v: Viewer, slug: string, today: string) {
@@ -57,6 +58,16 @@ async function SeasonHoyInner({ v }: { v: Viewer }) {
         <span className="grid place-items-center size-12 shrink-0 rounded-2xl bg-[var(--sport)] text-white"><CalendarCheck weight="duotone" className="size-6" /></span>
         <div className="min-w-0 flex-1"><p className="font-extrabold text-ink">{s.title} empieza en {daysToStart(s, view.today)} días</p><p className="text-sm text-muted">El {longDate(s.startsOn)} tu app se transforma en {info.mode}.</p></div>
         {!intake && <Link href={`/app/temporadas/${s.slug}/cuestionario`} className="btn-primary h-11">Armar mi semana<ArrowRight className="size-4" /></Link>}
+      </section>
+    );
+  }
+  // Modo deporte: al terminar las 8 semanas, el ciclo siguiente empieza cuando la persona quiera.
+  if (status === "terminada" && m.number === 2) {
+    return (
+      <section style={style} className="card space-y-3 p-5">
+        <p className="font-extrabold text-ink">Terminaste tus 8 semanas de {info.mode}</p>
+        <p className="text-sm text-body">Tu ciclo siguiente sube la exigencia con lo que ya ganaste. Empieza hoy.</p>
+        <ModeAction action="ciclo" variant="primary" label="Empezar mi ciclo siguiente" />
       </section>
     );
   }

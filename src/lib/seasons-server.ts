@@ -10,10 +10,12 @@ import { demoState } from "@/lib/demo-persona";
 import { SEASON_SEED_BY_SLUG } from "@/lib/season-content";
 import { personalSeason, withRaceGoal, type PersonalSeason } from "@/lib/season-plan";
 import {
-  ALL_SEASONS, SPORT_IDS, canRedeemAnnual, currentSeason, isSeasonSlug, parseIntake, parseSeasonSlug, type AnnualSub, type SeasonInfo, type SeasonIntake, type SportId,
+  ALL_SEASONS, SPORT_IDS, canRedeemAnnual, isSeasonSlug, parseIntake, parseSeasonSlug, type AnnualSub, type SeasonInfo, type SeasonIntake, type SportId,
 } from "@/lib/seasons";
 import type { ProgramDef } from "@/lib/programs";
 import { getRaceGoal } from "@/lib/race-goal-server";
+import { getMode } from "@/lib/modo-deporte-server";
+import { modeLive, modeSeason, type SportMode } from "@/lib/modo-deporte";
 
 type SeasonRow = { slug: string; sport: string; number: number; starts_on: string; ends_on: string; enroll_until: string; price_minor: number; included?: boolean | null };
 const toInfo = (r: SeasonRow, title?: string): SeasonInfo => ({
@@ -41,11 +43,26 @@ export const getSeasons = cache(async (demo: boolean): Promise<SeasonInfo[]> => 
 
 export const getSeason = async (demo: boolean, slug: string) => (await getSeasons(demo)).find((s) => s.slug === slug) ?? null;
 
+/** El Modo deporte vivo de quien mira (null si no tiene o venció). */
+export const liveMode = async (v: Viewer): Promise<SportMode | null> => { const m = await getMode(v); return modeLive(m) ? m : null; };
+
+/**
+ * La temporada como la vive esta persona. Desde el 19 dic la Temporada 2 es el Modo deporte: sin fechas oficiales, sus 8
+ * semanas empiezan el día que la persona empezó su ciclo (o hoy, si todavía no lo activa). La Temporada 1 sigue igual.
+ */
+export async function getSeasonFor(v: Viewer, slug: string): Promise<SeasonInfo | null> {
+  const meta = parseSeasonSlug(slug);
+  if (meta && meta.number === 2) {
+    const m = await liveMode(v);
+    if (m?.sport === meta.sport && m.startedOn) return modeSeason(meta.sport, m.startedOn, m.cycle);
+    return modeSeason(meta.sport, todayFor(v).iso);
+  }
+  return getSeason(v.demo, slug);
+}
+
 /** La temporada que se muestra de cada deporte (la que acepta inscripciones o, si ninguna, la vigente). */
 export async function getCurrentSeasons(v: Viewer): Promise<SeasonInfo[]> {
-  const all = await getSeasons(v.demo);
-  const today = todayFor(v).iso;
-  return SPORT_IDS.map((s) => currentSeason(all, s, today)).filter((s): s is SeasonInfo => !!s);
+  return Promise.all(SPORT_IDS.map((s) => getSeasonFor(v, `temporada-${s}-2`))).then((l) => l.filter((s): s is SeasonInfo => !!s));
 }
 
 /** Temporadas que la persona ya tiene y no terminaron (para seguir viéndolas aunque ya se muestre la siguiente). */
@@ -69,7 +86,8 @@ export const getIntake = cache(async (v: Viewer, slug: string): Promise<{ answer
 });
 
 /** Temporada del demo: Quema solo existe desde la T2; los deportes muestran la T1. */
-export const demoSeasonSlug = (sport: SportId) => `temporada-${sport}-${sport === "quema" ? 2 : 1}`;
+/** Temporada del demo: el Modo deporte (contenido de la Temporada 2). */
+export const demoSeasonSlug = (sport: SportId) => `temporada-${sport}-2`;
 
 /** Respuestas de ejemplo para el demo (?temporada=running|raquetas|cross|quema). */
 export const DEMO_INTAKE: Record<SportId, unknown> = {
@@ -110,23 +128,28 @@ export type SeasonsView = {
   paid: boolean;
   /** Las temporadas que ya tiene y siguen vigentes (la T1 mientras dura, aunque ya se muestre la T2). */
   mine: SeasonInfo[];
+  /** Modo deporte (vivo o no). */
+  mode: SportMode | null;
 };
 
 export const getSeasonsView = cache(async (v: Viewer): Promise<SeasonsView> => {
   const [seasons, owned, ent, subs, reds] = await Promise.all([getCurrentSeasons(v), getOwned(v), getEntitlements(v), mySubs(v), myRedemptions(v)]);
-  const ownedSeasons = new Set([...owned].filter(isSeasonSlug));
+  // La Temporada 2 ya no se compra ni se canjea: es del Modo deporte vivo. La Temporada 1 comprada sigue.
+  const ownedSeasons = new Set([...owned].filter((s) => isSeasonSlug(s) && parseSeasonSlug(s)?.number === 1));
+  const mode = await getMode(v);
+  if (modeLive(mode) && mode!.sport) ownedSeasons.add(`temporada-${mode!.sport}-2`);
   if (v.demo && (await demoState()).season) ownedSeasons.add(demoSeasonSlug((await demoState()).season!));
   const annual = canRedeemAnnual(subs, reds);
   const today = todayFor(v).iso;
-  const mine = (await getMySeasons(v, ownedSeasons)).filter((s) => !seasons.some((x) => x.slug === s.slug));
-  return { today, seasons, owned: ownedSeasons, access: ent.app, annual, hasAnnual: subs.some((s) => s.billing === "anual" && s.status === "active"), paid: v.demo || (ent.app && ent.plan !== "free" && !ent.trial), mine };
+  const mine = (await getMySeasons(v, ownedSeasons)).filter((s) => s.number === 1 && !seasons.some((x) => x.slug === s.slug));
+  return { today, seasons, owned: ownedSeasons, access: ent.app, annual, hasAnnual: subs.some((s) => s.billing === "anual" && s.status === "active"), mode, paid: v.demo || (ent.app && ent.plan !== "free" && !ent.trial), mine };
 });
 
 /** Programa de una temporada a la medida de la persona (cuestionario, días, molestias, minutos y evento). */
 export async function personalize(v: Viewer, def: ProgramDef): Promise<PersonalSeason | null> {
   const meta = parseSeasonSlug(def.slug);
   if (!meta) return null;
-  const season = (await getSeason(v.demo, def.slug)) ?? ALL_SEASONS.find((s) => s.slug === def.slug) ?? null;
+  const season = (await getSeasonFor(v, def.slug)) ?? ALL_SEASONS.find((s) => s.slug === def.slug) ?? null;
   if (!season) return null;
   const intake = await getIntake(v, def.slug);
   return personalSeason(def, season, meta.sport === "running" && intake ? withRaceGoal(intake.answers, await getRaceGoal(v), todayFor(v).iso) : intake?.answers ?? null);

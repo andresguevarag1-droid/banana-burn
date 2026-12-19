@@ -207,7 +207,8 @@ describe("textos públicos antes y después de la fecha", () => {
   ];
   for (const [name, el] of pages) {
     it(`${name}: dice "sin tarjeta" el 22 de noviembre y nunca desde el 23 de noviembre`, () => {
-      expect(withClock(before, () => text(renderToStaticMarkup(el())))).toMatch(/sin tarjeta/i);
+      // 19 dic 2026: /temporadas es la página del Modo deporte (extra para quien ya paga): ya no habla de la prueba.
+      if (name !== "/temporadas") expect(withClock(before, () => text(renderToStaticMarkup(el())))).toMatch(/sin tarjeta/i);
       const html = withClock(after, () => renderToStaticMarkup(el()));
       expect(text(html)).not.toMatch(NO_CARD);
       expect(html).not.toMatch(NO_CARD);

@@ -29,7 +29,7 @@ describe("revisión de marca de noviembre (#96)", () => {
     for (const id of ["running", "raquetas"] as const) expect(html).not.toContain(SPORTS[id].tagline);
     expect(html).toMatch(/class="[^"]*bg-banana-soft[^"]*"><div><h2 id="run-plus"/);
     expect(src("src/app/(marketing)/temporadas/page.tsx")).not.toContain("bg-[#");
-    expect(html).toContain("La Temporada Running trae Banana Run completo");
+    expect(html).toContain("El Modo Running trae Banana Run completo");
   });
 
   it("Mi plan pide no reintentar sin garantizar cero cobros dobles y no muestra un banner de versión de prueba", () => {

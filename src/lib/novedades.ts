@@ -55,6 +55,17 @@ export type Release = {
 // ───────────── Historial (la más nueva primero) ─────────────
 export const NOVEDADES: Release[] = [
   {
+    id: "2026-12-19-modo-deporte",
+    date: "2026-12-19",
+    title: "Modo deporte, cuando tú quieras",
+    intro: "Las temporadas ya no tienen fechas: activas el Modo deporte el día que quieras y tu rutina gira alrededor de tu deporte.",
+    items: [
+      { title: "Empieza el día que quieras", benefit: "Eliges Quema, Running, Raquetas o Cross Training y tus 8 semanas empiezan ese mismo día. No esperas a una fecha ni te quedas fuera por llegar tarde.", icon: "run", href: "/app/temporadas", cta: "Ver el Modo deporte" },
+      { title: "Ciclo tras ciclo", benefit: "Al terminar tus 8 semanas empiezas el ciclo siguiente con un toque, sin volver a inscribirte. Y puedes cambiar de deporte sin costo.", icon: "target", href: "/app/temporadas", cta: "Ver el Modo deporte" },
+      { title: "Lo sumas a tu plan", benefit: "Cuesta US$2.99 al mes además de tu plan y lo cancelas cuando quieras. Si ya pagabas tu plan antes del 20 de diciembre, lo tienes de regalo.", icon: "target", href: "/app/temporadas", cta: "Ver el Modo deporte" },
+    ],
+  },
+  {
     id: "2026-12-14-niveles",
     date: "2026-12-14",
     title: "Tu nivel, a la vista en Hoy",
