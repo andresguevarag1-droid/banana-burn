@@ -55,6 +55,17 @@ export type Release = {
 // ───────────── Historial (la más nueva primero) ─────────────
 export const NOVEDADES: Release[] = [
   {
+    id: "2026-12-19-semana-inteligente",
+    date: "2026-12-19",
+    title: "Tu semana se acomoda a ti",
+    intro: "Coach Banana ahora sigue lo que entrenas de verdad: si faltas un día no pierdes la sesión, y en tu descanso te dice qué hacer.",
+    items: [
+      { title: "No pierdes ninguna sesión", benefit: "Si un día no pudiste entrenar, al siguiente te toca la sesión que quedó pendiente. Tu semana sigue completa.", icon: "target", href: "/app", cta: "Ver en Hoy" },
+      { title: "Entrena en tu día de descanso", benefit: "Si tienes ganas, adelantas tu próxima sesión con un toque. Antes de empezar ves qué día de la semana te queda libre.", icon: "run", href: "/app", cta: "Ver en Hoy" },
+      { title: "Un descanso que suma", benefit: "En tus días libres, Coach Banana te dice cuántos pasos te faltan, qué estirar según lo que entrenaste ayer y cómo recuperarte.", icon: "steps", href: "/app", cta: "Ver en Hoy" },
+    ],
+  },
+  {
     id: "2026-12-19-modo-deporte",
     date: "2026-12-19",
     title: "Modo deporte, cuando tú quieras",

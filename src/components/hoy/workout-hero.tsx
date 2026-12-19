@@ -6,6 +6,7 @@ import { BananaFlame, BrandIcon, CheckCircle, PersonSimpleWalk, Timer, TreePalm,
 import { SafeImage } from "@/components/safe-image";
 import { Readiness } from "@/components/readiness";
 import { ExerciseTiles } from "@/components/hoy/exercise-tiles";
+import { RestDay, type RestDayInfo } from "@/components/hoy/rest-day";
 import { hookLine, isTrainingDay, type PlannedDay } from "@/lib/engine";
 import { poseForTag } from "@/lib/coach-poses";
 import { dayTag, sessionBenefit, setsLegend, t, type RxType, type Voice } from "@/lib/voice";
@@ -37,7 +38,7 @@ export const lastTimeLineEn = (units: Units) => (v: Voice, o: { name: string; la
 
 type Mini = Pick<PlannedDay, "name" | "icon" | "tpl" | "key">;
 
-export function WorkoutHero({ plan, voice, mins, trainedToday, deload, dayName, yesterday, tomorrow, lastTime, readiness, first = false, second = null, home, locale = DEFAULT_LOCALE }: {
+export function WorkoutHero({ plan, voice, mins, trainedToday, deload, dayName, yesterday, tomorrow, lastTime, readiness, first = false, second = null, home, locale = DEFAULT_LOCALE, rest, catchUp = false }: {
   plan: PlannedDay; voice: Voice; mins: number; trainedToday: boolean; deload: boolean; dayName: string; yesterday: Mini; tomorrow: Mini;
   /** Nunca ha entrenado: el entreno se presenta como "Tu primer entreno" (en un día de descanso, la próxima sesión adelantada). */
   first?: boolean;
@@ -50,6 +51,10 @@ export function WorkoutHero({ plan, voice, mins, trainedToday, deload, dayName, 
   readiness: { initial: number; dateKey: string; demo: boolean; suggestSoft: boolean; she?: boolean };
   /** Idioma de Hoy (#299). Los textos del motor y de la voz salen en español y se traducen aquí. */
   locale?: Locale;
+  /** Semana inteligente (19 dic 2026): el día de descanso con recomendaciones y la opción de adelantar. */
+  rest?: RestDayInfo;
+  /** Hoy toca una sesión que quedó pendiente de un día anterior. */
+  catchUp?: boolean;
 }) {
   const tx = tr(locale);
   const training = isTrainingDay(plan);
@@ -61,6 +66,7 @@ export function WorkoutHero({ plan, voice, mins, trainedToday, deload, dayName, 
   const firstView = first && !trainedToday;
   const secondView = !!second && !trainedToday;
 
+  if (!training && rest) return <RestDay dayName={dayName} info={rest} locale={locale} />;
   if (!training) {
     return (
       <section aria-labelledby="hoy-entreno" className="card relative overflow-hidden p-5 sm:p-6">
@@ -116,14 +122,15 @@ export function WorkoutHero({ plan, voice, mins, trainedToday, deload, dayName, 
           )}
 
           {/* Coach Banana: el gancho y lo que hiciste la última vez */}
-          {!first && !trainedToday && (hook || lastTime) && (
+          {!first && !trainedToday && (hook || lastTime || catchUp) && (
             <div className="relative mt-4 flex items-start gap-3 rounded-2xl bg-ink p-3 pr-4 text-white shadow-lift">
               <span aria-hidden className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-banana">
                 <Image src="/brand/mascota-sola.webp" alt="" fill sizes="128px" className="origin-[52%_4%] scale-[2.5] object-cover" />
               </span>
               <div className="min-w-0">
                 <p className="text-[11px] font-extrabold uppercase tracking-[.12em] text-banana">Coach Banana</p>
-                {hook && <p className="text-[15px] font-bold leading-snug text-pretty">{hook}</p>}
+                {catchUp ? <p className="text-[15px] font-bold leading-snug text-pretty">{tx("Ayer no se pudo y no pasa nada: hoy haces la sesión que quedó pendiente. Tu semana sigue completa.")}</p>
+                  : hook && <p className="text-[15px] font-bold leading-snug text-pretty">{hook}</p>}
                 {lastTime && <p className="mt-1.5 flex items-start gap-1.5 text-sm font-semibold leading-snug text-banana"><TrendUp weight="bold" className="mt-0.5 size-4 shrink-0" aria-hidden />{lastTime}</p>}
               </div>
             </div>

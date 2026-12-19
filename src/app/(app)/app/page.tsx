@@ -51,6 +51,7 @@ import { COACHES } from "@/lib/coaches";
 import { getLearnState } from "@/lib/primeros-pasos-server";
 import { FirstSteps } from "@/components/primeros-pasos/first-steps";
 import { HowToButton, PageTour } from "@/components/primeros-pasos/page-tour";
+import { TOUR_KEYS } from "@/lib/primeros-pasos";
 import { WeekRecap } from "@/components/primeros-pasos/week-recap";
 import { LoMejor } from "@/components/primeros-pasos/lo-mejor";
 import { weekRecapFor } from "@/lib/week-recap-server";
@@ -142,7 +143,20 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ te
       </div>
     </header>
   );
-  const hero = <div data-tour="hoy-entreno"><WorkoutHero first={first} second={second ? { streak: g.streak.days } : null} home={home} plan={firstPlan ?? secondPlan ?? plan} voice={voice} mins={mins} trainedToday={g.trainedToday} deload={d.deload} dayName={dayName(d.today.dow, locale)} yesterday={d.yesterday} tomorrow={d.tomorrow} lastTime={lastTime} locale={locale}
+  // Semana inteligente (19 dic 2026): en un día de descanso, recomendaciones con sus números y la opción de adelantar la
+  // próxima sesión diciendo qué día queda libre. Con un programa manda el programa.
+  const sw = d.smart;
+  const adv = sw?.advance ? nextSessionPlan(d) : null;
+  const rest = !d.program && !training && !firstPlan && !secondPlan ? {
+    earned: sw?.kind[d.today.dow] === "ganado" || (!!sw && sw.total > 0 && sw.done >= sw.total),
+    done: sw?.done ?? 0, total: sw?.total ?? 0,
+    advance: adv && sw?.advance ? { name: adv.name, mins: adv.mins ?? 45, freedDay: sw.advance.freedDow == null ? null : dayName(sw.advance.freedDow, locale) } : null,
+    steps: { now: g.log.steps ?? 0, goal: t.steps },
+    stretch: isTrainingDay(d.yesterday) ? [...new Set(d.yesterday.exercises.map((e) => e.muscle))].slice(0, 3) : [],
+    protein: ent.nutrition ? t.protein : null,
+    tomorrow: isTrainingDay(d.tomorrow) ? d.tomorrow.name : null,
+  } : undefined;
+  const hero = <div data-tour="hoy-entreno"><WorkoutHero rest={rest} catchUp={!!sw?.catchUp && !first && !second} first={first} second={second ? { streak: g.streak.days } : null} home={home} plan={firstPlan ?? secondPlan ?? plan} voice={voice} mins={mins} trainedToday={g.trainedToday} deload={d.deload} dayName={dayName(d.today.dow, locale)} yesterday={d.yesterday} tomorrow={d.tomorrow} lastTime={lastTime} locale={locale}
     readiness={{ initial: g.log.energy ?? 0, dateKey: d.today.iso, demo: v.demo, she: a.sex === "f", suggestSoft: d.glp1?.phase === "inyeccion" || d.glp1?.phase === "post" }} /></div>;
   // Primer día (sin ningún entreno guardado): solo el saludo y el primer entreno, sin tours, avisos ni tarjetas que lo
   // distraigan. El aviso de tarjeta sí sale si faltan 2 días o menos para el cobro. Desde el primer entreno, Hoy completo.
@@ -184,6 +198,10 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ te
         coachPrompt={learnState.coachMessages === 0 && inCoachPromptWindow({ registeredAt: a.createdAt, now: new Date(), demo: v.demo }) ? { home: a.equipment === "casa" || a.equipment === "ninguno" } : null} />
 
       <PageTour tour="hoy" steps={tourSteps} serverKeys={learnState.keys} />
+      {rest && learnState.keys.includes(TOUR_KEYS.hoy) && <PageTour tour="descanso" serverKeys={learnState.keys} steps={[
+        { target: "hoy-para-hoy", title: tx("Tu día de descanso"), body: tx("Coach Banana te dice qué hacer hoy para recuperarte, con tus pasos y lo que entrenaste ayer.") },
+        ...(rest.advance ? [{ target: "hoy-adelantar", title: tx("¿Con ganas de entrenar?"), body: tx("Puedes adelantar tu próxima sesión: tu semana se corre un día y te dice qué día te queda libre.") }] : []),
+      ]} />}
 
       {/* 1. Lo que toca hoy, con el botón grande para empezar. Con un programa activo, su sesión. */}
       {d.program ? <div data-tour="hoy-entreno"><ProgramHero p={d.program} she={a.sex === "f"} trainedToday={g.trainedToday} energy={g.log.energy ?? 0} dateKey={d.today.iso} demo={v.demo} mins={mins} voice={voice} lastTime={lastTime} /></div>
