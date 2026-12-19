@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getViewer } from "@/lib/supabase/server";
-import { getIntake, getSeason, getSeasonsView } from "@/lib/seasons-server";
+import { getIntake, getSeasonFor, getSeasonsView } from "@/lib/seasons-server";
 import { SPORTS, longDate, parseSeasonSlug, seasonStatus } from "@/lib/seasons";
 import { IntakeWizard } from "@/components/temporadas/intake-wizard";
 
@@ -15,7 +15,7 @@ export default async function Cuestionario({ params }: { params: Promise<{ slug:
   if (!m) notFound();
   const v = await getViewer();
   if (!v) redirect(`/entrar?next=/app/temporadas/${slug}/cuestionario`);
-  const [s, view, intake] = await Promise.all([getSeason(v.demo, slug), getSeasonsView(v), getIntake(v, slug)]);
+  const [s, view, intake] = await Promise.all([getSeasonFor(v, slug), getSeasonsView(v), getIntake(v, slug)]);
   if (!s) notFound();
   if (!view.owned.has(slug) && !v.demo) redirect(`/app/temporadas/${slug}`);
   return <IntakeWizard slug={slug} sport={m.sport} initial={intake?.answers ?? null} started={seasonStatus(s, view.today) !== "preventa"} startsLabel={longDate(s.startsOn)} />;

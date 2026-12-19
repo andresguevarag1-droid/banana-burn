@@ -34,7 +34,7 @@ Banana Burn es una LinkApp (marca registrada en Costa Rica, usada con permiso): 
 ## Precios (USD)
 ${plans}
 - ${PREMIUM_RETOS_NOTE}
-- Temporadas: programas de 8 semanas con fechas oficiales. La Temporada 2 (4 de enero al 28 de febrero de 2027) viene incluida en todos los planes pagos: Quema (bajar grasa), Running, Raquetas y Cross Training.
+- Modo deporte: un extra de US$2.99 al mes que se suma a cualquier plan pago. Convierte tu rutina en ciclos de 8 semanas de Quema (bajar grasa), Running, Raquetas o Cross Training, sin fechas: empieza el día que lo activas y se cancela cuando quieras.
 - ${o.llms} Pago con tarjeta de crédito o débito (Visa o Mastercard). Se cancela cuando quieras.
 
 ## Enlaces

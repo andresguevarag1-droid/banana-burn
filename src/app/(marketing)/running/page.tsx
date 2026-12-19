@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { MODE_PRICE_LABEL } from "@/lib/modo-deporte";
 import { offerChip, startCta, todayLine } from "@/lib/offer";
 import { ArrowRight, CalendarCheck, CheckCircle, Flag, Medal, SpeakerHigh, Timer, TrendUp } from "@/components/icons";
 import { Phone } from "@/components/phone";
 import { SafeImage } from "@/components/safe-image";
 import { COACHES, seasonCoachId } from "@/lib/coaches";
-import { SEASONS_T2, longDate } from "@/lib/seasons";
 import { StickyCta } from "../sticky-cta";
 import { cardRequiredNow } from "@/lib/card-required";
 import { PLANS } from "@/lib/plans";
@@ -23,7 +23,6 @@ const DESCRIPTION = "Plan de carrera para 5K, 10K, 21K, 42K o trail, con tus rit
 export const metadata = { title: TITLE, description: DESCRIPTION, ...social({ title: `${TITLE} | Banana Burn`, description: DESCRIPTION, path: "/running", og: { t: "Ritmo con GPS y fuerza para correr", s: "Plan de carrera, ritmos, voz y fuerza para corredores." } }) };
 
 
-const RUN = SEASONS_T2.find((s) => s.sport === "running")!;
 
 const FEATURES = [
   [CalendarCheck, "Tu plan hasta la línea de salida", "Eliges tu carrera y tu meta. Te armamos las semanas: base, construcción, pico y afinar, con fáciles, tempo, series y tu carrera larga."],
@@ -36,11 +35,11 @@ const FEATURES = [
 
 // #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse (card = cardRequiredNow()): sin "sin tarjeta".
 const faq = (card = cardRequiredNow()) => [
-  payNowNow() ? ["¿Qué incluye tu plan?", "Tu plan de entrenamiento con todo incluido desde el primer día, también la Temporada 2 de Running, con garantía de 7 días: si no es para ti, te devolvemos el 100 %."] as const : ["¿Qué incluye la prueba de 7 días?", card ? "Puedes probar tu plan de entrenamiento con todo incluido. Dejas tu tarjeta al registrarte y hoy no se cobra nada. La Temporada 2 viene incluida en los planes pagos. Al terminar se cobra el plan que elegiste, salvo que canceles antes desde Mi plan." : "Puedes probar tu plan de entrenamiento sin tarjeta. La Temporada 2 viene incluida en los planes pagos. Al terminar, eliges tu plan desde Mi plan."] as const,
+  payNowNow() ? ["¿Qué incluye tu plan?", "Tu plan de entrenamiento con todo incluido desde el primer día, con garantía de 7 días: si no es para ti, te devolvemos el 100 %."] as const : ["¿Qué incluye la prueba de 7 días?", card ? "Puedes probar tu plan de entrenamiento con todo incluido. Dejas tu tarjeta al registrarte y hoy no se cobra nada. Al terminar se cobra el plan que elegiste, salvo que canceles antes desde Mi plan." : "Puedes probar tu plan de entrenamiento sin tarjeta. Al terminar, eliges tu plan desde Mi plan."] as const,
   ["¿Sirve si ya tengo un plan de mi club o mi entrenador?", "Sí. Marcas \"Ya tengo plan de carrera\" y los días que haces series o tempo. Banana Burn solo arma tu fuerza, movilidad y técnica alrededor de esos días, sin chocar."],
   ["¿Necesito un reloj?", "No. Registras tus carreras con el GPS de tu teléfono, con la app abierta y la pantalla encendida. Tus recorridos son privados."],
-  ["¿Cuánto cuesta?", "La Temporada 2 de Running viene incluida en todos los planes de Banana Burn, sin pagos extra. El GPS, tu historial y tus km de la semana también vienen en todos los planes."],
-  ["¿Cuándo empieza?", `La Temporada 2 va del ${longDate(RUN.startsOn)} al ${longDate(RUN.endsOn)} de 2027 y te puedes unir durante toda la temporada. Tu plan de carrera arranca el día que eliges tu carrera.`],
+  ["¿Cuánto cuesta?", `El GPS, tu historial y tus km de la semana vienen en todos los planes. El Modo Running, con tu fuerza armada alrededor de tus carreras, se suma a tu plan por ${MODE_PRICE_LABEL} al mes y lo cancelas cuando quieras.`],
+  ["¿Cuándo empieza?", "Cuando tú quieras. El Modo Running no tiene fechas: tus 8 semanas empiezan el día que lo activas y, al terminar, sigues con el ciclo siguiente. Tu plan de carrera arranca el día que eliges tu carrera."],
   ["¿Para qué distancias?", "5K, 10K, medio maratón, maratón y trail. Desde tu primera carrera hasta bajar tu marca."],
   ["¿Y si me lesiono o me duele algo?", "Marcas tus molestias y cambiamos los ejercicios que cargan esa zona. Si algo duele de forma distinta a la fatiga normal, descansa y consulta a un profesional de salud."],
 ] as const;
@@ -64,7 +63,7 @@ export default function RunningLanding() {
           {card ? <p className="mt-2 text-sm text-ink">{todayLine()} Cancelas cuando quieras.</p> : <>
           <p className="mt-2 text-sm text-ink">Sin tarjeta. Cancelas cuando quieras.</p>
           <Link href={SIGNUP} data-cta="running-sin-tarjeta" className="tap flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">Continuar sin tarjeta</Link></>}
-          <p className="mt-2 text-sm font-semibold text-ink">Temporada 2 de Running incluida en tu plan, desde el {longDate(RUN.startsOn)}.</p>
+          <p className="mt-2 text-sm font-semibold text-ink">Modo Running: {MODE_PRICE_LABEL} al mes además de tu plan, cuando quieras.</p>
         </div>
         <div className="relative mx-auto flex w-full max-w-[480px] items-end justify-center gap-4">
           <Phone src="/landing/running-hub.webp" alt="Banana Run: empieza tu carrera con tu coach en ropa de correr" priority sizes="240px" className="w-[220px] sm:w-[250px]" />
@@ -107,19 +106,19 @@ export default function RunningLanding() {
             <ul className="mt-6 space-y-3 text-paper">
               {["Corres con tu club o tu entrenador: armamos la fuerza alrededor de tus días.", "Corres solo: te damos el plan completo con tus ritmos.", "Entrenas en casa o en el gimnasio: la fuerza se adapta a tu equipo.", "Cada carrera con GPS ajusta tu plan: si faltó la larga o te pasaste de km, lo acomodamos."].map((x) => <li key={x} className="flex gap-3"><CheckCircle weight="duotone" className="mt-0.5 size-5 shrink-0 text-banana" />{x}</li>)}
             </ul>
-            <p className="mt-6 text-sm font-semibold text-banana">La Temporada 2 de Running viene incluida en tu plan.</p>
+            <p className="mt-6 text-sm font-semibold text-banana">Súmalo a tu plan con el Modo Running por {MODE_PRICE_LABEL} al mes.</p>
           </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6" aria-labelledby="precio-running">
-        <h2 id="precio-running" className="text-3xl font-extrabold text-ink text-balance">Tu plan incluye la Temporada Running</h2>
-        <p className="mt-3 text-body">Precios en USD, IVA incluido. La temporada no se paga aparte: viene en todos los planes, mensual o anual.</p>
+        <h2 id="precio-running" className="text-3xl font-extrabold text-ink text-balance">Tu plan más el Modo Running</h2>
+        <p className="mt-3 text-body">Precios en USD, IVA incluido. El Modo Running se suma a tu plan mensual o anual y lo cancelas cuando quieras.</p>
         <div className="mt-6 grid gap-5 md:grid-cols-2">
           <article className="card p-6">
-            <h3 className="text-xl font-extrabold text-ink">Temporada 2 de Running</h3>
-            <p className="mt-3 text-3xl font-extrabold text-ink">Incluida en tu plan</p>
-            <p className="mt-3 text-body">Del <time dateTime={RUN.startsOn}>{longDate(RUN.startsOn)}</time> al <time dateTime={RUN.endsOn}>{longDate(RUN.endsOn)}</time> de 2027. Te puedes unir durante toda la temporada.</p>
+            <h3 className="text-xl font-extrabold text-ink">Modo Running</h3>
+            <p className="mt-3 text-3xl font-extrabold text-ink">{MODE_PRICE_LABEL} al mes</p>
+            <p className="mt-3 text-body">Sin fechas: ciclos de 8 semanas que empiezan el día que lo activas. Además de tu plan.</p>
             <p className="mt-3 text-body">Incluye Banana Run completo y fuerza organizada alrededor de tus carreras, con ejercicios nuevos.</p>
           </article>
           <article className="rounded-3xl bg-ink p-6 text-paper">

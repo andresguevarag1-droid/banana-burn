@@ -65,11 +65,13 @@ describe("recuperación de prueba: copy respaldado por el producto", () => {
     expect(amounts(reference)).toEqual([...monthly, ...annual].map((value) => usd2(value * 100)));
   });
 
-  it("respalda la temporada incluida en el plan y el IVA con las fuentes actuales", () => {
-    expect(ANNUAL_SEASON_NOTE).toBe("Incluye la Temporada 2");
+  it("respalda el Modo deporte como extra y el IVA con las fuentes actuales", () => {
+    // 19 dic 2026: el Modo deporte es un extra mensual; ya no se promete una temporada incluida.
+    expect(ANNUAL_SEASON_NOTE).toBe("Suma el Modo deporte cuando quieras");
     const plansSource = readFileSync("src/lib/plans.ts", "utf8");
-    expect(plansSource).toContain("las temporadas vienen en todos los planes pagos");
-    expect(bodies[0]).toContain("Todos los planes incluyen la Temporada 2.");
+    expect(plansSource).toContain("se suma a cualquier plan por un extra mensual");
+    expect(bodies[0]).toContain("Si haces deporte, puedes sumar el Modo deporte a tu plan cuando quieras.");
+    expect(bodies[0]).not.toContain("Temporada 2");
     const pricingCopy = readFileSync("src/components/trial-card-notice.tsx", "utf8");
     expect(pricingCopy).toContain("IVA incluido.");
     for (const body of bodies.slice(0, 2)) expect(body).toContain("IVA incluido");

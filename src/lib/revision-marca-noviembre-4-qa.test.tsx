@@ -16,12 +16,12 @@ vi.mock("react", async (original) => ({
 const read = (path: string) => readFileSync(path, "utf8");
 
 describe("revisión de marca #154, QA", () => {
-  it("Running dice lo mismo en la oferta y en las FAQ estructuradas: la Temporada 2 viene en todos los planes", () => {
+  it("Running dice lo mismo en la oferta y en las FAQ estructuradas: el Modo Running se suma al plan", () => {
     const html = renderToStaticMarkup(<RunningLanding />);
     const faq = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]);
     const priceAnswer = faq.mainEntity.find((q: { name: string }) => q.name === "¿Cuánto cuesta?").acceptedAnswer.text;
-    expect(priceAnswer).toContain("viene incluida en todos los planes");
-    expect(html).toContain("La Temporada 2 de Running viene incluida en tu plan.");
+    expect(priceAnswer).toContain("se suma a tu plan por US$2.99 al mes");
+    expect(html).toContain("Súmalo a tu plan con el Modo Running por");
     expect(html).toContain("Precios en USD, IVA incluido.");
     expect(html).not.toMatch(/Incluida en el plan anual|Los planes anuales la incluyen gratis|1 temporada deportiva por año pagado/);
   });

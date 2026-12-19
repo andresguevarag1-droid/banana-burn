@@ -3,14 +3,13 @@ import { redirect } from "next/navigation";
 import { ArrowRight, Barbell, Clock, MagnifyingGlass, MonkeyBanana } from "@/components/icons";
 import { createClient, getViewer } from "@/lib/supabase/server";
 import { getEntitlements } from "@/lib/entitlements";
-import { ANNUAL_SEASON_NOTE, annualSaving, PLANS } from "@/lib/plans";
+import { annualSaving, PLANS } from "@/lib/plans";
 import { AutoRefresh } from "./auto-refresh";
 import { FunnelTracker } from "@/components/analytics";
 import { purchaseEventId } from "@/lib/meta-pixel";
 
 import { usd2 } from "@/lib/num";
-import { canEnroll, longDate, SEASONS_T2 } from "@/lib/seasons";
-import { todayFor } from "@/lib/today";
+import { MODE_PRICE_LABEL } from "@/lib/modo-deporte";
 import { REF_GROUP_SIZE, REF_BASE_MONTHS, REF_ANNUAL_MONTHS, REF_WINDOW_DAYS, REF_MAX_REWARDS_YEAR } from "@/lib/referrals";
 
 export const metadata = { title: "Pago recibido" };
@@ -78,8 +77,6 @@ export default async function Exito({ searchParams }: { searchParams: Promise<{ 
 
   const plan = PLANS.find((p) => p.name === planName);
   const nutrition = plan?.nutrition;
-  const season = SEASONS_T2[0];
-  const seasonOpen = canEnroll(season, todayFor(v).iso);
   return (
     <Card icon={<MonkeyBanana className="size-10" />} tone="ok" title={`${planName ?? "Tu plan"} ya está activo`} body="Todo lo que llevas sigue ahí. El siguiente paso es tu entreno de hoy.">
       <FunnelTracker view="purchase_success" props={{ plan: planName ?? "", ...(billing ? { billing } : {}), ...(s ? { event_id: purchaseEventId(s) } : {}) }} />
@@ -93,15 +90,15 @@ export default async function Exito({ searchParams }: { searchParams: Promise<{ 
       <div className="space-y-4 border-t border-line pt-5 text-left">
         {billing === "mes" && plan && <section aria-labelledby="exito-anual" className="rounded-3xl bg-banana-soft p-4 space-y-2">
           <h2 id="exito-anual" className="font-extrabold text-ink">Ahorra <span className="tabular-nums">{usd2(annualSaving(plan))}</span> con el anual</h2>
-          <p className="text-sm text-body">{usd2(plan.price.anual)} al año frente a {usd2(plan.price.mes * 12)} por 12 mensualidades a precio regular. Precios en USD con IVA incluido. {ANNUAL_SEASON_NOTE} por cada año pagado.</p>
+          <p className="text-sm text-body">{usd2(plan.price.anual)} al año frente a {usd2(plan.price.mes * 12)} por 12 mensualidades a precio regular. Precios en USD con IVA incluido.</p>
           <p className="text-xs text-body">El anual empieza al confirmar el pago y reemplaza tu plan actual, sin prorrateo.</p>
           <Link href={`/app/suscripcion?plan=${plan.id}&pago=anual`} data-cta="exito-anual" className="tap inline-flex min-h-11 items-center font-bold text-sm text-ink underline underline-offset-4">Ver cambio a anual</Link>
         </section>}
-        {seasonOpen && <section aria-labelledby="exito-temporada" className="rounded-3xl border border-line p-4 space-y-2">
-          <h2 id="exito-temporada" className="font-extrabold text-ink">Tu plan incluye la Temporada 2</h2>
-          <p className="text-sm text-body">Quema, Running, Raquetas o Cross Training. Del {longDate(season.startsOn)} al {longDate(season.endsOn)}, sin pagos extra.</p>
-          <Link href="/app/temporadas" data-cta="exito-temporadas" className="tap inline-flex min-h-11 items-center font-bold text-sm text-ink underline underline-offset-4">Unirme a mi temporada</Link>
-        </section>}
+        <section aria-labelledby="exito-temporada" className="rounded-3xl border border-line p-4 space-y-2">
+          <h2 id="exito-temporada" className="font-extrabold text-ink">¿Haces deporte? Suma el Modo deporte</h2>
+          <p className="text-sm text-body">Quema, Running, Raquetas o Cross Training: tu rutina gira alrededor de tu deporte en ciclos de 8 semanas, cuando quieras, por {MODE_PRICE_LABEL} al mes.</p>
+          <Link href="/app/temporadas" data-cta="exito-temporadas" className="tap inline-flex min-h-11 items-center font-bold text-sm text-ink underline underline-offset-4">Ver el Modo deporte</Link>
+        </section>
         <section aria-labelledby="exito-referidos" className="rounded-3xl border border-line p-4 space-y-2">
           <h2 id="exito-referidos" className="font-extrabold text-ink">Invita y gana meses gratis</h2>
           <p className="text-sm text-body">Cada {REF_GROUP_SIZE} amigos calificados te dan {REF_BASE_MONTHS} mes gratis. Si uno de ese grupo compra el anual y se confirma su pago, el premio pasa a {REF_ANNUAL_MONTHS} meses en total.</p>

@@ -13,7 +13,7 @@
 import { LLC_LINE } from "@/lib/company";
 import { SITE_URL } from "../env";
 import { nfmt, usd2 } from "../num";
-import { ANNUAL_SEASON_NOTE, BETA_GRACE_UNTIL, PLANS, annualSaving, type Billing, type PlanId } from "../plans";
+import { ANNUAL_SEASON_NOTE, MODE_LINE_ES, BETA_GRACE_UNTIL, PLANS, annualSaving, type Billing, type PlanId } from "../plans";
 import { PROMO_PCT, planLine, promoPrice } from "../trial";
 import { intentPath } from "../checkout-intent";
 import { rescuePath } from "../tarjeta-rescate";
@@ -769,8 +769,8 @@ function localized<C extends { subject: string; preheader: string; paragraphs: s
 export type TrialStepDay = 2 | 4 | 6;
 
 const [ENTRENO, COMPLETO] = PLANS;
-/** "Todos los planes incluyen la Temporada 2", dicho desde ANNUAL_SEASON_NOTE (desde la T2 vienen en el plan). */
-const seasonLine = `Todos los planes ${ANNUAL_SEASON_NOTE.replace(/^Incluye /, "incluyen ")}`;
+/** El Modo deporte se suma al plan por un extra mensual (19 dic 2026). */
+const seasonLine = MODE_LINE_ES;
 
 /** Copy de cada pieza. El último párrafo lo firma Coach Banana. */
 export const TRIAL_SEQUENCE: Record<TrialStepDay, { subject: string; preheader: string; paragraphs: string[]; cta: string; path: string; kind: BtnKind }> = {
@@ -790,7 +790,7 @@ export const TRIAL_SEQUENCE: Record<TrialStepDay, { subject: string; preheader: 
     paragraphs: [
       "Seguir te permite comparar tu fuerza, peso, medidas y fotos en Progreso. No todo el avance se ve en la báscula.",
       `Con ${COMPLETO.name} también puedes registrar tus comidas y consultar tus calorías y macros. La nutrición está incluida durante tu prueba; después depende del plan que elijas.`,
-      `¿También corres? Banana Run registra tus carreras con GPS. Para un plan de carrera guiado, explora la Temporada Running. ${seasonLine}, sin pagos extra.`,
+      `¿También corres? Banana Run registra tus carreras con GPS. Para un plan de carrera guiado, explora el Modo Running. ${seasonLine}.`,
       "Revisa qué quieres mantener en tu rutina y qué plan lo incluye.",
     ],
     cta: "Ver qué incluye mi plan", path: "/app/incluye", kind: "primary",

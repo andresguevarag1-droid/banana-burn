@@ -79,7 +79,7 @@ export default function Precios() {
       <section id="planes" aria-labelledby="planes-title" className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <h2 id="planes-title" className="text-3xl font-extrabold tracking-tight text-ink">Elige lo que quieres seguir usando</h2>
         <p className="mt-3 max-w-2xl text-body">{o.pricingTrial} Compara lo que incluye cada plan después de la prueba.</p>
-        <p className="mt-4 mb-8 rounded-2xl border border-line bg-banana-soft p-4 font-bold text-ink">Anual: {ANNUAL_SEASON_NOTE.toLowerCase()} por cada año pagado.</p>
+        <p className="mt-4 mb-8 rounded-2xl border border-line bg-banana-soft p-4 font-bold text-ink">¿Haces deporte? {ANNUAL_SEASON_NOTE} por US$2.99 al mes, en cualquier plan.</p>
         <Pricing trialGuarantee={o.guarantee} trialLabel={startCta()} />
       </section>
 
@@ -95,7 +95,7 @@ export default function Precios() {
         <div className="mt-6 grid gap-5 md:grid-cols-3">
           <article className="card p-5"><h3 className="text-xl font-extrabold text-ink">Si empiezas en el gym</h3><p className="mt-3 font-bold text-banana-ink">{ENTRENO.name}</p><p className="mt-2 text-body">Empieza con una rutina a tu nivel y animaciones de técnica. Registra tus cargas y sigue tu progreso sin tener que armar cada sesión.</p><Phone src="/landing/entreno-top.webp" alt="Entreno real de Banana Burn con los ejercicios del día" sizes="180px" className="mx-auto mt-6 w-[180px]" /></article>
           <article className="card p-5"><h3 className="text-xl font-extrabold text-ink">Si bajaste de peso rápido o usas GLP-1</h3><p className="mt-3 font-bold text-banana-ink">{COMPLETO.name}</p><p className="mt-2 text-body">Suma el seguimiento de comida y proteína a tu fuerza. Banana Shield está incluido en este plan y en la prueba.</p><p className="mt-3 text-sm font-semibold text-ink">No sustituye la indicación de tu médico.</p><ul className="mt-5 space-y-3 text-sm text-body">{COMPLETO.feats.slice(1, 4).map((f) => <li key={f} className="border-t border-line pt-3">{f}</li>)}</ul></article>
-          <article className="card p-5"><h3 className="text-xl font-extrabold text-ink">Si corres con Banana Run</h3><p className="mt-3 font-bold text-banana-ink">Tu plan + Temporada Running</p><p className="mt-2 text-body">La Temporada Running suma Banana Run completo y fuerza alrededor de tus carreras. Se compra aparte; el plan anual: {ANNUAL_SEASON_NOTE.toLowerCase()} por cada año pagado.</p><Link href="/temporadas" className="tap mt-3 inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">Conoce las temporadas</Link><Phone src="/landing/running-plan.webp" alt="Plan real de Banana Run con la semana de carrera" sizes="180px" className="mx-auto mt-6 w-[180px]" /></article>
+          <article className="card p-5"><h3 className="text-xl font-extrabold text-ink">Si corres con Banana Run</h3><p className="mt-3 font-bold text-banana-ink">Tu plan + Modo Running</p><p className="mt-2 text-body">El Modo Running suma Banana Run completo y fuerza alrededor de tus carreras, por US$2.99 al mes encima de tu plan. Lo activas o cancelas cuando quieras.</p><Link href="/temporadas" className="tap mt-3 inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">Conoce las temporadas</Link><Phone src="/landing/running-plan.webp" alt="Plan real de Banana Run con la semana de carrera" sizes="180px" className="mx-auto mt-6 w-[180px]" /></article>
         </div>
       </section>
 

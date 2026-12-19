@@ -46,16 +46,16 @@ describe("pago confirmado: siguiente paso y ofertas", () => {
     mocks.ent.billing = billing;
     expect(await render()).not.toContain("exito-anual");
   });
-  it("muestra la Temporada 2 incluida hasta su último día en Costa Rica y la retira al día siguiente", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-12-02T15:00:00Z"));
-    const html = await render();
-    expect(html).toContain("exito-temporadas");
-    expect(html).toContain("Tu plan incluye la Temporada 2");
-    vi.setSystemTime(new Date("2027-03-01T05:59:59Z"));
-    expect(await render()).toContain("exito-temporadas");
-    vi.setSystemTime(new Date("2027-03-01T06:00:00Z"));
-    expect(await render()).not.toContain("exito-temporadas");
+  it("ofrece el Modo deporte como extra, sin fechas ni temporada incluida", async () => {
+    for (const d of ["2026-12-20T15:00:00Z", "2027-06-01T15:00:00Z"]) {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(d));
+      const html = await render();
+      expect(html).toContain("exito-temporadas");
+      expect(html).toContain("Suma el Modo deporte");
+      expect(html).toContain("US$2.99 al mes");
+      expect(html).not.toContain("Tu plan incluye la Temporada 2");
+    }
   });
   it.each(["incomplete", "canceled"])("no muestra ofertas con pago %s", async (status) => {
     mocks.row.status = status;

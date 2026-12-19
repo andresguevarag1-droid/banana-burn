@@ -16,7 +16,7 @@ import { PLANS } from "@/lib/plans";
 import { TRIAL_DAYS, money } from "@/lib/copy";
 import { cardRequiredNow } from "@/lib/card-required";
 import { SIGNUP } from "./content";
-import { SPORTS, SPORT_IDS, T2_START, longDate } from "@/lib/seasons";
+import { SPORTS, SPORT_IDS } from "@/lib/seasons";
 import { Tp } from "@/components/tp";
 
 const H2 = "text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] text-ink text-balance";
@@ -107,19 +107,19 @@ export function SeasonsSection() {
         <div className="relative overflow-hidden rounded-[2.25rem] bg-ink p-7 text-white sm:p-12 lg:p-16">
           <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full bg-banana px-3.5 py-1.5 text-sm font-extrabold text-ink"><Medal weight="duotone" aria-hidden className="size-4" />Temporada 2, incluida en tu plan</p>
+              <p className="inline-flex items-center gap-2 rounded-full bg-banana px-3.5 py-1.5 text-sm font-extrabold text-ink"><Medal weight="duotone" aria-hidden className="size-4" />Modo deporte</p>
               <h2 id="temporadas-t" className="mt-5 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] text-balance"><Tp>8 semanas para <span className="text-banana">bajar grasa</span> o rendir en tu deporte.</Tp></h2>
-              <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-white/80 text-pretty">Toda la app se enfoca en tu temporada: tus entrenamientos, tus consejos y tu coach. Prueba en la semana 1 y la misma prueba en la semana 8, para ver cuánto avanzaste.</p>
+              <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-white/80 text-pretty">Toda la app se enfoca en tu deporte: tus entrenamientos, tus consejos y tu coach. Empiezas el día que quieras. Prueba en la semana 1 y la misma prueba en la semana 8, para ver cuánto avanzaste.</p>
               <ul className="mt-8 grid gap-3">
                 {SPORTS_LIST.map(([t, d]) => (
                   <li key={t} className="flex items-start justify-between gap-4 rounded-[1.25rem] bg-white/[.06] p-4">
                     <span><span className="block text-lg font-extrabold">{t}</span><span className="block text-sm text-white/70 text-pretty">{d}</span></span>
-                    <span className="shrink-0 text-right"><span className="block text-sm font-extrabold text-banana">Incluida</span></span>
+                    <span className="shrink-0 text-right"><span className="block text-sm font-extrabold text-banana">+US$2.99/mes</span></span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 text-sm font-semibold text-banana">Todos los planes incluyen la Temporada 2: desde el {longDate(T2_START)}.</p>
-              <Link href="/temporadas" data-cta="temporadas" className="tap mt-5 inline-flex items-center gap-2 font-bold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">Ver las temporadas <ArrowRight weight="bold" className="size-4" /></Link>
+              <p className="mt-4 text-sm font-semibold text-banana">Lo sumas a cualquier plan por US$2.99 al mes y lo cancelas cuando quieras.</p>
+              <Link href="/temporadas" data-cta="temporadas" className="tap mt-5 inline-flex items-center gap-2 font-bold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">Ver el Modo deporte <ArrowRight weight="bold" className="size-4" /></Link>
             </div>
             <div className="relative mx-auto flex w-full max-w-[460px] justify-center gap-4">
               <Phone src={src} alt="Temporadas deportivas en Banana Burn" sizes="240px" className="w-[230px] sm:w-[250px]" />
@@ -199,9 +199,9 @@ export function ExtrasSection() {
           <Link href="/temporadas" data-cta="temporadas" className="group flex gap-4 rounded-[1.75rem] bg-ink p-6 text-white transition-shadow duration-200 hover:shadow-lift">
             <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-banana text-ink"><Medal weight="duotone" aria-hidden className="size-7" /></span>
             <span>
-              <span className="block text-xl font-extrabold">Temporada 2, incluida en tu plan</span>
-              <span className="mt-1 block text-white/75 text-pretty">8 semanas desde el {longDate(T2_START)}: {list.join(", ")}. Sin pagos extra.</span>
-              <span className="mt-2 inline-flex items-center gap-1.5 font-bold text-banana">Ver las temporadas <ArrowRight weight="bold" className="size-4 transition-transform duration-200 group-hover:translate-x-1" /></span>
+              <span className="block text-xl font-extrabold">Modo deporte, cuando quieras</span>
+              <span className="mt-1 block text-white/75 text-pretty">Ciclos de 8 semanas de {list.join(", ")}, por US$2.99 al mes encima de tu plan.</span>
+              <span className="mt-2 inline-flex items-center gap-1.5 font-bold text-banana">Ver el Modo deporte <ArrowRight weight="bold" className="size-4 transition-transform duration-200 group-hover:translate-x-1" /></span>
             </span>
           </Link>
         )}
