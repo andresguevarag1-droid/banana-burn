@@ -54,6 +54,7 @@ export const WIZARD: Record<string, string> = {
   "Progreso": "Progress",
   "¿Qué quieres lograr?": "What's your goal?",
   "Tu plan de entreno y comida cambia según tu meta.": "Your workouts and meals change based on your goal.",
+  "Tu plan de entreno, con el peso exacto de cada serie": "Your workout plan, with the exact weight for every set",
   "Estoy en tratamiento con GLP‑1": "I'm on a GLP‑1 medication",
   "Ozempic, Wegovy, Mounjaro, Zepbound o Saxenda, recetado por tu médico": "Ozempic, Wegovy, Mounjaro, Zepbound or Saxenda, prescribed by your doctor",
   "ajusta tu plan: más proteína, fuerza como prioridad y modo suave en días de náusea, para que pierdas grasa y no músculo.": "adjusts your plan: more protein, strength first, and an easy mode on nausea days, so you lose fat and not muscle.",

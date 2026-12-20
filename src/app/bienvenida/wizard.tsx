@@ -51,6 +51,13 @@ const nf = (n: number, d = 1) => n.toLocaleString("es-419", { minimumFractionDig
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const pad = (n: number) => String(n).padStart(2, "0");
 const COMPLETO = PLANS.find((p) => p.nutrition)!;
+// 20 dic 2026: la primera pregunta muestra a Coach Banana haciendo cada meta (Higgsfield), dentro del mismo cuadrito del ícono.
+const GOAL_IMG_BASE = "https://d8j0ntlcm91z4.cloudfront.net/user_3KlOTMXim7g88SAyF4A03SG6JZ6/";
+export const GOAL_IMG: Record<Goal, string> = {
+  grasa: `${GOAL_IMG_BASE}hf_20261220_172640_a3cfd295-9555-4065-89f1-a8512587037e.png`,
+  recomp: `${GOAL_IMG_BASE}hf_20261220_172641_eb2db92d-429f-46bc-a9e9-635fe6ef4a3b.png`,
+  fuerza: `${GOAL_IMG_BASE}hf_20261220_172640_33085291-7101-4278-8c79-64e09899b6ed.png`,
+};
 const GOAL_ICON: Record<Goal, React.ReactNode> = { grasa: <BananaFlame />, recomp: <Scales weight="duotone" />, fuerza: <Barbell weight="duotone" /> };
 
 /** Datos del wizard: lo que no se ha confirmado queda vacío (null) hasta que la persona lo toque. */
@@ -141,13 +148,15 @@ type Micro = (typeof MICRO_FLOW)[number][number];
 /** Micropantallas que se contestan con un toque (sin botón Continuar abajo). */
 const ONE_TAP = new Set<Micro>(["identA", "identB", "sexo", "dias", "freno"]);
 
-function Choice({ on, onClick, icon, t, d, href }: { on: boolean; onClick: () => void; icon: React.ReactNode; t: string; d?: string; href?: string }) {
+function Choice({ on, onClick, icon, img, t, d, href }: { on: boolean; onClick: () => void; icon: React.ReactNode; img?: string; t: string; d?: string; href?: string }) {
   // `href`: la primera pregunta de /empezar funciona aunque el JavaScript todavía no haya cargado (en el navegador de
   // Instagram tarda 2 s o más): sin JavaScript el toque navega a la pregunta 2 con la respuesta; con JavaScript, avanza aquí.
   const Tag = href ? "a" : "button";
   return (
     <Tag {...(href ? { href, onClick: (e: React.MouseEvent) => { e.preventDefault(); onClick(); } } : { type: "button" as const, onClick })} className={`pressable w-full flex items-center gap-4 rounded-3xl border-2 p-4 text-left transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[.98] ${on ? "border-ink bg-banana" : "border-line bg-white hover:border-ink/40"}`} {...(href ? { "aria-current": on ? ("true" as const) : undefined } : { "aria-pressed": on })}>
-      <span className={`grid place-items-center size-12 shrink-0 rounded-2xl [&>svg]:size-7 ${on ? "bg-white/70 text-ink" : "bg-banana-soft text-banana-ink"}`}>{icon}</span>
+      {img
+        ? <span className={`relative size-16 shrink-0 overflow-hidden rounded-2xl ${on ? "bg-white/70" : "bg-banana-soft"}`}><Image src={img} alt="" fill sizes="64px" priority className="object-cover" /></span>
+        : <span className={`grid place-items-center size-12 shrink-0 rounded-2xl [&>svg]:size-7 ${on ? "bg-white/70 text-ink" : "bg-banana-soft text-banana-ink"}`}>{icon}</span>}
       <span className="flex-1 min-w-0"><span className="block font-extrabold text-ink">{t}</span>{d && <span className="block text-sm text-ink/70">{d}</span>}</span>
       <span aria-hidden className={`grid place-items-center size-6 shrink-0 rounded-full border-2 transition-colors duration-150 ${on ? "bg-ink border-ink text-white" : "border-line"}`}><Check weight="bold" className={`size-4 transition-[opacity,transform] duration-200 ease-[cubic-bezier(.23,1,.32,1)] ${on ? "opacity-100 scale-100" : "opacity-0 scale-50"}`} /></span>
     </Tag>
@@ -615,9 +624,9 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
       <section key={`${step}-${sub}`} className={`flex-1 px-5 py-8 transition-[opacity,translate] duration-250 ease-[cubic-bezier(.23,1,.32,1)] starting:opacity-0 ${dir > 0 ? "starting:translate-x-6" : "starting:-translate-x-6"} motion-reduce:starting:translate-x-0`}>
         <div className="mx-auto max-w-md space-y-6">
           {step === 0 && cur === "main" && (<>
-            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué quieres lograr?")}</h1><p className="mt-2 text-muted text-pretty">{anon ? (adPromise ? promise(adPromise) : t("Mientras más nos cuentes, más tuyo es tu plan. Lo ves antes de dejar tu correo.")) : t("Tu plan de entreno y comida cambia según tu meta.")}</p></div>
+            <div>{anon && <p className="mb-1 text-sm font-bold text-banana-ink">{t("Tu plan de entreno, con el peso exacto de cada serie")}</p>}<h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué quieres lograr?")}</h1><p className="mt-2 text-muted text-pretty">{anon ? (adPromise ? promise(adPromise) : t("Mientras más nos cuentes, más tuyo es tu plan. Lo ves antes de dejar tu correo.")) : t("Tu plan de entreno y comida cambia según tu meta.")}</p></div>
             <div className="space-y-3">
-              {GOALS.map((g) => <Choice key={g.id} on={goalPicked && o.goal === g.id} icon={GOAL_ICON[g.id]} t={t(g.t)} d={t(g.d)}
+              {GOALS.map((g) => <Choice key={g.id} on={goalPicked && o.goal === g.id} icon={GOAL_ICON[g.id]} img={anon ? GOAL_IMG[g.id] : undefined} t={t(g.t)} d={t(g.d)}
                 href={anon && goalHref ? goalHref.replace("__GOAL__", g.id) : undefined}
                 onClick={() => {
                   up({ goal: g.id });
