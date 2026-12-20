@@ -253,4 +253,11 @@ export const EMAIL: Record<string, string> = {
   "{name}, no pudimos cobrar la renovación de <b>{plan}</b> y el plan se canceló. No se harán más cobros.": "{name}, we couldn't charge the renewal of <b>{plan}</b>, so the plan was canceled. There will be no more charges.",
   "{name}, no pudimos cobrar la renovación de {plan} y el plan se canceló. No se harán más cobros.": "{name}, we couldn't charge the renewal of {plan}, so the plan was canceled. There will be no more charges.",
   "¿Nos cuentas por qué te vas? Responde este correo; lo leemos todo y nos ayuda a mejorar.": "Can you tell us why you're leaving? Reply to this email; we read everything and it helps us improve.",
+  // Primer minuto con Coach Banana (20 dic 2026)
+  "Hiciste tu primer ejercicio. El resto te espera": "You did your first exercise. The rest is waiting",
+  "Ya calentaste con Coach Banana. Tu primer entreno sigue a medias.": "You warmed up with Coach Banana. Your first workout is still half done.",
+  "Ya hiciste tu calentamiento conmigo. El resto de tu primer entreno está armado y te espera: retómalo donde lo dejaste.": "You already warmed up with me. The rest of your first workout is ready and waiting: pick it up where you left off.",
+  "Tu primer entreno sigue a medias": "Your first workout is still half done",
+  "Empezaste con 8 sentadillas. Ciérralo hoy.": "You started with 8 squats. Finish it today.",
+  "Empezaste con 8 sentadillas y lo hiciste bien. Lo más difícil, empezar, ya pasó: hoy cerramos tu primer entreno completo.": "You started with 8 squats and you did great. The hardest part, starting, is done: today we finish your full first workout.",
 };

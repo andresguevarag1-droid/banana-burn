@@ -1408,10 +1408,25 @@ export const CARD_RESCUE_BILLING = [
  * entreno es el de 12 minutos en casa (offersHomeFirst); si no, T2 no promete los 12 minutos. El botón abre el paso de la
  * tarjeta de la bienvenida (rescuePath) y entra sin contraseña (withLoginLinks).
  */
-export function tarjetaRescate(d: { kind: "tarjeta_rescate_1" | "tarjeta_rescate_2"; goal: RescueGoal | null; days: number | null; home: boolean; unsubscribe: string; locale?: Locale; payNow?: boolean }): Email {
+/** 20 dic 2026: rescate para quien hizo "Tu primer minuto con Coach Banana" y no pagó. Solo hechos: hizo un ejercicio y el resto espera. */
+const CARD_RESCUE_MINUTE_MAILS: Record<"tarjeta_rescate_1" | "tarjeta_rescate_2", { subject: string; preheader: string; lead: string }> = {
+  tarjeta_rescate_1: {
+    subject: "Hiciste tu primer ejercicio. El resto te espera",
+    preheader: "Ya calentaste con Coach Banana. Tu primer entreno sigue a medias.",
+    lead: "Ya hiciste tu calentamiento conmigo. El resto de tu primer entreno está armado y te espera: retómalo donde lo dejaste.",
+  },
+  tarjeta_rescate_2: {
+    subject: "Tu primer entreno sigue a medias",
+    preheader: "Empezaste con 8 sentadillas. Ciérralo hoy.",
+    lead: "Empezaste con 8 sentadillas y lo hiciste bien. Lo más difícil, empezar, ya pasó: hoy cerramos tu primer entreno completo.",
+  },
+};
+
+export function tarjetaRescate(d: { kind: "tarjeta_rescate_1" | "tarjeta_rescate_2"; goal: RescueGoal | null; days: number | null; home: boolean; unsubscribe: string; locale?: Locale; payNow?: boolean; minute?: boolean }): Email {
   const locale = d.locale ?? DEFAULT_LOCALE, t = tr(locale);
   const key = d.kind === "tarjeta_rescate_2" && !d.home ? "tarjeta_rescate_2_largo" : d.kind;
-  const c = d.payNow ? { subject: CARD_RESCUE_MAILS[key].subject, ...CARD_RESCUE_PAY_MAILS[key] } : CARD_RESCUE_MAILS[key];
+  // 20 dic 2026: ya hizo su primer minuto con Coach Banana: el correo retoma el entreno que dejó a medias.
+  const c = d.payNow && d.minute ? CARD_RESCUE_MINUTE_MAILS[d.kind] : d.payNow ? { subject: CARD_RESCUE_MAILS[key].subject, ...CARD_RESCUE_PAY_MAILS[key] } : CARD_RESCUE_MAILS[key];
   const subject = t(c.subject), preheader = t(c.preheader);
   const plan = d.goal && d.days
     ? t("Tu plan para {goal} ya está armado: {days} entrenos por semana, con tus pesos y tu nivel.", { goal: t(RESCUE_GOAL[d.goal]), days: d.days })

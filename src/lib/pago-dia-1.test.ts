@@ -183,3 +183,35 @@ describe("la bienvenida con pago desde el día 1", () => {
     expect(offer(new Date(BEFORE)).payNow).toBe(false);
   });
 });
+
+describe("Tu primer minuto con Coach Banana antes de la tarjeta (20 dic 2026)", () => {
+  const props = { name: "Ana López", demo: true, initialGoal: null, glp1: false, country: "CR", intent: null, trialEndsAt: null, chargeAt: CREATED, cardRequired: true, onboarded: true, startOnCard: true, payNow: true };
+  it("recién registrada: primero el ejercicio guiado, sin la tarjeta todavía", async () => {
+    const { Wizard } = await import("@/app/bienvenida/wizard");
+    const html = renderToStaticMarkup(createElement(Wizard, { ...props, firstMinute: true }));
+    expect(html).toContain("Ana, hagamos tu primer ejercicio juntos");
+    expect(html).toContain("Empezar mi primer ejercicio");
+    expect(html).toContain("Ahora no, ir a mi plan");
+    expect(html).not.toContain("Tu plan está listo. Empieza hoy");
+  });
+  it("al volver más tarde (o sin pago hoy) va directo a la tarjeta", async () => {
+    const { Wizard } = await import("@/app/bienvenida/wizard");
+    expect(renderToStaticMarkup(createElement(Wizard, { ...props }))).toContain("Tu plan está listo. Empieza hoy");
+    expect(renderToStaticMarkup(createElement(Wizard, { ...props, payNow: false, firstMinute: true }))).not.toContain("Empezar mi primer ejercicio");
+  });
+  it("el evento del embudo solo acepta sus 4 etapas", async () => {
+    const { cleanEvent } = await import("@/app/api/track/event");
+    for (const stage of ["view", "start", "done", "skip"]) expect(cleanEvent({ name: "first_minute", props: { stage } })).toEqual({ name: "first_minute", props: { stage } });
+    expect(cleanEvent({ name: "first_minute", props: { stage: "otra" } })).toBeNull();
+  });
+  it("el correo de rescate retoma el entreno a medias, solo con hechos", async () => {
+    const { tarjetaRescate } = await vi.importActual<typeof import("@/lib/email/templates")>("@/lib/email/templates");
+    const a = tarjetaRescate({ kind: "tarjeta_rescate_1", goal: "grasa", days: 4, home: false, unsubscribe: "https://x/u", payNow: true, minute: true });
+    expect(a.subject).toBe("Hiciste tu primer ejercicio. El resto te espera");
+    const b = tarjetaRescate({ kind: "tarjeta_rescate_2", goal: null, days: null, home: true, unsubscribe: "https://x/u", payNow: true, minute: true });
+    expect(b.subject).toBe("Tu primer entreno sigue a medias");
+    const c = tarjetaRescate({ kind: "tarjeta_rescate_1", goal: "grasa", days: 4, home: false, unsubscribe: "https://x/u", payNow: true });
+    expect(c.subject).not.toBe(a.subject);
+    for (const m of [a, b]) expect(m.text).not.toMatch(/se reinicia|últim[oa]s? (horas|minutos)|oferta/);
+  });
+});

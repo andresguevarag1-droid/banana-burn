@@ -58,3 +58,16 @@ export async function completeOnboarding(o: Onboard): Promise<{ ok: boolean; err
   await sendPlanReadyEmail({ userId: v.id, trainDays: o.days, todayRoutine: today.name, ...(nutrition ? { kcal: t.kcal, protein: t.protein } : {}), minutes: o.minutes, goalWeight: o.goalWeight, goalDate: o.goalDate }).catch(() => {});
   return { ok: true };
 }
+
+/**
+ * 20 dic 2026: terminó "Tu primer minuto con Coach Banana" antes de pagar. Hoy cuenta como día activo (la racha lee
+ * daily_logs), así que su racha de 1 día es real. No pisa nada: si ya había registro de hoy, lo deja igual.
+ */
+export async function markFirstMinute(): Promise<{ ok: boolean }> {
+  const v = await getViewer();
+  if (!v) return { ok: false };
+  if (v.demo) return { ok: true };
+  const sb = await createClient();
+  const { error } = await sb.from("daily_logs").upsert({ user_id: v.id, day: todayFor(v).iso }, { onConflict: "user_id,day", ignoreDuplicates: true });
+  return { ok: !error };
+}
