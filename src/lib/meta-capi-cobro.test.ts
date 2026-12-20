@@ -67,7 +67,10 @@ beforeEach(() => {
   vi.stubEnv("META_CAPI_TOKEN", "token-de-prueba");
   vi.stubEnv("META_CAPI_TEST_CODE", "");
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+// 20 dic 2026: el reloj fijo en el día del cobro. Sin esto, desde mediados de diciembre el periodo pagado (un mes desde el
+// 17 nov) ya había vencido con la fecha real y el plan salía "free": las pruebas dependían del día en que se corrían.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(D7.getTime() + 36e5)); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe("Subscribe del cobro automático", () => {
   it("cobro exitoso: manda 1 evento con el monto real en USD, event_id del cobro y sin datos personales en claro", async () => {
