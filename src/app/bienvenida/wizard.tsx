@@ -39,6 +39,8 @@ import { countryName, dayName, monthNames, planName } from "@/lib/i18n/names";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/plan-borrador";
 import { INTENT_COOKIE, INTENT_MAX_AGE, encodeIntent } from "@/lib/checkout-intent";
 import { AnonPlanReady } from "./plan-listo";
+import { PrimerMinuto, firstMinuteDone } from "./primer-minuto";
+import { firstSessionDay } from "@/lib/engine";
 
 // El confeti solo aparece al terminar: no entra en la primera carga.
 const Confetti = dynamic(() => import("@/components/confetti").then((m) => m.Confetti), { ssr: false });
@@ -205,7 +207,7 @@ export function payNowRows(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): [string, s
   ];
 }
 
-export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null, socio = null, goalHref = null, fromGoalLink = false }: {
+export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null, socio = null, goalHref = null, fromGoalLink = false, firstMinute = false }: {
   /** /empezar: enlace de cada respuesta de la primera pregunta, con "__GOAL__" donde va la meta (funciona sin JavaScript). */
   goalHref?: string | null;
   /** /empezar?paso=2: llegó tocando una respuesta antes de que cargara el JavaScript; sigue en la pregunta 2. */
@@ -259,6 +261,8 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   trialBeta?: boolean;
   /** ¿Tiene nutrición hoy (Entreno + Nutrición, prueba o beta)? En Entreno el resumen no muestra calorías ni proteína. */
   nutrition?: boolean;
+  /** 20 dic 2026: con pago hoy, antes de la tarjeta, "Tu primer minuto con Coach Banana" (primer-minuto.tsx). */
+  firstMinute?: boolean;
 }) {
   const router = useRouter();
   const t = tr(locale);
@@ -424,6 +428,18 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   // #357: el resumen del plan del paso de la tarjeta. Con datos reales solo si los llenó en esta visita (al volver a la
   // bienvenida el borrador trae valores de ejemplo): si no, lo general que vale para todos.
   const fresh = !onboarded && Boolean(full);
+  // 20 dic 2026: "Tu primer minuto con Coach Banana" antes de la tarjeta (con pago hoy). "pendiente" lo muestra; al
+  // terminarlo o saltarlo aparece la tarjeta. Si ya lo hizo en este dispositivo, la tarjeta dice que el calentamiento está hecho.
+  const [minute, setMinute] = useState<"pendiente" | "hecho" | "saltado">(firstMinute && payNow ? "pendiente" : "saltado");
+  const [minuteDone, setMinuteDone] = useState(false);
+  useEffect(() => { if (firstMinuteDone()) { setMinuteDone(true); setMinute((m) => (m === "pendiente" ? "hecho" : m)); } }, []);
+  const firstDay = (() => {
+    const opts = { equipment: o.equipment, level: o.level ?? "intermedio", minutes: o.minutes };
+    const base = planWeek(0, scheduleFor(o.days), opts).find((d) => d.tpl);
+    return base ? firstSessionDay(base, opts) : null;
+  })();
+  const exercisesLeft = firstDay?.exercises.length ?? 0;
+  const payLabel = minuteDone ? t("Desbloquear mi entreno por {price} USD", { price: money2(todayPrice(choice)) }) : payNowLabel(choice, t);
   const readyItems: ReadyItem[] = fresh && full ? [
     { icon: "barbell", title: t("{days} entrenos por semana de {min} min", { days: full.days, min: full.minutes }), detail: t("Tu primer entreno está listo para hoy.") },
     { icon: "target", title: t("Meta: {kg} para el {date}", { kg: wlabel(full.goalWeight, 0), date: new Date(`${full.goalDate}T12:00:00`).toLocaleDateString(dateLocale, { day: "numeric", month: "long" }) }), detail: t("Coach Banana ajusta tus pesos y tu ritmo cada semana.") },
@@ -804,7 +820,12 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
             {err && <p role="alert" className="rounded-2xl bg-bad/10 p-3 text-sm font-semibold text-bad">{t(err)}</p>}
           </>)}
 
-          {step === STEPS && cardRequired && (<>
+          {step === STEPS && cardRequired && payNow && minute === "pendiente" && (
+            <PrimerMinuto name={o.name || initialName || ""} sex={o.sex} remaining={exercisesLeft} locale={locale}
+              onFinish={() => { setMinuteDone(true); setMinute("hecho"); window.scrollTo({ top: 0 }); }}
+              onSkip={() => { setMinute("saltado"); window.scrollTo({ top: 0 }); }} />
+          )}
+          {step === STEPS && cardRequired && !(payNow && minute === "pendiente") && (<>
             {/* #269: desde el 23 de noviembre de 2026 la tarjeta es obligatoria para empezar la prueba. Hoy no se cobra nada. */}
             <div>
               {socio && !payNow && (
@@ -817,7 +838,14 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
                   </div>
                 </div>
               )}
-              <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{payNow ? t("Tu plan está listo. Empieza hoy") : t("Deja tu tarjeta para empezar tus {n} días gratis", { n: socio?.trialDays ?? TRIAL_DAYS })}</h1>
+              {payNow && minuteDone && exercisesLeft > 0 && (
+                <div data-minuto-hecho className="mb-3 rounded-3xl bg-ink p-4 text-white">
+                  <p className="flex items-center gap-2 text-sm font-extrabold"><CheckCircle weight="fill" aria-hidden className="size-5 text-banana" />{t("Calentamiento hecho. Racha: 1 día")}</p>
+                  <div className="mt-2.5 flex gap-1" aria-hidden><span className="h-1.5 flex-1 rounded-full bg-banana" />{Array.from({ length: exercisesLeft }, (_, i) => <span key={i} className="h-1.5 flex-1 rounded-full bg-white/20" />)}</div>
+                  <p className="mt-2 text-sm text-white/80 text-pretty">{t("Te faltan {n} ejercicios para cerrar tu primer entreno. No dejes tu racha a medias.", { n: exercisesLeft })}</p>
+                </div>
+              )}
+              <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{payNow ? (minuteDone ? t("Desbloquea tu entreno completo") : t("Tu plan está listo. Empieza hoy")) : t("Deja tu tarjeta para empezar tus {n} días gratis", { n: socio?.trialDays ?? TRIAL_DAYS })}</h1>
               <p className="mt-2 text-muted text-pretty">{payNow ? (choice.plan === "completo" ? t("Entreno, Coach Banana, nutrición y Banana Shield desde el primer minuto.") : t("Tu rutina, el peso de cada serie y Coach Banana desde el primer minuto.")) : t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>
             </div>
             {/* 15 dic 2026: con pago hoy, el formulario sube: antes la tarjeta empezaba a ~1,360 px (casi 2 pantallas de celular) y
@@ -828,7 +856,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
             {payments || demo ? (
               <>
                 {payNow ? (
-                  <CardForm choice={choice} demo={demo} payToday submitLabel={payNowLabel(choice, t)} onSaved={(r) => (r.outcome === "rechazado" ? setErr(t("Tu banco no aprobó el cobro. Prueba con otra tarjeta.")) : finish(r))} beforeStart={saveBeforePay} where="bienvenida"
+                  <CardForm choice={choice} demo={demo} payToday submitLabel={payLabel} onSaved={(r) => (r.outcome === "rechazado" ? setErr(t("Tu banco no aprobó el cobro. Prueba con otra tarjeta.")) : finish(r))} beforeStart={saveBeforePay} where="bienvenida"
                     note={
                       // Lo que más frena pagar, justo debajo del botón y sin hacer scroll: devolución, cancelar y una persona real.
                       <ul data-pay-assurance aria-label={t("Tu compra está protegida")} className="space-y-1.5 rounded-2xl bg-banana-soft px-4 py-3 text-sm font-semibold text-ink">
@@ -839,7 +867,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
                         ].map((l) => <li key={l} className="flex items-start gap-2"><Check weight="bold" aria-hidden className="mt-0.5 size-4 shrink-0 text-peel" /><span className="text-pretty">{l}</span></li>)}
                       </ul>
                     }
-                    consent={(promo = true) => consentFor({ button: payNowLabel(choice, t), ...choice, promo, day: null, today: true }, t)} />
+                    consent={(promo = true) => consentFor({ button: payLabel, ...choice, promo, day: null, today: true }, t)} />
                 ) : (
                   <CardForm choice={choice} demo={demo} stripeTrial={!!socio} submitLabel={t("Empezar mis {n} días gratis", { n: TRIAL_DAYS })} onSaved={(r) => finish(r)} beforeStart={saveBeforePay} where="bienvenida" note={null}
                     consent={(promo = true) => consentFor({ button: t("Empezar mis {n} días gratis", { n: TRIAL_DAYS }), ...choice, promo, day: chargeDay }, t)} />

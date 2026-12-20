@@ -310,3 +310,14 @@ html[data-native] .min-h-dvh { min-height: calc(100dvh - env(safe-area-inset-top
 html[data-native] header.sticky.top-0 { top: env(safe-area-inset-top); }
 /* Pantallas que ya dejan su propio espacio arriba (data-own-safe-top): sin margen doble. */
 html[data-native] body:has([data-own-safe-top]) { padding-top: 0; }
+
+/* Primer minuto con Coach Banana (20 dic 2026): el número entra con un pop corto, el resultado sube en cascada y el botón
+   de empezar respira para invitar al toque. Solo transform y opacidad; sin movimiento con "reducir movimiento". */
+@keyframes pm-count { from { opacity: 0; transform: scale(.7) } 60% { opacity: 1; transform: scale(1.08) } to { transform: scale(1) } }
+@keyframes pm-breathe { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.025) } }
+.pm-count { animation: pm-count 360ms cubic-bezier(.23, 1, .32, 1) both; }
+.pm-pop { animation: pop 420ms cubic-bezier(.23, 1, .32, 1) both; }
+.pm-rise { animation: rise 420ms cubic-bezier(.23, 1, .32, 1) both; }
+.pm-breathe { animation: pm-breathe 2.4s ease-in-out infinite; }
+.pm-breathe:active { transform: scale(.97); animation: none; }
+@media (prefers-reduced-motion: reduce) { .pm-count, .pm-pop, .pm-rise, .pm-breathe { animation: none; } }

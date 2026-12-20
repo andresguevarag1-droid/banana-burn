@@ -48,7 +48,7 @@ const CSP = [
   `script-src ${src("'self'", "'unsafe-inline'", isDev && "'unsafe-eval'", META_JS, STRIPE_JS, isPreview && "https://vercel.live")}`,
   `style-src 'self' 'unsafe-inline'`,
   `img-src ${src("'self'", "data:", "blob:", supabase, media, "https://*.stripe.com", META_TR, OSM_TILES, YT_IMG, isPreview && "https://vercel.live https://vercel.com")}`,
-  `media-src ${src("'self'", "blob:", media)}`,
+  `media-src ${src("'self'", "blob:", media, "https://d8j0ntlcm91z4.cloudfront.net")}`,
   `font-src ${src("'self'", "data:", isPreview && "https://vercel.live")}`,
   `connect-src ${src("'self'", supabase, supabaseWs, STRIPE_API, META_TR, META_JS, SENTRY, isDev && "ws:", isPreview && "https://vercel.live wss://ws-us3.pusher.com")}`,
   `frame-src ${src(STRIPE_JS, STRIPE_HOOKS, YT_FRAME, isPreview && "https://vercel.live")}`,

@@ -38,6 +38,8 @@ export const FUNNEL_EVENTS = [
   // (reason "error") o si a los 10 s seguía sin aparecer (reason "slow"). Separa "no lo tocó" de "no le apareció".
   "card_form_ready",
   "card_form_fail",
+  // 20 dic 2026: "Tu primer minuto con Coach Banana" antes de la tarjeta: lo vio, lo empezó, lo terminó o lo saltó.
+  "first_minute",
   "card_step_error",
   "card_tilopay_hint",
   // #362: tarjeta de otro país desde Instagram/Facebook: se le pidió abrir el pago en Chrome o Safari (card_browser_ask),
@@ -143,6 +145,7 @@ const STRICT: Partial<Record<string, Rule>> = {
   email_click: { key: "kind", ok: (v) => isComebackKind(v) || isEmailClickKind(v) },
   onboarding_step: { key: "step", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < ONBOARDING_STEPS },
   quiz_step: { key: "step", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < ONBOARDING_STEPS },
+  first_minute: { key: "stage", ok: (v) => v === "view" || v === "start" || v === "done" || v === "skip" },
   quiz_micro: { key: "id", ok: (v) => typeof v === "string" && (QUIZ_MICRO_IDS as readonly string[]).includes(v) },
   quiz_exit: { key: "step", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < ONBOARDING_STEPS, also: { key: "secs", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 3600 } },
 };

@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { SHEET_MOTION, sheetFor } from "@/lib/exercise-frames";
+import { SHEET_MOTION, sheetFor, type SheetPhase } from "@/lib/exercise-frames";
 
 type Kind = "ecc" | "con" | "hold" | "air";
 /** Fase: fotograma destino (A = 0, B = 3, o un número de 0 a 3), duración en s, texto y tipo. */
@@ -34,10 +34,11 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3;
  * cada fase, con rango de movimiento en fantasma, flecha del esfuerzo, conteo de la bajada, músculo que
  * trabaja y claves de técnica. Sin hoja de fotogramas, o si la imagen falla, muestra el mono quieto.
  */
-export function ExerciseMotion({ anim, label = true, className = "", mus, cues }: { anim: string; label?: boolean; className?: string; mus?: string; cues?: string[] }) {
+/** `phases`: ritmo propio para este uso (el primer minuto lo cuenta con la voz al mismo compás). */
+export function ExerciseMotion({ anim, label = true, className = "", mus, cues, phases }: { anim: string; label?: boolean; className?: string; mus?: string; cues?: string[]; phases?: SheetPhase[] }) {
   const sheet = sheetFor(anim);
   const [broken, setBroken] = useState(false);
-  if (sheet && !broken) return <ExerciseSheet anim={anim} sheet={sheet} label={label} className={className} mus={mus} cues={cues} onFail={() => setBroken(true)} />;
+  if (sheet && !broken) return <ExerciseSheet anim={anim} sheet={sheet} label={label} className={className} mus={mus} cues={cues} phases={phases} onFail={() => setBroken(true)} />;
   return <ExerciseMascot label={label} className={className} missing={!sheet} />;
 }
 
@@ -76,13 +77,13 @@ function Frame({ src, n, grid = 2, sizes, onFail, refCb, className = "" }: { src
   );
 }
 
-function ExerciseSheet({ anim, sheet, label, className, mus, cues, onFail }: {
-  anim: string; sheet: { url: string; grid: 2 | 3; cells?: number[] }; label: boolean; className: string; mus?: string; cues?: string[]; onFail: () => void;
+function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, onFail }: {
+  anim: string; sheet: { url: string; grid: 2 | 3; cells?: number[] }; label: boolean; className: string; mus?: string; cues?: string[]; phases?: SheetPhase[]; onFail: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const layers = useRef<(HTMLDivElement | null)[]>([]);
   const fills = useRef<(HTMLElement | null)[]>([]);
-  const custom = SHEET_PHASES[anim] ?? SHEET_MOTION[anim];
+  const custom = own ? { ph: own as Phase[], loop: false } : SHEET_PHASES[anim] ?? SHEET_MOTION[anim];
   const loop = !!custom?.loop;
   const [phases, setPhases] = useState<Phase[] | null>(custom?.ph ?? null);
   const [live, setLive] = useState<Live>({ i: -1, left: 0, cycle: 0 });
@@ -95,15 +96,15 @@ function ExerciseSheet({ anim, sheet, label, className, mus, cues, onFail }: {
 
   useEffect(() => {
     setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    const own = SHEET_PHASES[anim] ?? SHEET_MOTION[anim];
-    if (own) { setPhases(own.ph); return; }
+    const mine = own ? { ph: own as Phase[] } : SHEET_PHASES[anim] ?? SHEET_MOTION[anim];
+    if (mine) { setPhases(mine.ph as Phase[]); return; }
     let alive = true;
     import("@/lib/motion").then(({ ANIM }) => {
       const ph = ANIM[anim]?.ph as Phase[] | undefined;
       if (alive) setPhases(ph?.length ? ph : [["B", 1.2, "", "con"], ["A", 1.2, "", "ecc"]]);
     });
     return () => { alive = false; };
-  }, [anim]);
+  }, [anim, own]);
 
   useEffect(() => {
     const el = root.current;

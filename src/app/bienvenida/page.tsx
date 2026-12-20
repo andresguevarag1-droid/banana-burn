@@ -80,8 +80,8 @@ export default async function Bienvenida({ searchParams }: { searchParams: Promi
   // #269: si ya guardó su plan y cerró la bienvenida en la tarjeta, al volver abre directo en ese paso.
   const resumeCard = cardRequired && !v.demo && v.onboarded;
   // Solo demo: ?vista=tarjeta-obligatoria abre el paso de la tarjeta obligatoria (desde el 23 nov), para revisarlo.
-  if (v.demo && vista === "tarjeta-obligatoria") { cardRequired = true; cardOffer = true; nutrition = true; chargeAt ??= new Date(Date.now() + 7 * 864e5).toISOString(); }
-  const startOnCard = v.demo && cardOffer && (vista === "tarjeta" || vista === "tarjeta-obligatoria");
+  if (v.demo && (vista === "tarjeta-obligatoria" || vista === "primer-minuto")) { cardRequired = true; cardOffer = true; nutrition = true; chargeAt ??= new Date(Date.now() + 7 * 864e5).toISOString(); }
+  const startOnCard = v.demo && cardOffer && (vista === "tarjeta" || vista === "tarjeta-obligatoria" || vista === "primer-minuto");
   // #325: el botón de los correos de rescate (?e=tarjeta_rescate_1/2). Si ya dejó la tarjeta y terminó la bienvenida, a la app.
   const emailClick = isEmailClickKind(params.e) ? params.e : null;
   if (emailClick && !v.demo && v.onboarded && !resumeCard) redirect("/app");
@@ -95,12 +95,15 @@ export default async function Bienvenida({ searchParams }: { searchParams: Promi
   // Ya tenía su plan y entró desde /empezar con su cuenta de antes: a la app, sin rehacer la bienvenida.
   if (params.borrador === "1" && !v.demo && v.onboarded && !resumeCard) redirect("/app");
 
+  // 20 dic 2026: "Tu primer minuto con Coach Banana" va antes de la tarjeta para quien llega recién registrado desde /empezar
+  // (o en la demo con ?vista=primer-minuto&tarjeta=pago). Quien vuelve después o desde un correo va directo a la tarjeta.
+  const firstMinute = payNow && (resume || (v.demo && vista === "primer-minuto"));
   // La tarjeta sale al entrar (o dos pasos después): stripe.js empieza a bajar ya, no al llegar al formulario.
   if (stripeOfferedTo(v.role) && (payNow || cardRequired || startOnCard || resumeCard)) warmStripe();
   return (
     <>
       <TzSync current={v.tz} />
-      <LocaleProvider locale={prefs.locale} units={prefs.units}><Wizard locale={prefs.locale} units={v.onboarded ? prefs.units : null} name={v.name} demo={v.demo} initialGoal={initialGoal} glp1={glp1} country={isCountry(v.country) ? v.country : null} intent={intent} trialEndsAt={trialEndsAt} trialBeta={trialBeta} nutrition={nutrition} cardOffer={startOnCard} cardRequired={cardRequired} onboarded={resumeCard} chargeAt={chargeAt} payments={stripeOfferedTo(v.role)} startOnCard={startOnCard || resumeCard} startOnVoice={startOnVoice} betaFirstPaid={betaDates().firstPaid} betaLastFree={betaDates().lastFree} emailClick={emailClick} payNow={payNow} resume={resume} socio={socio ? { id: socio.id, name: socio.name, trialDays: socio.trialDays } : null} /></LocaleProvider>
+      <LocaleProvider locale={prefs.locale} units={prefs.units}><Wizard firstMinute={firstMinute} locale={prefs.locale} units={v.onboarded ? prefs.units : null} name={v.name} demo={v.demo} initialGoal={initialGoal} glp1={glp1} country={isCountry(v.country) ? v.country : null} intent={intent} trialEndsAt={trialEndsAt} trialBeta={trialBeta} nutrition={nutrition} cardOffer={startOnCard} cardRequired={cardRequired} onboarded={resumeCard} chargeAt={chargeAt} payments={stripeOfferedTo(v.role)} startOnCard={startOnCard || resumeCard} startOnVoice={startOnVoice} betaFirstPaid={betaDates().firstPaid} betaLastFree={betaDates().lastFree} emailClick={emailClick} payNow={payNow} resume={resume} socio={socio ? { id: socio.id, name: socio.name, trialDays: socio.trialDays } : null} /></LocaleProvider>
     </>
   );
 }

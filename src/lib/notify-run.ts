@@ -1109,6 +1109,10 @@ export async function sendCardRescueEmails(admin: SupabaseClient, now: Date, sta
     const chargesBy = group(charges.data as { user_id: string; status: string }[]);
     const cardsBy = group(cards.data as { user_id: string }[]);
     const logsBy = group(logs.data as { user_id: string; kind: string; local_day: string }[]);
+    // 20 dic 2026: quien hizo "Tu primer minuto con Coach Banana" recibe el correo que retoma su entreno a medias. Si la
+    // lectura falla, el correo de siempre (nunca se deja de mandar por esto).
+    const minuteRows = await admin.from("funnel_events").select("user_id").in("user_id", ids).eq("name", "first_minute").eq("props->>stage", "done").limit(1000);
+    const minuteDone = new Set(((minuteRows.data ?? []) as { user_id: string }[]).map((r) => r.user_id));
 
     // Sin perfil (cuenta borrada) no se manda nada. El equipo no recibe estos correos.
     await forEachLimit(profiles.data as P[], USER_CONCURRENCY, async (p) => {
@@ -1133,7 +1137,7 @@ export async function sendCardRescueEmails(admin: SupabaseClient, now: Date, sta
         if (!to) return;
         const goal = p.goal_type === "grasa" || p.goal_type === "recomp" || p.goal_type === "fuerza" ? p.goal_type : null;
         const unsubscribe = unsubscribeUrl(p.id, "recordatorios");
-        const msg = T.tarjetaRescate({ kind, goal, days: p.train_days, home: offersHomeFirst((p.equipment ?? "gym") as Equipment), unsubscribe, locale: langBy.get(p.id)?.locale, payNow: payNowFor(p.created_at) });
+        const msg = T.tarjetaRescate({ kind, goal, days: p.train_days, home: offersHomeFirst((p.equipment ?? "gym") as Equipment), unsubscribe, locale: langBy.get(p.id)?.locale, payNow: payNowFor(p.created_at), minute: minuteDone.has(p.id) });
         const r = await sendEmail(to, withLoginLinks(msg, p.id), { idempotencyKey: rescueIdemKey(p.id, kind), unsubscribe, tags: { kind } });
         if (r.ok) stats.email++;
         // Si Resend lo rechazó, se libera el turno para que la próxima corrida lo intente de nuevo.
