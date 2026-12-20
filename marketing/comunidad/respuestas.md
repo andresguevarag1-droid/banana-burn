@@ -2,69 +2,67 @@
 
 20 borradores. Cada respuesta requiere aprobación escrita de Andrés antes de enviarse. En comentarios, usar texto breve y enlace en bio si no es clicable; por DM, el enlace escrito. Responder solo a consultas recibidas, sin perseguir a quien votó. No publicar información de cuentas, correos, salud ni pagos. Si hace falta soporte privado, usar Ayuda y reportes dentro de la app. No afirmar que ya se revisó una cuenta.
 
-## Pago desde el día 1 desde el 1 de diciembre
+Actualizado el 20 de diciembre de 2026 con la oferta vigente (`src/lib/plans.ts`, `garantia.ts` y `modo-deporte.ts`). Si cambian los precios, manda https://bananaburn.app/precios.
 
-Desde el martes 1 de diciembre a las 00:00 de Costa Rica las cuentas nuevas ya no tienen prueba gratis: pagan su primer mes al 50 % (o el año) al registrarse y tienen garantía de 7 días (decisión del 29 nov; código en #355 y #356; reemplaza la tarjeta con prueba de #305). Desde ese día **usar estas versiones** en lugar de 01, 02, 03, 04, 05, 06, 07, 09 y 17, y quitar «gratis», «sin tarjeta» y «hoy no se cobra nada» de cualquier otra respuesta (el mes regalado por referidos sí es gratis). A quien se registró antes del 1 de diciembre le siguen valiendo las respuestas de abajo.
+## Oferta vigente
 
-- **01. ¿Qué es Banana Burn? | Comentario.** Tu entrenador personal en el celular: te guía con tu rutina, repeticiones y técnica. Tu primer mes cuesta $4.99 (USD, IVA incluido) y tienes garantía de 7 días. Tu primer entreno dura 12 min, también en casa: https://bananaburn.app
-- **02. ¿Dónde me registro? | DM.** Empieza aquí: https://bananaburn.app/entrar?modo=registro. Respondes unas preguntas cortas, ves tu plan listo y pagas tu primer mes al 50 % ($4.99 Entreno o $7.49 Entreno + Nutrición; USD, IVA incluido). Entrenas hoy mismo: tu primer entreno dura 12 min, también en casa. Garantía de 7 días: si no es para ti, te devolvemos el 100 %.
-- **03. No sé entrenar | Comentario.** Puedes empezar a tu nivel. Completa la bienvenida y la app te dice ejercicios, series y descansos. Tu primer entreno dura 12 min, también en casa: https://bananaburn.app. Garantía de 7 días.
-- **04. ¿Hay prueba gratis? | DM.** Desde el 1 de diciembre, en vez de prueba gratis tienes una garantía: pagas tu primer mes al 50 % ($4.99 o $7.49, USD, IVA incluido), entrenas ese mismo día con todo incluido y, si en 7 días no es para ti, tocas Pedir mi devolución en Mi plan y te devolvemos el 100 %: https://bananaburn.app/app/suscripcion
-- **05. ¿Cómo consigo el 50 %? | DM.** Ya lo tienes: si eliges el plan mensual, tu primer mes va al 50 % ($4.99 en Entreno o $7.49 en Entreno + Nutrición), una vez por cuenta. Después, $9.99 o $14.99 al mes. El anual va a precio normal: $59.99 o $89.99. Precios en USD, IVA incluido.
-- **06. ¿Cuándo me cobran? | DM.** Al registrarte se cobra tu primer mes al 50 % (o el año). El mensual se renueva cada mes desde esa fecha a $9.99 o $14.99. Tu fecha y tu importe están en Mi plan: https://bananaburn.app/app/suscripcion
-- **07. ¿Y si no quiero seguir? | DM.** En los 7 días siguientes a tu primer pago, toca Pedir mi devolución en Mi plan: el plan se corta y te devolvemos el 100 %. Después, cancela cuando quieras desde Mi plan y no se renueva: https://bananaburn.app/app/suscripcion
-- **09. No encuentro tiempo | Comentario.** Empieza con poco: tu primer entreno dura 12 min y lo puedes hacer en casa. Tu primer mes, $4.99 (USD, IVA incluido), con garantía de 7 días: https://bananaburn.app
-- **17. Uso GLP-1, ¿puedo empezar? | DM.** Banana Shield es el programa para quienes usan GLP-1 y quieren trabajar su fuerza; viene en Entreno + Nutrición (primer mes $7.49, USD, IVA incluido, con garantía de 7 días). Revisa con tu médico cómo empezar. Conoce Banana Burn en https://bananaburn.app. No necesitas compartir información médica aquí. No sustituye la indicación de tu médico.
-- **Nueva: ¿Es seguro pagar en la app? | DM.** Sí. Los datos de tu tarjeta van directo a nuestro procesador de pagos (ONVO Pay o Tilopay) y nunca pasan por nuestros servidores. Si el banco rechaza el cobro, puedes probar con otra tarjeta. Y tienes garantía de 7 días desde Mi plan.
-- **Nueva: Me registré antes de diciembre, ¿qué cambia para mí? | DM.** Nada. Si creaste tu cuenta antes del 1 de diciembre, conservas tus reglas. Revisa tu estado en Mi plan: https://bananaburn.app/app/suscripcion.
+| Plan | Primer mes (mensual) | Después, al mes | Anual, un solo pago | Ahorro anual |
+| --- | --- | --- | --- | --- |
+| Entreno | $4.99 | $9.99 | $59.99 | $59.89 |
+| Entreno + Nutrición | $7.49 | $14.99 | $89.99 | $89.89 |
+
+- En redes el precio se escribe «$4.99 (USD)». Ya incluye IVA: se aclara solo si alguien de Costa Rica pregunta.
+- No hay prueba gratis. El primer cobro es al registrarse y tiene garantía de 7 días, para todas las cuentas.
+- El Modo deporte cuesta $2.99 (USD) al mes además del plan. No viene incluido.
+- No nombrar el procesador de pagos. No ofrecer nada «gratis», salvo el mes por referidos a quien pregunta por él.
 
 ## 01. ¿Qué es Banana Burn? | Comentario
 
-Tu entrenador personal en el celular: te guía con tu rutina, repeticiones y técnica. Si bajaste de peso y quieres reconstruir fuerza, empieza 7 días gratis sin tarjeta en https://bananaburn.app.
+Tu entrenador personal en el celular: te dice qué ejercicio hacer, con cuánto peso y cuántas repeticiones. Tu primer mes cuesta $4.99 (USD) y tienes garantía de 7 días. Tu primer entreno dura 12 min, también en casa: https://bananaburn.app/empezar
 
 ## 02. ¿Dónde me registro? | DM
 
-Empieza aquí: https://bananaburn.app/entrar?modo=registro. Completa la bienvenida para preparar tu rutina. Tienes 7 días gratis sin tarjeta.
+Empieza aquí: https://bananaburn.app/empezar. Nos cuentas de ti, ves tu plan y pagas tu primer mes ($4.99 en Entreno o $7.49 en Entreno + Nutrición, USD) o el año. Entrenas hoy mismo. Si en 7 días no es para ti, te devolvemos el 100 %.
 
 ## 03. No sé entrenar | Comentario
 
-Puedes empezar a tu nivel. Completa la bienvenida y revisa la técnica de tu entreno antes de comenzar. Prueba 7 días sin tarjeta en https://bananaburn.app.
+Puedes empezar desde cero. La app te dice ejercicios, series y descansos, y te muestra la técnica de cada movimiento. Tu primer entreno dura 12 min, también en casa: https://bananaburn.app/empezar
 
-## 04. ¿Piden tarjeta? | DM
+## 04. ¿Hay prueba gratis? ¿Piden tarjeta? | DM
 
-No. La prueba dura 7 días y no pide tarjeta. Puedes empezar en https://bananaburn.app y decidir después si continúas con un plan.
+En lugar de prueba tienes garantía: dejas tu tarjeta, pagas tu primer mes ($4.99 USD en Entreno) y entrenas ese mismo día. Si en 7 días no es para ti, tocas Pedir mi devolución en Mi plan y te devolvemos el 100 %: https://bananaburn.app/empezar
 
-## 05. ¿Cómo consigo el 50 %? | DM
+## 05. ¿Cuánto cuesta? | DM
 
-Guardar tarjeta antes del primer cobro es opcional y da 50 % de descuento en tu primer mes mensual, una vez por cuenta. El anual va a precio normal. No se cobra al guardarla durante la prueba: revisa tu fecha e importe en Mi plan, https://bananaburn.app/app/suscripcion. Puedes continuar sin tarjeta.
+Entreno: tu primer mes cuesta $4.99 y luego $9.99 al mes, o $59.99 el año (ahorras $59.89). Entreno + Nutrición: $7.49 y luego $14.99 al mes, o $89.99 el año (ahorras $89.89). Precios en USD. El precio del primer mes es del plan mensual, una vez por cuenta: https://bananaburn.app/empezar
 
-## 06. ¿A todos les cobran el 8? | DM
+## 06. ¿Cuándo me cobran? | DM
 
-Depende de tu cuenta. El 8 de noviembre está previsto el primer cobro de las cuentas beta con tarjeta. Para cuentas nuevas, la prueba dura 7 días desde el registro. Sin tarjeta no hay cobro automático. Revisa tu caso en Mi plan: https://bananaburn.app/app/suscripcion.
+Al registrarte se cobra tu primer mes o el año, según el plan que elijas. El mensual se renueva cada mes a $9.99 o $14.99 (USD) y el anual, cada año. Tu fecha y tu importe están en Mi plan: https://bananaburn.app/app/suscripcion
 
 ## 07. ¿Y si no quiero seguir? | DM
 
-Puedes cancelar antes de tu cobro y conservar el acceso hasta que termine la prueba. Revisa tu fecha y las opciones en Mi plan: https://bananaburn.app/app/suscripcion. Sin tarjeta guardada no hay cobro automático al terminar la prueba.
+En los 7 días siguientes a tu primer cobro, toca Pedir mi devolución en Mi plan: tu plan se cancela y te devolvemos el 100 %. Según tu banco, puede tardar de 5 a 10 días hábiles en verse. Después, cancelas cuando quieras en 2 toques y conservas el acceso hasta el final del periodo pagado: https://bananaburn.app/app/suscripcion
 
 ## 08. Ya me registré, ¿ahora qué? | DM
 
-Termina la bienvenida y abre tu entreno desde Hoy. Revisa los movimientos y guarda la sesión al terminar. Empieza por el paso que te toca: https://bananaburn.app/app.
+Termina la bienvenida y abre tu entreno desde Hoy. Revisa los movimientos y guarda la sesión al terminar. Empieza por el paso que te toca: https://bananaburn.app/app
 
 ## 09. No encuentro tiempo | Comentario
 
-Empieza por revisar qué te toca y elige un momento que puedas sostener. No necesitas recuperar todo en un día. Conoce tu rutina en https://bananaburn.app, con 7 días gratis sin tarjeta.
+Empieza con poco: tu primer entreno dura 12 min y lo puedes hacer en casa. En los días apretados tienes entrenos exprés de 10 min sin equipo: https://bananaburn.app/empezar
 
-## 10. ¿Debo hacer 12 entrenos esta semana? | Comentario
+## 10. ¿Sirve sin gym o para el gym de mi condominio? | Comentario
 
-La propuesta es completar 12 entrenos durante noviembre, con descanso y a tu ritmo. No son 12 en 8 días. Para conocer tu plan, empieza en https://bananaburn.app. El reto no amplía los 7 días de prueba; después necesitas acceso vigente para seguir entrenando en la app.
+Sí. Marcas el equipo que tienes (gym, mancuernas, bandas o nada) y tu plan usa solo eso. Tu primer entreno dura 12 min, también en casa: https://bananaburn.app/empezar
 
-## 11. ¿12 entrenos me dan el mes gratis? | DM
+## 11. ¿Cómo consigo un mes gratis? | DM
 
-El mes gratis viene del programa de referidos: 3 amigos que pagan su primer plan = 1 mes gratis. Completar los 12 entrenos es una meta de constancia distinta. Encuentra tu enlace en Invita y gana: https://bananaburn.app/app/referidos.
+Con el programa de referidos: 3 amigos que pagan su primer plan = 1 mes gratis. Encuentra tu enlace en Invita y gana: https://bananaburn.app/app/referidos
 
 ## 12. ¿Cuándo cuenta un amigo? | DM
 
-Cuando una cuenta nueva que llegó con tu enlace paga su primer plan, Entreno o Entreno + Nutrición, mensual o anual, dentro de 60 días desde que se registró. Registrarse, usar la prueba gratis o guardar la tarjeta sin cobro no basta. Revisa el estado en https://bananaburn.app/app/referidos.
+Cuando una cuenta nueva que llegó con tu enlace paga su primer plan, Entreno o Entreno + Nutrición, mensual o anual, dentro de 60 días desde que se registró. Registrarse sin pagar no basta, y un pago reembolsado deja de contar. Revisa el estado en https://bananaburn.app/app/referidos
 
 ## 13. ¿Cómo vuelvo más fácil a la app? | DM
 
@@ -80,20 +78,24 @@ Revisa sus estados en Invita y gana: https://bananaburn.app/app/referidos. Cada 
 
 ## 16. ¿Y si un amigo compra anual? | DM
 
-Si uno de tus 3 amigos que pagan elige el plan anual y se confirma el pago, ese grupo da 3 meses gratis en total. Si ya recibiste 1, se añaden 2 más, una sola vez por grupo. Consulta las reglas desde https://bananaburn.app/app/referidos.
+Si uno de tus 3 amigos que pagan elige el plan anual y se confirma el pago, ese grupo da 3 meses gratis en total. Si ya recibiste 1, se añaden 2 más, una sola vez por grupo. Consulta las reglas desde https://bananaburn.app/app/referidos
 
 ## 17. Uso GLP-1, ¿puedo empezar? | DM
 
-Banana Shield es el programa para quienes usan GLP-1 y quieren trabajar su fuerza. No sustituye la indicación de tu médico. Revisa con él cómo empezar y conoce Banana Burn en https://bananaburn.app, con 7 días gratis sin tarjeta. No necesitas compartir tu tratamiento aquí.
+Banana Shield es el programa para quienes usan GLP-1 y quieren trabajar su fuerza. Viene en Entreno + Nutrición: primer mes $7.49 (USD), con garantía de 7 días. Revisa con tu médico cómo empezar. No sustituye la indicación de tu médico. No necesitas compartir tu tratamiento aquí: https://bananaburn.app/empezar
 
 ## 18. Vivo en un condominio | DM
 
-La oferta para condominios está disponible en Costa Rica cuando el condominio se suma: primer mes gratis para todos sus residentes. Para activarlo necesitas el enlace /c/<código> de tu condominio. Después cada residente elige y paga su plan. Si aún no se ha sumado, la propuesta para la administración está en https://bananaburn.app/condominios. No uses un código inventado.
+**Consultar con Andrés antes de responder.** No prometer un mes gratis ni inventar un código: depende de que el condominio ya se haya sumado y tenga su enlace /c/<código>. Si la persona solo pregunta si la app sirve para el gym de su condominio, usar la 10. Si escribe la administración, la propuesta está en https://bananaburn.app/condominios
 
-## 19. ¿Cuándo empieza Temporada 1? | Comentario
+## 19. ¿Sirve para correr, tenis, pádel o cross training? | Comentario
 
-Empieza el 9 de noviembre y termina el 3 de enero. Las inscripciones cierran el 22 de noviembre; después de esa fecha, responder que ya cerraron y no enlazar a la compra. Consulta las modalidades y condiciones en https://bananaburn.app/temporadas. Es una oferta distinta del reto de comunidad.
+Sí. A tu plan le puedes sumar el Modo deporte por $2.99 (USD) al mes: Quema, Running, Raquetas o Cross Training, en ciclos de 8 semanas. Empiezas el día que quieras y lo cancelas cuando quieras: https://bananaburn.app/temporadas
 
-## 20. Me rechazaron el pago | DM
+Notas: quien ya pagaba un plan antes del 20 de diciembre de 2026 lo tiene de regalo. La Temporada 1 (9 de noviembre al 3 de enero) ya cerró inscripciones y sigue disponible solo para quien la compró.
 
-Revisa el estado y las opciones que aparecen en Mi plan: https://bananaburn.app/app/suscripcion. Si aparece la opción de pagar, sigue las indicaciones; si solo permite cambiar tarjeta, usa esa opción. Si necesitas ayuda, abre Ayuda y reportes. No envíes números de tarjeta ni comprobantes aquí; el equipo debe confirmar el estado antes de decir que ya se cobró o que se intentará otra vez.
+## 20. Me rechazaron el pago o quiero un reembolso | DM
+
+**Avisar a Andrés antes de responder.** Borrador: Revisa el estado y las opciones en Mi plan: https://bananaburn.app/app/suscripcion. Si el cobro no pasó, puedes probar con otra tarjeta. Si necesitas ayuda, abre Ayuda y reportes. No envíes números de tarjeta ni comprobantes aquí.
+
+El equipo debe confirmar el estado antes de decir que ya se cobró, que se devolvió o que se intentará otra vez.
