@@ -10,6 +10,7 @@ import { getActiveProgram, programContext, type AthleteProgram } from "@/lib/pro
 import { getVoice } from "@/lib/voice-server";
 import type { Voice } from "@/lib/voice";
 import { DEMO_GIRL, demoState } from "@/lib/demo-persona";
+import { monIdx, smartWeek, type DoneSession } from "@/lib/smart-week";
 
 export type Athlete = {
   name: string; dob: string; heightCm: number; startWeight: number; currentWeight: number; goalWeight: number; goalDate: string; startDate: string; mode: Mode; complete: boolean; trainDays: number; sex: Sex; equipment: Equipment; level: Level; minutes: number | null; glp1: Glp1;
@@ -27,6 +28,8 @@ export type Athlete = {
   registeredAt?: string | null;
   /** Cuándo se creó la cuenta (ISO, profiles.created_at): no cambia al editar el perfil, a diferencia de registeredAt. */
   createdAt?: string | null;
+  /** Entrenos del motor guardados esta semana (lunes a hoy): mueven la semana inteligente (smart-week.ts). */
+  weekDone?: DoneSession[];
 };
 
 const DEMO: Athlete = { name: "Andrés", dob: "1999-01-27", heightCm: 182, startWeight: 94.9, currentWeight: 93.1, goalWeight: 85, goalDate: "2026-12-31", startDate: "2026-10-19", mode: "acelerada", complete: true, trainDays: 6, sex: "m", equipment: "gym", level: "intermedio", minutes: null, glp1: { on: false, med: "semaglutida", injectionDow: null, since: null } };
@@ -44,15 +47,21 @@ export const getAthlete = cache(async function getAthlete(v: Viewer): Promise<At
     // Demo de chica (?programa=pilates-casa-30 o ?persona=chica): Sofía, mujer; en Pilates entrena en casa.
     const ds = await demoState();
     const girl: Partial<Athlete> = ds.girl ? { name: DEMO_GIRL.name, sex: "f", heightCm: DEMO_GIRL.heightCm, goalWeight: DEMO_GIRL.goalWeight, trainDays: 5, ...(ds.program === "pilates-casa-30" ? { equipment: "casa" as Equipment, level: "principiante" as Level } : {}) } : {};
-    return withProgram(v, { ...DEMO, ...girl, voice: await getVoice(v), tz: v.tz, country: v.country, startWeight: DEMO_START_KG, currentWeight: DEMO_NOW_KG, startDate: demoStartDate(todayFor(v).iso) });
+    const td = todayFor(v);
+    const days = girl.trainDays ?? DEMO.trainDays;
+    // Demo: la semana hasta ayer, entrenada como dice el calendario (así Hoy muestra la semana inteligente con datos).
+    const weekDone = [1, 2, 3, 4, 5, 6, 0].filter((d) => monIdx(d) < monIdx(td.dow)).flatMap((d): DoneSession[] => { const tpl = scheduleFor(days)[d]; return tpl ? [{ dow: d, tpl }] : []; });
+    return withProgram(v, { ...DEMO, ...girl, weekDone, voice: await getVoice(v), tz: v.tz, country: v.country, startWeight: DEMO_START_KG, currentWeight: DEMO_NOW_KG, startDate: demoStartDate(todayFor(v).iso) });
   }
   const sb = await createClient();
-  const [{ data: p }, { data: g }, { data: w }, ent, voice] = await Promise.all([
+  const monday = mondayOf(todayFor(v).iso);
+  const [{ data: p }, { data: g }, { data: w }, ent, voice, { data: wk }] = await Promise.all([
     sb.from("profiles").select("full_name,dob,height_cm,train_days,sex,onboarded,equipment,level,session_minutes,glp1,glp1_med,glp1_injection_dow,glp1_since,health_consent_at,created_at").eq("id", v.id).maybeSingle(),
     sb.from("goals").select("*").eq("user_id", v.id).eq("active", true).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     sb.from("weights").select("kg").eq("user_id", v.id).order("day", { ascending: false }).limit(1).maybeSingle(),
     getEntitlements(v),
     getVoice(v),
+    sb.from("workouts").select("day,template").eq("user_id", v.id).gte("day", monday).order("day", { ascending: true }).limit(40),
   ]);
   const complete = Boolean(p?.onboarded && p?.dob && p?.height_cm && g);
   return withProgram(v, {
@@ -62,10 +71,17 @@ export const getAthlete = cache(async function getAthlete(v: Viewer): Promise<At
     goalWeight: Number(g?.goal_weight ?? 75), goalDate: g?.goal_date ?? "2026-12-31",
     startDate: g?.start_date ?? mondayOf(todayFor(v).iso), mode: (g?.mode as Mode) ?? "acelerada", complete, trainDays: Number(p?.train_days ?? 6), sex: (p?.sex as Sex) ?? "m", equipment: (p?.equipment as Equipment) ?? "gym", level: (p?.level as Level) ?? "intermedio", minutes: p?.session_minutes ?? null,
     tz: v.tz, country: v.country, voice, registeredAt: p?.health_consent_at ?? null, createdAt: p?.created_at ?? null,
+    weekDone: weekDoneOf(wk),
     // Banana Shield es de Entreno + Nutrición: sin nutrición se apaga en todas las pantallas (el perfil guarda la configuración).
     glp1: { on: Boolean(p?.glp1) && ent.nutrition, med: ((p?.glp1_med as Glp1Med) ?? "otro"), injectionDow: p?.glp1_injection_dow ?? null, since: p?.glp1_since ?? null },
   });
 });
+
+/** Entrenos de esta semana como { dow, plantilla }. Si la lectura falla, undefined: Hoy usa el calendario normal. */
+export function weekDoneOf(rows: { day: string; template: string | null }[] | null | undefined): DoneSession[] | undefined {
+  if (!rows) return undefined;
+  return rows.filter((r) => r.template).map((r) => ({ dow: new Date(r.day + "T12:00:00Z").getUTCDay(), tpl: String(r.template) }));
+}
 
 /**
  * Programa activo (0024): toma el control del entreno del día y, si hay nutrición, puede ajustar calorías y proteína.
@@ -91,7 +107,12 @@ export function dashboard(a: Athlete) {
   const base = withProgramProtein(targets({ kg: a.currentWeight, heightCm: a.heightCm, age, mode: pn?.mode ?? a.mode, sex: a.sex }), pn, a.currentWeight);
   const g = a.glp1.on ? glp1Targets({ kg: a.currentWeight, goalKg: a.goalWeight, heightCm: a.heightCm, age, sex: a.sex }) : null;
   const t = g ? { ...base, kcal: g.kcal, protein: g.protein, fat: g.fat, carbs: g.carbs, steps: 8000 } : base;
-  const sched = scheduleFor(a.trainDays);
+  const baseSched = scheduleFor(a.trainDays);
+  // Semana inteligente (19 dic 2026): sin programa, las sesiones se deslizan según lo entrenado de verdad esta semana.
+  const smart = !a.program && a.weekDone ? smartWeek(baseSched, today.dow, a.weekDone) : null;
+  const sched = smart?.sched ?? baseSched;
+  // El lunes, "ayer" es el domingo de la semana pasada: se lee del calendario normal.
+  const ySched = monIdx(today.dow) === 0 ? baseSched : sched;
   const opts = { equipment: a.equipment, level: a.level, minutes: a.minutes ?? undefined, sex: a.sex };
   const pr = a.program ?? null;
   const toGo = a.mode === "fuerza" ? Math.max(0, a.goalWeight - a.currentWeight) : Math.max(0, a.currentWeight - a.goalWeight);
@@ -101,10 +122,10 @@ export function dashboard(a: Athlete) {
     glp1: g ? { ...g, phase: injectionPhase(a.glp1.injectionDow, today.dow) } : null,
     today, week, deload: pr ? pr.run.phase.phase.deload === true : isDeloadWeek(week), t,
     plan: pr ? pr.plan : planDay(today.dow, week, sched, opts),
-    yesterday: pr ? pr.yesterday : planDay((today.dow + 6) % 7, week, sched, opts),
+    yesterday: pr ? pr.yesterday : planDay((today.dow + 6) % 7, monIdx(today.dow) === 0 ? Math.max(0, week - 1) : week, ySched, opts),
     tomorrow: pr ? pr.tomorrow : planDay((today.dow + 1) % 7, week, sched, opts),
     /** Días con entreno por día de la semana (0 = domingo). Con programa: su calendario de esta semana. */
-    sched: (pr ? pr.sched : sched) as Record<number, unknown>, engineSched: sched, equipment: a.equipment, opts,
+    sched: (pr ? pr.sched : sched) as Record<number, unknown>, engineSched: baseSched, smart, equipment: a.equipment, opts,
     weekPlan: pr ? pr.weekPlan : planWeek(week, sched, opts), daysLeft, toGo, needPerWeek, goalPassed,
     program: pr, mode: pn?.mode ?? a.mode,
     progress: Math.min(1, Math.max(0, (a.startWeight - a.currentWeight) / total)),
@@ -115,7 +136,9 @@ export function dashboard(a: Athlete) {
  * La próxima sesión de la rutina (sin programa) para hacerla hoy: en un día de descanso, la del siguiente día con entreno.
  * La semana del plan empieza el lunes: si la próxima sesión cae en la semana siguiente, sus ejercicios rotan como tal.
  */
-export function nextSessionPlan(d: Pick<ReturnType<typeof dashboard>, "engineSched" | "today" | "week" | "opts">) {
+export function nextSessionPlan(d: Pick<ReturnType<typeof dashboard>, "engineSched" | "today" | "week" | "opts"> & { smart?: ReturnType<typeof dashboard>["smart"] }) {
+  // Con la semana inteligente, la sesión que se adelanta es la siguiente pendiente de esta semana.
+  if (d.smart?.advance) return planDay(d.today.dow, d.week, { ...d.engineSched, [d.today.dow]: d.smart.advance.tpl }, d.opts);
   const nd = nextTrainingDow(d.engineSched, d.today.dow);
   if (nd == null) return null;
   const mon = (x: number) => (x + 6) % 7;

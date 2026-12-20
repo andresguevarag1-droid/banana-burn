@@ -86,6 +86,13 @@ function coachData(a: Athlete, weights: Point[], workouts: { d: string; tpl: str
     rutina_hoy: { nombre: d.plan.name, ejercicios: d.plan.exercises.map((e) => `${e.name} ${e.cfg.sets}x${e.cfg.lo}-${e.cfg.hi}`), cardio: d.plan.cardio },
     ayer: d.yesterday.name, manana: d.tomorrow.name,
     semana: d.weekPlan.map((p) => `${DAY_NAMES[p.dow]}: ${p.name}`),
+    // Semana inteligente (19 dic 2026): las sesiones se corren según lo que entrenó de verdad.
+    semana_inteligente: d.smart ? {
+      sesiones_hechas: d.smart.done, sesiones_semana: d.smart.total,
+      hoy: d.smart.kind[d.today.dow] === "ganado" ? "descanso ganado (ya cumplió la semana)" : d.smart.kind[d.today.dow],
+      hoy_recupera_sesion_pendiente: d.smart.catchUp,
+      puede_adelantar_hoy: d.smart.advance ? { dia_que_queda_libre: d.smart.advance.freedDow == null ? null : DAY_NAMES[d.smart.advance.freedDow] } : null,
+    } : null,
     ultimos_entrenos: workouts.slice(0, 5),
     glp1: nutrition && a.glp1.on ? { medicamento: a.glp1.med, dia_inyeccion: a.glp1.injectionDow, fase_hoy: d.glp1?.phase, proteina_meta_g: d.glp1?.protein, kcal_minimas: d.glp1?.kcalMin, fibra_g: d.glp1?.fiber, agua_l: d.glp1?.waterL } : null,
   };
