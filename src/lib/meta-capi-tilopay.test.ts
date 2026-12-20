@@ -61,7 +61,10 @@ beforeEach(() => {
   vi.stubEnv("META_CAPI_TOKEN", "token-de-prueba");
   vi.stubEnv("META_CAPI_TEST_CODE", "");
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+// 20 dic 2026: el reloj fijo en el día del cobro. Sin esto, desde mediados de diciembre el periodo pagado (un mes desde el
+// 17 nov) ya había vencido con la fecha real y el plan salía "free": las pruebas dependían del día en que se corrían.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(D7.getTime() + 36e5)); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe("Subscribe del cobro automático de Tilopay", () => {
   it("cobro del día 7 aprobado: 1 evento con el 50 % cobrado, event_id de la orden y solo el id con hash", async () => {
