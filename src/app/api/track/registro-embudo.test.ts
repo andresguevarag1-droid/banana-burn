@@ -111,7 +111,7 @@ describe("/bienvenida: un onboarding_step al entrar a cada paso", () => {
     expect(src).toContain("const STEPS = 7;");
     // #358: en /empezar (sin cuenta) el mismo efecto manda quiz_step; al retomar el borrador no se repite.
     expect(count(src, /"onboarding_step"/g)).toBe(1);
-    expect(src).toContain('useEffect(() => { if (step >= ONBOARDING_STEPS || resuming) return; track(anon ? "quiz_step" : "onboarding_step", { step }); }, [step]);');
+    expect(src).toContain('useEffect(() => { if (step >= ONBOARDING_STEPS || resuming) return; track(anon ? "quiz_step" : "onboarding_step", { step: posOf(step) }); }, [step]);');
   });
 });
 
@@ -196,6 +196,6 @@ describe("#374: salida del cuestionario sin cuenta", () => {
   it("el cuestionario avisa al ocultarse la pestaña, una vez por paso", () => {
     const src = readFileSync("src/app/bienvenida/wizard.tsx", "utf8");
     expect(src).toContain('document.addEventListener("visibilitychange", bye)');
-    expect(src).toContain('track("quiz_exit", { step, secs:');
+    expect(src).toContain('track("quiz_exit", { step: posOf(step), secs:');
   });
 });

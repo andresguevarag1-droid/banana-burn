@@ -137,7 +137,7 @@ type Freno = "saber" | "tiempo" | "constancia" | "pena";
  * identificarse y tarjetas de confianza; el contador sigue diciendo "n de 7". Con cuenta queda como antes. */
 const MICRO_FLOW = [
   ["main", "identA"],
-  ["nombre", "sexo", "nacimiento", "medidas"],
+  ["sexo", "nacimiento", "medidas", "nombre"],
   ["main"],
   ["main", "identB", "constancia"],
   ["dias", "minutos", "guia"],
@@ -145,6 +145,13 @@ const MICRO_FLOW = [
   ["main"],
 ] as const;
 type Micro = (typeof MICRO_FLOW)[number][number];
+/**
+ * 21 dic 2026 (como BetterMe y MadMuscles): sin cuenta, primero las preguntas de un toque (nivel, dónde entrenas, días) y
+ * al final lo que hay que escribir (datos del cuerpo y pesos). El paso de cada pantalla no cambia; solo el orden.
+ * Con cuenta queda el orden de siempre.
+ */
+export const ANON_ORDER = [0, 3, 5, 4, 1, 2, 6] as const;
+const PLAIN_ORDER = [0, 1, 2, 3, 4, 5, 6] as const;
 /** Micropantallas que se contestan con un toque (sin botón Continuar abajo). */
 const ONE_TAP = new Set<Micro>(["identA", "identB", "sexo", "dias", "freno"]);
 
@@ -282,7 +289,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   const wlabel = (kg: number, d = 1) => fmtWeight(kg, units, locale, imperial ? 0 : d);
   const cardStep = cardOffer || cardRequired;
   const TOTAL = cardStep ? STEPS + 1 : STEPS;
-  const [step, setStep] = useState(startOnCard && cardStep ? STEPS : startOnVoice ? 3 : resume ? 6 : anon && fromGoalLink && initialGoal ? 1 : 0);
+  const [step, setStep] = useState(startOnCard && cardStep ? STEPS : startOnVoice ? 3 : resume ? 6 : anon && fromGoalLink && initialGoal ? ANON_ORDER[1] : 0);
   // En /empezar ninguna meta aparece marcada hasta que la persona toca una (antes "Bajar grasa" salía elegida de entrada).
   const [goalPicked, setGoalPicked] = useState(!anon || !!initialGoal);
   // #358: retomando el borrador de /empezar: pantalla de "guardando" hasta que el perfil queda guardado (o falla y se ve el paso 6).
@@ -295,31 +302,37 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   const [dir, setDir] = useState(1);
   const [sub, setSub] = useState(0);
   const flowOf = (n: number): readonly Micro[] => (anon && n < STEPS ? MICRO_FLOW[n] : ["main"]);
+  const order: readonly number[] = anon ? ANON_ORDER : PLAIN_ORDER;
+  /** Posición en pantalla (0 a 6) del paso n; la tarjeta y lo que sigue quedan igual. */
+  const posOf = (n: number) => (n < STEPS ? order.indexOf(n) : n);
+  const nextOf = (n: number) => (n < STEPS ? order[posOf(n) + 1] ?? STEPS : n + 1);
+  const prevOf = (n: number) => (n <= STEPS ? order[posOf(n) - 1] ?? 0 : n - 1);
+  const pos = posOf(step);
   const flow = flowOf(step);
   const cur: Micro = flow[sub] ?? "main";
   const show = (m: Micro) => cur === "main" || cur === m;
   const [ident, setIdent] = useState<{ a?: boolean; b?: boolean; freno?: Freno }>({});
   // #374: la promesa del anuncio que trajo a la persona, en sus palabras (cada texto es una clave de i18n).
   const promise = (p: AdPromise) => ({
-    reto: t("Viniste por el reto: cuéntanos de ti y armamos tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
-    condominio: t("Ya tienes gym en tu condominio: cuéntanos de ti y armamos un plan para usarlo, con qué máquina, cuánto peso y cuántas repeticiones. Ves tu plan antes de dejar tu correo."),
-    perdido: t("Se acabó no saber qué hacer en el gym: cuéntanos de ti y armamos tu plan, con qué máquina, cuánto peso y cuántas repeticiones. Ves tu plan antes de dejar tu correo."),
-    garantia: t("Cuéntanos de ti y armamos tu plan, con garantía de 7 días: si no es para ti, te devolvemos el 100 %. Ves tu plan antes de dejar tu correo."),
-    h2u: t("Tu regalo de H2U: 7 días gratis de Banana Burn. Cuéntanos de ti y armamos tu plan según tu nivel. Ves tu plan antes de dejar tu correo."),
-    enero: t("No esperes al 1 de enero: cuéntanos de ti, armamos tu plan y hoy mismo haces tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
-    neutra: t("Cuéntanos de ti y armamos tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de dejar tu correo."),
+    reto: t("Viniste por el reto: cuéntanos de ti y armamos tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de pagar."),
+    condominio: t("Ya tienes gym en tu condominio: cuéntanos de ti y armamos un plan para usarlo, con qué máquina, cuánto peso y cuántas repeticiones. Ves tu plan antes de pagar."),
+    perdido: t("Se acabó no saber qué hacer en el gym: cuéntanos de ti y armamos tu plan, con qué máquina, cuánto peso y cuántas repeticiones. Ves tu plan antes de pagar."),
+    garantia: t("Cuéntanos de ti y armamos tu plan, con garantía de 7 días: si no es para ti, te devolvemos el 100 %. Ves tu plan antes de pagar."),
+    h2u: t("Tu regalo de H2U: 7 días gratis de Banana Burn. Cuéntanos de ti y armamos tu plan según tu nivel. Ves tu plan antes de pagar."),
+    enero: t("No esperes al 1 de enero: cuéntanos de ti, armamos tu plan y hoy mismo haces tu primer entreno de 12 minutos. Ves tu plan antes de pagar."),
+    neutra: t("Cuéntanos de ti y armamos tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de pagar."),
   })[p];
-  const go = (n: number, s = 0) => { setDir(n > step || (n === step && s > sub) ? 1 : -1); setStep(n); setSub(s); setShowMissing(false); window.scrollTo({ top: 0 }); };
+  const go = (n: number, s = 0) => { setDir(posOf(n) > posOf(step) || (n === step && s > sub) ? 1 : -1); setStep(n); setSub(s); setShowMissing(false); window.scrollTo({ top: 0 }); };
   /** Siguiente pantalla: la próxima micropregunta o, al terminar las de esta pregunta, la pregunta siguiente. */
-  const adv = () => { if (sub < flow.length - 1) go(step, sub + 1); else go(step + 1); };
-  const back = () => { if (sub > 0) go(step, sub - 1); else go(step - 1, flowOf(step - 1).length - 1); };
+  const adv = () => { if (sub < flow.length - 1) go(step, sub + 1); else go(nextOf(step)); };
+  const back = () => { if (sub > 0) go(step, sub - 1); else { const p = prevOf(step); go(p, flowOf(p).length - 1); } };
   useEffect(() => { if (anon && cur !== "main") track("quiz_micro", { id: cur }); }, [step, sub]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Pasos de una sola opción: con un toque elige y avanza. */
   const pickAndGo = (patch: Partial<Draft>) => { up(patch); window.setTimeout(adv, 220); };
   useEffect(() => { if (emailClick) track("email_click", { kind: emailClick }); }, [emailClick]);
   // Embudo del registro (#236): un onboarding_step al entrar a cada paso 0 a 6 (la oferta de la tarjeta no cuenta aquí).
   // #358: en /empezar (sin cuenta) cuenta como quiz_step; al retomar el borrador no se repite el paso 6.
-  useEffect(() => { if (step >= ONBOARDING_STEPS || resuming) return; track(anon ? "quiz_step" : "onboarding_step", { step }); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (step >= ONBOARDING_STEPS || resuming) return; track(anon ? "quiz_step" : "onboarding_step", { step: posOf(step) }); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   // #374: sin cuenta, dónde y a los cuántos segundos se va la gente (la pestaña se oculta: cerró, volvió a Instagram o cambió
   // de app). Un aviso por paso; solo el número de paso y los segundos, nunca lo que escribió.
   const stepAt = useRef(0);
@@ -330,15 +343,15 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
     const bye = () => {
       if (sent || document.visibilityState !== "hidden") return;
       sent = true;
-      track("quiz_exit", { step, secs: Math.min(3600, Math.max(0, Math.round((Date.now() - stepAt.current) / 1000))) });
+      track("quiz_exit", { step: posOf(step), secs: Math.min(3600, Math.max(0, Math.round((Date.now() - stepAt.current) / 1000))) });
     };
     document.addEventListener("visibilitychange", bye);
     return () => document.removeEventListener("visibilitychange", bye);
-  }, [step, anon]);
+  }, [step, anon]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Stripe se descarga aparte (no entra en la primera carga de /empezar), pero se trae en segundo plano dos pasos
   // antes de que haga falta: quien llega a la tarjeta ya lo tiene en memoria y no ve ningún "cargando".
-  useEffect(() => { if (step >= STEPS - 2) void import("@/components/pagos/stripe-pay"); }, [step]);
+  useEffect(() => { if (posOf(step) >= STEPS - 2) void import("@/components/pagos/stripe-pay"); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   // #280: el pedido de la tarjeta de la bienvenida (opcional u obligatorio) cuenta como card_ask_view "bienvenida".
   // #325: card_step_view marca la llegada al paso de la tarjeta, sin quitar card_ask_view.
   // #308: aquí el formulario va dentro del pedido, así que card_form_view sale a la vez (si los pagos están activos).
@@ -616,15 +629,15 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
       <header className="px-5 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="mx-auto max-w-md flex items-center justify-between h-12">
           {(step > 0 || sub > 0) && !(onboarded && step === STEPS) ? <button onClick={back} className="pressable grid place-items-center size-11 rounded-full bg-white border border-line" aria-label={t("Atrás")}><ArrowLeft weight="bold" className="size-5" /></button> : <Logo small />}
-          <span className="text-sm font-bold text-muted tabular-nums">{t("{n} de {total}", { n: step + 1, total: TOTAL })}</span>
+          <span className="text-sm font-bold text-muted tabular-nums">{t("{n} de {total}", { n: pos + 1, total: TOTAL })}</span>
         </div>
-        <div className="mx-auto max-w-md mt-2 h-1.5 rounded-full bg-line overflow-hidden" role="progressbar" aria-label={t("Progreso")} aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={step + 1}><div className="h-full w-full bg-ink rounded-full origin-left transition-transform duration-300 ease-[cubic-bezier(.23,1,.32,1)]" style={{ transform: `scaleX(${(step + (sub + 1) / flow.length) / TOTAL})` }} /></div>
+        <div className="mx-auto max-w-md mt-2 h-1.5 rounded-full bg-line overflow-hidden" role="progressbar" aria-label={t("Progreso")} aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={pos + 1}><div className="h-full w-full bg-ink rounded-full origin-left transition-transform duration-300 ease-[cubic-bezier(.23,1,.32,1)]" style={{ transform: `scaleX(${(pos + (sub + 1) / flow.length) / TOTAL})` }} /></div>
       </header>
 
       <section key={`${step}-${sub}`} className={`flex-1 px-5 py-8 transition-[opacity,translate] duration-250 ease-[cubic-bezier(.23,1,.32,1)] starting:opacity-0 ${dir > 0 ? "starting:translate-x-6" : "starting:-translate-x-6"} motion-reduce:starting:translate-x-0`}>
         <div className="mx-auto max-w-md space-y-6">
           {step === 0 && cur === "main" && (<>
-            <div>{anon && <p className="mb-1 text-sm font-bold text-banana-ink">{t("Tu plan de entreno, con el peso exacto de cada serie")}</p>}<h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué quieres lograr?")}</h1><p className="mt-2 text-muted text-pretty">{anon ? (adPromise ? promise(adPromise) : t("Mientras más nos cuentes, más tuyo es tu plan. Lo ves antes de dejar tu correo.")) : t("Tu plan de entreno y comida cambia según tu meta.")}</p></div>
+            <div>{anon && <p className="mb-1 text-sm font-bold text-banana-ink">{t("Tu plan de entreno, con el peso exacto de cada serie")}</p>}<h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué quieres lograr?")}</h1><p className="mt-2 text-muted text-pretty">{anon ? (adPromise ? promise(adPromise) : t("Mientras más nos cuentes, más tuyo es tu plan. Lo ves antes de pagar.")) : t("Tu plan de entreno y comida cambia según tu meta.")}</p></div>
             <div className="space-y-3">
               {GOALS.map((g) => <Choice key={g.id} on={goalPicked && o.goal === g.id} icon={GOAL_ICON[g.id]} img={anon ? GOAL_IMG[g.id] : undefined} t={t(g.t)} d={t(g.d)}
                 href={anon && goalHref ? goalHref.replace("__GOAL__", g.id) : undefined}
@@ -659,7 +672,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
           )}
 
           {step === 1 && (<>
-            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("Cuéntame de ti")}</h1><p className="mt-2 text-muted">{cur === "sexo" && o.name.trim() ? t("Mucho gusto, {name}. Con esto estimamos cuánta energía gastas al día.", { name: o.name.trim().split(" ")[0] }) : t("Con esto estimamos cuánta energía gastas al día.")}</p></div>
+            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("Cuéntame de ti")}</h1><p className="mt-2 text-muted">{cur === "nombre" ? t("Así te llama Coach Banana en tu plan.") : cur === "sexo" && o.name.trim() ? t("Mucho gusto, {name}. Con esto estimamos cuánta energía gastas al día.", { name: o.name.trim().split(" ")[0] }) : t("Con esto estimamos cuánta energía gastas al día.")}</p></div>
             {show("nombre") && <label className="block"><span className="text-sm font-bold text-ink">{t("¿Cómo te llamas?")}</span><input value={o.name} onChange={(e) => up({ name: e.target.value })} className="input mt-1.5 h-14 text-lg" autoComplete="given-name" autoFocus={cur === "nombre"} onKeyDown={(e) => { if (e.key === "Enter" && cur === "nombre" && o.name.trim()) adv(); }} /></label>}
             {show("sexo") && <div role="group" aria-labelledby="sexo"><span id="sexo" className="text-sm font-bold text-ink">{t("Sexo biológico")}</span><div className="mt-1.5 grid grid-cols-2 gap-2">{([["m", "Hombre"], ["f", "Mujer"]] as const).map(([k, l]) => <button key={k} type="button" onClick={() => { up({ sex: k }); if (cur === "sexo") window.setTimeout(adv, 220); }} className={`pressable h-14 rounded-2xl border-2 font-bold transition-[background-color,border-color,color,transform] ${o.sex === k ? "border-ink bg-banana text-ink" : "border-line bg-white text-muted"}`} aria-pressed={o.sex === k}>{t(l)}</button>)}</div></div>}
             {show("nacimiento") && <fieldset>
