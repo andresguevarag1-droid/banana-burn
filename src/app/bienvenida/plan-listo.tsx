@@ -3,7 +3,9 @@
 // "Guardar mi plan". Lo que respondió ya está en este navegador (plan-borrador.ts); el registro vuelve a la bienvenida,
 // que lo guarda y sigue al pago.
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Barbell, BananaFlame, Check, Egg, Lock, Target, Timer } from "@/components/icons";
+import Image from "next/image";
+import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, Barbell, BananaFlame, Check, CircleNotch, Egg, Lock, Target, Timer } from "@/components/icons";
 import { WeekIcon } from "@/components/icons/week-icon";
 import { Logo } from "@/components/brand";
 import { FunnelTracker } from "@/components/analytics";
@@ -39,6 +41,36 @@ export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, 
     { icon: <Timer weight="duotone" className="size-5 text-ember-ink" />, v: `${full.minutes} min`, l: t("por sesión") },
   ];
   const train = week.filter((d) => d.tpl);
+  // 21 dic 2026 (como BetterMe): el plan "se arma" 3 pasos a la vista antes de mostrarse. Es lo que de verdad hace la app
+  // (respuestas, semana, pesos) y deja a la persona en su punto de más ganas justo antes de guardar el plan.
+  const BUILD = [t("Leyendo tus respuestas"), t("Armando tu semana de entreno"), t("Calculando el peso de cada serie")];
+  const [built, setBuilt] = useState(0);
+  useEffect(() => {
+    let reduce = false;
+    try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { /* sin matchMedia */ }
+    const gap = reduce ? 250 : 800;
+    const ids = [1, 2, 3, 4].map((n) => window.setTimeout(() => setBuilt(n), gap * n));
+    return () => ids.forEach((id) => window.clearTimeout(id));
+  }, []);
+
+  if (built < 4) {
+    return (
+      <main className="min-h-dvh bg-paper grid place-items-center px-6" aria-busy="true">
+        <div className="w-full max-w-sm text-center animate-rise">
+          <Image src="/brand/mascota-sola.webp" alt="" width={96} height={96} priority className="mx-auto size-24 rounded-[2rem] bg-banana object-cover object-top" />
+          <p className="mt-5 text-2xl font-extrabold tracking-tight text-ink">{first ? t("{name}, estamos armando tu plan", { name: first }) : t("Estamos armando tu plan")}</p>
+          <ul className="mt-6 space-y-3 text-left" aria-live="polite">
+            {BUILD.map((x, i) => (
+              <li key={x} className={`flex items-center gap-3 rounded-2xl border-2 bg-white px-4 py-3 font-bold transition-[opacity,border-color] duration-300 ease-[cubic-bezier(.23,1,.32,1)] ${built > i ? "border-ink text-ink" : built === i ? "border-line text-ink" : "border-line text-faint opacity-60"}`}>
+                <span aria-hidden className={`grid place-items-center size-6 shrink-0 rounded-full ${built > i ? "bg-ink text-white" : "text-muted"}`}>{built > i ? <Check weight="bold" className="size-4" /> : built === i ? <CircleNotch weight="bold" className="size-4 animate-spin" /> : null}</span>
+                {x}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main data-own-safe-top className="min-h-dvh bg-paper flex flex-col">
@@ -55,7 +87,7 @@ export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, 
         <div className="mx-auto max-w-md animate-rise">
           <p className="inline-flex items-center gap-1.5 rounded-full bg-peel/10 px-3 py-1 text-sm font-bold text-peel"><Check weight="bold" aria-hidden className="size-4" />{t("Plan calculado")}</p>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-ink text-balance">{first ? t("{name}, tu plan está listo", { name: first }) : t("Tu plan está listo")}</h1>
-          <p className="mt-2 text-muted text-pretty">{t("Hecho con tus respuestas. Guárdalo con tu correo y haz tu primer entreno hoy.")}</p>
+          <p className="mt-2 text-muted text-pretty">{t("Hecho con tus respuestas. Guárdalo con tu correo para ver tu primer entreno completo y hacerlo hoy.")}</p>
 
           <div className="mt-5 rounded-[1.5rem] bg-ink p-5 text-white">
             <p className="flex items-center gap-1.5 text-sm font-bold text-white/70"><Target weight="duotone" aria-hidden className="size-5 text-banana" />{t("Tu meta")}</p>
@@ -90,7 +122,17 @@ export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, 
             </ul>
           </div>
 
-          <FirstWorkoutPreview full={full} locale={locale} href={SIGNUP} />
+          {/* 21 dic 2026: el primer entreno se ve borroso hasta guardar el plan (como BetterMe: el correo antes del resultado completo). */}
+          <div className="relative mt-3">
+            <div aria-hidden className="pointer-events-none select-none blur-[6px] [&>*]:mt-0"><FirstWorkoutPreview full={full} locale={locale} href={SIGNUP} /></div>
+            <div className="absolute inset-0 grid place-items-center p-4">
+              <Link href={SIGNUP} data-cta="plan-listo-desbloquear" className="pressable flex max-w-xs flex-col items-center gap-2 rounded-3xl border-2 border-ink bg-white px-5 py-4 text-center shadow-lg">
+                <span className="grid place-items-center size-10 rounded-full bg-banana text-ink"><Lock weight="bold" className="size-5" /></span>
+                <span className="font-extrabold text-ink">{t("Tu primer entreno está listo")}</span>
+                <span className="text-sm text-muted text-pretty">{t("Guarda tu plan con tu correo para verlo completo, con el peso de cada serie.")}</span>
+              </Link>
+            </div>
+          </div>
 
           <ul className="mt-5 space-y-2 text-sm text-body">
             {[
