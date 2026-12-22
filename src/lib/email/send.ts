@@ -17,6 +17,30 @@ export function emailFrom(v = process.env.EMAIL_FROM): string {
 export const EMAIL_FROM = emailFrom();
 export const isEmailConfigured = () => Boolean(process.env.RESEND_API_KEY);
 
+/**
+ * 22 dic 2026: Resend acepta unas 2 llamadas por segundo. El cron de recordatorios manda varios correos a la vez y Resend
+ * respondía 429: ese correo se perdía (el aviso ya quedaba marcado como enviado). Ahora los envíos de esta instancia salen
+ * en fila, uno cada SEND_GAP_MS, y un 429 se reintenta hasta 3 veces respetando lo que pide Resend.
+ */
+export const SEND_GAP_MS = 600;
+const MAX_429_RETRIES = 3;
+let nextSlot = 0;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Turno en la fila de envíos: espera lo justo para no pasar de ~1,7 correos por segundo. */
+async function sendSlot(): Promise<void> {
+  const now = Date.now();
+  const at = Math.max(now, nextSlot);
+  nextSlot = at + SEND_GAP_MS;
+  if (at > now) await sleep(at - now);
+}
+/** Cuánto esperar antes de reintentar un 429: el Retry-After de Resend (en segundos) o 1,5 s, 3 s, 4,5 s. */
+export function retryWaitMs(retryAfter: string | null, attempt: number): number {
+  const s = Number(retryAfter);
+  return Number.isFinite(s) && s > 0 ? Math.min(10_000, Math.ceil(s * 1000)) : 1500 * attempt;
+}
+/** Solo para pruebas. */
+export function resetSendQueue() { nextSlot = 0; }
+
 export type EmailMessage = { subject: string; html: string; text: string };
 export type SendResult = { ok: boolean; id?: string; skipped?: boolean; error?: string };
 
@@ -70,9 +94,14 @@ export async function sendEmail(to: string, msg: EmailMessage, opts: { idempoten
       signal: AbortSignal.timeout(10_000),
       cache: "no-store",
     });
+    await sendSlot();
     let res = await post();
-    // Resend limita los envíos por segundo: ante 429 se espera y se reintenta una vez (la Idempotency-Key evita duplicados).
-    if (res.status === 429) { await new Promise((r) => setTimeout(r, 1100)); res = await post(); }
+    // Resend limita los envíos por segundo: ante 429 se espera lo que pide y se reintenta (la Idempotency-Key evita duplicados).
+    for (let attempt = 1; res.status === 429 && attempt <= MAX_429_RETRIES; attempt++) {
+      await sleep(retryWaitMs(res.headers.get("retry-after"), attempt));
+      await sendSlot();
+      res = await post();
+    }
     const data = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
     if (!res.ok) { logError("email", `resend_${res.status}`); return { ok: false, error: `HTTP ${res.status}` }; }
     return { ok: true, id: data.id };
