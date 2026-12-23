@@ -58,6 +58,12 @@ export const GOAL_IMG: Record<Goal, string> = {
   recomp: `${GOAL_IMG_BASE}hf_20261220_172641_eb2db92d-429f-46bc-a9e9-635fe6ef4a3b.png`,
   fuerza: `${GOAL_IMG_BASE}hf_20261220_172640_33085291-7101-4278-8c79-64e09899b6ed.png`,
 };
+// 22 dic 2026: la pantalla 2 (nivel) era la nueva fuga (24 la veían, 5 seguían). Coach Banana en cada nivel, igual que en la meta.
+export const LEVEL_IMG = {
+  principiante: `${GOAL_IMG_BASE}hf_20261223_051237_fd8bf698-78f2-4cb7-88e5-950dc638a6f1.png`,
+  intermedio: `${GOAL_IMG_BASE}hf_20261223_051236_60ea66e6-f7aa-4a58-9830-37d894c06616.png`,
+  avanzado: `${GOAL_IMG_BASE}hf_20261223_051236_052adfd9-723c-467f-a1b1-bafe9042aec7.png`,
+} as const;
 const GOAL_ICON: Record<Goal, React.ReactNode> = { grasa: <BananaFlame />, recomp: <Scales weight="duotone" />, fuerza: <Barbell weight="duotone" /> };
 
 /** Datos del wizard: lo que no se ha confirmado queda vacío (null) hasta que la persona lo toque. */
@@ -742,11 +748,11 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
           </>)}
 
           {step === 3 && cur === "main" && (<>
-            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Cuánta experiencia tienes?")}</h1><p className="mt-2 text-muted">{t("Ajustamos ejercicios, series y descansos a tu nivel.")}</p></div>
+            <div>{anon && <p className="mb-1 text-sm font-bold text-banana-ink">{t("Tu plan de entreno, con el peso exacto de cada serie")}</p>}<h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Cuánta experiencia tienes?")}</h1><p className="mt-2 text-muted">{anon ? t("Así Coach Banana elige tus ejercicios y tus pesos desde la primera serie. No hay respuesta mala.") : t("Ajustamos ejercicios, series y descansos a tu nivel.")}</p></div>
             <div className="space-y-3">
-              <Choice on={o.level === "principiante"} onClick={() => pickAndGo({ level: "principiante" })} icon={<WeekIcon name="plant" />} t={t("Principiante")} d={t("Nunca o casi nunca he entrenado con pesas. Te lo explicamos paso a paso.")} />
-              <Choice on={o.level === "intermedio"} onClick={() => pickAndGo({ level: "intermedio" })} icon={<Banana />} t={t("Intermedio")} d={t("Entreno hace meses y conozco los básicos")} />
-              <Choice on={o.level === "avanzado"} onClick={() => pickAndGo({ level: "avanzado" })} icon={<Gorilla />} t={t("Avanzado")} d={t("Más de 2 años entrenando en serio")} />
+              <Choice on={o.level === "principiante"} onClick={() => pickAndGo({ level: "principiante" })} icon={<WeekIcon name="plant" />} img={anon ? LEVEL_IMG.principiante : undefined} t={t("Principiante")} d={t("Nunca o casi nunca he entrenado con pesas. Te lo explicamos paso a paso.")} />
+              <Choice on={o.level === "intermedio"} onClick={() => pickAndGo({ level: "intermedio" })} icon={<Banana />} img={anon ? LEVEL_IMG.intermedio : undefined} t={t("Intermedio")} d={t("Entreno hace meses y conozco los básicos")} />
+              <Choice on={o.level === "avanzado"} onClick={() => pickAndGo({ level: "avanzado" })} icon={<Gorilla />} img={anon ? LEVEL_IMG.avanzado : undefined} t={t("Avanzado")} d={t("Más de 2 años entrenando en serio")} />
             </div>
           </>)}
 
