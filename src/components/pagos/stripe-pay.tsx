@@ -53,6 +53,10 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  // 25 dic 2026: el 24 dic alguien tocó pagar con la tarjeta a medio llenar, vio "Revisa los datos" y se fue. Mientras no
+  // esté completa, el botón dice qué falta; si la toca igual, la pantalla lleva al campo con el problema.
+  const [complete, setComplete] = useState(false);
+  const slotRef = useRef<HTMLDivElement>(null);
   // 13 dic: Apple Pay / Google Pay arriba, como botón propio (Express Checkout). Solo aparece si el teléfono lo tiene.
   const [express, setExpress] = useState(false);
   const fail = (code: string | null | undefined, hint?: string | null) => {
@@ -77,7 +81,12 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
       // 1. Validación del formulario (campos vacíos, número inválido) antes de crear nada.
       const { error: invalid } = await elements.submit();
       // 25 dic 2026: estas salidas no dejaban motivo (un "tocó pagar" del 24 dic quedó sin explicación). Ahora sí.
-      if (invalid) { if (where) track("card_step_error", { where, reason: "datos" }); setErr(invalid.message ?? "Revisa los datos de tu tarjeta."); setBusy(false); return; }
+      if (invalid) {
+        if (where) track("card_step_error", { where, reason: "datos" });
+        setErr(invalid.message ? `${invalid.message} ${t("Revisa el campo marcado en rojo.")}` : t("Revisa los datos de tu tarjeta."));
+        slotRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+        setBusy(false); return;
+      }
       if (beforeStart && !(await beforeStart())) { if (where) track("card_step_error", { where, reason: "error" }); setBusy(false); return; }
       // 2. El servidor crea el pago con el consentimiento que se ve arriba del botón.
       const r = await fetch("/api/pagos/stripe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: choice.plan, billing: choice.billing, ...accepted }) });
@@ -114,22 +123,22 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
       {express && consentText}
       <div hidden={!express}>
         <ExpressCheckoutElement
-          options={{ buttonType: { applePay: "plain", googlePay: "plain" }, buttonHeight: 52, paymentMethods: { applePay: "auto", googlePay: "auto", link: "never", amazonPay: "never", paypal: "never", klarna: "never" } }}
+          options={{ buttonType: { applePay: "plain", googlePay: "plain" }, buttonHeight: 52, paymentMethods: { applePay: "auto", googlePay: "auto", link: "auto", amazonPay: "never", paypal: "never", klarna: "never" } }}
           onReady={(e) => { const m = e.availablePaymentMethods; setExpress(!!m && Object.values(m).some(Boolean)); }}
           onClick={(e) => { watch.touched(); e.resolve(); }}
           onConfirm={() => { void pay(); }}
         />
-        <p className="mt-2 text-xs text-muted text-pretty">Con Apple Pay o Google Pay aplican las mismas condiciones de arriba.</p>
-        <div className="mt-4 flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line" />o paga con tarjeta<span className="h-px flex-1 bg-line" /></div>
+        <p className="mt-2 text-xs text-muted text-pretty">{t("Con Apple Pay, Google Pay o Link pagas con un toque, sin escribir la tarjeta. Aplican las mismas condiciones de arriba.")}</p>
+        <div className="mt-4 flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line" />{t("o paga con tarjeta")}<span className="h-px flex-1 bg-line" /></div>
       </div>
-      <PaymentSlot ready={ready}>
-        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
-      </PaymentSlot>
+      <div ref={slotRef} className="scroll-mt-24"><PaymentSlot ready={ready}>
+        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={(e) => { watch.changed(e); setComplete(!!e.complete); if (e.complete) setErr(null); }} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
+      </PaymentSlot></div>
       {!express && consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{t(err)}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
         {busy ? <CircleNotch className="size-5 animate-spin" aria-hidden /> : null}
-        {busy ? t("Procesando tu pago") : submitLabel}
+        {busy ? t("Procesando tu pago") : ready && !complete ? t("Completa los datos de tu tarjeta") : submitLabel}
       </button>
       <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />{t("Pago seguro procesado por Stripe para Atlas Solutions CR LLC. Banana Burn nunca ve el número de tu tarjeta. En tu estado de cuenta aparece como ATLASLLC* BANANA BURN.")}</p>
     </form>
