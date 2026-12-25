@@ -22,6 +22,8 @@ export async function POST(req: Request) {
   if (typeof body.paymentIntent !== "string") return NextResponse.json({ ok: false, error: "Pago inválido." }, { status: 400 });
   try {
     const r = await confirmStripePayment(body.paymentIntent, v.id);
+    // 25 dic 2026: queda en los registros por qué no se cobró (sin datos de la persona), sin entrar a Stripe.
+    if (r.outcome !== "pago_ok") logError("pagos", "stripe_no_cobrado", { kind: r.kind ?? r.outcome });
     return NextResponse.json({ ok: r.outcome === "pago_ok", outcome: r.outcome, ...(r.kind ? { kind: r.kind, error: FAIL_MESSAGE[r.kind] } : {}) });
   } catch (e) {
     if (e instanceof BillingError) return NextResponse.json({ ok: false, error: e.message }, { status: e.status });
