@@ -11,6 +11,7 @@ import { sweepTilopayRenewals } from "@/lib/tilopay-billing";
 import { sweepOnvoIntro } from "@/lib/onvo-intro";
 import { purgeIdentityFiles } from "@/lib/identity-server";
 import { nudgeUnseenNews } from "@/lib/novedades-server";
+import { finishStaleDrafts } from "@/lib/entreno-en-curso-server";
 import { purgeHousekeeping } from "@/lib/housekeeping";
 import { bearerOk } from "@/lib/security";
 import { errCode, logError } from "@/lib/log";
@@ -58,6 +59,8 @@ export async function GET(req: Request) {
   const limpieza = await purgeHousekeeping();
   // Correos que rebotaron o marcaron spam (0072), antes de mandar nada: así no se les escribe en esta misma corrida.
   const supresion = await syncSuppressions({ deadline: t0 + 4_000 });
+  // Entrenos de ayer sin terminar (0086): se guardan con lo hecho, antes de los avisos, para no decirle "no entrenaste" a quien sí.
+  const entrenos = await finishStaleDrafts(new Date(), undefined, { deadline: t0 + 8_000 }).catch((e) => { logError("cron:entrenos", "run_failed", { kind: errCode(e) }); return null; });
   const stats = await runReminders(new Date(), undefined, { deadline: t0 + 25_000 }).catch((e) => {
     logError("cron:recordatorios", "run_failed", { kind: errCode(e) });
     return { ok: false, mode: "daily" as const, scanned: 0, candidates: 0, sent: {}, push: 0, email: 0, errors: 1 };
@@ -92,5 +95,5 @@ export async function GET(req: Request) {
   await beat("cron:recordatorios", stats.ok, Date.now() - t0, { scanned: stats.scanned, errors: stats.errors, monitoreo: monitoreo !== null }).catch(() => {});
   // Falla = las consultas de recordatorios fallaron o el cobro de pruebas se cortó con un error (cobros null).
   if (!stats.ok || cobros === null) await cronFailed("recordatorios", { errores: stats.errors, cobros: cobros !== null });
-  return NextResponse.json({ ...stats, retos, regalos, cobros, renovaciones, primerMes, testers, identidad, soporte, novedades, referidores, condominios, monitoreo, limpieza, supresion }, { status: stats.ok ? 200 : 500 });
+  return NextResponse.json({ ...stats, retos, regalos, cobros, renovaciones, primerMes, testers, identidad, soporte, novedades, referidores, condominios, monitoreo, entrenos, limpieza, supresion }, { status: stats.ok ? 200 : 500 });
 }

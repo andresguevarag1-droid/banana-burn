@@ -100,7 +100,7 @@ describe("Hoy en inglés (#299)", () => {
 
   it("cada frase de Hoy tiene su traducción en src/lib/i18n/en/today.ts", () => {
     const files = ["src/app/(app)/app/page.tsx", "src/components/hoy/today-panel.tsx", "src/components/hoy/week-card.tsx", "src/components/hoy/week-line.tsx", "src/components/hoy/challenges-folded.tsx", "src/components/hoy/workout-hero.tsx",
-      "src/components/hoy/exercise-tiles.tsx", "src/components/hoy/first-partial-card.tsx", "src/components/hoy/reminder-prompt.tsx", "src/components/hoy/annual-upsell.tsx", "src/components/hoy/prompt-queue.tsx",
+      "src/components/hoy/exercise-tiles.tsx", "src/components/hoy/resume-workout.tsx", "src/components/hoy/reminder-prompt.tsx", "src/components/hoy/annual-upsell.tsx", "src/components/hoy/prompt-queue.tsx",
       "src/components/readiness.tsx", "src/components/trial-card-notice.tsx", "src/components/card-banner.tsx", "src/lib/plan-access.ts", "src/components/weigh-in.tsx", "src/components/primeros-pasos/page-tour.tsx",
       // #309
       "src/components/express-chips.tsx", "src/components/workout/interval-screen.tsx", "src/components/challenge-card.tsx", "src/components/correr/run-hoy.tsx", "src/components/admin/announcement-banner.tsx",

@@ -63,6 +63,8 @@ export const RULES = {
   "comunidad:leer": { windows: [{ sec: MIN, max: 120 }], db: false, msg: SLOW },
   // ── Registro diario
   "comidas": { windows: [{ sec: HOUR, max: 300 }], db: true, msg: SLOW },
+  // Respaldo del entreno en curso (0086): uno por serie y al salir.
+  "entreno:borrador": { windows: [{ sec: MIN, max: 60 }], db: false, msg: SLOW },
   "entreno:guardar": { windows: [{ sec: HOUR, max: 30 }], db: true, msg: "Guardaste muchos entrenos seguidos. Espera un momento." },
   // Respuestas después de guardar el primer entreno (#253): una por entreno; esto frena los reintentos en bucle.
   "entreno:valorar": { windows: [{ sec: HOUR, max: 30 }], db: false, msg: SLOW },

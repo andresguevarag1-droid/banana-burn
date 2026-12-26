@@ -55,6 +55,16 @@ export type Release = {
 // ───────────── Historial (la más nueva primero) ─────────────
 export const NOVEDADES: Release[] = [
   {
+    id: "2026-12-26-entreno-siempre-guardado",
+    date: "2026-12-26",
+    title: "Tu entreno no se pierde",
+    intro: "Contesta ese mensaje tranquilo: cada serie queda guardada apenas la marcas y vuelves justo donde ibas.",
+    items: [
+      { title: "Sal y vuelve cuando quieras", benefit: "Si cierras la app o te quedas sin batería a mitad del entreno, en Hoy te espera con tus series, tus pesos y tus repeticiones.", icon: "target", href: "/app", cta: "Ver en Hoy" },
+      { title: "Lo que hiciste cuenta", benefit: "Si ese día ya no puedes terminar, tus series pasan solas a tu historial. También puedes guardarlas tú con un toque.", icon: "steps", href: "/app/progreso", cta: "Ver mi progreso" },
+    ],
+  },
+  {
     id: "2026-12-19-semana-inteligente",
     date: "2026-12-19",
     title: "Tu semana se acomoda a ti",

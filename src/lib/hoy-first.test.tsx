@@ -26,15 +26,13 @@ describe("Hoy del primer día", () => {
     expect(isFirstDay({ ...base, demo: true, workouts: 3, primera: "1" })).toBe(true);
   });
 
-  it("un primer entreno guardado a medias (#246) es un entreno guardado: Hoy sale del primer día y muestra su cierre", () => {
-    expect(isFirstDay({ ...base, workouts: 1, trainedToday: true })).toBe(false);
-    expect(fullReturn).toContain("<FirstPartialCard");
-    expect(firstReturn).not.toContain("FirstPartialCard");
+  it("si salió sin terminar, el primer día también ofrece seguir donde quedó, antes que nada", () => {
+    for (const r of [fullReturn, firstReturn]) { expect(r).toContain("<ResumeWorkout drafts={drafts} />"); expect(r.indexOf("<ResumeWorkout")).toBeLessThan(r.indexOf("{hero}") < 0 ? r.indexOf(": hero}") : r.lastIndexOf("hero}")); }
   });
 
   it("con 0 entrenos muestra solo el saludo, el primer entreno, el banner de días gratis (#280) y el aviso del día 7", () => {
     const tags = [...firstReturn.matchAll(/<([A-Z]\w*)/g)].map((m) => m[1]);
-    expect(tags).toEqual(["FunnelTracker", "HoyCardBanner", "TrialCardNotice"]);
+    expect(tags).toEqual(["FunnelTracker", "ResumeWorkout", "HoyCardBanner", "TrialCardNotice"]);
     // El banner va debajo del primer entreno: lo primero que ve sigue siendo su entreno.
     expect(firstReturn.indexOf("{hero}")).toBeLessThan(firstReturn.indexOf("<HoyCardBanner"));
     expect(firstReturn).toContain("{header}");

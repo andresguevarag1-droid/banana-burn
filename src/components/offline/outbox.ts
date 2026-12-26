@@ -5,6 +5,9 @@ import { saveWorkout, type SaveResult } from "@/app/(app)/app/entreno/actions";
 import type { Finished } from "@/app/(app)/app/entreno/validate";
 import { dropOutbox, failOutbox, outboxId, putOutbox, readOutbox, type KV, type Outbox } from "@/lib/offline-queue";
 
+import { finishedFrom, isStale, lastTouch, localDay, localDrafts } from "@/lib/entreno-en-curso";
+import { OFFLINE_WINDOW_MS } from "@/app/(app)/app/entreno/validate";
+
 export type PendingWorkout = Outbox<Finished>;
 export const OUTBOX_EVENT = "bb:outbox";
 export type OutboxEvent = { id: string; result: SaveResult | null; pending: number };
@@ -59,4 +62,21 @@ export async function flushWorkouts(): Promise<number> {
     if (r.ok) saved++;
   }
   return saved;
+}
+
+/**
+ * Entrenos de otro día que quedaron abiertos en este teléfono: pasan a la bandeja con las series hechas y su fecha real. Los de
+ * hace más de 3 días no (el servidor ya no aceptaría esa fecha); si llegaron a la nube, el cron ya los guardó.
+ */
+export function rescueStale(now = Date.now()): number {
+  let n = 0;
+  try {
+    for (const d of localDrafts(localStorage)) {
+      if (!isStale(d, localDay(new Date(now)), now)) continue;
+      const w = now - lastTouch(d.state) < OFFLINE_WINDOW_MS ? finishedFrom(d) : null;
+      if (w) { queueWorkout(w, d.key); n++; }
+      localStorage.removeItem(d.key);
+    }
+  } catch { /* sin almacenamiento */ }
+  return n;
 }

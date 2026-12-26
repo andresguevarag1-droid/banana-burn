@@ -1,3 +1,4 @@
+import { loadDrafts } from "@/lib/entreno-en-curso-server";
 import { getEntitlements } from "@/lib/entitlements";
 import { canActivatePlan } from "@/lib/first-workout-offer";
 import { stripeOfferedTo } from "@/lib/stripe";
@@ -93,10 +94,11 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
   const libMain = slots.map((e) => (e.id.startsWith("ds:") ? getLibEx(e.id.slice(3)) : null));
   const libAlts = slots.map((e, i) => (libMain[i] ? similar(libMain[i]!, eq, 3) : isEngine(e.id) ? libraryAlternatives(e.id, eq) : []));
   // Todo lo que no depende entre sí se pide en paralelo.
-  const [g, hist, doneTemplates] = await Promise.all([
+  const [g, hist, doneTemplates, drafts] = await Promise.all([
     getDaily(v, a.startWeight, a.currentWeight),
     getHistory(v, [...new Set([...optionIds.flat(), ...libMain.filter(Boolean).map((x) => `ds:${x!.id}`), ...libAlts.flat().map((x) => `ds:${x.id}`)])]),
     slots.length ? templatesDoneToday(v) : Promise.resolve([] as string[]),
+    slots.length ? loadDrafts(v) : Promise.resolve([]),
   ]);
 
   /** Tempo y nota del programa delante de la indicación del motor. */
@@ -168,6 +170,6 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
   const coachPrompt = firstSession && inCoachPromptWindow({ registeredAt: a.createdAt, now: new Date(), demo: v.demo }) ? { home: eq === "casa" || eq === "ninguno" } : null;
   // Entró por el botón de un correo de regreso (#320, ?e=regreso_rN): se cuenta el clic con el kind, sin datos personales.
   const emailClick = isComebackKind(e) ? <FunnelTracker view="email_click" props={{ kind: e }} /> : null;
-  return <>{emailClick}<Player week={week} firstSession={firstSession} firstOffer={firstOffer} firstSetAsk={!!firstOffer && !pend && stripeOfferedTo(v.role)} condoNudge={condoNudge} askTestimonial={askTestimonial} coachPrompt={coachPrompt} variant={homeFirst ? "casa-primero" : undefined} nutritionUpsell={nutritionUpsell} voice={voice} hook={plan.hook} intro={intro} mins={plan.mins ?? null} template={template} title={title} icon={plan.icon} cardio={plan.cardio} options={options} dateKey={d.today.iso} mode={modo === "suave" || modo === "fuerte" ? modo : "normal"}
+  return <>{emailClick}<Player drafts={drafts} week={week} firstSession={firstSession} firstOffer={firstOffer} firstSetAsk={!!firstOffer && !pend && stripeOfferedTo(v.role)} condoNudge={condoNudge} askTestimonial={askTestimonial} coachPrompt={coachPrompt} variant={homeFirst ? "casa-primero" : undefined} nutritionUpsell={nutritionUpsell} voice={voice} hook={plan.hook} intro={intro} mins={plan.mins ?? null} template={template} title={title} icon={plan.icon} cardio={plan.cardio} options={options} dateKey={d.today.iso} mode={modo === "suave" || modo === "fuerte" ? modo : "normal"}
     doneToday={doneToday} repeat={repetir === "1"} preswap={preswap} ballast={!(plan.program && prog && !prog.meta.adapt)} coach={coach && coach.id !== "banana" ? { name: coach.name, avatar: coach.avatar } : null} gam={{ xp: g.xp, streak: g.streak.days, todayDone: g.streak.todayDone, sex: a.sex }} /></>;
 }
