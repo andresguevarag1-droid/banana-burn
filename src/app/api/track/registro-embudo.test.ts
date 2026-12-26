@@ -111,7 +111,7 @@ describe("/bienvenida: un onboarding_step al entrar a cada paso", () => {
     expect(src).toContain("const STEPS = 7;");
     // #358: en /empezar (sin cuenta) el mismo efecto manda quiz_step; al retomar el borrador no se repite.
     expect(count(src, /"onboarding_step"/g)).toBe(1);
-    expect(src).toContain('useEffect(() => { if (step >= ONBOARDING_STEPS || resuming) return; track(anon ? "quiz_step" : "onboarding_step", { step: posOf(step) }); }, [step]);');
+    expect(src).toContain('useEffect(() => { if (step >= ONBOARDING_STEPS || resuming || (step === 0 && sub === 1)) return; track(anon ? "quiz_step" : "onboarding_step", { step: posOf(step) }); }, [step]);');
   });
 });
 

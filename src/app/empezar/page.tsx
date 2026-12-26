@@ -4,6 +4,7 @@ import { getViewer } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { INTENT_COOKIE, decodeIntent, parseIntent } from "@/lib/checkout-intent";
 import { Wizard } from "@/app/bienvenida/wizard";
+import { parseBand } from "@/app/bienvenida/edad";
 import type { Goal } from "@/app/bienvenida/goal";
 import { FunnelTracker } from "@/components/analytics";
 import { getPrefs } from "@/lib/i18n/server";
@@ -37,7 +38,15 @@ export default async function Empezar({ searchParams }: { searchParams: Promise<
   const intent = parseIntent(sp.plan ?? null, sp.pago ?? null) ?? decodeIntent(jar.get(INTENT_COOKIE)?.value);
   // Cada respuesta de la primera pregunta es también un enlace (funciona antes de que cargue el JavaScript), con los mismos
   // parámetros del anuncio para no perder la promesa ni la atribución.
-  const keep = new URLSearchParams(Object.entries(sp).filter(([k, v]) => typeof v === "string" && k !== "objetivo" && k !== "paso") as [string, string][]);
+  const keep = new URLSearchParams(Object.entries(sp).filter(([k, v]) => typeof v === "string" && k !== "objetivo" && k !== "paso" && k !== "edad") as [string, string][]);
+  // 26 dic: la primera pantalla es la edad; su enlace vuelve aquí en la pregunta de la meta.
+  const band = parseBand(sp.edad);
+  const ages = new URLSearchParams(keep);
+  if (initialGoal && sp.objetivo) ages.set("objetivo", initialGoal);
+  ages.set("edad", "__EDAD__");
+  ages.set("paso", "meta");
+  const ageHref = `/empezar?${ages.toString()}`;
+  if (band) keep.set("edad", String(band));
   keep.set("objetivo", "__GOAL__");
   keep.set("paso", "2");
   const goalHref = `/empezar?${keep.toString()}`;
@@ -58,7 +67,7 @@ export default async function Empezar({ searchParams }: { searchParams: Promise<
     <>
       <FunnelTracker view="page_view" props={{ screen: "empezar" }} />
       <LocaleProvider locale={prefs.locale} units={prefs.units}>
-        <Wizard anon locale={prefs.locale} units={null} name="" demo={false} initialGoal={initialGoal} glp1={glp1} country={null} intent={intent} trialEndsAt={null} priceLine={priceLine} proof={proof} adPromise={adPromise(sp.utm_source, sp.utm_campaign)} goalHref={goalHref} fromGoalLink={sp.paso === "2"} />
+        <Wizard anon locale={prefs.locale} units={null} name="" demo={false} initialGoal={initialGoal} glp1={glp1} country={null} intent={intent} trialEndsAt={null} priceLine={priceLine} proof={proof} adPromise={adPromise(sp.utm_source, sp.utm_campaign)} ageHref={ageHref} initialBand={band} fromAgeLink={sp.paso === "meta" && band != null} goalHref={goalHref} fromGoalLink={sp.paso === "2"} />
       </LocaleProvider>
     </>
   );
