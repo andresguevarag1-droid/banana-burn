@@ -842,39 +842,36 @@ export function secuenciaPrueba(d: { day: TrialStepDay; unsubscribe: string; loc
   };
 }
 
-// ───────────── Campaña "primer mes al 50 %" a cuentas anteriores (#332) ─────────────
-// La envía el staff desde /admin/campana-50 (campana-50-server.ts), nunca un cron. Firmada por Andrés.
+// ───────────── Campaña para volver a entrenar (#332; textos nuevos del 26 dic 2026) ─────────────
+// La envía un admin desde /admin/embudo/campana-50 (campana-50-server.ts), nunca un cron. Firmada por Andrés. El $4.99 del
+// primer mes vale para cualquier cuenta que nunca pagó, así que no lleva fecha límite. El botón abre el pago con ese precio.
 
-export const CAMPAIGN_50_PATH = "/app/suscripcion?plan=completo&pago=mes&e=campana_50_actuales#tarjeta";
+export const CAMPAIGN_50_PATH = "/pago/checkout?plan=entreno&pago=mes&e=campana_50_actuales";
 
-/** Correo de la campaña. "entrenaron": lo que lograron y la oferta. "sin_entreno": su primer entreno y, abajo, la oferta. */
-export function campana50(d: { segment: "entrenaron" | "sin_entreno"; progress: TrialProgress | null; unsubscribe: string; offerDays: number; locale?: Locale; units?: Units }): Email {
+/** "entrenaron": lo que ya hicieron sigue guardado. "sin_entreno": su primer entreno. Los dos, con el precio y la garantía. */
+export function campana50(d: { segment: "entrenaron" | "sin_entreno"; progress: TrialProgress | null; unsubscribe: string; locale?: Locale; units?: Units }): Email {
   const locale = d.locale ?? DEFAULT_LOCALE;
   const t = tr(locale), units = d.units ?? defaultUnits(locale);
-  const [e1, e0, c1, c0] = [usd2(promoPrice("entreno")), usd2(ENTRENO.price.mes), usd2(promoPrice("completo")), usd2(COMPLETO.price.mes)];
-  const offer = t("Tu primer mes de {entreno} cuesta {e1} en vez de {e0}, y {completo} cuesta {c1} en vez de {c0}. Desde el segundo mes, precio normal, y cancelas cuando quieras desde Mi plan.",
-    { entreno: ENTRENO.name, e1, e0, completo: COMPLETO.name, c1, c0 });
-  const until = t("La oferta vale {n} días desde este correo. Precios en USD, IVA incluido.", { n: d.offerDays });
+  const first = usd2(promoPrice("entreno"));
+  const price = t("Tu primer mes cuesta {first} (USD) y después {full} al mes. Cancelas cuando quieras desde Mi plan.", { first, full: usd2(ENTRENO.price.mes) });
+  const guarantee = t("Si en los primeros {n} días ves que no es para ti, te devolvemos el 100 %.", { n: GUARANTEE_DAYS });
   const prog = d.progress;
-  const trained = d.segment === "entrenaron" && prog && prog.workouts > 0;
-  const progress = trained
+  const progress = prog && prog.workouts > 0
     ? (() => {
       const extra = [prog.sets > 0 && plural(t, prog.sets, "{n} serie", "{n} series"), prog.kg > 0 && t("{total} levantados", { total: liftedTotal(prog.kg, units) })].filter(Boolean) as string[];
       return t("En Banana Burn ya hiciste {workouts}{extra}. Todo eso sigue guardado en tu cuenta.", { workouts: plural(t, prog.workouts, "{n} entreno", "{n} entrenos"), extra: extra.length ? t(", con {items}", { items: extra.join(t(" y ")) }) : "" });
     })()
-    : null;
+    : t("Ya entrenaste con Banana Burn y tu plan sigue guardado en tu cuenta.");
   const c = d.segment === "entrenaron"
-    ? { subject: t("Tu primer mes a mitad de precio"), preheader: t("Sigue donde quedaste: tu primer mes al 50 %."),
-        paragraphs: [progress ?? t("Tu plan sigue listo en tu cuenta, con las rutinas armadas a partir de tus datos."), offer, until], cta: t("Quiero mi primer mes al 50 %") }
-    : { subject: t("Tu primer entreno dura {min} min", { min: FIRST_HOME_MIN }), preheader: t("Lo haces en casa y la app te dice cada ejercicio. Tu primer mes va al 50 %."),
+    ? { subject: t("Tus entrenos siguen guardados"), preheader: t("Retoma tu plan donde lo dejaste."), cta: t("Retomar mi plan"),
+        paragraphs: [progress, t("Si quieres volver, no empiezas de cero: abres la app y sigues con tu plan."), price, guarantee] }
+    : { subject: t("Tu primer entreno dura {min} min", { min: FIRST_HOME_MIN }), preheader: t("Lo haces en casa y la app te dice cada ejercicio."), cta: t("Empezar por {first}", { first }),
         paragraphs: [
           t("Creaste tu cuenta en Banana Burn, pero todavía no hiciste tu primer entreno. Dura {min} min, lo puedes hacer en casa y la app te dice cada ejercicio, cuántas veces y cuándo descansar.", { min: FIRST_HOME_MIN }),
-          t("Para empezar, activa tu plan con tu primer mes a mitad de precio:"), offer, until,
-        ], cta: t("Empezar con mi primer mes al 50 %") };
-  // Firma de Andrés como párrafo (no el bloque de Coach Banana). "50 %" sin cortar la línea.
+          price, guarantee] };
   const sign = t("Andrés, de Banana Burn");
   const nb = (x: string) => esc(x).replace(/ %/g, "&nbsp;%");
-  const hero: Hero = { eyebrow: t("Primer mes al 50 %"), title: nb(c.subject), lead: nb(c.preheader) };
+  const hero: Hero = { eyebrow: t("Tu plan"), title: nb(c.subject), lead: nb(c.preheader) };
   const html = c.paragraphs.map((x) => p(nb(x))).join("") + button(c.cta, CAMPAIGN_50_PATH, "primary") + p(`<b>${esc(sign)}</b>`);
   const reason = t("Recibes este correo porque tienes una cuenta en Banana Burn y los correos de Banana Burn activados.");
   return {

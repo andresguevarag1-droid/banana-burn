@@ -107,7 +107,7 @@ describe("próximos cobros (7 días)", () => {
       return { data: only ? subs.filter((s) => only.includes(s.provider)) : subs };
     });
     const rows = await loadUpcoming(CRON, db);
-    expect(has(calls.find((c) => c.table === "subscriptions")!, "in", "provider", ["onvo", "tilopay"])).toBe(true);
+    expect(has(calls.find((c) => c.table === "subscriptions")!, "in", "provider", ["onvo", "tilopay", "stripe"])).toBe(true);
     expect(rows?.map((r) => r.userId)).toEqual(["u1"]);
   });
 

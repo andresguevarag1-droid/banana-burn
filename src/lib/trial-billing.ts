@@ -105,6 +105,12 @@ export async function promoOffer(db: SupabaseClient, userId: string, now = new D
   return !error && offerActive(data as { expires_at: string } | null, now);
 }
 
+/** ¿Su primer mes le cuesta la mitad si paga hoy? La misma regla que el cobro (payTodayTerms), para que Mi plan y el muro digan el precio real. */
+export async function firstMonthHalf(db: SupabaseClient | null, userId: string): Promise<boolean> {
+  if (!db) return false;
+  try { return !(await paidBefore(db, userId)) && (await promoOffer(db, userId)); } catch { return false; }
+}
+
 export async function paidBefore(db: SupabaseClient, userId: string): Promise<boolean> {
   const { data } = await db.from("subscriptions").select("current_period_start").eq("user_id", userId).limit(50);
   return ((data as { current_period_start: string | null }[] | null) ?? []).some((r) => Boolean(r.current_period_start));

@@ -7,12 +7,12 @@ import { Kpi, Notice, PageHeader, SectionHeading, panel } from "@/components/adm
 import { adminClient } from "@/lib/supabase/admin";
 import { campana50 } from "@/lib/email/templates";
 import { loadAudience, type CampaignAudience } from "@/lib/campana-50-server";
-import { BATCH_SIZE, OFFER_DAYS } from "@/lib/campana-50";
+import { BATCH_SIZE } from "@/lib/campana-50";
 import { sendCampaign50 } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
-export const metadata = { title: "Campaña 50 %" };
+export const metadata = { title: "Vuelve a entrenar" };
 
 const SAMPLE_UNSUB = "https://bananaburn.app/api/email/baja";
 
@@ -25,14 +25,14 @@ export default async function Campana50() {
   if (admin) audience = await loadAudience(admin).catch(() => { err = true; return null; });
   const total = audience ? audience.counts.entrenaron + audience.counts.sin_entreno : 0;
   const previews = [
-    { key: "entrenaron", label: "Entrenaron al menos una vez", mail: campana50({ segment: "entrenaron", progress: { workouts: 3, sets: 27, kg: 2150 }, unsubscribe: SAMPLE_UNSUB, offerDays: OFFER_DAYS }) },
-    { key: "sin_entreno", label: "Nunca entrenaron", mail: campana50({ segment: "sin_entreno", progress: null, unsubscribe: SAMPLE_UNSUB, offerDays: OFFER_DAYS }) },
+    { key: "entrenaron", label: "Entrenaron al menos una vez", mail: campana50({ segment: "entrenaron", progress: { workouts: 3, sets: 27, kg: 2150 }, unsubscribe: SAMPLE_UNSUB }) },
+    { key: "sin_entreno", label: "Nunca entrenaron", mail: campana50({ segment: "sin_entreno", progress: null, unsubscribe: SAMPLE_UNSUB }) },
   ] as const;
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Campaña 50 % cuentas actuales" back={{ href: "/admin/embudo", label: "Embudo" }}
-        desc={`Cuentas creadas antes de la tarjeta obligatoria que nunca pagaron. Cada correo deja la oferta del primer mes al 50 % por ${OFFER_DAYS} días. Nada sale solo: cada toque envía una tanda de hasta ${BATCH_SIZE}.`} />
+      <PageHeader title="Campaña: vuelve a entrenar" back={{ href: "/admin/embudo", label: "Embudo" }}
+        desc={`Cuentas creadas antes del 1 de diciembre que nunca pagaron. Primero salen quienes ya entrenaron. Nada sale solo: cada toque envía una tanda de hasta ${BATCH_SIZE}.`} />
       {err && <Notice tone="warn" title="No pudimos leer la audiencia">Revisa que la migración 0078_campana_50_actuales.sql esté aplicada en Supabase.</Notice>}
       {audience && (
         <div className="grid gap-3 sm:grid-cols-3">

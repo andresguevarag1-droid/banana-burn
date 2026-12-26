@@ -13,7 +13,8 @@ export const WEEKS = 8;
 /** IVA de Costa Rica, incluido en el precio. */
 export const IVA = 0.13;
 /** Comisiones confirmadas por Andrés el 31 oct 2026 (las mismas de docs/metas/rentabilidad-semanal.sql). */
-export const FEES = { onvo: { pct: 0.039, fixed: 0.35 }, tilopay: { pct: 0.0425, fixed: 0.35 } } as const;
+// Stripe: tarjeta de fuera de EE. UU. (2.9 % + 1.5 % + $0.30). Coincide con los cobros reales de dic 2026: $0.52 en $4.99.
+export const FEES = { onvo: { pct: 0.039, fixed: 0.35 }, tilopay: { pct: 0.0425, fixed: 0.35 }, stripe: { pct: 0.044, fixed: 0.3 } } as const;
 export type Processor = keyof typeof FEES;
 
 export type Origin = "anuncio" | "condominio" | "organico";

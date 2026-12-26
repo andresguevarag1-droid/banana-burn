@@ -6,13 +6,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { STAFF } from "@/lib/supabase/server";
 import { sendEmail, unsubscribeUrl } from "@/lib/email/send";
 import { withLoginLinks } from "@/lib/email/login-link";
-import { campana50 } from "@/lib/email/templates";
+import { COMEBACK_QUESTION_FROM, campana50 } from "@/lib/email/templates";
 import { allPages, languagesOf } from "@/lib/notify-run";
 import { ONCE_DAY } from "@/lib/notify";
 import { trialProgress, type TrialProgress } from "@/lib/recuperacion";
-import { CARD_REQUIRED_FROM } from "@/lib/card-required";
+import { PAY_NOW_FROM } from "@/lib/card-required";
 import { logError } from "@/lib/log";
-import { BATCH_SIZE, CAMPAIGN, CHARGE_IN_FLIGHT, OFFER_DAYS, campaignSegment, offerExpiry, type CampaignSegment } from "@/lib/campana-50";
+import { BATCH_SIZE, CAMPAIGN, CHARGE_IN_FLIGHT, campaignSegment, offerExpiry, type CampaignSegment } from "@/lib/campana-50";
 
 export type CampaignTarget = { id: string; segment: CampaignSegment };
 export type CampaignAudience = { targets: CampaignTarget[]; counts: Record<CampaignSegment, number>; sent: number };
@@ -22,7 +22,7 @@ const ids = (rows: unknown, ok: (r: Record<string, unknown>) => boolean = () => 
 
 /** Cuentas que reciben la campaña hoy, por segmento. Si alguna lectura falla, lanza: sin esos datos podría llegarle a quien ya pagó. */
 export async function loadAudience(admin: SupabaseClient): Promise<CampaignAudience> {
-  const prof = await allPages((a, b) => admin.from("profiles").select("id,created_at,role,plan").lt("created_at", CARD_REQUIRED_FROM).order("id").range(a, b));
+  const prof = await allPages((a, b) => admin.from("profiles").select("id,created_at,role,plan").lt("created_at", PAY_NOW_FROM).order("id").range(a, b));
   if (prof.error) throw new Error(`profiles:${prof.error.code}`);
   const profiles = prof.data as { id: string; created_at: string; role: string | null; plan: string | null }[];
   const all = profiles.map((p) => p.id);
@@ -56,6 +56,8 @@ export async function loadAudience(admin: SupabaseClient): Promise<CampaignAudie
     });
     if (segment) targets.push({ id: p.id, segment });
   }
+  // Primero quien ya entrenó: conoce la app.
+  targets.sort((a, b) => Number(b.segment === "entrenaron") - Number(a.segment === "entrenaron"));
   const counts = { entrenaron: targets.filter((t) => t.segment === "entrenaron").length, sin_entreno: targets.filter((t) => t.segment === "sin_entreno").length };
   return { targets, counts, sent: sentTo.size };
 }
@@ -96,9 +98,14 @@ export async function sendCampaignBatch(admin: SupabaseClient, now = new Date(),
       const lang = langs.get(t.id);
       const unsubscribe = unsubscribeUrl(t.id, "recordatorios");
       const progress = t.segment === "entrenaron" ? await progressOf(admin, t.id) : null;
-      const mail = campana50({ segment: t.segment, progress, unsubscribe, offerDays: OFFER_DAYS, locale: lang?.locale, units: lang?.units ?? undefined });
-      const r = await sendEmail(to, withLoginLinks(mail, t.id), { idempotencyKey: `${CAMPAIGN}/${t.id}`, unsubscribe, tags: { kind: CAMPAIGN } });
-      if (r.ok) out.emailed++; else out.failed++;
+      const mail = campana50({ segment: t.segment, progress, unsubscribe, locale: lang?.locale, units: lang?.units ?? undefined });
+      const r = await sendEmail(to, withLoginLinks(mail, t.id), { idempotencyKey: `${CAMPAIGN}/${t.id}`, unsubscribe, tags: { kind: CAMPAIGN }, from: COMEBACK_QUESTION_FROM, replyTo: "hola@bananaburn.app" });
+      if (r.ok) out.emailed++;
+      else {
+        out.failed++;
+        // Falló el envío: se suelta para la próxima tanda (la llave de idempotencia evita duplicados). Si rebotó antes, no.
+        if (!r.skipped) await admin.from("notification_log").delete().eq("user_id", t.id).eq("kind", CAMPAIGN).eq("local_day", ONCE_DAY);
+      }
     } catch (e) {
       out.failed++;
       logError("admin:campana50", "user_failed", { kind: e instanceof Error ? e.name : "unknown" });

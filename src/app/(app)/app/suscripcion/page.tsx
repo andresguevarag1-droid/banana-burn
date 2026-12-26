@@ -19,7 +19,8 @@ import { demoCardState } from "@/lib/trial-demo";
 import { pendingCardCondo } from "@/lib/condos-server";
 import { adminClient } from "@/lib/supabase/admin";
 import { askWhere } from "@/lib/card-ask";
-import { CAMPAIGN, offerActive } from "@/lib/campana-50";
+import { CAMPAIGN } from "@/lib/campana-50";
+import { firstMonthHalf } from "@/lib/trial-billing";
 import { GuaranteePanel } from "./guarantee-panel"; import { guaranteeView } from "./guarantee-view";
 
 export const metadata = { title: "Mi plan" };
@@ -59,7 +60,8 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
   // 0066: residente de un condominio con tarjeta sin tarjeta todavía: su oferta es la del condominio, no el 50 % del primer mes.
   const condoDb = v.demo ? null : adminClient();
   const condoPending = condoDb ? await pendingCardCondo(condoDb, v.id).catch(() => null) : null;
-  const promoOffer = condoDb && !charge ? await condoDb.from("promo_offers").select("expires_at").eq("user_id", v.id).maybeSingle().then(({ data, error }) => !error && offerActive(data as { expires_at: string } | null)) : false; // #332: campaña 50 %
+  // El mismo 50 % del primer mes que cobra la página de pago: antes a una cuenta vieja le decía $9.99 y se le cobraban $4.99.
+  const promoOffer = !charge && !condoPending && await firstMonthHalf(condoDb, v.id);
   const payments = stripeOfferedTo(v.role) && !v.demo; const guarantee = await guaranteeView(v, sp.demo); // #357
   const notice = sp.pago && Object.hasOwn(RETURN_NOTICE, sp.pago) ? RETURN_NOTICE[sp.pago] : null;
   const intent = parseIntent(sp.plan, sp.pago) ?? decodeIntent(jar.get(INTENT_COOKIE)?.value);
@@ -154,6 +156,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
       {!(cardStep === "trial" || (charge && (charge.phase === "programado" || charge.phase === "procesando" || (charge.phase === "cancelado" && cardStep === "none")))) && <SubscriptionManager
         current={{ plan: ent.plan, billing: ent.fromSubscription ? ent.billing ?? null : null, status: ent.status, endsAt: ent.endsAt ?? ent.renewsAt ?? null, renewsAt: ent.renewsAt ?? null, fromSubscription: ent.fromSubscription, cancellable: ent.fromSubscription && (ent.status === "active" || ent.status === "past_due" || ent.status === "trialing") }}
         intent={intent}
+        firstMonthHalf={promoOffer}
         payments={payments}
         demo={v.demo}
       />}

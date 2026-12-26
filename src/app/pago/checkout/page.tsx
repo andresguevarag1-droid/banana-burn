@@ -8,12 +8,13 @@ import { money, noBreakGlp1 } from "@/lib/copy";
 import { checkoutPath, parseIntent } from "@/lib/checkout-intent";
 import { amountMinorFor, firstChargeMinor, PROMO_ID } from "@/lib/trial";
 import { quotePayToday } from "@/lib/stripe-billing";
+import { isEmailClickKind } from "@/app/api/track/event";
 import { PlanPay } from "./plan-pay";
 
 export const metadata = { title: "Completa tu pago" };
 
 /** Página de pago de un plan (Stripe, en todos los países): ?plan=&pago=. El monto lo calcula el servidor. */
-export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ plan?: string; pago?: string }> }) {
+export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ plan?: string; pago?: string; e?: string }> }) {
   const sp = await searchParams;
   const intent = parseIntent(sp.plan, sp.pago);
   // Sin plan (o un enlace viejo ?s=…): a elegirlo.
@@ -36,6 +37,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   return (
     <div className="-mt-4 space-y-3 sm:mt-0 sm:space-y-5 animate-rise">
       <FunnelTracker view="checkout_view" props={{ plan: plan.id, billing: intent.billing }} />
+      {isEmailClickKind(sp.e) && <FunnelTracker view="email_click" props={{ kind: sp.e }} />}
       <h1 className="text-xl font-extrabold tracking-tight text-ink text-balance">Completa tu pago</h1>
 
       <section className="rounded-2xl border border-line bg-banana-soft p-3" aria-label="Resumen del plan elegido">
