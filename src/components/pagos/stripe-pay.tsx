@@ -76,13 +76,15 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
     try {
       // 1. Validación del formulario (campos vacíos, número inválido) antes de crear nada.
       const { error: invalid } = await elements.submit();
-      if (invalid) { setErr(invalid.message ?? "Revisa los datos de tu tarjeta."); setBusy(false); return; }
-      if (beforeStart && !(await beforeStart())) { setBusy(false); return; }
+      // 25 dic 2026: estas salidas no dejaban motivo (un "tocó pagar" del 24 dic quedó sin explicación). Ahora sí.
+      if (invalid) { if (where) track("card_step_error", { where, reason: "datos" }); setErr(invalid.message ?? "Revisa los datos de tu tarjeta."); setBusy(false); return; }
+      if (beforeStart && !(await beforeStart())) { if (where) track("card_step_error", { where, reason: "error" }); setBusy(false); return; }
       // 2. El servidor crea el pago con el consentimiento que se ve arriba del botón.
       const r = await fetch("/api/pagos/stripe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: choice.plan, billing: choice.billing, ...accepted }) });
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; clientSecret?: string; order?: string; error?: string; consent?: { promo?: boolean } };
       if (!j.ok || !j.clientSecret) {
         onConsentFix(j);
+        if (where) track("card_step_error", { where, reason: r.status >= 500 ? "conexion" : "error" });
         setErr(r.status >= 500 || !j.error ? "No pudimos abrir el pago. Intenta de nuevo en un momento." : j.error);
         setBusy(false);
         return;
@@ -97,7 +99,7 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
       const c = await fetch("/api/pagos/stripe/confirmar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentIntent: paymentIntent?.id }) });
       const cj = (await c.json().catch(() => ({}))) as { outcome?: string; kind?: string; error?: string };
       if (cj.outcome === "pago_ok") { onPaid({ outcome: "enviado", charge: null, ...(j.order ? { sub: `str:${j.order}` } : {}) }); return; }
-      if (cj.outcome === "confirmando") { setErr(FAIL_MESSAGE.sin_confirmar); setBusy(false); return; }
+      if (cj.outcome === "confirmando") { if (where) track("card_step_error", { where, reason: "sin_confirmar" }); setErr(FAIL_MESSAGE.sin_confirmar); setBusy(false); return; }
       fail(cj.kind ?? "rechazada");
     } catch {
       if (where) track("card_step_error", { where, reason: "conexion" });
@@ -247,12 +249,14 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
     onStart?.();
     try {
       const { error: invalid } = await elements.submit();
-      if (invalid) { setErr(invalid.message ?? "Revisa los datos de tu tarjeta."); setBusy(false); return; }
-      if (beforeStart && !(await beforeStart())) { setBusy(false); return; }
+      // 25 dic 2026: estas salidas no dejaban motivo (un "tocó pagar" del 24 dic quedó sin explicación). Ahora sí.
+      if (invalid) { if (where) track("card_step_error", { where, reason: "datos" }); setErr(invalid.message ?? "Revisa los datos de tu tarjeta."); setBusy(false); return; }
+      if (beforeStart && !(await beforeStart())) { if (where) track("card_step_error", { where, reason: "error" }); setBusy(false); return; }
       const r = await fetch(SAVE_API[use], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: choice.plan, billing: choice.billing, ...(condo ? { condo } : {}), ...accepted }) });
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; clientSecret?: string; error?: string; consent?: { promo?: boolean } };
       if (!j.ok || !j.clientSecret) {
         onConsentFix(j);
+        if (where) track("card_step_error", { where, reason: r.status >= 500 ? "conexion" : "error" });
         setErr(r.status >= 500 || !j.error ? "No pudimos abrir el formulario. Intenta de nuevo en un momento." : j.error);
         setBusy(false);
         return;
@@ -273,7 +277,7 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
       }
       // No se guardó y no es un rechazo del banco: el monto cambió (#329), hay un cobro en curso o demasiados intentos.
       if (!cj.outcome && cj.error) { onConsentFix(cj); setErr(cj.error); setBusy(false); return; }
-      if (cj.outcome === "confirmando") { setErr(FAIL_MESSAGE.sin_confirmar); setBusy(false); return; }
+      if (cj.outcome === "confirmando") { if (where) track("card_step_error", { where, reason: "sin_confirmar" }); setErr(FAIL_MESSAGE.sin_confirmar); setBusy(false); return; }
       if (cj.outcome === "tarjeta_usada" && cj.error) { if (where) track("card_step_error", { where, reason: "error" }); setErr(cj.error); setBusy(false); return; }
       fail(cj.kind ?? "rechazada");
     } catch {
