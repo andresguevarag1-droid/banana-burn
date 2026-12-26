@@ -187,7 +187,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<Su
           : <Empty title="Todavía no hay suscripciones">Aparecen aquí cuando alguien paga un plan.</Empty>)}
         <Pagination page={f.page} total={d.total} pageSize={PAGE_SIZE} basePath="/admin/pagos" params={params} />
       </section>
-      <Notice title="Cómo se calcula">MRR: suscripciones activas con su precio mensual, o el anual dividido entre 12. Churn 30 d: cancelaciones en la ventana dividido entre los suscriptores pagos al inicio. Mensual renueva un mes después del último cobro; anual, un año después. Próximos cobros: neto sin IVA (13 %) ni la comisión de cada procesador (ONVO 3.9 % + $0.35, Tilopay 4.25 % + $0.35).</Notice>
+      <Notice title="Cómo se calcula">MRR: suscripciones activas con su precio mensual, o el anual dividido entre 12. Churn 30 d: cancelaciones en la ventana dividido entre los suscriptores pagos al inicio. Mensual renueva un mes después del último cobro; anual, un año después. Próximos cobros: neto sin IVA (13 %) ni la comisión de cada procesador (ONVO 3.9 % + $0.35, Tilopay 4.25 % + $0.35, Stripe 4.4 % + $0.30).</Notice>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { CARD_ASK_WHERE, type CardAskWhere } from "@/app/api/track/event";
 import { STAFF_ROLES } from "@/lib/admin-perms";
 import { CARD_REQUIRED_FROM, cardRequiredFor } from "@/lib/card-required";
 import { PLANS } from "@/lib/plans";
+import { discountedMinor } from "@/lib/trial";
 import { finishedInTrial } from "@/lib/segundo-entreno";
 import type { Role } from "@/lib/supabase/server";
 
@@ -214,7 +215,9 @@ export function buildAccounts(r: FunnelRows, now = new Date()): Account[] {
           paid = true; net = n.net; estimated = n.estimated;
         } else {
           const s = liveSub.get(p.id);
-          const price = s ? listPrice(s.plan, s.billing) : null;
+          const list = s ? listPrice(s.plan, s.billing) : null;
+          // Con Stripe (pago desde el día 1) el primer mes va al 50 %: el primer pago es $4.99, no $9.99.
+          const price = list != null && s?.provider === "stripe" && s.billing === "mes" ? discountedMinor(list) : list;
           if (s) paid = true;
           if (s && price != null) { const n = netUsd(price, s.provider as Processor); net = n.net; estimated = n.estimated; }
           else if (s) net = null; // pagó, pero sin plan conocido no hay monto: sin dato.
