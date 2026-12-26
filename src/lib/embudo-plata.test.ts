@@ -311,3 +311,12 @@ describe("0068_embudo_plata.sql", () => {
     await pg.close();
   });
 });
+
+it("Stripe: cuenta el pago y el primer mes va por $4.99 (neto sin IVA ni comisión)", () => {
+  const s = sample();
+  s.subs = s.subs!.map((x) => (x.user_id === id(4) ? { ...x, provider: "stripe" } : x));
+  s.methods = [...s.methods!.filter((m) => m.user_id !== id(4)), { user_id: id(4), provider: "stripe", status: "active" }];
+  const before = buildAccounts(sample(), NOW), after = buildAccounts(s, NOW);
+  expect(after.filter((a) => a.steps.paid).length).toBe(before.filter((a) => a.steps.paid).length);
+  expect(after.some((a) => a.steps.paid && a.net === 3.9)).toBe(true); // 4.99 / 1.13 - 0.52
+});
