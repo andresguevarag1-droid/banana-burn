@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import type { FunnelEvent, FunnelProps } from "@/app/api/track/event";
 import { newEventId, startTrialParams, toMetaEvent, type StartTrial } from "@/lib/meta-pixel";
+import { ID, SESSION_IDLE_MS, SESSION_KEY, VISITOR_KEY } from "@/lib/recorrido";
 import { fbq } from "@/components/meta-pixel";
 
 /**
@@ -18,9 +19,24 @@ export function track(name: FunnelEvent, props: FunnelProps = {}) {
   if (meta) fbq(meta.custom ? "trackCustom" : "track", meta.name, meta.params, { eventID: eid });
   try {
     if (typeof navigator === "undefined" || typeof navigator.sendBeacon !== "function") return;
-    const body = JSON.stringify({ name, props: { path: location.pathname, ...props, ...(eid ? { event_id: eid } : {}) } });
+    const body = JSON.stringify({ ...visitIds(), name, props: { path: location.pathname, ...props, ...(eid ? { event_id: eid } : {}) } });
     navigator.sendBeacon("/api/track", new Blob([body], { type: "application/json" }));
   } catch { /* sin analítica */ }
+}
+
+/** Navegador (dura) y visita (se renueva tras 30 min sin actividad), al azar. Sin almacenamiento, viven lo que dure la página. */
+let mem: { v: string; s: string } | null = null;
+const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join("");
+export function visitIds(now = Date.now()): { v?: string; s?: string } {
+  try {
+    let v = localStorage.getItem(VISITOR_KEY);
+    if (!v || !ID.test(v)) { v = mem?.v ?? rid(); localStorage.setItem(VISITOR_KEY, v); }
+    const [id, at] = (localStorage.getItem(SESSION_KEY) ?? "").split("|");
+    const s = id && ID.test(id) && now - Number(at) < SESSION_IDLE_MS ? id : rid();
+    localStorage.setItem(SESSION_KEY, `${s}|${now}`);
+    mem = { v, s };
+    return mem;
+  } catch { try { return (mem ??= { v: rid(), s: rid() }); } catch { return {}; } }
 }
 
 /**
