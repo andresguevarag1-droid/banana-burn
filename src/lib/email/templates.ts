@@ -10,6 +10,7 @@
 // - Cifras es-419 de la marca ($9.99 · 2.5 kg · 1,200) con tabular-nums. Sin emojis, sin "·" en el texto, sin IA.
 // - Coach Banana firma cada correo; nunca se repite la misma pose de la mascota en un correo.
 // Los correos no transaccionales llevan enlace de baja; los transaccionales (bienvenida, plan, pagos) no lo necesitan.
+import { GUARANTEE_DAYS } from "../garantia";
 import { LLC_LINE } from "@/lib/company";
 import { SITE_URL } from "../env";
 import { nfmt, usd2 } from "../num";
@@ -881,6 +882,35 @@ export function campana50(d: { segment: "entrenaron" | "sin_entreno"; progress: 
     html: layout({ preheader: c.preheader, hero, body: html, unsubscribe: d.unsubscribe, reason, locale }),
     text: textLayout([c.subject, "", ...c.paragraphs.flatMap((x) => [x, ""]), `${c.cta}: ${abs(CAMPAIGN_50_PATH)}`, "", sign], d.unsubscribe, reason, undefined, locale),
   };
+}
+
+// ───────────── "¿Qué te faltó para empezar?" (26 dic 2026) ─────────────
+// Lo envía un admin desde /admin/embudo/campana-pregunta (campana-pregunta-server.ts), nunca un cron. Aprobado y firmado por
+// Andrés. Sencillo a propósito, sin encabezado de marca: es una carta corta con una pregunta y las respuestas le llegan a él.
+
+export const QUESTION_PATH = "/bienvenida?e=pregunta_sin_pagar";
+
+export function preguntaSinPagar(d: { name: string; unsubscribe: string; locale?: Locale }): Email {
+  const locale = d.locale ?? DEFAULT_LOCALE, t = tr(locale);
+  const n = (d.name || "").trim().split(/\s+/)[0].slice(0, 24);
+  const subject = t("¿Qué te faltó para empezar?");
+  const preheader = t("Una pregunta corta. Leo todas las respuestas.");
+  const before = [
+    n ? t("Hola, {name}:", { name: n }) : t("Hola:"),
+    t("Soy Andrés, de Banana Burn. Armaste tu plan de entreno, pero no llegaste a empezarlo, y quiero entender por qué."),
+    t("¿Fue el precio, la tarjeta, una duda o simplemente no era el momento? Respóndeme con una línea. Leo todas las respuestas."),
+    t("Si todavía quieres empezar, tu plan sigue guardado. El primer mes cuesta {first} (USD) y después {full} al mes. Si en los primeros {n} días ves que no es para ti, te devolvemos el 100 %.",
+      { first: usd2(promoPrice("entreno")), full: usd2(ENTRENO.price.mes), n: GUARANTEE_DAYS }),
+  ];
+  const cta = t("Ver mi plan");
+  const sign = ["Andrés", "bananaburn.app", SUPPORT];
+  const reason = t("Recibes este correo porque armaste tu plan en Banana Burn y tienes activados los recordatorios.");
+  const nb = (x: string) => esc(x).replace(/ %/g, "&nbsp;%");
+  const html = `<!doctype html><html lang="${locale === "en-US" ? "en" : "es"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>` +
+    `<body style="margin:0;padding:24px 20px;background:#FFFFFF;font-family:${FONT};"><div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}</div>` +
+    `<div style="max-width:560px;margin:0 auto;">${before.map((x) => p(nb(x))).join("")}${button(cta, QUESTION_PATH)}<div style="height:12px;"></div>${p(sign.map(esc).join("<br>"))}` +
+    `<div style="margin-top:28px;border-top:1px solid ${C.line};padding-top:14px;">${small(`${esc(reason)}<br>${esc(LLC_LINE)}<br><a href="${esc(d.unsubscribe)}" style="color:${C.muted};text-decoration:underline;">${t("Dejar de recibir estos correos")}</a>`)}</div></div></body></html>`;
+  return { subject, preheader, html, text: textLayout([...before.flatMap((x) => [x, ""]), `${cta}: ${abs(QUESTION_PATH)}`, "", ...sign], d.unsubscribe, reason, undefined, locale) };
 }
 
 // ───────────── Después del primer pago (docs/emails/primer-pago.md) ─────────────
