@@ -1,4 +1,5 @@
 "use client";
+import { AGE_BANDS, birthYears } from "./edad";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -142,7 +143,7 @@ type Freno = "saber" | "tiempo" | "constancia" | "pena";
 /** Pantallas de cada pregunta. Sin cuenta (/empezar) cada una se parte en micropreguntas de un toque, con frases para
  * identificarse y tarjetas de confianza; el contador sigue diciendo "n de 7". Con cuenta queda como antes. */
 const MICRO_FLOW = [
-  ["main", "identA"],
+  ["edad", "main", "identA"],
   ["sexo", "nacimiento", "medidas", "nombre"],
   ["main"],
   ["main", "identB", "constancia"],
@@ -159,7 +160,7 @@ type Micro = (typeof MICRO_FLOW)[number][number];
 export const ANON_ORDER = [0, 3, 5, 4, 1, 2, 6] as const;
 const PLAIN_ORDER = [0, 1, 2, 3, 4, 5, 6] as const;
 /** Micropantallas que se contestan con un toque (sin botón Continuar abajo). */
-const ONE_TAP = new Set<Micro>(["identA", "identB", "sexo", "dias", "freno"]);
+const ONE_TAP = new Set<Micro>(["edad", "identA", "identB", "sexo", "dias", "freno"]);
 
 function Choice({ on, onClick, icon, img, t, d, href }: { on: boolean; onClick: () => void; icon: React.ReactNode; img?: string; t: string; d?: string; href?: string }) {
   // `href`: la primera pregunta de /empezar funciona aunque el JavaScript todavía no haya cargado (en el navegador de
@@ -229,9 +230,14 @@ export function payNowRows(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): [string, s
   ];
 }
 
-export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null, socio = null, goalHref = null, fromGoalLink = false, firstMinute = false }: {
+export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false, locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null, socio = null, goalHref = null, fromGoalLink = false, firstMinute = false }: {
   /** /empezar: enlace de cada respuesta de la primera pregunta, con "__GOAL__" donde va la meta (funciona sin JavaScript). */
   goalHref?: string | null;
+  /** /empezar: enlace de cada rango de edad, con "__EDAD__" donde va el rango (funciona sin JavaScript). */
+  ageHref?: string | null;
+  /** /empezar?edad=30: rango que ya tocó. Con `fromAgeLink` sigue en la meta. */
+  initialBand?: number | null;
+  fromAgeLink?: boolean;
   /** /empezar?paso=2: llegó tocando una respuesta antes de que cargara el JavaScript; sigue en la pregunta 2. */
   fromGoalLink?: boolean;
   /** 0082: llegó con el enlace de un socio (H2U) y su cuenta puede usar la prueba: el paso de la tarjeta guarda la tarjeta con
@@ -306,7 +312,8 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   const [choice, setChoice] = useState<PlanChoice>(intent ?? { plan: "entreno", billing: "mes" });
   const [saved, setSaved] = useState<CardSaved | null>(null);
   const [dir, setDir] = useState(1);
-  const [sub, setSub] = useState(0);
+  const [sub, setSub] = useState(anon && fromAgeLink && !fromGoalLink ? 1 : 0);
+  const [band, setBand] = useState<number | null>(initialBand);
   const flowOf = (n: number): readonly Micro[] => (anon && n < STEPS ? MICRO_FLOW[n] : ["main"]);
   const order: readonly number[] = anon ? ANON_ORDER : PLAIN_ORDER;
   /** Posición en pantalla (0 a 6) del paso n; la tarjeta y lo que sigue quedan igual. */
@@ -318,27 +325,28 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
   const cur: Micro = flow[sub] ?? "main";
   const show = (m: Micro) => cur === "main" || cur === m;
   const [ident, setIdent] = useState<{ a?: boolean; b?: boolean; freno?: Freno }>({});
-  // #374: la promesa del anuncio que trajo a la persona, en sus palabras (cada texto es una clave de i18n).
+  // #374: la promesa del anuncio que trajo a la persona, ahora como título de la primera pantalla (cada texto es una clave de i18n).
   const promise = (p: AdPromise) => ({
-    reto: t("Viniste por el reto: cuéntanos de ti y armamos tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de pagar."),
-    condominio: t("Ya tienes gym en tu condominio: cuéntanos de ti y armamos un plan para usarlo, con qué máquina, cuánto peso y cuántas repeticiones. Ves tu plan antes de pagar."),
-    perdido: t("Se acabó no saber qué hacer en el gym: cuéntanos de ti y armamos tu plan, con qué máquina, cuánto peso y cuántas repeticiones. Ves tu plan antes de pagar."),
-    garantia: t("Cuéntanos de ti y armamos tu plan, con garantía de 7 días: si no es para ti, te devolvemos el 100 %. Ves tu plan antes de pagar."),
-    h2u: t("Tu regalo de H2U: 7 días gratis de Banana Burn. Cuéntanos de ti y armamos tu plan según tu nivel. Ves tu plan antes de pagar."),
-    enero: t("No esperes al 1 de enero: cuéntanos de ti, armamos tu plan y hoy mismo haces tu primer entreno de 12 minutos. Ves tu plan antes de pagar."),
-    neutra: t("Cuéntanos de ti y armamos tu plan según tu nivel, con tu primer entreno de 12 minutos. Ves tu plan antes de pagar."),
+    reto: t("Arma tu plan de entreno según tu nivel"),
+    condominio: t("Arma tu plan para usar el gym de tu condominio"),
+    perdido: t("Llega al gym sabiendo qué hacer"),
+    garantia: t("Arma tu plan de entreno, con garantía de 7 días"),
+    h2u: t("Arma tu plan: 7 días gratis, regalo de H2U"),
+    enero: t("Arma tu plan y empieza hoy"),
+    neutra: t("Arma tu plan, con el peso exacto de cada serie"),
   })[p];
   const go = (n: number, s = 0) => { setDir(posOf(n) > posOf(step) || (n === step && s > sub) ? 1 : -1); setStep(n); setSub(s); setShowMissing(false); window.scrollTo({ top: 0 }); };
   /** Siguiente pantalla: la próxima micropregunta o, al terminar las de esta pregunta, la pregunta siguiente. */
   const adv = () => { if (sub < flow.length - 1) go(step, sub + 1); else go(nextOf(step)); };
   const back = () => { if (sub > 0) go(step, sub - 1); else { const p = prevOf(step); go(p, flowOf(p).length - 1); } };
-  useEffect(() => { if (anon && cur !== "main") track("quiz_micro", { id: cur }); }, [step, sub]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!anon) return; if (cur !== "main") track("quiz_micro", { id: cur }); else if (step === 0) track("quiz_micro", { id: "meta" }); }, [step, sub]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Pasos de una sola opción: con un toque elige y avanza. */
   const pickAndGo = (patch: Partial<Draft>) => { up(patch); window.setTimeout(adv, 220); };
   useEffect(() => { if (emailClick) track("email_click", { kind: emailClick }); }, [emailClick]);
   // Embudo del registro (#236): un onboarding_step al entrar a cada paso 0 a 6 (la oferta de la tarjeta no cuenta aquí).
+  // (step 0 con sub 1 = volvió por el enlace de la edad sin JavaScript: esa primera pantalla ya se contó.)
   // #358: en /empezar (sin cuenta) cuenta como quiz_step; al retomar el borrador no se repite el paso 6.
-  useEffect(() => { if (step >= ONBOARDING_STEPS || resuming) return; track(anon ? "quiz_step" : "onboarding_step", { step: posOf(step) }); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (step >= ONBOARDING_STEPS || resuming || (step === 0 && sub === 1)) return; track(anon ? "quiz_step" : "onboarding_step", { step: posOf(step) }); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   // #374: sin cuenta, dónde y a los cuántos segundos se va la gente (la pestaña se oculta: cerró, volvió a Instagram o cambió
   // de app). Un aviso por paso; solo el número de paso y los segundos, nunca lo que escribió.
   const stepAt = useRef(0);
@@ -642,8 +650,28 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
 
       <section key={`${step}-${sub}`} className={`flex-1 px-5 py-8 transition-[opacity,translate] duration-250 ease-[cubic-bezier(.23,1,.32,1)] starting:opacity-0 ${dir > 0 ? "starting:translate-x-6" : "starting:-translate-x-6"} motion-reduce:starting:translate-x-0`}>
         <div className="mx-auto max-w-md space-y-6">
+          {step === 0 && cur === "edad" && (<>
+            <div className="flex items-center gap-4">
+              <h1 className="min-w-0 flex-1 text-3xl font-extrabold tracking-tight text-ink text-balance">{promise(adPromise ?? "neutra")}</h1>
+              <span className="relative size-24 shrink-0 overflow-hidden rounded-3xl bg-banana"><Image src="/brand/mascota-sola.webp" alt="" fill sizes="96px" priority className="object-cover object-top" /></span>
+            </div>
+            <div role="group" aria-labelledby="edad">
+              <h2 id="edad" className="text-xl font-extrabold text-ink">{t("¿Cuántos años tienes?")}</h2>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                {AGE_BANDS.map(([lo, hi]) => (
+                  <a key={lo} href={ageHref ? ageHref.replace("__EDAD__", String(lo)) : "#"} aria-current={band === lo || undefined}
+                    onClick={(e) => { e.preventDefault(); setBand(lo); window.setTimeout(adv, 180); }}
+                    className={`pressable grid h-24 place-items-center rounded-3xl border-2 text-2xl font-extrabold text-ink tabular-nums transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[.98] ${band === lo ? "border-ink bg-banana" : "border-line bg-white"}`}>
+                    {lo === 50 ? t("50 o más") : t("{a} a {b}", { a: lo, b: hi })}
+                  </a>
+                ))}
+              </div>
+            </div>
+            <p className="flex items-center gap-2 text-sm font-semibold text-body"><CheckCircle weight="duotone" className="size-5 shrink-0 text-peel" />{t("Ves tu plan antes de pagar.")}</p>
+          </>)}
+
           {step === 0 && cur === "main" && (<>
-            <div>{anon && <p className="mb-1 text-sm font-bold text-banana-ink">{t("Tu plan de entreno, con el peso exacto de cada serie")}</p>}<h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué quieres lograr?")}</h1><p className="mt-2 text-muted text-pretty">{anon ? (adPromise ? promise(adPromise) : t("Mientras más nos cuentes, más tuyo es tu plan. Lo ves antes de pagar.")) : t("Tu plan de entreno y comida cambia según tu meta.")}</p></div>
+            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué quieres lograr?")}</h1><p className="mt-2 text-muted text-pretty">{anon ? t("Tu plan cambia según tu meta.") : t("Tu plan de entreno y comida cambia según tu meta.")}</p></div>
             <div className="space-y-3">
               {GOALS.map((g) => <Choice key={g.id} on={goalPicked && o.goal === g.id} icon={GOAL_ICON[g.id]} img={anon ? GOAL_IMG[g.id] : undefined} t={t(g.t)} d={t(g.d)}
                 href={anon && goalHref ? goalHref.replace("__GOAL__", g.id) : undefined}
@@ -691,7 +719,7 @@ export function Wizard({ locale = DEFAULT_LOCALE, units: initialUnits, name: ini
                   <option value="" disabled>{t("Mes")}</option>{monthNames(locale).map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
                 </select>
                 <select aria-label={t("Año")} value={dob.y ?? ""} onChange={(e) => setDobPart({ y: Number(e.target.value) || null })} className={SELECT} autoComplete="bday-year">
-                  <option value="" disabled>{t("Año")}</option>{Array.from({ length: 73 }, (_, i) => thisYear - 18 - i).map((y) => <option key={y} value={y}>{y}</option>)}
+                  <option value="" disabled>{t("Año")}</option>{birthYears(band, thisYear).map((y) => <option key={y} value={y}>{y}</option>)}
                 </select>
               </div>
               {age != null && <span className={`mt-1 block text-xs ${age < 18 ? "font-semibold text-bad" : "text-muted"}`} role={age < 18 ? "alert" : undefined}>{age < 18 ? t("Banana Burn es para personas mayores de 18 años.") : t("{n} años", { n: age })}</span>}
