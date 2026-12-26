@@ -1,11 +1,12 @@
-// #332: campaña "primer mes al 50 %" para las cuentas creadas antes de la tarjeta obligatoria (CARD_REQUIRED_FROM).
+// #332: campaña "vuelve a entrenar" para las cuentas creadas antes del pago desde el día 1 (PAY_NOW_FROM). 26 dic 2026: el
+// $4.99 del primer mes ya vale para cualquier cuenta que nunca pagó, sin fecha límite: el correo no dice que vence.
 // Reglas puras (campana-50.test.ts); la lectura y el envío están en campana-50-server.ts y el botón en /admin/campana-50.
 //
 // - Segmentos: "entrenaron" (al menos 1 entreno terminado) y "sin_entreno" (nunca terminó uno).
 // - Fuera: staff, testers, cortesías o meses gratis vigentes (incluye condominios), quien ya pagó, quien tiene un cobro en
 //   curso (programado, cobrando, pendiente), quien se dio de baja de los correos y quien ya recibió esta campaña.
 // - La oferta dura OFFER_DAYS desde el envío: el primer cobro mensual va al 50 % (promoFor con offer en trial.ts).
-import { CARD_REQUIRED_FROM } from "./card-required";
+import { PAY_NOW_FROM } from "./card-required";
 import { DAY_MS } from "./trial";
 
 export const CAMPAIGN = "campana_50_actuales" as const;
@@ -28,9 +29,9 @@ export type CampaignInput = {
 };
 
 /** Segmento de la cuenta, o null si no recibe la campaña. */
-export function campaignSegment(i: CampaignInput, cardRequiredFrom = CARD_REQUIRED_FROM): CampaignSegment | null {
+export function campaignSegment(i: CampaignInput, before = PAY_NOW_FROM): CampaignSegment | null {
   const c = Date.parse(i.createdAt ?? "");
-  if (!Number.isFinite(c) || c >= Date.parse(cardRequiredFrom)) return null;
+  if (!Number.isFinite(c) || c >= Date.parse(before)) return null;
   if (i.staff || i.tester || i.comp || i.paid || i.chargeInFlight || !i.emailReminders || i.alreadySent) return null;
   return i.workouts > 0 ? "entrenaron" : "sin_entreno";
 }

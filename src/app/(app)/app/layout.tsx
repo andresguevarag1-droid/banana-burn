@@ -28,6 +28,7 @@ import { deliverTesterNotices, getMyTester } from "@/lib/testers-server";
 import { AddCardBanner, CondoCardBanner, FailedBanner, ProcessingBanner, ScheduledBanner } from "@/components/card-banner";
 import { pendingCardCondo } from "@/lib/condos-server";
 import { adminClient } from "@/lib/supabase/admin";
+import { firstMonthHalf } from "@/lib/trial-billing";
 import { bannerFor } from "@/lib/trial";
 import { hoyCardBanner } from "@/lib/card-ask";
 import { FIRST_WORKOUT_PATH, HideOnPath } from "@/components/hide-on-path";
@@ -105,6 +106,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // 0066: residente de un condominio con tarjeta sin tarjeta todavía. Su aviso va antes de los de prueba (no de un cobro
   // en curso o rechazado). Antes del primer entreno, solo si ya se le terminó la prueba.
   const adminDb = v.demo ? null : adminClient();
+  // Solo con el muro a la vista: el precio del primer mes que de verdad se le cobraría.
+  const halfFirst = locked && ent.status !== "past_due" && await firstMonthHalf(adminDb, v.id);
   const condoPending = adminDb && !cs && banner !== "failed" && banner !== "processing" ? await pendingCardCondo(adminDb, v.id).catch(() => null) : null;
   const condoBanner = condoPending && (!firstRun || !condoPending.tryUntil) ? condoPending : null;
   // #280: del día 1 al 6 sin tarjeta, Hoy tiene su banner con los días que quedan; ahí no se repite el aviso de la prueba.
@@ -144,7 +147,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           : banner === "trial" && trial ? <HideOnPath path={FIRST_WORKOUT_PATH}><HideOnPath path={hoyAsk ? "/app" : ""}><TrialBanner daysLeft={trial.daysLeft} charge={charge && (charge.phase === "programado" || charge.phase === "cancelado") ? { amount: charge.amount, canceled: charge.phase === "cancelado" } : null} /></HideOnPath></HideOnPath>
           : recovery ? <RecoveryNotice account={v.id} />
           : null}
-        <PlanGate locked={locked} pastDue={ent.status === "past_due"} noTrial={payNowFor(newsState.createdAt)} trialEndedOn={ent.locked && ent.trialEndsAt ? fmtDay(ent.trialEndsAt, v.tz) : null} cardStep={cardStep} chargePhase={charge?.phase ?? null}>{children}</PlanGate>
+        <PlanGate firstMonthHalf={halfFirst} locked={locked} pastDue={ent.status === "past_due"} noTrial={payNowFor(newsState.createdAt)} trialEndedOn={ent.locked && ent.trialEndsAt ? fmtDay(ent.trialEndsAt, v.tz) : null} cardStep={cardStep} chargePhase={charge?.phase ?? null}>{children}</PlanGate>
       </main>
       </GuideProvider>
     </div>

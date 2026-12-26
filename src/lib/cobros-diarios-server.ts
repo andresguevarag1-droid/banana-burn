@@ -12,7 +12,7 @@ import { aliasOf, buildResumen, resumenEmail, resumenKey, upcomingWindow, type C
 /** Buzón que recibe el resumen diario de cobros. */
 export const RESUMEN_TO = "hola@bananaburn.app";
 
-const proc = (p: string | null | undefined): Processor => (p === "tilopay" ? "tilopay" : "onvo");
+const proc = (p: string | null | undefined): Processor => (p === "stripe" || p === "tilopay" ? p : "onvo");
 /** Solo las suscripciones que cobra un procesador: las de condominio, regaladas o de prueba no se renuevan con tarjeta. */
 const PROCESSORS = Object.keys(FEES) as Processor[];
 

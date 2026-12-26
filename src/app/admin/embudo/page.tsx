@@ -112,7 +112,7 @@ export default async function Embudo({ searchParams }: { searchParams: Promise<P
     <div className="space-y-6">
       <PageHeader title="Embudo de plata" desc="Cuentas nuevas por semana de registro (lunes a domingo, hora de Costa Rica), sin staff ni testers, y cuántas llegan a cada paso hasta pagar. Solo cantidades. Sirve para decidir cada semana dónde poner el presupuesto de anuncios.">
         <Link href="/admin/embudo/campana-pregunta" className={btnGhost}>Correo: ¿Qué te faltó?</Link>
-        <Link href="/admin/embudo/campana-50" className={btnGhost}>Campaña 50 % cuentas actuales</Link>
+        <Link href="/admin/embudo/campana-50" className={btnGhost}>Campaña: vuelve a entrenar</Link>
       </PageHeader>
       {v.demo && <DemoNotice what="el embudo" />}
       {!v.demo && !rows && <Notice tone="warn" title="Sin dato">No se pudieron leer las cuentas nuevas o los testers. Revisa la conexión con la base (SUPABASE_SERVICE_ROLE_KEY en Vercel, la revisa Andrés).</Notice>}
@@ -210,7 +210,7 @@ export default async function Embudo({ searchParams }: { searchParams: Promise<P
       </section>
 
       <section aria-labelledby="tabla" className="space-y-2.5">
-        <SectionHeading id="tabla" title="Últimas 8 semanas" desc="Cantidad y % sobre los registrados de cada semana. Pagaron: cobro de la prueba aprobado o suscripción vigente pagada. Ingreso neto: primer pago sin IVA (13 %) ni comisión (ONVO 3.9 % + $0.35, Tilopay 4.25 % + $0.35)." />
+        <SectionHeading id="tabla" title="Últimas 8 semanas" desc="Cantidad y % sobre los registrados de cada semana. Pagaron: cobro de la prueba aprobado o suscripción vigente pagada. Ingreso neto: primer pago sin IVA (13 %) ni comisión (ONVO 3.9 % + $0.35, Tilopay 4.25 % + $0.35, Stripe 4.4 % + $0.30)." />
         {!table ? (
           <div className={`${panel} p-4`}><NoData /></div>
         ) : (

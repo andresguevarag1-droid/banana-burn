@@ -1,4 +1,5 @@
 "use client";
+import { promoPrice } from "@/lib/trial";
 import { PROMO_PCT } from "@/lib/trial";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -64,7 +65,7 @@ const guarantees = (trial: readonly [string, string]) => [
  * Planes con el anual anclado. `recommended` decide qué plan va destacado (por defecto el completo;
  * el muro de planes lo elige según el uso de la prueba). `loggedIn` evita leer la sesión cuando ya se sabe.
  */
-export function Pricing({ initialBilling = "anual", recommended = "completo", loggedIn: known, reason, trialGuarantee, trialLabel, compact = false }: { /** 15 dic: la portada abre en mensual (la meta es el plan mensual). */ initialBilling?: Billing; compact?: boolean; trialLabel?: string; recommended?: PlanId; loggedIn?: boolean; reason?: string; trialGuarantee?: readonly [string, string] } = {}) {
+export function Pricing({ initialBilling = "anual", recommended = "completo", loggedIn: known, reason, trialGuarantee, trialLabel, compact = false, firstMonthHalf = false }: { firstMonthHalf?: boolean; /** 15 dic: la portada abre en mensual (la meta es el plan mensual). */ initialBilling?: Billing; compact?: boolean; trialLabel?: string; recommended?: PlanId; loggedIn?: boolean; reason?: string; trialGuarantee?: readonly [string, string] } = {}) {
   const [b, setB] = useState<Billing>(initialBilling);
   const loggedIn = useLoggedIn(known);
   const checkout = useCheckout();
@@ -95,11 +96,11 @@ export function Pricing({ initialBilling = "anual", recommended = "completo", lo
               <h3 className={`text-lg font-extrabold ${hot ? "text-banana" : "text-ink"}`}>{p.name}</h3>
               <p className={`text-sm ${hot ? "text-white/75" : "text-muted"}`}>{hot && reason ? reason : p.tagline}</p>
               <p className={`${compact ? "mt-2" : "mt-5"} flex flex-wrap items-baseline gap-x-2 gap-y-1`}>
-                <span className={`text-5xl font-extrabold tracking-tight tabular-nums ${hot ? "" : "text-ink"}`}>{money(annual ? p.price.anual : p.price.mes)}</span>
-                <span className={hot ? "text-white/75" : "text-muted"}>{annual ? "al año" : "al mes"}</span>
+                <span className={`text-5xl font-extrabold tracking-tight tabular-nums ${hot ? "" : "text-ink"}`}>{money(annual ? p.price.anual : firstMonthHalf ? promoPrice(p.id) : p.price.mes)}</span>
+                <span className={hot ? "text-white/75" : "text-muted"}>{annual ? "al año" : firstMonthHalf ? "tu primer mes" : "al mes"}</span>
               </p>
               <p className={`mt-2 min-h-10 text-sm font-semibold tabular-nums text-pretty ${annual ? (hot ? "text-banana" : "text-peel") : hot ? "text-white/75" : "text-muted"}`}>
-                {annual ? `Un solo pago al año. Ahorras ${money(saved)} frente a ${money(p.price.mes)} al mes. ${ANNUAL_SEASON_NOTE}.` : "Sin permanencia. Cancela cuando quieras."}
+                {annual ? `Un solo pago al año. Ahorras ${money(saved)} frente a ${money(p.price.mes)} al mes. ${ANNUAL_SEASON_NOTE}.` : firstMonthHalf ? `Desde el segundo mes, ${money(p.price.mes)} al mes. Cancela cuando quieras.` : "Sin permanencia. Cancela cuando quieras."}
               </p>
               <PlanCta plan={p.id} billing={b} name={p.name} hot={hot} loggedIn={loggedIn} checkout={checkout} trialLabel={trialLabel} />
               {compact && <details className="mt-3 text-sm"><summary className="min-h-11 cursor-pointer py-3 font-semibold">Ver qué incluye</summary><PlanFeatures p={p} hot={hot} /></details>}

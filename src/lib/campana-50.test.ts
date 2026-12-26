@@ -10,8 +10,8 @@ describe("segmentos", () => {
     expect(campaignSegment({ ...base, workouts: 2 })).toBe("entrenaron");
     expect(campaignSegment(base)).toBe("sin_entreno");
   });
-  it("solo cuentas creadas antes de la tarjeta obligatoria", () => {
-    expect(campaignSegment({ ...base, createdAt: "2026-11-23T06:00:00.000Z" })).toBeNull();
+  it("solo cuentas creadas antes del pago desde el día 1", () => {
+    expect(campaignSegment({ ...base, createdAt: "2026-12-01T06:00:00.000Z" })).toBeNull();
     expect(campaignSegment({ ...base, createdAt: null })).toBeNull();
   });
   it.each(["staff", "tester", "comp", "paid", "chargeInFlight", "alreadySent"] as const)("fuera: %s", (k) => {
@@ -88,7 +88,7 @@ beforeEach(() => {
       { id: "u1", created_at: OLD, role: "free", plan: "free" },
       { id: "u2", created_at: OLD, role: "free", plan: "free" },
       { id: "u3", created_at: OLD, role: "admin", plan: "free" },
-      { id: "u4", created_at: "2026-11-23T08:00:00.000Z", role: "free", plan: "free" },
+      { id: "u4", created_at: "2026-12-01T08:00:00.000Z", role: "free", plan: "free" },
       { id: "u5", created_at: OLD, role: "free", plan: "free" },
       { id: "u6", created_at: OLD, role: "free", plan: "free" },
     ],
@@ -110,7 +110,7 @@ describe("envío por tandas", () => {
     const r = await sendCampaignBatch(db as never, now, { pauseMs: 0 });
     expect(r).toMatchObject({ claimed: 2, emailed: 2, failed: 0, left: 0 });
     expect(sent.map((s) => s.key).sort()).toEqual(["campana_50_actuales/u1", "campana_50_actuales/u2"]);
-    expect(sent.find((s) => s.to.startsWith("u1"))?.subject).toBe("Tu primer mes a mitad de precio");
+    expect(sent.find((s) => s.to.startsWith("u1"))?.subject).toBe("Tus entrenos siguen guardados");
     expect(sent.find((s) => s.to.startsWith("u2"))?.subject).toBe("Tu primer entreno dura 12 min");
     expect(tables.promo_offers.map((o) => o.user_id).sort()).toEqual(["u1", "u2"]);
     expect(tables.promo_offers[0].expires_at).toBe(offerExpiry(now));
@@ -128,8 +128,17 @@ describe("correo en inglés", () => {
   it("sin restos en español", async () => {
     const { campana50 } = await import("./email/templates");
     for (const segment of ["entrenaron", "sin_entreno"] as const) {
-      const m = campana50({ segment, progress: { workouts: 2, sets: 12, kg: 900 }, unsubscribe: "https://x", offerDays: 14, locale: "en-US" });
-      expect(m.text).not.toMatch(/\b(cuesta|entreno|primer mes|Recibes)\b/);
+      const m = campana50({ segment, progress: { workouts: 2, sets: 12, kg: 900 }, unsubscribe: "https://x", locale: "en-US" });
+      expect(m.text.replace(/plan=entreno/g, "")).not.toMatch(/\b(cuesta|entreno|primer mes|Recibes)\b/);
     }
   });
+});
+
+it("el correo dice el precio real, sin fecha límite, y abre el pago de Entreno", async () => {
+  const { campana50 } = await import("./email/templates");
+  for (const segment of ["entrenaron", "sin_entreno"] as const) {
+    const m = campana50({ segment, progress: { workouts: 1, sets: 9, kg: 0 }, unsubscribe: "https://x" });
+    for (const x of ["$4.99 (USD)", "$9.99 al mes", "100 %", "/pago/checkout?plan=entreno&pago=mes&e=campana_50_actuales"]) expect(m.text).toContain(x);
+    expect(m.text).not.toMatch(/vale \d+ días|oferta|último/i);
+  }
 });

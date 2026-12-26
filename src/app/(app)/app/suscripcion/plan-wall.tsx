@@ -39,7 +39,7 @@ async function loadUsage(): Promise<TrialUsage | null> {
  * El acceso real lo valida el servidor: el middleware no ejecuta las secciones pagadas sin acceso (access-gate.ts), las acciones
  * piden `ent.app` y la base lo repite con RLS (has_app_access). Esto es la pantalla.
  */
-export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase = null, noTrial = false, pastDue = false, children }: { locked: boolean; /** #357: la renovación no pasó: sin acceso hasta pagar. */ pastDue?: boolean; trialEndedOn: string | null; cardStep?: CardStep; chargePhase?: ChargePhase | null; /** #357: cuenta del pago desde el día 1 (sin prueba): por ejemplo, después de pedir la garantía. */ noTrial?: boolean; children: React.ReactNode }) {
+export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase = null, noTrial = false, pastDue = false, firstMonthHalf = false, children }: { /** Si paga hoy el mensual, su primer mes va al 50 %. */ firstMonthHalf?: boolean; locked: boolean; /** #357: la renovación no pasó: sin acceso hasta pagar. */ pastDue?: boolean; trialEndedOn: string | null; cardStep?: CardStep; chargePhase?: ChargePhase | null; /** #357: cuenta del pago desde el día 1 (sin prueba): por ejemplo, después de pedir la garantía. */ noTrial?: boolean; children: React.ReactNode }) {
   const path = usePathname();
   const show = locked && !isAlwaysOpen(path);
   const [usage, setUsage] = useState<TrialUsage | null>(null);
@@ -83,7 +83,7 @@ export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase 
           <p className="mt-3 text-xs text-muted">O paga con otra tarjeta eligiendo un plan aquí abajo.</p>
         </div>
       )}
-      <Pricing compact recommended={rec} loggedIn reason={reason} />
+      <Pricing compact initialBilling={firstMonthHalf ? "mes" : "anual"} firstMonthHalf={firstMonthHalf} recommended={rec} loggedIn reason={reason} />
       <p className="text-center text-sm text-muted">Banana Shield para GLP-1: No sustituye la indicación de tu médico.</p>
       <div className="flex flex-col items-center gap-1">
         <Link href="/app/suscripcion" data-cta="wall-mi-plan" className="tap inline-flex items-center text-sm font-semibold text-muted underline underline-offset-4 hover:text-ink">Ver mi plan y pagos</Link>

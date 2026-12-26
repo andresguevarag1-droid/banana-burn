@@ -1,4 +1,5 @@
 "use client";
+import { promoPrice } from "@/lib/trial";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowCounterClockwise, ArrowRight, CircleNotch, Lock, Scroll } from "@/components/icons";
@@ -15,7 +16,7 @@ const label = (id: PlanId, b: Billing) => `${planOf(id).name}, ${b === "anual" ?
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("es-419", { day: "numeric", month: "long" }) : null);
 const REASONS = ["Es muy caro para mí", "No lo estoy usando", "No veo resultados", "Problemas técnicos", "Otro motivo"];
 
-export function SubscriptionManager({ current, intent, payments, demo }: { current: Current; intent: CheckoutIntent | null; payments: boolean; demo: boolean }) {
+export function SubscriptionManager({ current, intent, payments, demo, firstMonthHalf = false }: { /** Si paga hoy el mensual, su primer mes va al 50 %. */ firstMonthHalf?: boolean; current: Current; intent: CheckoutIntent | null; payments: boolean; demo: boolean }) {
   const checkout = useCheckout();
   // Un plan sin periodicidad (cortesía, equipo o asignado a mano) cuenta como "actual" en mensual y anual.
   const isCurrent = (p: PlanId, b: Billing) => current.plan === p && (current.billing === b || current.billing === null) && current.status !== "canceling";
@@ -44,7 +45,7 @@ export function SubscriptionManager({ current, intent, payments, demo }: { curre
       {showIntent && (
         <section className="rounded-[1.5rem] bg-ink text-white p-5 sm:p-6 shadow-lift" aria-labelledby="intent-title">
           <h2 id="intent-title" className="text-xl font-extrabold">Estás a un paso: {label(intent.plan, intent.billing)}</h2>
-          <p className="text-white/70"><b className="text-white tabular-nums">{usd(planOf(intent.plan).price[intent.billing])}</b> {intent.billing === "anual" ? "/año" : "/mes"}. Cancela cuando quieras.</p>
+          <p className="text-white/70"><b className="text-white tabular-nums">{firstMonthHalf && intent.billing === "mes" ? money(promoPrice(intent.plan)) : usd(planOf(intent.plan).price[intent.billing])}</b> {intent.billing === "anual" ? "/año" : firstMonthHalf ? `tu primer mes, luego ${usd(planOf(intent.plan).price.mes)} al mes` : "/mes"}. Cancela cuando quieras.</p>
           {paid && <p className="mt-2 text-sm text-white/70">Reemplaza tu plan actual en cuanto se confirme el pago (sin prorrateo).</p>}
           <button type="button" disabled={disabled} onClick={() => choose(intent.plan, intent.billing)} data-cta="manager-intent" className="btn-banana mt-4 w-full h-13" aria-busy={checkout.busy === `${intent.plan}.${intent.billing}`}>
             {checkout.busy === `${intent.plan}.${intent.billing}` ? <><CircleNotch weight="bold" className="size-5 animate-spin" />Preparando tu pago…</> : <>Continuar al pago<ArrowRight weight="bold" className="size-5" /></>}
@@ -93,7 +94,7 @@ export function SubscriptionManager({ current, intent, payments, demo }: { curre
                     {b === "anual" && !up && !down && !hot && <span className="chip h-6 bg-banana-soft text-banana-ink">−{annualSavingPct(p)} %</span>}
                   </span>
                   <span className="mt-1 flex items-center justify-between gap-2 text-sm text-muted">
-                    <span>{b === "anual" ? "Anual" : "Mensual"}: <b className="text-ink tabular-nums">{usd(p.price[b])}</b>{b === "anual" ? "/año" : "/mes"}{b === "anual" && <span className="block text-xs tabular-nums">Un solo pago al año: ahorras {money(annualSaving(p))} frente al mensual</span>}</span>
+                    <span>{b === "anual" ? "Anual" : "Mensual"}: <b className="text-ink tabular-nums">{firstMonthHalf && b === "mes" ? money(promoPrice(p.id)) : usd(p.price[b])}</b>{b === "anual" ? "/año" : firstMonthHalf ? ` tu primer mes, luego ${usd(p.price.mes)}` : "/mes"}{b === "anual" && <span className="block text-xs tabular-nums">Un solo pago al año: ahorras {money(annualSaving(p))} frente al mensual</span>}</span>
                     {checkout.busy === key ? <CircleNotch weight="bold" className="size-4 shrink-0 animate-spin" /> : <ArrowRight weight="bold" className="size-4 shrink-0" />}
                   </span>
                 </button>
