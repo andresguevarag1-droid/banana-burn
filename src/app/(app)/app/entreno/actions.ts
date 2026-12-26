@@ -51,18 +51,32 @@ async function save(input: Finished): Promise<SaveResult> {
   const day = todayFor(v, new Date(t.started)).iso;
   const rows = (workoutId: string | number) => w.exercises.flatMap((e) => e.sets.map((s, i) => ({ workout_id: workoutId, user_id: v.id, exercise: e.id, set_no: i + 1, kg: s.kg, reps: s.reps, rir: s.rir })));
 
+  // Ya está en el historial: el respaldo del entreno en curso (0086) sobra. Si falla, lo borra el cron.
+  const dropDraft = async () => { if (t.clientStart) await sb.from("workout_drafts").delete().eq("user_id", v.id).eq("template", w.template).eq("started_at", t.startIso).then(() => null, () => null); };
+
   // Doble envío: mismo usuario, plantilla y hora de inicio. Si quedó sin series (falla a medias), se completan ahora.
   if (t.clientStart) {
     const { data: dup, error: dupErr } = await sb.from("workouts").select("id,xp").eq("user_id", v.id).eq("template", w.template).eq("started_at", t.startIso).limit(1).maybeSingle();
     if (dupErr) return { ok: false, error: SAVE_FAILED };
     if (dup) {
-      const { count } = await sb.from("workout_sets").select("id", { count: "exact", head: true }).eq("workout_id", dup.id);
-      const pending = rows(dup.id);
-      if (!count && pending.length) {
+      // Llegó antes con menos series (se guardó a medias o lo guardó el cron) y ahora trae más: se completan las que faltan.
+      const { data: have, error: haveErr } = await sb.from("workout_sets").select("exercise,set_no").eq("workout_id", dup.id).limit(400);
+      if (haveErr) return { ok: false, error: SAVE_FAILED };
+      const known = new Set(((have ?? []) as { exercise: string; set_no: number }[]).map((x) => `${x.exercise}|${x.set_no}`));
+      const pending = rows(dup.id).filter((x) => !known.has(`${x.exercise}|${x.set_no}`));
+      if (pending.length) {
         const r = await sb.from("workout_sets").insert(pending);
         if (r.error) return { ok: false, error: SAVE_FAILED };
+        if (known.size) {
+          const all = known.size + pending.length, was = Number(dup.xp ?? 0);
+          const full = workoutXp({ doneSets: all, totalSets: Math.max(all, Math.min(w.total ?? all, 60)), prs: 0, seconds: t.seconds }).xp;
+          const more = was > 0 ? Math.max(0, full - was) : 0; // xp 0 = repetido el mismo día: no suma
+          await sb.from("workouts").update({ finished_at: new Date(t.finished).toISOString(), ...(more ? { xp: was + more } : {}) }).eq("id", dup.id).eq("user_id", v.id);
+          if (more) await sb.from("xp_events").insert({ user_id: v.id, kind: "workout", xp: more });
+        }
         revalidatePath("/app", "layout");
       }
+      await dropDraft();
       return { ok: true, already: true, xp: Number(dup.xp ?? 0), prNames: [] };
     }
   }
@@ -94,6 +108,7 @@ async function save(input: Finished): Promise<SaveResult> {
       return { ok: false, error: SAVE_FAILED };
     }
   }
+  await dropDraft();
   // Lo que sigue es extra (XP, publicación, retos): si falla, el entreno ya quedó guardado y no se reporta como error.
   if (!repeat) {
     const prXp = calc.prs * 50;

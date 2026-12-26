@@ -73,6 +73,7 @@ export const PLAYER: Record<string, string> = {
   "Esfuerzo de la última serie": "Effort on your last set", "¿Cómo se sintió la última serie?": "How did your last set feel?", "Opcional.": "Optional.",
   "Con esto ajusto el peso de la próxima vez.": "I'll use this to adjust your weight next time.", "Diversión del entreno": "How fun the workout was",
   "¿Qué tan divertido estuvo?": "How fun was it?", "Opcional. Si se pone aburrido, metemos más variedad y retos.": "Optional. If it gets boring, we add more variety and challenges.",
+  "Sigues donde quedaste: {done} de {total} series": "Right where you left off: {done} of {total} sets",
   "Salir sin guardar": "Leave without saving", "Reintentar ahora": "Retry now", "Guardando…": "Saving…", "Salir: se sube solo al volver la señal": "Leave: it uploads when you're back online",
   "Guardar y celebrar": "Save and celebrate", "Guardar entreno": "Save workout",
   // Reproductor

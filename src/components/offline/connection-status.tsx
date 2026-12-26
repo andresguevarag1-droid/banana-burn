@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { CloudArrowUp, WifiSlash, CheckCircle } from "@/components/icons";
 import { isNativeApp } from "@/lib/platform";
-import { OUTBOX_EVENT, flushWorkouts, pendingWorkouts, type OutboxEvent } from "./outbox";
+import { OUTBOX_EVENT, flushWorkouts, pendingWorkouts, rescueStale, type OutboxEvent } from "./outbox";
 
 type State = { kind: "offline" } | { kind: "syncing"; n: number } | { kind: "synced"; n: number } | null;
 
@@ -35,6 +35,7 @@ export function ConnectionStatus() {
     let hide: ReturnType<typeof setTimeout> | undefined;
     async function sync() {
       if (busy.current || !navigator.onLine) return;
+      rescueStale();
       const n = pendingWorkouts().length;
       if (!n) return;
       busy.current = true;

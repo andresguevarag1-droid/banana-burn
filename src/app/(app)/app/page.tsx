@@ -59,7 +59,8 @@ import { FIRST_DAY_CARD_MIN_DAY, isFirstDay, isSecondDay } from "@/lib/hoy-first
 import { isStaff } from "@/lib/admin-perms";
 import { CoachPrompt } from "@/components/coach-prompt";
 import { inCoachPromptWindow, showHoyCoachPrompt } from "@/lib/coach-prompt";
-import { FirstPartialCard } from "@/components/hoy/first-partial-card";
+import { ResumeWorkout } from "@/components/hoy/resume-workout";
+import { loadDrafts } from "@/lib/entreno-en-curso-server";
 import { ReminderPrompt } from "@/components/hoy/reminder-prompt";
 import { getNotificationPrefs } from "@/app/actions/notifications";
 import { DEFAULT_PREFS } from "@/lib/notify";
@@ -89,7 +90,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ te
   const noticeDemo = v.demo && sp.demo ? demoCardState(sp.demo) : null;
   const noticeEnt = noticeDemo ? { ...ent, ...noticeDemo, access: "trial" as const } : ent;
   const d = dashboard(a);
-  const g = await getDaily(v, a.startWeight, a.currentWeight);
+  const [g, drafts] = await Promise.all([getDaily(v, a.startWeight, a.currentWeight), loadDrafts(v)]);
   const eaten = sumMeals(meals.today);
   const px = d.program?.meta.experience ?? null;
   const [ch, checks, paused] = await Promise.all([
@@ -164,6 +165,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ te
     <div className="space-y-5 animate-enter">
       <FunnelTracker view="hoy_view" props={{ first, trained_today: g.trainedToday }} />
       {header}
+      <ResumeWorkout drafts={drafts} />
       {hero}
       <HoyCardBanner ent={noticeEnt} locale={locale} />
       <TrialCardNotice ent={noticeEnt} tz={v.tz} screen="hoy" minDay={FIRST_DAY_CARD_MIN_DAY} locale={locale} />
@@ -193,11 +195,13 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ te
     <div className="space-y-5 animate-enter">
       <FunnelTracker view="hoy_view" props={{ first, trained_today: g.trainedToday }} />
       {header}
-      {/* Primer entreno guardado a medias (#246): si salió antes del cierre, lo ve aquí con la oferta y el coach. */}
-      <FirstPartialCard offer={canActivatePlan(noticeEnt) ? v.id : undefined} coach={coach.id === "banana" ? null : coach}
-        coachPrompt={learnState.coachMessages === 0 && inCoachPromptWindow({ registeredAt: a.createdAt, now: new Date(), demo: v.demo }) ? { home: a.equipment === "casa" || a.equipment === "ninguno" } : null} />
+      {/* Salió sin terminar (WhatsApp, sin batería, otro navegador): lo primero es seguir donde quedó. */}
+      <ResumeWorkout drafts={drafts} />
 
       <PageTour tour="hoy" steps={tourSteps} serverKeys={learnState.keys} />
+      {drafts.length > 0 && learnState.keys.includes(TOUR_KEYS.hoy) && <PageTour tour="seguir" serverKeys={learnState.keys} steps={[
+        { target: "hoy-seguir", title: tx("Tu entreno te espera"), body: tx("Si sales sin terminar, aquí lo encuentras tal como lo dejaste. También puedes guardar solo lo que hiciste.") },
+      ]} />}
       {rest && learnState.keys.includes(TOUR_KEYS.hoy) && <PageTour tour="descanso" serverKeys={learnState.keys} steps={[
         { target: "hoy-para-hoy", title: tx("Tu día de descanso"), body: tx("Coach Banana te dice qué hacer hoy para recuperarte, con tus pasos y lo que entrenaste ayer.") },
         ...(rest.advance ? [{ target: "hoy-adelantar", title: tx("¿Con ganas de entrenar?"), body: tx("Puedes adelantar tu próxima sesión: tu semana se corre un día y te dice qué día te queda libre.") }] : []),

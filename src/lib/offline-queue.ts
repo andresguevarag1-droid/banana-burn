@@ -7,8 +7,10 @@ export type KV = { get(k: string): string | null; set(k: string, v: string): voi
 export const OUTBOX_KEY = "bb.outbox.workouts.v1";
 /** Tope de entrenos guardados sin señal (los más viejos salen primero). */
 export const OUTBOX_MAX = 20;
-/** Respuestas de error del servidor (no de red) antes de dejar de insistir con un entreno. */
+/** Respuestas de error del servidor (no de red) antes de dejar de insistir con un entreno que ya es viejo. */
 export const OUTBOX_MAX_TRIES = 6;
+/** Un entreno nunca se bota antes de estos días, aunque el servidor lo rechace (sesión vencida, plan pausado): puede entrar después. */
+export const OUTBOX_KEEP_MS = 30 * 86_400_000;
 
 /** Un entreno se reconoce por plantilla + hora de inicio (lo mismo que usa el servidor para el doble envío). */
 export const outboxId = (p: { template: string; startedAt: string }) => `${p.template}|${p.startedAt}`;
@@ -38,13 +40,13 @@ export function dropOutbox<P>(kv: KV, id: string): Outbox<P>[] {
   return list;
 }
 
-/** El servidor respondió con error: cuenta un intento; al llegar al tope deja de insistir. Devuelve si sigue pendiente. */
-export function failOutbox<P>(kv: KV, id: string): boolean {
+/** El servidor respondió con error: cuenta un intento; al llegar al tope, y si ya pasaron 30 días, deja de insistir. Devuelve si sigue pendiente. */
+export function failOutbox<P>(kv: KV, id: string, now = Date.now()): boolean {
   const list = readOutbox<P>(kv);
   const it = list.find((x) => x.id === id);
   if (!it) return false;
   it.tries += 1;
-  const keep = it.tries < OUTBOX_MAX_TRIES;
+  const keep = it.tries < OUTBOX_MAX_TRIES || now - it.at < OUTBOX_KEEP_MS;
   write(kv, keep ? list : list.filter((x) => x.id !== id));
   return keep;
 }

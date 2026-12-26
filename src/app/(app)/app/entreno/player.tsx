@@ -44,8 +44,8 @@ import { OUTBOX_EVENT, queueWorkout, sendQueued, type OutboxEvent } from "@/comp
 import { useOnline } from "@/components/offline/connection-status";
 import { outboxId } from "@/lib/offline-queue";
 import { track } from "@/components/analytics";
-import { HIDDEN_SAVE_MS, hiddenLongEnough, partialSaver, shouldAutoSave } from "./leave";
-import { clearFirstPartial, markFirstPartial } from "@/lib/first-partial";
+import { shouldAutoSave } from "./leave";
+import { IDLE_MS, lastTouch, localDrafts, newest, type Draft } from "@/lib/entreno-en-curso";
 import { showsTestimonialCard } from "@/lib/testimonials";
 import { hookLine } from "@/lib/engine";
 import { DEFAULT_VOICE, effortHints, rxBadge, strengthCue, tempoText, type Voice } from "@/lib/voice";
@@ -93,9 +93,11 @@ const rowsFor = (e: PlayerExercise, L: Lang = ES_LANG): Row[] => {
 };
 const cleared = (s: Row): Row => ({ kg: s.kg, reps: s.reps, done: false, easy: false });
 
-export function Player({ week = null, firstSession = false, firstOffer, firstSetAsk = false, condoNudge, askTestimonial = false, coachPrompt = null, variant, nutritionUpsell, template, title, icon, cardio, options, dateKey, mode = "normal", doneToday = false, repeat = false, gam, preswap, voice = DEFAULT_VOICE, hook, mins, coach = null, ballast = true, intro: introText }: {
+export function Player({ drafts, week = null, firstSession = false, firstOffer, firstSetAsk = false, condoNudge, askTestimonial = false, coachPrompt = null, variant, nutritionUpsell, template, title, icon, cardio, options, dateKey, mode = "normal", doneToday = false, repeat = false, gam, preswap, voice = DEFAULT_VOICE, hook, mins, coach = null, ballast = true, intro: introText }: {
   /** Presentación propia de la sesión (la coach del programa); manda sobre el gancho del motor. */
   intro?: string;
+  /** Entrenos sin terminar de la nube (0086): se retoman aunque este navegador no los tenga. */
+  drafts?: Draft[];
   /** Invitación autorizada en servidor, solo para el cierre guardado. */
   firstSession?: boolean;
   /** Primer entreno de una cuenta en prueba sin tarjeta (#199): id de la cuenta para la oferta del resumen. */
@@ -181,7 +183,8 @@ export function Player({ week = null, firstSession = false, firstOffer, firstSet
   const [restored, setRestored] = useState(false);
   const [iv, setIv] = useState<Iv>({ phase: "ready", end: 0, total: 0, paused: null });
   const [prefs, setPrefs] = usePrefs();
-  const loaded = useRef(false);
+  /** Lo último que se guardó en el teléfono, listo para respaldar en la nube. */
+  const draft = useRef<object | null>(null);
   const tickRef = useRef<number | null>(null);
   const ivFired = useRef(0);
   const restTarget = useRef<{ ex: number; si: number } | null>(null);
@@ -200,7 +203,17 @@ export function Player({ week = null, firstSession = false, firstOffer, firstSet
 
   // Restaurar sesión en curso (acepta el formato anterior)
   useEffect(() => {
-    const s = readSaved(store.get(key), options.length);
+    const mine = store.get<Draft["state"]>(key);
+    const cloud = drafts?.find((d) => d.key === key)?.state ?? null;
+    let raw = newest(mine, cloud);
+    // Pasó la medianoche en pleno entreno: la llave trae la fecha de ayer, pero es el mismo entreno.
+    if (!raw?.rows?.flat().some((r) => r.done)) {
+      let local: Draft[] = [];
+      try { local = localDrafts(localStorage); } catch { /* sin almacenamiento */ }
+      const prev = [...local, ...(drafts ?? [])].find((d) => d.key !== key && d.key.slice(24) === key.slice(24) && d.key < key && Date.now() - lastTouch(d.state) < IDLE_MS);
+      if (prev) { raw = prev.state; store.del(prev.key); }
+    }
+    const s = readSaved(raw, options.length);
     const started = !!s?.rows.flat().some((r) => r.done);
     // El ejercicio elegido se guarda por id: si era uno de la biblioteca que esta lista no trae, se vuelve a pedir por URL.
     if (s && started && s.choiceIds) {
@@ -221,6 +234,8 @@ export function Player({ week = null, firstSession = false, firstOffer, firstSet
       setSeen(s.ms ?? reachedMilestones(doneN, s.plan ?? s.rows.flat().length)); setPlan(s.plan ?? null);
       if (s.mode === "suave" || s.mode === "fuerte" || s.mode === "normal") setSessMode(s.mode);
       setGate(false);
+      const doneNow = s.rows.flat().filter((r) => r.done).length;
+      if (started && !preswap) setToast({ t: t("Sigues donde quedaste: {done} de {total} series", { done: doneNow, total: s.plan ?? s.rows.flat().length }), kind: "done" });
     } else if (s && savedChoice) {
       // Abierta pero sin series: se respetan los cambios de ejercicio, y las series salen del modo de hoy.
       setChoice(savedChoice);
@@ -235,13 +250,19 @@ export function Player({ week = null, firstSession = false, firstOffer, firstSet
         setToast({ t: t("Cambiado a {name}", { name: nm(options[preswap.slot][preswap.option]) }), kind: "swap" });
       }
     }
-    loaded.current = true;
     setRestored(true);
     if (!started && !store.get(TOUR_KEY) && !isIntervalPlan(options.map((o) => o[0]))) setFirstTime(true);
   }, [key, options]); // eslint-disable-line react-hooks/exhaustive-deps -- preswap se aplica solo al cargar
   useEffect(() => {
-    if (loaded.current && phase === "play" && !gate) store.set(key, { rows, idx, startedAt, choice, choiceIds: exercises.map((e) => e.id), combo, best: bestCombo, lastAt, warm: warmDone, mode: sessMode, ms: seen, ...(plan ? { plan } : {}), ...(doneToday ? { repeat: true } : {}) });
-  }, [key, rows, idx, startedAt, choice, exercises, combo, bestCombo, lastAt, warmDone, phase, sessMode, gate, doneToday, seen, plan]);
+    // `restored` (estado, no ref): nunca se escribe antes de haber leído lo guardado. Con la ref se escribía el entreno vacío
+    // un instante antes de restaurar, y si la app se cerraba justo ahí se perdía todo.
+    if (!restored || phase !== "play" || gate) return;
+    const url = `${window.location.pathname}${window.location.search}`;
+    // `tpl`, `title`, `icon`, `total` y `url`: para mostrarlo en Hoy, retomarlo o guardarlo sin abrir el reproductor.
+    const state = { rows, idx, startedAt, choice, choiceIds: exercises.map((e) => e.id), combo, best: bestCombo, lastAt, warm: warmDone, mode: sessMode, ms: seen, ...(plan ? { plan } : {}), ...(doneToday ? { repeat: true } : {}), tpl: template, title, icon, total: Math.max(plan ?? 0, rows.flat().length), url, savedAt: Date.now() };
+    store.set(key, state);
+    draft.current = state;
+  }, [restored, key, rows, idx, startedAt, choice, exercises, combo, bestCombo, lastAt, warmDone, phase, sessMode, gate, doneToday, seen, plan]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 2600); return () => clearTimeout(t); }, [toast]);
   useEffect(() => () => hush(), []);
 
@@ -573,6 +594,22 @@ export function Player({ week = null, firstSession = false, firstOffer, firstSet
     })() : { at: null, t: "", b: "" };
   useHiddenAlarm(phase === "play" ? alarm.at : null, alarm.t, alarm.b);
 
+  /* ---------- Respaldo en la nube (0086) ---------- */
+  // En cada serie marcada o corregida, y otra vez al salir (ver onHide). Sin señal queda pendiente y se manda al volver.
+  // Nunca interrumpe: el teléfono ya tiene su copia y el entreno sigue igual si esto falla.
+  const doneSig = rows.map((r) => r.map((x) => (x.done ? `${x.kg}x${x.reps}${effortOf(x) ?? ""}` : "")).join(",")).join("|") + exercises.map((e) => e.id).join();
+  const backed = useRef<string | null>(null);
+  const backup = useRef<(leaving?: boolean) => void>(() => {});
+  useEffect(() => {
+    backup.current = (leaving = false) => {
+      if (!draft.current || phase !== "play" || gate || !restored || backed.current === doneSig || (doneSets === 0 && backed.current === null)) return;
+      const body = JSON.stringify({ key, state: draft.current }), sig = doneSig;
+      if (leaving && typeof navigator.sendBeacon === "function") { navigator.sendBeacon("/api/entreno/borrador", new Blob([body], { type: "application/json" })); return; }
+      fetch("/api/entreno/borrador", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).then((r) => { if (r.ok) backed.current = sig; }).catch(() => { /* sin señal: se reintenta */ });
+    };
+  });
+  useEffect(() => { const id = setTimeout(() => backup.current(), 800); return () => clearTimeout(id); }, [doneSig, restored, online]);
+
   /* ---------- Resumen y guardado ---------- */
   // Lo que cambia la próxima vez, con los mismos números que usará el motor (prescribe) con lo que se anotó hoy.
   const nextTime = useMemo(() => exercises.flatMap((e, i) => {
@@ -594,8 +631,6 @@ export function Player({ week = null, firstSession = false, firstOffer, firstSet
   const outId = outboxId({ template, startedAt });
   const sending = useRef(false);
   const savedOnce = useRef(false);
-  /** El guardado en curso es el del primer entreno a medias (#246). */
-  const partialRef = useRef(false);
   /** El reproductor ya se desmontó (salió dentro de la app): nadie ve el cierre. */
   const gone = useRef(false);
   /** Primer entreno completo (#253): se guardó solo al llegar al resumen y las preguntas opcionales van después. */
@@ -609,7 +644,7 @@ export function Player({ week = null, firstSession = false, firstOffer, firstSet
     setSaved(res);
     setSaveMsg(res.demo ? t("Modo demo: este entreno no se guardó en la nube.") : null);
     if (!early.current) setPhase("saved");
-    if (!res.already) track("workout_saved", { first_session: firstSession, template: template.slice(0, 40), done: doneSets, total: planTotal, ...(variant ? { variant } : {}), ...(partialRef.current ? { partial: true } : {}) });
+    if (!res.already) track("workout_saved", { first_session: firstSession, template: template.slice(0, 40), done: doneSets, total: planTotal, ...(variant ? { variant } : {}) });
     learn("pp-entreno"); // Primeros pasos: primer entrenamiento hecho.
     if (gone.current) return; // salió a medias dentro de la app: el cierre lo muestra Hoy (#246)
     buzz([60, 40, 60, 40, 200]);
@@ -631,15 +666,15 @@ export function Player({ week = null, firstSession = false, firstOffer, firstSet
     coachFeedback(saved);
     setPhase("saved");
   }
-  /** Lo que se guarda: solo las series hechas. `at`: hora de fin si no pasó por el resumen (salió a medias). */
-  const finished = (at?: number) => ({
-    template, startedAt, finishedAt: new Date(endedAt ?? at ?? Date.now()).toISOString(), fun, total: planTotal, title, icon,
+  /** Lo que se guarda: solo las series hechas. */
+  const finished = () => ({
+    template, startedAt, finishedAt: new Date(endedAt ?? Date.now()).toISOString(), fun, total: planTotal, title, icon,
     exercises: exercises.map((e, i) => ({ id: e.id, sets: rows[i].filter((s) => s.done).map((s) => ({ kg: s.kg ? num(s.kg) : null, reps: num(s.reps), rir: rirOf(s) })) })).filter((e) => e.sets.length),
   });
-  function save(at?: number) {
+  function save() {
     if (pending) return; // doble toque: el botón ya está guardando
     // Primero al teléfono (bandeja de salida), luego al servidor: si se cae la señal o se cierra la app, el entreno no se pierde.
-    const item = queueWorkout(finished(at), key);
+    const item = queueWorkout(finished(), key);
     setSaveMsg(null);
     sending.current = true;
     start(async () => {
@@ -653,20 +688,6 @@ export function Player({ week = null, firstSession = false, firstOffer, firstSet
       }
       onSaved(res);
     });
-  }
-  /**
-   * Primer entreno a medias (#246): se guarda lo hecho como su primer entreno y Hoy lo celebra al volver si no vio el cierre.
-   * Al cerrar la pestaña o la app va con sendBeacon (una acción del servidor no alcanza a salir); si no llega, la bandeja del
-   * teléfono lo sube al abrir de nuevo y el servidor reconoce el doble envío por la hora de inicio.
-   */
-  function savePartial(how: "beacon" | "save") {
-    const at = Date.now();
-    partialRef.current = true;
-    try { markFirstPartial(localStorage, { title, done: doneSets, total: planTotal, mins: Math.max(1, Math.round((at - startMs) / 60_000)), at }); } catch { /* sin almacenamiento */ }
-    if (how === "save") return save(at);
-    const item = queueWorkout(finished(at), key);
-    const body = new Blob([JSON.stringify(item.payload)], { type: "application/json" });
-    if (typeof navigator.sendBeacon === "function" && navigator.sendBeacon("/api/entreno/guardar?parcial=1", body)) store.del(key);
   }
   // Si la sincronización global (al volver la señal) sube este entreno mientras sigues en el resumen, se celebra aquí.
   useEffect(() => {
@@ -686,8 +707,8 @@ export function Player({ week = null, firstSession = false, firstOffer, firstSet
 
   // Embudo del entreno (0061): abrir, primera serie, resumen, guardado y salida. La fila de workouts solo existe al guardar,
   // así que sin esto no se sabía cuántos empiezan y dónde se van.
-  const flow = useRef({ phase, doneSets, planTotal, save, savePartial, saved: false });
-  useEffect(() => { flow.current = { phase, doneSets, planTotal, save, savePartial, saved: savedOnce.current }; });
+  const flow = useRef({ phase, doneSets, planTotal, save, saved: false });
+  useEffect(() => { flow.current = { phase, doneSets, planTotal, save, saved: savedOnce.current }; });
   const tpl = template.slice(0, 40);
   useEffect(() => { trackRef.current = (n) => track(n, { template: tpl, done: flow.current.doneSets, total: flow.current.planTotal }); }, [tpl]);
   useEffect(() => {
@@ -701,52 +722,28 @@ export function Player({ week = null, firstSession = false, firstOffer, firstSet
       const l = flow.current;
       if (shouldAutoSave({ phase: l.phase, doneSets: l.doneSets, saved: savedOnce.current, sending: sending.current })) l.save();
     };
-    // Primer entreno (#246): salir en medio con al menos una serie también lo guarda, una sola vez. Desde el segundo, no.
-    const partial = partialSaver<"beacon" | "save">((how) => flow.current.savePartial(how));
-    const keepPartial = (how: "beacon" | "save") => {
-      const l = flow.current;
-      return partial({ first: firstSession, phase: l.phase, doneSets: l.doneSets, saved: savedOnce.current, sending: sending.current }, how);
-    };
-    let hidden: ReturnType<typeof setTimeout> | undefined;
     gone.current = false;
-    const leave = (how: "beacon" | "save") => {
+    // En medio del entreno, salir no lo termina (antes, en el primer entreno, 60 s en WhatsApp lo cerraban y ya no se podía
+    // seguir): queda en el teléfono y en la nube, y Hoy ofrece seguir.
+    const leave = () => {
       keep();
-      keepPartial(how);
+      backup.current(true);
       if (left) return;
       left = true;
       const l = flow.current;
       if (l.phase !== "saved" && !savedOnce.current) track("workout_leave", { template: tpl, phase: l.phase, done: l.doneSets, total: l.planTotal, seconds_on_screen: Math.round((Date.now() - opened) / 1000), ...(guided ? { guided: true } : {}) });
     };
-    let hiddenAt: number | undefined;
-    // Con la app en segundo plano más de 60 s, el primer entreno a medias se guarda; al volver se ve su cierre. El
-    // temporizador sirve en Android; iOS y la app congelan JS en el fondo, así que también se mide el tiempo al volver.
-    const onHide = () => {
-      clearTimeout(hidden);
-      if (document.visibilityState !== "hidden") {
-        if (hiddenLongEnough(hiddenAt, Date.now())) keepPartial("save");
-        hiddenAt = undefined;
-        return;
-      }
-      hiddenAt = Date.now();
-      keep();
-      hidden = setTimeout(() => { if (document.visibilityState === "hidden") keepPartial("save"); }, HIDDEN_SAVE_MS);
-    };
-    const onPageHide = () => leave("beacon");
+    // Cambiar de app (WhatsApp, una llamada, bloquear el teléfono): se respalda en ese momento, porque el sistema puede cerrar
+    // la pestaña sin avisar.
+    const onHide = () => { if (document.visibilityState === "hidden") { keep(); backup.current(true); } };
+    const onPageHide = () => leave();
     window.addEventListener("pagehide", onPageHide);
     document.addEventListener("visibilitychange", onHide);
     return () => {
-      clearTimeout(hidden); window.removeEventListener("pagehide", onPageHide); document.removeEventListener("visibilitychange", onHide);
-      gone.current = true; leave("save");
+      window.removeEventListener("pagehide", onPageHide); document.removeEventListener("visibilitychange", onHide);
+      gone.current = true; leave();
     };
   }, [tpl]); // eslint-disable-line react-hooks/exhaustive-deps -- una vez por entreno
-  // Vio el cierre del primer entreno a medias: Hoy ya no lo repite.
-  useEffect(() => {
-    if (phase !== "saved") return;
-    const seen = () => { if (document.visibilityState === "visible") try { clearFirstPartial(localStorage); } catch { /* */ } };
-    seen();
-    document.addEventListener("visibilitychange", seen);
-    return () => document.removeEventListener("visibilitychange", seen);
-  }, [phase]);
   // Vio el primer ejercicio sin series hechas (#273): con workout_open y workout_first_set dice si se va antes de verlo o
   // después. Una vez por entreno abierto, cuando ya se restauró lo guardado y pasó el aviso de "ya lo hiciste hoy".
   const viewedFirst = useRef(false);
