@@ -61,6 +61,8 @@ vi.mock("@/lib/supabase/server", async (orig) => ({ ...(await orig<object>()), g
 vi.mock("@/lib/entitlements", async (orig) => ({ ...(await orig<object>()), getEntitlements: async () => mocks.ent }));
 vi.mock("@/lib/athlete", async (orig) => ({ ...(await orig<object>()), getAthlete: async () => mocks.athlete }));
 vi.mock("@/lib/meals", () => ({ getMeals: async () => { mocks.mealsRead++; return []; }, getNutritionExtras: async () => { mocks.mealsRead++; return {}; } }));
+// El recorrido trae estilos (CSS) que vitest no procesa; en la pantalla bloqueada no se usa.
+vi.mock("@/components/primeros-pasos/page-tour", () => ({ PageTour: () => null, HowToButton: () => null }));
 vi.mock("@/lib/plans", async (orig) => ({ ...(await orig<object>()), betaLive: () => false }));
 
 const ENTRENO = { plan: "entreno", app: true, nutrition: false, trial: null, access: "subscription", status: "active" };

@@ -132,7 +132,8 @@ describe("qué no vio todavía", () => {
 });
 
 describe("aviso a quien no abre la app", () => {
-  const r = NOVEDADES[0];
+  // La más nueva con algo para todos: una versión solo para un plan no se avisa ni tapa el aviso de la anterior.
+  const r = NOVEDADES.find((x) => x.items.some((i) => (i.audience ?? "todos") === "todos"))!;
   const at = (days: number) => new Date(releaseStart(r.date) + days * 864e5);
   it("solo entre el día 3 y el 14 después de la versión", () => {
     expect(nudgeRelease(at(1))).toBeNull();

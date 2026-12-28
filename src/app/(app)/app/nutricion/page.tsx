@@ -9,6 +9,8 @@ import { getDaily } from "@/lib/daily";
 import { betaLive } from "@/lib/plans";
 import { canUpsellNutrition } from "@/lib/plan-access";
 import { NutritionUpsell } from "@/components/nutrition-upsell";
+import { HowToButton, PageTour } from "@/components/primeros-pasos/page-tour";
+import { getLearnState } from "@/lib/primeros-pasos-server";
 import { FirstTip } from "@/components/guide/first-tip";
 import { ArrowRight, BananaBunch, BrandIcon, CaretDown, CheckCircle, Egg, ForkKnife, Grains, Leaf, Lightbulb, Wine } from "@/components/icons";
 
@@ -32,11 +34,15 @@ export default async function Nutricion() {
     return <div className="mx-auto max-w-xl py-4 animate-enter"><NutritionUpsell goal={a.glp1.on || a.goalWeight < a.currentWeight ? "protein" : "strength"} /></div>;
   }
   // Todo en paralelo con el atleta: comidas, registro del día y extras no dependen de él.
-  const [d, meals, daily, extras] = await Promise.all([getAthlete(v).then(dashboard), getMeals(v), getDaily(v, 0, 0), getNutritionExtras(v)]);
+  const [d, meals, daily, extras, learn] = await Promise.all([getAthlete(v).then(dashboard), getMeals(v), getDaily(v, 0, 0), getNutritionExtras(v), getLearnState(v)]);
   const { t } = d;
   const px = d.program?.meta.experience ?? null;
   return (
     <div className="space-y-5 animate-enter">
+      <PageTour tour="comida" serverKeys={learn.keys} steps={[
+        { target: "comida-foto", title: "Foto de tu comida", body: "Toma una foto del plato y te damos una tabla con calorías, proteína, carbos y grasa. Corriges los gramos y la guardas." },
+      ]} />
+      <div className="-mb-3 flex justify-end"><HowToButton tour="comida" /></div>
       <FirstTip id="nutricion" coach={coachOf(px).id === "banana" ? null : coachOf(px)} title="Registra como comes de verdad">Busca tu comida o arma tu plato. No tiene que ser perfecto: con registrar la mayoría de tus comidas ya ves si vas bien con tus calorías y tu proteína.</FirstTip>
       <header>
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink">Comida de hoy</h1>

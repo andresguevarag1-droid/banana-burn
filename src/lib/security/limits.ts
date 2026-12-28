@@ -10,6 +10,7 @@
 import "server-only";
 import { adminClient } from "@/lib/supabase/admin";
 import { memoryRateLimit } from "@/lib/security";
+import { FOTO_LIMIT, FOTO_PER_DAY } from "@/lib/foto-comida-reglas";
 import { dbRateLimitAll, keyPart } from "@/lib/security/db-rate-limit";
 
 type Window = { sec: number; max: number };
@@ -41,6 +42,8 @@ export const RULES = {
   // ── Coach IA (además del cupo por plan de 0032 y del tope diario global de 0040)
   "coach:chat": { windows: [{ sec: MIN, max: 6 }, { sec: HOUR, max: 60 }], db: true, msg: "Estás mandando mensajes muy seguido. Espera un momento y vuelve a preguntar." },
   "coach:feedback": { windows: [{ sec: HOUR, max: 30 }], db: true, msg: SLOW },
+  // Foto de la comida: cada una tiene costo. El tope del día es parte de la oferta (FOTO_PER_DAY en foto-comida-reglas.ts).
+  "comida:foto": { windows: [{ sec: MIN, max: 3 }, { sec: DAY, max: FOTO_PER_DAY }], db: true, msg: FOTO_LIMIT },
   // ── Cuenta
   "cuenta:exportar": { windows: [{ sec: HOUR, max: 6 }, { sec: DAY, max: 20 }], db: true, msg: "Ya descargaste tus datos varias veces. Intenta en una hora." },
   "cuenta:borrar": { windows: [{ sec: HOUR, max: 5 }], db: true, msg: "Demasiados intentos. Espera una hora e intenta de nuevo." },

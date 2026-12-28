@@ -55,6 +55,16 @@ export type Release = {
 // ───────────── Historial (la más nueva primero) ─────────────
 export const NOVEDADES: Release[] = [
   {
+    id: "2026-12-28-foto-de-tu-comida",
+    date: "2026-12-28",
+    title: "Tu comida, en una foto",
+    intro: "Toma una foto del plato y recibe su tabla de nutrición, lista para corregir y guardar.",
+    items: [
+      { title: "Foto de tu comida", benefit: "Ves cada alimento con sus gramos, calorías, proteína, carbos y grasa. Si algo no cuadra, cambias los gramos y el total se ajusta. Hasta 5 fotos al día.", icon: "bowl", href: "/app/nutricion", cta: "Probar con mi plato", audience: "completo" },
+      { title: "Registra tu comida con una foto", benefit: "Con Entreno + Nutrición tomas una foto del plato y recibes sus calorías y su proteína, además de tus metas del día y recetas latinas.", icon: "bowl", href: "/app/suscripcion", cta: "Ver planes", audience: "entreno" },
+    ],
+  },
+  {
     id: "2026-12-26-entreno-siempre-guardado",
     date: "2026-12-26",
     title: "Tu entreno no se pierde",
@@ -332,8 +342,8 @@ export const NUDGE_UNTIL_DAYS = 14;
 
 /** La versión de la que toca avisar hoy (la más nueva con algo para todos), o null. */
 export function nudgeRelease(now: Date, list: Release[] = NOVEDADES): Release | null {
-  const r = list[0];
-  if (!r || !r.items.some((i) => (i.audience ?? "todos") === "todos")) return null;
+  const r = list.find((x) => x.items.some((i) => (i.audience ?? "todos") === "todos"));
+  if (!r) return null;
   const age = (now.getTime() - releaseStart(r.date)) / 864e5;
   return age >= NUDGE_AFTER_DAYS && age < NUDGE_UNTIL_DAYS ? r : null;
 }
