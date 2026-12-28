@@ -7,6 +7,7 @@ import type { ChargeView } from "@/lib/trial";
 import { CONSENT_VERSION, consentBody, type ConsentShown } from "@/lib/billing-consent";
 import { track } from "@/components/analytics";
 import type { CardAskWhere } from "@/app/api/track/event";
+import { CardBoundary } from "./card-boundary";
 import { DemoCardForm } from "./demo-card-form";
 
 const Opening = () => <p className="grid h-40 place-items-center text-sm font-semibold text-muted">Abriendo el formulario seguro…</p>;
@@ -30,7 +31,9 @@ type ConsentFix = { consent?: { promo?: boolean } };
  * cobro que ya existe). Si el servidor cobraría otro monto (p. ej. la tarjeta ya usó el 50 %), responde 409 con `promo`:
  * se vuelve a pedir el texto con ese valor y la persona toca otra vez.
  */
-export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeStart, condo, onStart, consent, where, payToday = false, stripeTrial = false }: {
+export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeStart, condo, onStart, consent, where, payToday = false, stripeTrial = false, shown: visible = true }: {
+  /** false: carga escondido detrás de otra pantalla (la persona todavía no lo ve). */
+  shown?: boolean;
   /** 0082: prueba de un socio (H2U). La tarjeta se guarda sin cobrar; el servidor ya revisó que la cuenta puede usarla. */
   stripeTrial?: boolean;
   /** #357: se cobra hoy. */
@@ -53,14 +56,17 @@ export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeStart
   const fixConsent = (j: ConsentFix) => { if (typeof j.consent?.promo === "boolean") setPromoFix(j.consent.promo); };
   // #325: tocó el formulario (una vez por pantalla).
   const started = useRef(false);
+  const paying = useRef(false);
   const startOnce = () => { if (started.current) return; started.current = true; if (where) track("card_form_start", { where }); };
 
   if (demo) return <DemoCardForm submitLabel={submitLabel} note={note} consentText={consentText} onSaved={onSaved} onStart={onStart} />;
-  const common = { choice, submitLabel, accepted, consentText, onConsentFix: fixConsent, onStart: () => { startOnce(); onStart?.(); }, onFirstInput: startOnce, beforeStart, where };
+  const common = { choice, submitLabel, accepted, consentText, onConsentFix: fixConsent, onStart: () => { paying.current = true; startOnce(); onStart?.(); }, onFirstInput: startOnce, beforeStart, where, shown: visible };
   return (
     <div className="space-y-3">
+      <CardBoundary paying={() => paying.current} onFail={() => { if (where) track("card_form_fail", { where, reason: "error" }); }}>
       {payToday && shown ? <StripePay {...common} amountMinor={shown.firstMinor} onPaid={onSaved} />
         : <StripeCardSave {...common} kind={stripeTrial ? "prueba" : "tarjeta"} condo={condo} onSaved={onSaved} />}
+      </CardBoundary>
       {note ? <div className="text-sm text-ink text-pretty">{note}</div> : null}
     </div>
   );

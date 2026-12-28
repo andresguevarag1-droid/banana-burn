@@ -192,7 +192,8 @@ describe("Tu primer minuto con Coach Banana antes de la tarjeta (20 dic 2026)", 
     expect(html).toContain("Ana, hagamos tu primer ejercicio juntos");
     expect(html).toContain("Empezar mi primer ejercicio");
     expect(html).toContain("Ahora no, ir a mi plan");
-    expect(html).not.toContain("Tu plan está listo. Empieza hoy");
+    // 27 dic 2026: la pantalla de pago ya está montada para que el formulario cargue, pero escondida y sin foco.
+    expect(html).toMatch(/data-pay-step="true" inert="" aria-hidden="true"/);
   });
   it("al volver más tarde (o sin pago hoy) va directo a la tarjeta", async () => {
     const { Wizard } = await import("@/app/bienvenida/wizard");

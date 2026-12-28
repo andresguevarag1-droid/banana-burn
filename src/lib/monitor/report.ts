@@ -139,6 +139,15 @@ export function isNoise(message: string, kind = ""): boolean {
   return NOISE.test(message) || NOISE.test(kind);
 }
 
+/**
+ * Detalle que sí puede ir al log de Vercel: solo mensajes del motor de JavaScript con una forma conocida, que nombran código
+ * ("Cannot read properties of null (reading 'x')") y nunca datos de la persona. Cualquier otro mensaje queda solo en app_errors.
+ */
+const ENGINE = /^(Cannot (read|set) propert(y|ies) of (null|undefined)( \((reading|setting) '[\w$]{1,40}'\))?|[\w$.]{1,80} is not (a function|defined|iterable|a constructor|an object)|(null|undefined) is not an object( \(evaluating '[\w$.()\[\]]{1,80}'\))?|Failed to fetch|Load failed|network error|NetworkError when attempting to fetch resource\.?)$/;
+export function engineDetail(message: string): string | null {
+  return ENGINE.test(message) ? message : null;
+}
+
 /** Huella para agrupar el mismo error (misma fuente, tipo, ruta y mensaje). Sin criptografía: corre en el navegador. */
 export function fingerprint(r: Pick<ErrorReport, "source" | "kind" | "route" | "message">): string {
   const s = `${r.source}|${r.kind}|${r.route}|${r.message.slice(0, 120)}`;
