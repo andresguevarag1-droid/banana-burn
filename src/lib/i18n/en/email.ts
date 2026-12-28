@@ -85,6 +85,11 @@ export const EMAIL: Record<string, string> = {
   "Tu primer mes cuesta {first} (USD) y después {full} al mes. Cancelas cuando quieras desde Mi plan.": "Your first month costs {first} (USD), then {full} a month. Cancel anytime from My plan.",
   "Si en los primeros {n} días ves que no es para ti, te devolvemos el 100 %.": "If it's not for you within the first {n} days, we refund 100%.",
   "Ya entrenaste con Banana Burn y tu plan sigue guardado en tu cuenta.": "You've already trained with Banana Burn and your plan is still saved in your account.",
+  "Ya arreglamos el pago de tu plan": "We fixed the payment for your plan",
+  "En noviembre quisiste empezar y tu tarjeta no se guardó.": "You tried to start in November and your card wasn't saved.",
+  "En noviembre quisiste empezar en Banana Burn, pero el registro de tu tarjeta no se completó. En ese momento lo hacíamos en una página aparte y no funcionó bien. Ya lo cambiamos: ahora pagas en la misma pantalla.":
+    "In November you tried to start with Banana Burn, but saving your card didn't go through. Back then we did it on a separate page and it didn't work well. We changed that: now you pay on the same screen.",
+  "También cambió algo: ahora pagas desde el primer día y, en lugar de una prueba, tienes garantía.": "One more change: you now pay from day one and, instead of a trial, you have a guarantee.",
   "Tus entrenos siguen guardados": "Your workouts are still saved",
   "Retoma tu plan donde lo dejaste.": "Pick up your plan where you left off.",
   "Retomar mi plan": "Pick up my plan",

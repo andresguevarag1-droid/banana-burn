@@ -8,11 +8,21 @@ export type ErrorKind = "stale" | "offline" | "generic";
  */
 const STALE = /ChunkLoadError|Loading chunk [\w-]+ failed|Loading CSS chunk|dynamically imported module|Failed to find Server Action|Server Action .* was not found|This request might be from an older or newer deployment/i;
 
+/**
+ * La conexión se cortó mientras cargaba la pantalla. "network error" (así, en minúsculas) es lo que dice Chrome cuando se corta a
+ * medio cargar: el 26 dic tumbó la pantalla de pago de una persona y se mostraba como error genérico (27 dic 2026).
+ */
+const NETWORK = /Failed to fetch|NetworkError|network error|Load failed|network connection was lost|Error in input stream/i;
+export const isNetworkCut = (e: { name?: string; message?: string } | null | undefined) => {
+  const text = `${e?.name ?? ""} ${e?.message ?? ""}`;
+  return !STALE.test(text) && NETWORK.test(text);
+};
+
 export function errorKind(e: { name?: string; message?: string } | null | undefined, online = true): ErrorKind {
   const text = `${e?.name ?? ""} ${e?.message ?? ""}`;
   if (STALE.test(text)) return "stale";
   if (!online) return "offline";
-  if (/Failed to fetch|NetworkError|Load failed|network connection was lost/i.test(text)) return "offline";
+  if (NETWORK.test(text)) return "offline";
   return "generic";
 }
 

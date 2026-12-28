@@ -20,11 +20,12 @@ export default async function Campana50() {
   const v = await requireSection("embudo");
   const allowed = can(v.role, "marketing.campaign");
   const admin = v.demo ? null : adminClient();
-  let audience: CampaignAudience | null = v.demo ? { targets: [], counts: { entrenaron: 38, sin_entreno: 154 }, sent: 0 } : null;
+  let audience: CampaignAudience | null = v.demo ? { targets: [], counts: { tarjeta: 17, entrenaron: 38, sin_entreno: 154 }, sent: 0 } : null;
   let err = false;
   if (admin) audience = await loadAudience(admin).catch(() => { err = true; return null; });
-  const total = audience ? audience.counts.entrenaron + audience.counts.sin_entreno : 0;
+  const total = audience ? audience.counts.tarjeta + audience.counts.entrenaron + audience.counts.sin_entreno : 0;
   const previews = [
+    { key: "tarjeta", label: "Quisieron dejar su tarjeta", mail: campana50({ segment: "tarjeta", progress: null, unsubscribe: SAMPLE_UNSUB }) },
     { key: "entrenaron", label: "Entrenaron al menos una vez", mail: campana50({ segment: "entrenaron", progress: { workouts: 3, sets: 27, kg: 2150 }, unsubscribe: SAMPLE_UNSUB }) },
     { key: "sin_entreno", label: "Nunca entrenaron", mail: campana50({ segment: "sin_entreno", progress: null, unsubscribe: SAMPLE_UNSUB }) },
   ] as const;
@@ -32,10 +33,11 @@ export default async function Campana50() {
   return (
     <div className="space-y-6">
       <PageHeader title="Campaña: vuelve a entrenar" back={{ href: "/admin/embudo", label: "Embudo" }}
-        desc={`Cuentas creadas antes del 1 de diciembre que nunca pagaron. Primero salen quienes ya entrenaron. Nada sale solo: cada toque envía una tanda de hasta ${BATCH_SIZE}.`} />
+        desc={`Cuentas creadas antes del 1 de diciembre que nunca pagaron. Primero salen quienes quisieron dejar su tarjeta y después quienes ya entrenaron. Nada sale solo: cada toque envía una tanda de hasta ${BATCH_SIZE}.`} />
       {err && <Notice tone="warn" title="No pudimos leer la audiencia">Revisa que la migración 0078_campana_50_actuales.sql esté aplicada en Supabase.</Notice>}
       {audience && (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Kpi label="Quisieron dejar su tarjeta" value={audience.counts.tarjeta} hint="Salen de primeros" />
           <Kpi label="Entrenaron, sin pagar" value={audience.counts.entrenaron} />
           <Kpi label="Nunca entrenaron" value={audience.counts.sin_entreno} />
           <Kpi label="Ya enviados" value={audience.sent} hint="Una sola vez por cuenta" />

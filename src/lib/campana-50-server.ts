@@ -12,10 +12,11 @@ import { ONCE_DAY } from "@/lib/notify";
 import { trialProgress, type TrialProgress } from "@/lib/recuperacion";
 import { PAY_NOW_FROM } from "@/lib/card-required";
 import { logError } from "@/lib/log";
-import { BATCH_SIZE, CAMPAIGN, CHARGE_IN_FLIGHT, campaignSegment, offerExpiry, type CampaignSegment } from "@/lib/campana-50";
+import { BATCH_SIZE, CAMPAIGN, CHARGE_IN_FLIGHT, byPriority, campaignSegment, mailFor, offerExpiry, type CampaignMail, type CampaignSegment } from "@/lib/campana-50";
 
-export type CampaignTarget = { id: string; segment: CampaignSegment };
-export type CampaignAudience = { targets: CampaignTarget[]; counts: Record<CampaignSegment, number>; sent: number };
+/** `card`: empezó a dejar su tarjeta y no terminó (byPriority). `segment` es lo que se guarda en promo_offers. */
+export type CampaignTarget = { id: string; segment: CampaignSegment; card: boolean };
+export type CampaignAudience = { targets: CampaignTarget[]; counts: Record<CampaignMail, number>; sent: number };
 
 const ids = (rows: unknown, ok: (r: Record<string, unknown>) => boolean = () => true) =>
   new Set(((rows as Record<string, unknown>[] | null) ?? []).filter(ok).map((r) => r.user_id as string));
@@ -26,9 +27,9 @@ export async function loadAudience(admin: SupabaseClient): Promise<CampaignAudie
   if (prof.error) throw new Error(`profiles:${prof.error.code}`);
   const profiles = prof.data as { id: string; created_at: string; role: string | null; plan: string | null }[];
   const all = profiles.map((p) => p.id);
-  if (!all.length) return { targets: [], counts: { entrenaron: 0, sin_entreno: 0 }, sent: 0 };
+  if (!all.length) return { targets: [], counts: { tarjeta: 0, entrenaron: 0, sin_entreno: 0 }, sent: 0 };
   const q = (t: string, cols: string) => allPages((a, b) => admin.from(t).select(cols).in("user_id", all).order("user_id").range(a, b));
-  const [prefs, subs, comps, testers, charges, logs, wks] = await Promise.all([
+  const [prefs, subs, comps, testers, charges, logs, wks, cards] = await Promise.all([
     q("notification_prefs", "user_id,email_reminders"),
     q("subscriptions", "user_id,status"),
     q("comp_grants", "user_id,revoked_at,expires_at"),
@@ -36,8 +37,9 @@ export async function loadAudience(admin: SupabaseClient): Promise<CampaignAudie
     q("trial_charges", "user_id,status"),
     allPages((a, b) => admin.from("notification_log").select("user_id").eq("kind", CAMPAIGN).in("user_id", all).order("user_id").range(a, b)),
     allPages((a, b) => admin.from("workouts").select("user_id").not("finished_at", "is", null).in("user_id", all).order("user_id").range(a, b)),
+    allPages((a, b) => admin.from("funnel_events").select("user_id").eq("name", "card_form_start").eq("props->>where", "bienvenida").in("user_id", all).order("id").range(a, b)),
   ]);
-  const failed = [prefs, subs, comps, testers, charges, logs, wks].find((r) => r.error);
+  const failed = [prefs, subs, comps, testers, charges, logs, wks, cards].find((r) => r.error);
   if (failed) throw new Error(`audience:${failed.error?.code}`);
   const now = Date.now();
   const off = ids(prefs.data, (r) => r.email_reminders === false);
@@ -46,6 +48,7 @@ export async function loadAudience(admin: SupabaseClient): Promise<CampaignAudie
   const tester = ids(testers.data, (r) => !r.revoked_at);
   const inFlight = ids(charges.data, (r) => (CHARGE_IN_FLIGHT as readonly unknown[]).includes(r.status));
   const sentTo = ids(logs.data);
+  const startedCard = ids(cards.data);
   const workouts = new Map<string, number>();
   for (const w of (wks.data as { user_id: string }[])) workouts.set(w.user_id, (workouts.get(w.user_id) ?? 0) + 1);
   const targets: CampaignTarget[] = [];
@@ -54,11 +57,11 @@ export async function loadAudience(admin: SupabaseClient): Promise<CampaignAudie
       createdAt: p.created_at, staff: STAFF.includes(p.role as (typeof STAFF)[number]), tester: tester.has(p.id), comp: comp.has(p.id),
       paid: paid.has(p.id) || p.plan === "entreno" || p.plan === "completo" || p.plan === "pro", chargeInFlight: inFlight.has(p.id), emailReminders: !off.has(p.id), alreadySent: sentTo.has(p.id), workouts: workouts.get(p.id) ?? 0,
     });
-    if (segment) targets.push({ id: p.id, segment });
+    if (segment) targets.push({ id: p.id, segment, card: startedCard.has(p.id) });
   }
-  // Primero quien ya entrenó: conoce la app.
-  targets.sort((a, b) => Number(b.segment === "entrenaron") - Number(a.segment === "entrenaron"));
-  const counts = { entrenaron: targets.filter((t) => t.segment === "entrenaron").length, sin_entreno: targets.filter((t) => t.segment === "sin_entreno").length };
+  targets.sort(byPriority);
+  const counts: Record<CampaignMail, number> = { tarjeta: 0, entrenaron: 0, sin_entreno: 0 };
+  for (const t of targets) counts[mailFor(t)]++;
   return { targets, counts, sent: sentTo.size };
 }
 
@@ -97,8 +100,9 @@ export async function sendCampaignBatch(admin: SupabaseClient, now = new Date(),
       if (!to) continue;
       const lang = langs.get(t.id);
       const unsubscribe = unsubscribeUrl(t.id, "recordatorios");
-      const progress = t.segment === "entrenaron" ? await progressOf(admin, t.id) : null;
-      const mail = campana50({ segment: t.segment, progress, unsubscribe, locale: lang?.locale, units: lang?.units ?? undefined });
+      const kind = mailFor(t);
+      const progress = kind === "entrenaron" ? await progressOf(admin, t.id) : null;
+      const mail = campana50({ segment: kind, progress, unsubscribe, locale: lang?.locale, units: lang?.units ?? undefined });
       const r = await sendEmail(to, withLoginLinks(mail, t.id), { idempotencyKey: `${CAMPAIGN}/${t.id}`, unsubscribe, tags: { kind: CAMPAIGN }, from: COMEBACK_QUESTION_FROM, replyTo: "hola@bananaburn.app" });
       if (r.ok) out.emailed++;
       else {

@@ -848,8 +848,9 @@ export function secuenciaPrueba(d: { day: TrialStepDay; unsubscribe: string; loc
 
 export const CAMPAIGN_50_PATH = "/pago/checkout?plan=entreno&pago=mes&e=campana_50_actuales";
 
-/** "entrenaron": lo que ya hicieron sigue guardado. "sin_entreno": su primer entreno. Los dos, con el precio y la garantía. */
-export function campana50(d: { segment: "entrenaron" | "sin_entreno"; progress: TrialProgress | null; unsubscribe: string; locale?: Locale; units?: Units }): Email {
+/** "tarjeta": quiso dejar su tarjeta en noviembre y no se completó. "entrenaron": lo que ya hicieron sigue guardado. "sin_entreno": su
+ * primer entreno. Los tres, con el precio y la garantía. */
+export function campana50(d: { segment: "tarjeta" | "entrenaron" | "sin_entreno"; progress: TrialProgress | null; unsubscribe: string; locale?: Locale; units?: Units }): Email {
   const locale = d.locale ?? DEFAULT_LOCALE;
   const t = tr(locale), units = d.units ?? defaultUnits(locale);
   const first = usd2(promoPrice("entreno"));
@@ -862,7 +863,13 @@ export function campana50(d: { segment: "entrenaron" | "sin_entreno"; progress: 
       return t("En Banana Burn ya hiciste {workouts}{extra}. Todo eso sigue guardado en tu cuenta.", { workouts: plural(t, prog.workouts, "{n} entreno", "{n} entrenos"), extra: extra.length ? t(", con {items}", { items: extra.join(t(" y ")) }) : "" });
     })()
     : t("Ya entrenaste con Banana Burn y tu plan sigue guardado en tu cuenta.");
-  const c = d.segment === "entrenaron"
+  const c = d.segment === "tarjeta"
+    ? { subject: t("Ya arreglamos el pago de tu plan"), preheader: t("En noviembre quisiste empezar y tu tarjeta no se guardó."), cta: t("Empezar por {first}", { first }),
+        paragraphs: [
+          t("En noviembre quisiste empezar en Banana Burn, pero el registro de tu tarjeta no se completó. En ese momento lo hacíamos en una página aparte y no funcionó bien. Ya lo cambiamos: ahora pagas en la misma pantalla."),
+          t("También cambió algo: ahora pagas desde el primer día y, en lugar de una prueba, tienes garantía."),
+          price, guarantee] }
+    : d.segment === "entrenaron"
     ? { subject: t("Tus entrenos siguen guardados"), preheader: t("Retoma tu plan donde lo dejaste."), cta: t("Retomar mi plan"),
         paragraphs: [progress, t("Si quieres volver, no empiezas de cero: abres la app y sigues con tu plan."), price, guarantee] }
     : { subject: t("Tu primer entreno dura {min} min", { min: FIRST_HOME_MIN }), preheader: t("Lo haces en casa y la app te dice cada ejercicio."), cta: t("Empezar por {first}", { first }),
