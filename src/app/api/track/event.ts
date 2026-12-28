@@ -91,6 +91,12 @@ export const FUNNEL_EVENTS = [
   // 16 dic: cada micropregunta, frase o tarjeta de confianza del cuestionario de /empezar (QUIZ_MICRO_IDS).
   "quiz_micro",
   "plan_ready_view",
+  // Recorrido (26 dic 2026, recorrido.ts): cada pantalla, el tiempo a la vista (secs) y cuánto bajó (deep, %), si salió a otra
+  // app (away) y a los cuántos segundos volvió, y los toques sin data-cta (a dónde o qué botón, nunca qué respondió).
+  "screen_view",
+  "screen_leave",
+  "screen_back",
+  "tap",
   // Correos de regreso (#320): entró por el botón del correo (?e=regreso_rN en /app/entreno). Solo el kind del correo.
   "email_click",
 ] as const;
@@ -156,6 +162,8 @@ export type CleanEvent = { name: FunnelEvent; props: FunnelProps };
 const MAX_PROPS = 12;
 const KEY = /^[a-z][a-z0-9_]{0,31}$/;
 const PII = /@|\d[\d\s.-]{6,}\d/;
+/** Identificador al azar del navegador y de la visita (recorrido.ts). Van aparte de los datos del evento. */
+export const cleanId = (v: unknown): string | null => (typeof v === "string" && /^[a-z0-9]{8,32}$/.test(v) ? v : null);
 const EVENT_ID = /^[a-z0-9-]{8,40}$/i;
 
 /** Valida y recorta un evento. Devuelve null si no es válido. Nunca acepta objetos anidados ni textos largos. */
@@ -180,6 +188,8 @@ export function cleanEvent(raw: unknown): CleanEvent | null {
       // Nunca correos ni números largos (teléfono, cédula, tarjeta) en el log, aunque el cliente los mande.
       // event_id: id aleatorio para deduplicar con Meta (puede tener dígitos seguidos; no es dato personal).
       if (k === "event_id") { if (typeof v === "string" && EVENT_ID.test(v)) out[k] = v; continue; }
+      // utm_content de Meta es un número largo de anuncio, no un teléfono.
+      if (name === "screen_view" && (k === "ad" || k === "camp")) { if (typeof v === "string" && /^[\w .:|-]{1,60}$/.test(v)) out[k] = v; continue; }
       if (typeof v === "string") { if (!PII.test(v)) out[k] = v.slice(0, 120); }
       else if (typeof v === "number" && Number.isFinite(v)) out[k] = v;
       else if (typeof v === "boolean") out[k] = v;

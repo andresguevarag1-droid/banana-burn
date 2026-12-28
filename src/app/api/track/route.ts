@@ -1,7 +1,7 @@
 import { clientIp, isSameOrigin } from "@/lib/security";
 import { hitLimit, tooMany } from "@/lib/security/limits";
 import { after } from "next/server";
-import { cleanEvent, ONCE_PER_ACCOUNT } from "./event";
+import { cleanEvent, cleanId, ONCE_PER_ACCOUNT } from "./event";
 import { sendCapi } from "@/lib/meta-capi";
 import { SITE_URL } from "@/lib/env";
 import { nativeAgentFrom } from "@/lib/platform-ua";
@@ -46,10 +46,11 @@ export async function POST(req: Request) {
   // Guardado en la base (0061) para medir el embudo sin depender del log.
   if (isSupabaseConfigured) {
     const { path, ...rest } = evt.props;
+    const ids = raw as { v?: unknown; s?: unknown }, vid = cleanId(ids.v), sid = cleanId(ids.s);
     after(async () => {
       const db = adminClient();
       if (!db) return;
-      const r = await db.from("funnel_events").insert({ user_id: uid, name: evt.name, path: typeof path === "string" ? path.slice(0, 120) : null, props: rest });
+      const r = await db.from("funnel_events").insert({ user_id: uid, name: evt.name, path: typeof path === "string" ? path.slice(0, 120) : null, props: { ...rest, ...(vid ? { vid } : {}), ...(sid ? { sid } : {}) } });
       if (r.error && r.error.code !== "42P01") console.warn(JSON.stringify({ kind: "funnel_persist", code: r.error.code }));
     });
   }

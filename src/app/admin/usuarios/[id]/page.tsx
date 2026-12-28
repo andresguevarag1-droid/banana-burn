@@ -153,6 +153,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
                     <div key={l} className="flex flex-col-reverse justify-end gap-1 px-3 py-3 sm:px-4"><dt className="text-xs text-muted">{l}</dt><dd className="text-2xl font-extrabold leading-none text-ink tabular-nums">{fmtNum(n)}</dd></div>
                   ))}
                 </dl>
+                {canSee(v.role, "embudo") && <p><Link href={`/admin/embudo/recorrido?u=${id}`} className={link}>Ver su recorrido en la app</Link></p>}
                 <div><h3 className="text-sm font-bold text-ink mb-2">Entrenos de los últimos 28 días</h3><ActivityStrip days={d.activity.recent} today={today} label="Días con entreno en los últimos 28 días" /></div>
               </>
             ) : <Restricted what="la actividad de entrenamiento" />}

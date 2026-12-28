@@ -64,6 +64,7 @@ const S: LegalSection[] = [
   ] },
   { id: "cookies", t: "Cookies y almacenamiento local", p: [
     "Usamos cookies y almacenamiento local necesarios para mantener tu sesión, recordar preferencias de la app y proteger la cuenta.",
+    "Para saber dónde se traba la app guardamos un identificador al azar en tu navegador y, con él, las pantallas que abres, cuánto tiempo pasas en ellas y los botones que tocas. Si creas una cuenta, ese recorrido queda asociado a ella. No guardamos lo que escribes ni tus respuestas sobre tu cuerpo o tu salud en ese registro, y no lo compartimos con Meta.",
     "Además, el Meta Pixel guarda cookies de Meta (_fbp y _fbc) para medir los anuncios. Puedes bloquearlas desde la configuración de tu navegador o con un bloqueador de anuncios, y administrar tus preferencias de anuncios en tu cuenta de Meta; la app funciona igual.",
   ] },
   { id: "cambios", t: "Cambios a esta política", p: [

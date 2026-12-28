@@ -111,6 +111,7 @@ export default async function Embudo({ searchParams }: { searchParams: Promise<P
   return (
     <div className="space-y-6">
       <PageHeader title="Embudo de plata" desc="Cuentas nuevas por semana de registro (lunes a domingo, hora de Costa Rica), sin staff ni testers, y cuántas llegan a cada paso hasta pagar. Solo cantidades. Sirve para decidir cada semana dónde poner el presupuesto de anuncios.">
+        <Link href="/admin/embudo/recorrido" className={btnGhost}>Recorrido de cada persona</Link>
         <Link href="/admin/embudo/campana-pregunta" className={btnGhost}>Correo: ¿Qué te faltó?</Link>
         <Link href="/admin/embudo/campana-50" className={btnGhost}>Campaña: vuelve a entrenar</Link>
       </PageHeader>
