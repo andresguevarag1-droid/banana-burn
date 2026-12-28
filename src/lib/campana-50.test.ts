@@ -102,7 +102,7 @@ beforeEach(() => {
 describe("envío por tandas", () => {
   it("cuenta los segmentos con las exclusiones", async () => {
     const a = await loadAudience(db as never);
-    expect(a.counts).toEqual({ entrenaron: 1, sin_entreno: 1 });
+    expect(a.counts).toEqual({ tarjeta: 0, entrenaron: 1, sin_entreno: 1 });
     expect(a.targets.map((t) => t.id).sort()).toEqual(["u1", "u2"]);
   });
   it("envía una vez por cuenta, deja la oferta y la llave de idempotencia; tocar otra vez no repite", async () => {
@@ -118,6 +118,15 @@ describe("envío por tandas", () => {
     expect(again).toMatchObject({ claimed: 0, emailed: 0, left: 0 });
     expect(sent).toHaveLength(2);
   });
+  it("primero quien quiso dejar su tarjeta, con su propio correo; en la base sigue en su segmento", async () => {
+    tables.funnel_events = [{ id: 1, user_id: "u2", name: "card_form_start", "props->>where": "bienvenida" }, { id: 2, user_id: "u5", name: "card_form_start", "props->>where": "bienvenida" }];
+    const a = await loadAudience(db as never);
+    expect(a.counts).toEqual({ tarjeta: 1, entrenaron: 1, sin_entreno: 0 });
+    expect(a.targets.map((t) => t.id)).toEqual(["u2", "u1"]);
+    await sendCampaignBatch(db as never, new Date(), { pauseMs: 0, limit: 1 });
+    expect(sent).toEqual([{ to: "u2@correo.com", subject: "Ya arreglamos el pago de tu plan", key: "campana_50_actuales/u2" }]);
+    expect(tables.promo_offers[0].segment).toBe("sin_entreno");
+  });
   it("tandas: respeta el límite y deja el resto para el siguiente toque", async () => {
     const r = await sendCampaignBatch(db as never, new Date(), { pauseMs: 0, limit: 1 });
     expect(r).toMatchObject({ emailed: 1, left: 1 });
@@ -127,7 +136,7 @@ describe("envío por tandas", () => {
 describe("correo en inglés", () => {
   it("sin restos en español", async () => {
     const { campana50 } = await import("./email/templates");
-    for (const segment of ["entrenaron", "sin_entreno"] as const) {
+    for (const segment of ["tarjeta", "entrenaron", "sin_entreno"] as const) {
       const m = campana50({ segment, progress: { workouts: 2, sets: 12, kg: 900 }, unsubscribe: "https://x", locale: "en-US" });
       expect(m.text.replace(/plan=entreno/g, "")).not.toMatch(/\b(cuesta|entreno|primer mes|Recibes)\b/);
     }
@@ -136,7 +145,7 @@ describe("correo en inglés", () => {
 
 it("el correo dice el precio real, sin fecha límite, y abre el pago de Entreno", async () => {
   const { campana50 } = await import("./email/templates");
-  for (const segment of ["entrenaron", "sin_entreno"] as const) {
+  for (const segment of ["tarjeta", "entrenaron", "sin_entreno"] as const) {
     const m = campana50({ segment, progress: { workouts: 1, sets: 9, kg: 0 }, unsubscribe: "https://x" });
     for (const x of ["$4.99 (USD)", "$9.99 al mes", "100 %", "/pago/checkout?plan=entreno&pago=mes&e=campana_50_actuales"]) expect(m.text).toContain(x);
     expect(m.text).not.toMatch(/vale \d+ días|oferta|último/i);

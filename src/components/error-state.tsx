@@ -3,7 +3,8 @@ import { startTransition, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowCounterClockwise, MonkeyBanana } from "@/components/icons";
-import { ERROR_COPY, errorKind, type ErrorKind } from "@/lib/error-kind";
+import { ERROR_COPY, errorKind, isNetworkCut, type ErrorKind } from "@/lib/error-kind";
+import { reloadWhenBack } from "@/lib/reload-when-back";
 import { reportBoundaryError } from "@/lib/monitor/client";
 
 /**
@@ -30,10 +31,12 @@ export function ErrorState({ error, reset, homeHref, homeLabel, full = false, ar
     logClientError(area, error, k);
     title.current?.focus({ preventScroll: true });
   }, [error, area]);
+  // Se cortó la conexión: cuando vuelve, la pantalla se recarga sola una vez (27 dic 2026). Lo que ya se guardó sigue ahí.
+  useEffect(() => (isNetworkCut(error) ? reloadWhenBack() : undefined), [error]);
   const copy = ERROR_COPY[kind];
 
   function retry() {
-    if (kind === "stale") { window.location.reload(); return; }
+    if (kind === "stale" || isNetworkCut(error)) { window.location.reload(); return; }
     setRetrying(true);
     // Un error de un componente de servidor no se arregla con solo reset(): hay que volver a pedir los datos.
     startTransition(() => { router.refresh(); reset(); });

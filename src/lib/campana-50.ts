@@ -15,6 +15,16 @@ export const BATCH_SIZE = 50;
 
 export type CampaignSegment = "entrenaron" | "sin_entreno";
 
+/**
+ * 27 dic 2026: quién empezó a dejar su tarjeta en la bienvenida (card_form_start) y no terminó. Del 23 al 29 de noviembre fueron
+ * 17 de 25: el registro se hacía en una página aparte y nadie lo completó. Salen de primeros y con su propio correo.
+ */
+export type CampaignMail = CampaignSegment | "tarjeta";
+export const mailFor = (t: { segment: CampaignSegment; card: boolean }): CampaignMail => (t.card ? "tarjeta" : t.segment);
+const RANK: Record<CampaignMail, number> = { tarjeta: 0, entrenaron: 1, sin_entreno: 2 };
+/** Primero quien quiso dejar su tarjeta, después quien ya entrenó y al final el resto. */
+export const byPriority = (a: { segment: CampaignSegment; card: boolean }, b: { segment: CampaignSegment; card: boolean }) => RANK[mailFor(a)] - RANK[mailFor(b)];
+
 export type CampaignInput = {
   createdAt: string | null | undefined;
   staff: boolean;
