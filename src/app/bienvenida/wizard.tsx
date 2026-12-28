@@ -41,6 +41,8 @@ import { clearDraft, loadDraft, saveDraft } from "@/lib/plan-borrador";
 import { INTENT_COOKIE, INTENT_MAX_AGE, encodeIntent } from "@/lib/checkout-intent";
 import { AnonPlanReady } from "./plan-listo";
 import { PrimerMinuto, firstMinuteDone } from "./primer-minuto";
+import { FirstWorkoutCard } from "@/components/pagos/first-workout-card";
+import type { TrainSettings } from "@/lib/train-settings";
 import { firstSessionDay } from "@/lib/engine";
 
 // El confeti solo aparece al terminar: no entra en la primera carga.
@@ -230,7 +232,9 @@ export function payNowRows(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): [string, s
   ];
 }
 
-export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false, locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null, socio = null, goalHref = null, fromGoalLink = false, firstMinute = false }: {
+export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false, locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null, socio = null, goalHref = null, fromGoalLink = false, firstMinute = false, train = null }: {
+  /** Quien vuelve a pagar: cómo entrena, de su perfil (firstWorkoutSettings). En la primera visita salen de sus respuestas. */
+  train?: TrainSettings | null;
   /** /empezar: enlace de cada respuesta de la primera pregunta, con "__GOAL__" donde va la meta (funciona sin JavaScript). */
   goalHref?: string | null;
   /** /empezar: enlace de cada rango de edad, con "__EDAD__" donde va el rango (funciona sin JavaScript). */
@@ -480,6 +484,8 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
   })();
   const exercisesLeft = firstDay?.exercises.length ?? 0;
   const payLabel = minuteDone ? t("Desbloquear mi entreno por {price} USD", { price: money2(todayPrice(choice)) }) : payNowLabel(choice, t);
+  // El primer entreno que se ve antes de la tarjeta: con sus respuestas de esta visita o con las de su perfil, nunca de ejemplo.
+  const firstWorkout: TrainSettings | null = fresh || demo ? { days: o.days, equipment: o.equipment, level: o.level ?? "intermedio", minutes: o.minutes } : train;
   const readyItems: ReadyItem[] = fresh && full ? [
     { icon: "barbell", title: t("{days} entrenos por semana de {min} min", { days: full.days, min: full.minutes }), detail: t("Tu primer entreno está listo para hoy.") },
     { icon: "target", title: t("Meta: {kg} para el {date}", { kg: wlabel(full.goalWeight, 0), date: new Date(`${full.goalDate}T12:00:00`).toLocaleDateString(dateLocale, { day: "numeric", month: "long" }) }), detail: t("Coach Banana ajusta tus pesos y tu ritmo cada semana.") },
@@ -885,7 +891,7 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
               onFinish={() => { setMinuteDone(true); setMinute("hecho"); window.scrollTo({ top: 0 }); }}
               onSkip={() => { setMinute("saltado"); window.scrollTo({ top: 0 }); }} />
           )}
-          {step === STEPS && cardRequired && (<div data-pay-step inert={payHidden} aria-hidden={payHidden || undefined} className={`space-y-6 ${payHidden ? "pointer-events-none h-px overflow-hidden opacity-0" : ""}`}>
+          {step === STEPS && cardRequired && (<div data-pay-step inert={payHidden} aria-hidden={payHidden || undefined} className={`${payNow && firstWorkout ? "space-y-4" : "space-y-6"} ${payHidden ? "pointer-events-none h-px overflow-hidden opacity-0" : ""}`}>
             {/* #269: desde el 23 de noviembre de 2026 la tarjeta es obligatoria para empezar la prueba. Hoy no se cobra nada. */}
             <div>
               {socio && !payNow && (
@@ -906,8 +912,9 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
                 </div>
               )}
               <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{payNow ? (minuteDone ? t("Desbloquea tu entreno completo") : t("Tu plan está listo. Empieza hoy")) : t("Deja tu tarjeta para empezar tus {n} días gratis", { n: socio?.trialDays ?? TRIAL_DAYS })}</h1>
-              <p className="mt-2 text-muted text-pretty">{payNow ? (choice.plan === "completo" ? t("Entreno, Coach Banana, nutrición y Banana Shield desde el primer minuto.") : t("Tu rutina, el peso de cada serie y Coach Banana desde el primer minuto.")) : t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>
+              {!(payNow && firstWorkout) && <p className="mt-2 text-muted text-pretty">{payNow ? (choice.plan === "completo" ? t("Entreno, Coach Banana, nutrición y Banana Shield desde el primer minuto.") : t("Tu rutina, el peso de cada serie y Coach Banana desde el primer minuto.")) : t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>}
             </div>
+            {payNow && firstWorkout && <FirstWorkoutCard settings={firstWorkout} locale={locale} />}
             {/* 15 dic 2026: con pago hoy, el formulario sube: antes la tarjeta empezaba a ~1,360 px (casi 2 pantallas de celular) y
                 nadie la tocaba. Plan elegido → tarjeta; el resumen del plan y los pasos del cobro van debajo del botón. */}
             <PlanPicker value={choice} onChange={setChoice} disabled={pending} promo compact={payNow} />
@@ -983,7 +990,7 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
 
       {/* Fijo abajo: en pantallas bajas el botón siempre queda a la vista, sin tener que buscarlo con scroll. En la primera
           pregunta de /empezar no hace falta (un toque en la meta avanza) y tapaba la última opción; vuelve si marca GLP-1. */}
-      <footer hidden={anon && ((step === 0 && cur === "main" && !o.glp1) || ONE_TAP.has(cur))} className="sticky bottom-0 z-10 border-t border-line/60 bg-paper/95 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur">
+      <footer hidden={(step === STEPS && cardRequired) || anon && ((step === 0 && cur === "main" && !o.glp1) || ONE_TAP.has(cur))} className="sticky bottom-0 z-10 border-t border-line/60 bg-paper/95 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur">
         <div className="mx-auto max-w-md">
           {step < STEPS - 1 ? (<>
             {showMissing && missingLine && !canGo && <p role="alert" className="mb-2 text-center text-sm font-semibold text-bad">{missingLine}</p>}

@@ -63,6 +63,15 @@ function ExerciseMascot({ label, className, missing }: { label: boolean; classNa
   );
 }
 
+/** Miniatura quieta: la posición final del ejercicio. Sin animación ni bucles, para listas cortas. Llena a su padre (relative). */
+export function ExerciseStill({ anim }: { anim: string }) {
+  const sheet = sheetFor(anim);
+  const [broken, setBroken] = useState(false);
+  if (!sheet || broken) return <Image src="/brand/mascota.webp" alt="" fill sizes="112px" className="object-contain" />;
+  const cells = sheet.cells ?? Array.from({ length: sheet.grid * sheet.grid }, (_, n) => n);
+  return <Frame src={sheet.url} n={cells[cells.length - 1]} grid={sheet.grid} sizes={sheet.grid === 3 ? "336px" : "224px"} onFail={() => setBroken(true)} />;
+}
+
 type Live = { i: number; left: number; cycle: number };
 
 /** Un fotograma de la hoja (2x2 o 3x3): recorta su celda, con un margen para esconder las líneas divisorias. */
