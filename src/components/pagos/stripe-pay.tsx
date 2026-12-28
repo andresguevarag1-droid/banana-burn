@@ -12,6 +12,7 @@ import Image from "next/image";
 import { CircleNotch, Lock } from "@/components/icons";
 import type { PlanChoice } from "./plan-picker";
 import type { CardSaved } from "./card-form";
+import { CardRetry } from "./card-boundary";
 import { track, trackStartTrial } from "@/components/analytics";
 import type { StartTrial } from "@/lib/meta-pixel";
 import { failKind, FAIL_MESSAGE } from "@/lib/pago-fallo";
@@ -20,9 +21,10 @@ import type { CardAskWhere } from "@/app/api/track/event";
 
 const PK = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
 let stripePromise: Promise<Stripe | null> | null = null;
-const getStripe = () => (stripePromise ??= PK ? loadStripe(PK, { locale: "es-419" }) : Promise.resolve(null));
+// Si la descarga falla (red del celular), se olvida la promesa: antes quedaba guardada y el formulario no aparecía nunca más.
+const getStripe = () => (stripePromise ??= PK ? loadStripe(PK, { locale: "es-419" }).catch((e: unknown) => { stripePromise = null; throw e; }) : Promise.resolve(null));
 // 19 dic: Stripe arranca en cuanto este archivo llega al navegador (dos pasos antes de la tarjeta), no al dibujar el formulario.
-if (typeof window !== "undefined") void getStripe();
+if (typeof window !== "undefined") getStripe().catch(() => { /* se reintenta al mostrar el formulario */ });
 
 /** Colores de la marca para el formulario de Stripe (sin emojis, tipografía del sistema). */
 const appearance = {
@@ -31,23 +33,39 @@ const appearance = {
   rules: { ".Input": { padding: "14px", border: "1px solid #E7DEC8" }, ".Label": { fontWeight: "600" } },
 };
 
+/** La promesa de Stripe para <Elements> y su reintento: `failed` si no se pudo descargar; `attempt` va de key para montar de nuevo. */
+function useStripeLoader(onFail?: () => void) {
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const stripe = useMemo(getStripe, [attempt]);
+  const failRef = useRef(onFail);
+  useEffect(() => {
+    let on = true;
+    stripe.catch(() => { if (on) { setFailed(true); failRef.current?.(); } });
+    return () => { on = false; };
+  }, [stripe]);
+  return { stripe, attempt, failed, retry: () => { setFailed(false); setAttempt((n) => n + 1); } };
+}
+const loadFail = (where?: CardAskWhere) => () => { if (where) track("card_form_fail", { where, reason: "error" }); };
+
 type Accepted = { consent?: { version: string; first_amount_minor: number; full_amount_minor: number } };
 
-export function StripePay(props: { choice: PlanChoice; amountMinor: number; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onPaid: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; onFirstInput?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere }) {
-  const stripe = useMemo(getStripe, []);
+export function StripePay(props: { choice: PlanChoice; amountMinor: number; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onPaid: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; onFirstInput?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere; shown?: boolean }) {
+  const { stripe, attempt, failed, retry } = useStripeLoader(loadFail(props.where));
   const tt = useT();
   if (!PK) return <p className="text-sm text-muted">{tt("Este pago no está disponible por ahora.")}</p>;
+  if (failed) return <CardRetry onRetry={retry} />;
   return (
-    <Elements stripe={stripe} options={{ mode: "payment", amount: props.amountMinor, currency: "usd", setupFutureUsage: "off_session", allowedPaymentMethodTypes: ["card"], appearance, locale: "es-419" }}>
+    <Elements key={attempt} stripe={stripe} options={{ mode: "payment", amount: props.amountMinor, currency: "usd", setupFutureUsage: "off_session", allowedPaymentMethodTypes: ["card"], appearance, locale: "es-419" }}>
       <Inner {...props} />
     </Elements>
   );
 }
 
-function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFix, onStart, onFirstInput, beforeStart, where }: Parameters<typeof StripePay>[0]) {
+function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFix, onStart, onFirstInput, beforeStart, where, shown = true }: Parameters<typeof StripePay>[0]) {
   const t = useT();
   const watch = useCardWatch(where, onFirstInput);
-  const load = useLoadWatch(where);
+  const load = useLoadWatch(where, shown);
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
@@ -180,21 +198,30 @@ function PaymentSlot({ ready, children }: { ready: boolean; children: React.Reac
 /**
  * ¿Le apareció el formulario de Stripe? (15 dic 2026). card_form_ready con los segundos que tardó, o card_form_fail:
  * "error" si Stripe avisó que no pudo cargar, "slow" si a los 10 s seguía sin aparecer. Una vez cada uno por pantalla.
+ * `shown` (27 dic 2026): el formulario puede cargar escondido detrás de "Tu primer minuto". Los segundos son los que la persona
+ * esperó viéndolo: 0 si ya estaba listo cuando lo mostramos. Si nunca llega a verlo, no se cuenta nada.
  */
-function useLoadWatch(where: CardAskWhere | undefined) {
-  const t0 = useRef(Date.now());
+function useLoadWatch(where: CardAskWhere | undefined, shown: boolean) {
+  const t0 = useRef<number | null>(null);
+  const loaded = useRef(false);
   const done = useRef({ ready: false, fail: false });
+  const sendReady = useRef(() => {});
+  sendReady.current = () => {
+    if (done.current.ready || t0.current === null) return;
+    done.current.ready = true;
+    if (where) track("card_form_ready", { where, secs: Math.min(300, Math.round((Date.now() - t0.current) / 1000)) });
+  };
   useEffect(() => {
+    if (!shown) return;
+    t0.current ??= Date.now();
+    if (loaded.current) { sendReady.current(); return; }
     const id = setTimeout(() => {
       if (!done.current.ready && !done.current.fail && where) { done.current.fail = true; track("card_form_fail", { where, reason: "slow" }); }
     }, 10_000);
     return () => clearTimeout(id);
-  }, [where]);
+  }, [where, shown]);
   return useMemo(() => ({
-    ready: () => {
-      if (done.current.ready) return; done.current.ready = true;
-      if (where) track("card_form_ready", { where, secs: Math.min(300, Math.round((Date.now() - t0.current) / 1000)) });
-    },
+    ready: () => { loaded.current = true; sendReady.current(); },
     error: () => { if (done.current.fail) return; done.current.fail = true; if (where) track("card_form_fail", { where, reason: "error" }); },
   }), [where]);
 }
@@ -223,21 +250,22 @@ function useCardWatch(where: CardAskWhere | undefined, onFirstInput?: () => void
  */
 const SAVE_API = { prueba: "/api/pagos/stripe/prueba", tarjeta: "/api/pagos/stripe/tarjeta" } as const;
 
-export function StripeCardSave(props: { kind: keyof typeof SAVE_API; choice: PlanChoice; condo?: string; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onSaved: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; onFirstInput?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere }) {
-  const stripe = useMemo(getStripe, []);
+export function StripeCardSave(props: { kind: keyof typeof SAVE_API; choice: PlanChoice; condo?: string; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onSaved: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; onFirstInput?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere; shown?: boolean }) {
+  const { stripe, attempt, failed, retry } = useStripeLoader(loadFail(props.where));
   const tt = useT();
   if (!PK) return <p className="text-sm text-muted">{tt("No se puede guardar la tarjeta por ahora. Escríbenos a hola@bananaburn.app.")}</p>;
+  if (failed) return <CardRetry onRetry={retry} />;
   return (
-    <Elements stripe={stripe} options={{ mode: "setup", currency: "usd", setupFutureUsage: "off_session", allowedPaymentMethodTypes: ["card"], appearance, locale: "es-419" }}>
+    <Elements key={attempt} stripe={stripe} options={{ mode: "setup", currency: "usd", setupFutureUsage: "off_session", allowedPaymentMethodTypes: ["card"], appearance, locale: "es-419" }}>
       <SaveInner {...props} />
     </Elements>
   );
 }
 
-function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentText, onSaved, onConsentFix, onStart, onFirstInput, beforeStart, where }: Parameters<typeof StripeCardSave>[0]) {
+function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentText, onSaved, onConsentFix, onStart, onFirstInput, beforeStart, where, shown = true }: Parameters<typeof StripeCardSave>[0]) {
   const t = useT();
   const watch = useCardWatch(where, onFirstInput);
-  const load = useLoadWatch(where);
+  const load = useLoadWatch(where, shown);
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
@@ -314,11 +342,12 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
 
 /** Compra de un reto o una temporada: un solo cobro, sin guardar la tarjeta. El servidor ya creó el pago (clientSecret). */
 export function StripeOncePay({ clientSecret, label, successHref }: { clientSecret: string; label: string; successHref: string }) {
-  const stripe = useMemo(getStripe, []);
+  const { stripe, attempt, failed, retry } = useStripeLoader();
   const tt = useT();
   if (!PK) return <p className="text-sm text-muted">{tt("Este pago no está disponible por ahora.")}</p>;
+  if (failed) return <CardRetry onRetry={retry} />;
   return (
-    <Elements stripe={stripe} options={{ clientSecret, appearance, locale: "es-419" }}>
+    <Elements key={attempt} stripe={stripe} options={{ clientSecret, appearance, locale: "es-419" }}>
       <OnceInner label={label} successHref={successHref} />
     </Elements>
   );

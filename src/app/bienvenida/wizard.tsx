@@ -373,8 +373,7 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
     if (step !== STEPS || !cardStep) return;
     track("card_ask_view", { where: "bienvenida" });
     track("card_step_view", { where: "bienvenida" });
-    if (payments || demo) track("card_form_view", { where: "bienvenida" });
-  }, [step, cardStep, payments, demo]);
+  }, [step, cardStep]);
   const [o, setO] = useState<Draft>(() => ({
     name: initialName, goal: initialGoal ?? "grasa", sex: startOnCard ? "m" : null, heightCm: startOnCard ? 175 : null, weight: startOnCard ? 85 : null, goalWeight: startOnCard ? 78 : null, goalDate: startOnCard ? suggestDate(85, 78).date : "",
     days: 4, equipment: "gym", level: startOnCard ? "intermedio" : null, minutes: 45, consent: startOnCard, glp1, glp1Med: "semaglutida", glp1Dow: 1, country: country ?? "",
@@ -469,6 +468,11 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
   const [minute, setMinute] = useState<"pendiente" | "hecho" | "saltado">(firstMinute && payNow ? "pendiente" : "saltado");
   const [minuteDone, setMinuteDone] = useState(false);
   useEffect(() => { if (firstMinuteDone()) { setMinuteDone(true); setMinute((m) => (m === "pendiente" ? "hecho" : m)); } }, []);
+  // 27 dic 2026: mientras la persona ve "Tu primer minuto", la pantalla de pago ya está montada y escondida: el formulario de
+  // Stripe carga en ese rato y aparece listo. Antes empezaba a cargar recién al saltarlo (8 s de espera el 26 dic).
+  const payHidden = payNow && minute === "pendiente";
+  // El formulario cuenta como visto cuando de verdad se ve, no mientras carga detrás del primer minuto.
+  useEffect(() => { if (step === STEPS && cardStep && !(cardRequired && payHidden) && (payments || demo)) track("card_form_view", { where: "bienvenida" }); }, [step, cardStep, cardRequired, payHidden, payments, demo]);
   const firstDay = (() => {
     const opts = { equipment: o.equipment, level: o.level ?? "intermedio", minutes: o.minutes };
     const base = planWeek(0, scheduleFor(o.days), opts).find((d) => d.tpl);
@@ -876,12 +880,12 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
             {err && <p role="alert" className="rounded-2xl bg-bad/10 p-3 text-sm font-semibold text-bad">{t(err)}</p>}
           </>)}
 
-          {step === STEPS && cardRequired && payNow && minute === "pendiente" && (
+          {step === STEPS && cardRequired && payHidden && (
             <PrimerMinuto name={o.name || initialName || ""} sex={o.sex} remaining={exercisesLeft} locale={locale}
               onFinish={() => { setMinuteDone(true); setMinute("hecho"); window.scrollTo({ top: 0 }); }}
               onSkip={() => { setMinute("saltado"); window.scrollTo({ top: 0 }); }} />
           )}
-          {step === STEPS && cardRequired && !(payNow && minute === "pendiente") && (<>
+          {step === STEPS && cardRequired && (<div data-pay-step inert={payHidden} aria-hidden={payHidden || undefined} className={`space-y-6 ${payHidden ? "pointer-events-none h-px overflow-hidden opacity-0" : ""}`}>
             {/* #269: desde el 23 de noviembre de 2026 la tarjeta es obligatoria para empezar la prueba. Hoy no se cobra nada. */}
             <div>
               {socio && !payNow && (
@@ -912,7 +916,7 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
             {payments || demo ? (
               <>
                 {payNow ? (
-                  <CardForm choice={choice} demo={demo} payToday submitLabel={payLabel} onSaved={(r) => (r.outcome === "rechazado" ? setErr(t("Tu banco no aprobó el cobro. Prueba con otra tarjeta.")) : finish(r))} beforeStart={saveBeforePay} where="bienvenida"
+                  <CardForm shown={!payHidden} choice={choice} demo={demo} payToday submitLabel={payLabel} onSaved={(r) => (r.outcome === "rechazado" ? setErr(t("Tu banco no aprobó el cobro. Prueba con otra tarjeta.")) : finish(r))} beforeStart={saveBeforePay} where="bienvenida"
                     note={
                       // Lo que más frena pagar, justo debajo del botón y sin hacer scroll: devolución, cancelar y una persona real.
                       <ul data-pay-assurance aria-label={t("Tu compra está protegida")} className="space-y-1.5 rounded-2xl bg-banana-soft px-4 py-3 text-sm font-semibold text-ink">
@@ -940,7 +944,7 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
             <p className="flex items-start gap-2 rounded-2xl bg-cream/70 p-3 text-xs leading-relaxed text-muted text-pretty"><Info weight="duotone" aria-hidden className="mt-0.5 size-4 shrink-0 text-peel" /><span>{payNow ? t("El 50 % aplica solo al primer mes del plan mensual, una vez por cuenta, si nunca pagaste un plan. Desde el segundo mes se cobra el precio normal. El plan anual no tiene este descuento.") : t(PROMO_TERMS)}</span></p>
             {pending && <p role="status" className="flex items-center gap-2 text-sm text-muted"><CircleNotch weight="bold" className="size-4 animate-spin motion-reduce:animate-none" />{t("Creando tu plan…")}</p>}
             {err && <p role="alert" className="rounded-2xl bg-bad/10 p-3 text-sm font-semibold text-bad">{t(err)}</p>}
-          </>)}
+          </div>)}
 
           {step === STEPS && cardOffer && !cardRequired && (<>
             {/* La tarjeta es opcional y se dice primero: muchas personas preguntaban si era obligatoria para usar la prueba. */}

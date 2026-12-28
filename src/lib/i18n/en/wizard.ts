@@ -393,6 +393,8 @@ export const WIZARD: Record<string, string> = {
   "Precio normal": "Regular price",
   "Precios en dólares: tu banco lo convierte a tu moneda.": "Prices in US dollars: your bank converts them to your currency.",
   "Preparando tu pago seguro…": "Getting your secure payment ready…",
+  "No pudimos cargar el formulario de la tarjeta. No se hizo ningún cobro.": "We couldn't load the card form. You were not charged.", "Volver a cargar": "Load again",
+  "El formulario falló después de que tocaste pagar. Revisa tu correo: si te llegó el recibo, tu pago ya entró. Si no, vuelve a cargar.": "The form failed after you tapped pay. Check your email: if you got the receipt, your payment went through. If not, load it again.",
   "Procesando tu pago": "Processing your payment",
   "Se perdió la conexión con el procesador de pagos. Revisa tu internet e intenta de nuevo.": "The connection to the payment processor was lost. Check your internet and try again.",
   "Sin contraseña, mándame un código": "No password, send me a code",
