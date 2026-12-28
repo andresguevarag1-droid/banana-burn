@@ -2,7 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowCounterClockwise, Check, Lock, MonkeyBanana, Scroll } from "@/components/icons";
 import { FunnelTracker } from "@/components/analytics";
-import { getViewer } from "@/lib/supabase/server";
+import { createClient, getViewer } from "@/lib/supabase/server";
+import { firstWorkoutSettings } from "@/lib/train-settings";
+import { FirstWorkoutCard } from "@/components/pagos/first-workout-card";
 import { ANNUAL_SEASON_NOTE, PLANS, annualSaving } from "@/lib/plans";
 import { money, noBreakGlp1 } from "@/lib/copy";
 import { checkoutPath, parseIntent } from "@/lib/checkout-intent";
@@ -27,6 +29,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
 
   const plan = PLANS.find((p) => p.id === intent.plan)!;
   const annual = intent.billing === "anual";
+  // Llega desde un correo o Mi plan: si todavía no entrenó, ve su primer entreno antes de pagar.
+  const train = await firstWorkoutSettings(await createClient(), v.id);
   const price = amountMinorFor(intent.plan, intent.billing) / 100;
   const today = firstChargeMinor(intent.plan, intent.billing, quote.promo ? PROMO_ID : null) / 100;
   // Próxima renovación: un mes o un año desde hoy, en la zona horaria de la persona.
@@ -52,6 +56,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
         )}
         <p className="text-xs text-body">Precios en USD, IVA incluido. Cancela cuando quieras desde Mi plan.</p>
       </section>
+
+      {train && <FirstWorkoutCard settings={train} locale="es-419" />}
 
       <section className="card p-3 sm:p-5" aria-labelledby="pay-title">
         <div className="mb-2 flex items-center justify-between gap-2">

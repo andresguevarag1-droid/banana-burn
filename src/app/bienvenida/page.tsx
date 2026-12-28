@@ -1,3 +1,4 @@
+import { firstWorkoutSettings } from "@/lib/train-settings";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient, getViewer } from "@/lib/supabase/server";
@@ -100,10 +101,12 @@ export default async function Bienvenida({ searchParams }: { searchParams: Promi
   const firstMinute = payNow && (resume || (v.demo && vista === "primer-minuto"));
   // La tarjeta sale al entrar (o dos pasos después): stripe.js empieza a bajar ya, no al llegar al formulario.
   if (stripeOfferedTo(v.role) && (payNow || cardRequired || startOnCard || resumeCard)) warmStripe();
+  // Vuelve a pagar con su plan ya guardado: su primer entreno real antes de la tarjeta.
+  const train = resumeCard && payNow ? await firstWorkoutSettings(await createClient(), v.id) : null;
   return (
     <>
       <TzSync current={v.tz} />
-      <LocaleProvider locale={prefs.locale} units={prefs.units}><Wizard firstMinute={firstMinute} locale={prefs.locale} units={v.onboarded ? prefs.units : null} name={v.name} demo={v.demo} initialGoal={initialGoal} glp1={glp1} country={isCountry(v.country) ? v.country : null} intent={intent} trialEndsAt={trialEndsAt} trialBeta={trialBeta} nutrition={nutrition} cardOffer={startOnCard} cardRequired={cardRequired} onboarded={resumeCard} chargeAt={chargeAt} payments={stripeOfferedTo(v.role)} startOnCard={startOnCard || resumeCard} startOnVoice={startOnVoice} betaFirstPaid={betaDates().firstPaid} betaLastFree={betaDates().lastFree} emailClick={emailClick} payNow={payNow} resume={resume} socio={socio ? { id: socio.id, name: socio.name, trialDays: socio.trialDays } : null} /></LocaleProvider>
+      <LocaleProvider locale={prefs.locale} units={prefs.units}><Wizard train={train} firstMinute={firstMinute} locale={prefs.locale} units={v.onboarded ? prefs.units : null} name={v.name} demo={v.demo} initialGoal={initialGoal} glp1={glp1} country={isCountry(v.country) ? v.country : null} intent={intent} trialEndsAt={trialEndsAt} trialBeta={trialBeta} nutrition={nutrition} cardOffer={startOnCard} cardRequired={cardRequired} onboarded={resumeCard} chargeAt={chargeAt} payments={stripeOfferedTo(v.role)} startOnCard={startOnCard || resumeCard} startOnVoice={startOnVoice} betaFirstPaid={betaDates().firstPaid} betaLastFree={betaDates().lastFree} emailClick={emailClick} payNow={payNow} resume={resume} socio={socio ? { id: socio.id, name: socio.name, trialDays: socio.trialDays } : null} /></LocaleProvider>
     </>
   );
 }
