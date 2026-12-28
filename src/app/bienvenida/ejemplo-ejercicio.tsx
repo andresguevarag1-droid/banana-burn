@@ -8,7 +8,7 @@ export function ExerciseExample({ t }: { t: T }) {
   const chip = "rounded-full bg-cream px-2.5 py-1 tabular-nums";
   return (
     <div data-ejemplo className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3">
-      <span aria-hidden className="relative block size-24 shrink-0 overflow-hidden rounded-xl bg-banana"><ExerciseMotion anim="goblet" label={false} className="absolute inset-1" /></span>
+      <span aria-hidden className="relative block size-24 shrink-0 overflow-hidden rounded-xl bg-banana"><ExerciseMotion anim="goblet" label={false} priority className="absolute inset-1" /></span>
       <div className="min-w-0">
         <p className="text-xs font-semibold text-muted">{t("Así te guía, por ejemplo:")}</p>
         <p className="font-extrabold text-ink">{t("Sentadilla goblet")}</p>

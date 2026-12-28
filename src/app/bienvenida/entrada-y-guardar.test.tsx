@@ -10,6 +10,9 @@ describe("entrada de /empezar y guardar el plan (28 dic 2026)", () => {
     const h = renderToStaticMarkup(createElement(ExerciseExample, { t: (s: string) => s }));
     expect(h).toContain("por ejemplo");
     expect(h).toContain("10 a 12 repeticiones");
+    // Visto en la vista previa el 28 dic: en diferido, el cuadro quedaba vacío varios segundos.
+    expect(h).toContain("<img");
+    expect(h).not.toContain('loading="lazy"');
     const w = src("wizard.tsx");
     expect(w.indexOf("<ExerciseExample")).toBeLessThan(w.indexOf("AGE_BANDS.map"));
   });
