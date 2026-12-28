@@ -35,10 +35,10 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3;
  * trabaja y claves de técnica. Sin hoja de fotogramas, o si la imagen falla, muestra el mono quieto.
  */
 /** `phases`: ritmo propio para este uso (el primer minuto lo cuenta con la voz al mismo compás). */
-export function ExerciseMotion({ anim, label = true, className = "", mus, cues, phases }: { anim: string; label?: boolean; className?: string; mus?: string; cues?: string[]; phases?: SheetPhase[] }) {
+export function ExerciseMotion({ anim, label = true, className = "", mus, cues, phases, priority = false }: { anim: string; label?: boolean; className?: string; mus?: string; cues?: string[]; phases?: SheetPhase[]; /** Se ve apenas abre la página: el dibujo baja de primero, sin esperar (28 dic 2026). */ priority?: boolean }) {
   const sheet = sheetFor(anim);
   const [broken, setBroken] = useState(false);
-  if (sheet && !broken) return <ExerciseSheet anim={anim} sheet={sheet} label={label} className={className} mus={mus} cues={cues} phases={phases} onFail={() => setBroken(true)} />;
+  if (sheet && !broken) return <ExerciseSheet anim={anim} sheet={sheet} label={label} className={className} mus={mus} cues={cues} phases={phases} priority={priority} onFail={() => setBroken(true)} />;
   return <ExerciseMascot label={label} className={className} missing={!sheet} />;
 }
 
@@ -75,19 +75,19 @@ export function ExerciseStill({ anim }: { anim: string }) {
 type Live = { i: number; left: number; cycle: number };
 
 /** Un fotograma de la hoja (2x2 o 3x3): recorta su celda, con un margen para esconder las líneas divisorias. */
-function Frame({ src, n, grid = 2, sizes, onFail, refCb, className = "" }: { src: string; n: number; grid?: 2 | 3; sizes: string; onFail: () => void; refCb?: (el: HTMLDivElement | null) => void; className?: string }) {
+function Frame({ src, n, grid = 2, sizes, priority = false, onFail, refCb, className = "" }: { src: string; n: number; grid?: 2 | 3; sizes: string; priority?: boolean; onFail: () => void; refCb?: (el: HTMLDivElement | null) => void; className?: string }) {
   const col = n % grid, row = Math.floor(n / grid), cx = ((col + 0.5) / grid) * 100, cy = ((row + 0.5) / grid) * 100;
   return (
     <div ref={refCb} className={`absolute inset-0 overflow-hidden ${className}`}>
       <div className="absolute" style={{ width: `${grid * 100}%`, height: `${grid * 100}%`, left: `${-100 * col}%`, top: `${-100 * row}%`, transform: `scale(${grid === 3 ? 1.05 : 1.035})`, transformOrigin: `${cx}% ${cy}%` }}>
-        <Image src={src} alt="" fill sizes={sizes} onError={onFail} draggable={false} className="object-cover select-none" />
+        <Image src={src} alt="" fill sizes={sizes} priority={priority} onError={onFail} draggable={false} className="object-cover select-none" />
       </div>
     </div>
   );
 }
 
-function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, onFail }: {
-  anim: string; sheet: { url: string; grid: 2 | 3; cells?: number[] }; label: boolean; className: string; mus?: string; cues?: string[]; phases?: SheetPhase[]; onFail: () => void;
+function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, priority, onFail }: {
+  anim: string; sheet: { url: string; grid: 2 | 3; cells?: number[] }; label: boolean; className: string; mus?: string; cues?: string[]; phases?: SheetPhase[]; priority?: boolean; onFail: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const layers = useRef<(HTMLDivElement | null)[]>([]);
@@ -165,8 +165,8 @@ function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, 
         <div className={`relative flex-1 min-h-0 grid gap-1 ${label ? "grid-cols-2" : "grid-cols-1"}`}>
           {/* Cada fotograma en un cuadrado centrado (lado = el menor del recuadro): en una celda más alta que ancha, el
               recorte de la hoja cuadrada se corría y cortaba cabeza o pies, o asomaba el fotograma vecino. */}
-          <div className="relative overflow-hidden rounded-xl [container-type:size]"><Frame src={src} n={cells[0]} grid={grid} sizes={sizes} onFail={onFail} className="m-auto size-[min(100cqw,100cqh)]" /></div>
-          {label ? <div className="relative overflow-hidden rounded-xl [container-type:size]"><Frame src={src} n={cells[last]} grid={grid} sizes={sizes} onFail={onFail} className="m-auto size-[min(100cqw,100cqh)]" /></div> : null}
+          <div className="relative overflow-hidden rounded-xl [container-type:size]"><Frame src={src} n={cells[0]} grid={grid} sizes={sizes} priority={priority} onFail={onFail} className="m-auto size-[min(100cqw,100cqh)]" /></div>
+          {label ? <div className="relative overflow-hidden rounded-xl [container-type:size]"><Frame src={src} n={cells[last]} grid={grid} sizes={sizes} priority={priority} onFail={onFail} className="m-auto size-[min(100cqw,100cqh)]" /></div> : null}
         </div>
       </div>
     );
@@ -196,7 +196,7 @@ function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, 
       <div className="relative flex-1 min-h-0 flex items-center justify-center [container-type:size]">
         <div className="relative size-[min(100cqw,100cqh)] overflow-hidden rounded-2xl bg-banana">
           {cells.map((cell, n) => (
-            <Frame key={cell} src={src} n={cell} grid={grid} sizes={sizes} onFail={onFail} refCb={(l) => { layers.current[n] = l; }} className={n === 0 ? "" : "opacity-0"} />
+            <Frame key={cell} src={src} n={cell} grid={grid} sizes={sizes} priority={priority} onFail={onFail} refCb={(l) => { layers.current[n] = l; }} className={n === 0 ? "" : "opacity-0"} />
           ))}
           {label && ph ? (
             <div className="absolute inset-0 z-10 pointer-events-none" aria-hidden="true">

@@ -40,6 +40,7 @@ import { countryName, dayName, monthNames, planName } from "@/lib/i18n/names";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/plan-borrador";
 import { INTENT_COOKIE, INTENT_MAX_AGE, encodeIntent } from "@/lib/checkout-intent";
 import { AnonPlanReady } from "./plan-listo";
+import { ExerciseExample } from "./ejemplo-ejercicio";
 import { PrimerMinuto, firstMinuteDone } from "./primer-minuto";
 import { FirstWorkoutCard } from "@/components/pagos/first-workout-card";
 import type { TrainSettings } from "@/lib/train-settings";
@@ -232,7 +233,9 @@ export function payNowRows(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): [string, s
   ];
 }
 
-export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false, locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null, socio = null, goalHref = null, fromGoalLink = false, firstMinute = false, train = null }: {
+export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false, locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null, socio = null, goalHref = null, fromGoalLink = false, firstMinute = false, train = null, saveHere = null }: {
+  /** /empezar: el correo se pide sobre el plan, sin salir a /entrar. */
+  saveHere?: { inapp: boolean } | null;
   /** Quien vuelve a pagar: cómo entrena, de su perfil (firstWorkoutSettings). En la primera visita salen de sus respuestas. */
   train?: TrainSettings | null;
   /** /empezar: enlace de cada respuesta de la primera pregunta, con "__GOAL__" donde va la meta (funciona sin JavaScript). */
@@ -590,7 +593,7 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
   useEffect(() => { if (resuming && step === STEPS) setResuming(false); }, [resuming, step]);
 
   if (anon && step === STEPS && full && tg) {
-    return <AnonPlanReady locale={locale} units={units} full={full} tg={tg} week={week} pace={pace} priceLine={priceLine} proof={proof} onBack={() => go(6)} />;
+    return <AnonPlanReady locale={locale} units={units} full={full} tg={tg} week={week} pace={pace} priceLine={priceLine} proof={proof} saveHere={saveHere} onBack={() => go(6)} />;
   }
 
   if (resuming) {
@@ -661,12 +664,10 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
       <section key={`${step}-${sub}`} className={`flex-1 px-5 py-8 transition-[opacity,translate] duration-250 ease-[cubic-bezier(.23,1,.32,1)] starting:opacity-0 ${dir > 0 ? "starting:translate-x-6" : "starting:-translate-x-6"} motion-reduce:starting:translate-x-0`}>
         <div className="mx-auto max-w-md space-y-6">
           {step === 0 && cur === "edad" && (<>
-            <div className="flex items-center gap-4">
-              <h1 className="min-w-0 flex-1 text-3xl font-extrabold tracking-tight text-ink text-balance">{promise(adPromise ?? "neutra")}</h1>
-              <span className="relative size-24 shrink-0 overflow-hidden rounded-3xl bg-banana"><Image src="/brand/mascota-sola.webp" alt="" fill sizes="96px" priority className="object-cover object-top" /></span>
-            </div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-ink text-balance">{promise(adPromise ?? "neutra")}</h1>
+            <ExerciseExample t={t} />
             <div role="group" aria-labelledby="edad">
-              <h2 id="edad" className="text-xl font-extrabold text-ink">{t("¿Cuántos años tienes?")}</h2>
+              <h2 id="edad" className="text-xl font-extrabold text-ink">{t("Empieza con tu edad")}</h2>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 {AGE_BANDS.map(([lo, hi]) => (
                   <a key={lo} href={ageHref ? ageHref.replace("__EDAD__", String(lo)) : "#"} aria-current={band === lo || undefined}

@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -17,6 +17,8 @@ import { GUARANTEE_DAYS } from "@/lib/garantia";
 import { weeklyWorkouts } from "@/lib/shared-cache";
 import { proofCount } from "@/lib/prueba-social";
 import { adPromise } from "@/lib/promesa-anuncio";
+import { detectInstallEnv, inAppOpenIn } from "@/lib/install-env";
+import { registroSinClave } from "@/lib/registro-sin-clave";
 import { SOCIO_COOKIE, socioOf } from "@/lib/socios";
 
 // #358: plan antes del correo. Las 7 preguntas de la bienvenida sin cuenta; al final el plan listo y recién ahí el registro.
@@ -63,11 +65,14 @@ export default async function Empezar({ searchParams }: { searchParams: Promise<
   // #363: solo con números reales y suficientes (si no, no se muestra nada).
   const proof = isSupabaseConfigured ? proofCount(await weeklyWorkouts().catch(() => null)) : null;
 
+  // 28 dic: "Guardar mi plan" pide el correo ahí mismo. Dentro de Instagram o Facebook se marca, como en /entrar.
+  const saveHere = isSupabaseConfigured && registroSinClave() ? { inapp: inAppOpenIn(detectInstallEnv((await headers()).get("user-agent") ?? "")) !== null } : null;
+
   return (
     <>
       <FunnelTracker view="page_view" props={{ screen: "empezar" }} />
       <LocaleProvider locale={prefs.locale} units={prefs.units}>
-        <Wizard anon locale={prefs.locale} units={null} name="" demo={false} initialGoal={initialGoal} glp1={glp1} country={null} intent={intent} trialEndsAt={null} priceLine={priceLine} proof={proof} adPromise={adPromise(sp.utm_source, sp.utm_campaign)} ageHref={ageHref} initialBand={band} fromAgeLink={sp.paso === "meta" && band != null} goalHref={goalHref} fromGoalLink={sp.paso === "2"} />
+        <Wizard anon saveHere={saveHere} locale={prefs.locale} units={null} name="" demo={false} initialGoal={initialGoal} glp1={glp1} country={null} intent={intent} trialEndsAt={null} priceLine={priceLine} proof={proof} adPromise={adPromise(sp.utm_source, sp.utm_campaign)} ageHref={ageHref} initialBand={band} fromAgeLink={sp.paso === "meta" && band != null} goalHref={goalHref} fromGoalLink={sp.paso === "2"} />
       </LocaleProvider>
     </>
   );

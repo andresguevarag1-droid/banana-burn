@@ -19,13 +19,14 @@ import type { Onboard } from "./actions";
 import type { Pace } from "./goal";
 import { ProgressCurve } from "./progress-curve";
 import { FirstWorkoutPreview } from "./primer-entreno-preview";
+import { SavePlanSheet } from "./guardar-plan";
 import { PROOF_TEXT } from "@/lib/prueba-social";
 
 const SIGNUP = `/entrar?modo=registro&next=${encodeURIComponent(DRAFT_NEXT)}`;
 const LOGIN = `/entrar?next=${encodeURIComponent(DRAFT_NEXT)}`;
 
-export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, proof = null, onBack }: {
-  locale: Locale; units: Units; full: Onboard; tg: { kcal: number; protein: number }; week: ReturnType<typeof planWeek>; pace: Pace | null; priceLine: string; proof?: number | null; onBack: () => void;
+export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, proof = null, saveHere = null, onBack }: {
+  locale: Locale; units: Units; full: Onboard; tg: { kcal: number; protein: number }; week: ReturnType<typeof planWeek>; pace: Pace | null; priceLine: string; proof?: number | null; /** El correo se pide aquí, en una hoja, sin salir a /entrar (REGISTRO_SIN_CLAVE). */ saveHere?: { inapp: boolean } | null; onBack: () => void;
 }) {
   const t = tr(locale);
   const imperial = units === "imperial";
@@ -44,6 +45,9 @@ export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, 
   // 21 dic 2026 (como BetterMe): el plan "se arma" 3 pasos a la vista antes de mostrarse. Es lo que de verdad hace la app
   // (respuestas, semana, pesos) y deja a la persona en su punto de más ganas justo antes de guardar el plan.
   const BUILD = [t("Leyendo tus respuestas"), t("Armando tu semana de entreno"), t("Calculando el peso de cada serie")];
+  const [saving, setSaving] = useState(false);
+  // Sigue siendo un enlace: sin JavaScript, o con la variable apagada, lleva al registro de siempre.
+  const openSave = saveHere ? (e: React.MouseEvent) => { e.preventDefault(); setSaving(true); } : undefined;
   const [built, setBuilt] = useState(0);
   useEffect(() => {
     let reduce = false;
@@ -126,7 +130,7 @@ export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, 
           <div className="relative mt-3">
             <div aria-hidden className="pointer-events-none select-none blur-[6px] [&>*]:mt-0"><FirstWorkoutPreview full={full} locale={locale} href={SIGNUP} /></div>
             <div className="absolute inset-0 grid place-items-center p-4">
-              <Link href={SIGNUP} data-cta="plan-listo-desbloquear" className="pressable flex max-w-xs flex-col items-center gap-2 rounded-3xl border-2 border-ink bg-white px-5 py-4 text-center shadow-lg">
+              <Link href={SIGNUP} onClick={openSave} data-cta="plan-listo-desbloquear" className="pressable flex max-w-xs flex-col items-center gap-2 rounded-3xl border-2 border-ink bg-white px-5 py-4 text-center shadow-lg">
                 <span className="grid place-items-center size-10 rounded-full bg-banana text-ink"><Lock weight="bold" className="size-5" /></span>
                 <span className="font-extrabold text-ink">{t("Tu primer entreno está listo")}</span>
                 <span className="text-sm text-muted text-pretty">{t("Guarda tu plan con tu correo para verlo completo, con el peso de cada serie.")}</span>
@@ -147,10 +151,11 @@ export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, 
       <footer className="sticky bottom-0 z-10 border-t border-line/60 bg-paper/95 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur">
         <div className="mx-auto max-w-md">
           {priceLine && <p className="mb-2 text-center text-xs font-semibold text-muted text-pretty">{priceLine}</p>}
-          <Link href={SIGNUP} data-cta="plan-listo-guardar" className="btn-banana w-full h-14 text-base">{t("Guardar mi plan")} <ArrowRight className="size-5" /></Link>
+          <Link href={SIGNUP} onClick={openSave} data-cta="plan-listo-guardar" className="btn-banana w-full h-14 text-base">{t("Guardar mi plan")} <ArrowRight className="size-5" /></Link>
           <p className="mt-1.5 flex items-center justify-center gap-1 text-center text-xs text-muted"><Lock weight="duotone" aria-hidden className="size-3.5" />{t("Tus respuestas quedan solo en este teléfono.")}</p>
         </div>
       </footer>
+      {saveHere && <SavePlanSheet open={saving} onClose={() => setSaving(false)} t={t} priceLine={priceLine} inapp={saveHere.inapp} signupHref={SIGNUP} loginHref={LOGIN} />}
     </main>
   );
 }
