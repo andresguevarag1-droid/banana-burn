@@ -12,6 +12,7 @@ import { ingFrom, perServing, plateName, RC, recipeAsFood, sumIngs, type RecipeI
 import { addMeal, copyMeals, deleteRecipe, deleteSavedFood, removeMeal, saveFood, saveRecipe } from "@/app/actions/meals";
 import { NutriProgress } from "./nutri-progress";
 import { BetterHint, calcSel, CustomFoodForm, FoodRow, n0, PickPanel, PlateBuilder, type CustomOut, type Sel } from "./food-parts";
+import { PhotoButton, PhotoTable, PhotoWait, readPhoto, type Shot } from "./foto";
 import { Toast } from "@/components/toast";
 import { ProgressBar } from "@/components/progress-bar";
 import { useSticky } from "@/components/use-presence";
@@ -27,9 +28,9 @@ const PAGE = 30;
 const savedAsFood = (s: SavedFood): Food => { const gr = gramsOf(s.portion); return { id: MY + s.id, n: s.name, p: s.portion, k: s.kcal, pr: s.protein, c: s.carbs, f: s.fat, g: "extra", ...(gr ? { gr } : {}) }; };
 
 type Tab = FoodCat | "recent" | "mine" | "recetas";
-type View = "list" | "plate" | "custom";
-/** Plato en armado: ingredientes, porciones que rinde, nombre y, si se edita una receta guardada, su id. */
-type Plate = { items: RecipeIng[]; servings: number; name: string; editId: string | null };
+type View = "list" | "plate" | "custom" | "photo";
+/** Plato en armado: ingredientes, porciones que rinde, nombre, si se edita una receta guardada su id, y si salió de una foto. */
+type Plate = { items: RecipeIng[]; servings: number; name: string; editId: string | null; photo?: boolean };
 const EMPTY_PLATE: Plate = { items: [], servings: 1, name: "", editId: null };
 
 function defaultSlot(): Slot {
@@ -68,6 +69,8 @@ export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = 
   const [editing, setEditing] = useState<string | null>(null);
   const [quick, setQuick] = useState(quick0);
   const [wantRecipe, setWantRecipe] = useState<string | null>(null);
+  const [shot, setShot] = useState<Shot | null>(null);
+  const reading = useRef<AbortController | null>(null);
   const shownSlot = useSticky(sheet);
   const slotName = (SLOTS_MEAL.find((s) => s.id === (sheet ?? shownSlot))?.n ?? "").split(" ")[0].toLowerCase();
 
@@ -136,6 +139,26 @@ export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = 
     return [{ key: "", items: list }];
   }, [q, tab, recent, country, chain, chains, mine, myRecipes]);
   const total = groups.reduce((a, g) => a + g.items.length, 0);
+
+  // La foto solo vive en esta pantalla: al cambiarla o salir se suelta de la memoria.
+  const shotUrl = shot?.url;
+  useEffect(() => () => { if (shotUrl) URL.revokeObjectURL(shotUrl); }, [shotUrl]);
+  useEffect(() => () => reading.current?.abort(), []);
+
+  /** Foto de la comida: lee los alimentos y deja la tabla lista para corregir y guardar. */
+  async function takePhoto(file: File) {
+    reading.current?.abort();
+    const c = new AbortController();
+    reading.current = c;
+    const url = URL.createObjectURL(file);
+    setShot({ url, error: null }); setPick(null); setQ(""); setView("photo");
+    setSheet((s) => s ?? defaultSlot());
+    const r = await readPhoto(file, c.signal);
+    if (c.signal.aborted) return;
+    if (!r.ok) { setShot({ url, error: r.error }); return; }
+    setPlate({ items: r.items, servings: 1, name: r.name, editId: null, photo: true });
+    setView("plate");
+  }
 
   function open(slot: Slot) {
     setSheet(slot); setQ(""); setPick(null); setView("list");
@@ -233,6 +256,8 @@ export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = 
     const temp: MealItem = { id: `tmp-${Date.now()}`, slot, name, qty: 1, ...per };
     commit(temp, name, { slot, custom: { name, ...per, portion: plate.servings > 1 ? `1 de ${plate.servings} porciones` : "1 plato" } });
     if (!plate.editId) setPlate(EMPTY_PLATE);
+    // Con la foto ya quedó la comida completa: se vuelve al día para ver el total.
+    if (plate.photo) { setSheet(null); setShot(null); }
     setView("list"); setQ("");
   }
   function savePlate() {
@@ -360,6 +385,8 @@ export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = 
         {targets.protein - tot.protein > 25 && tot.kcal > 0 && <p className="mt-4 flex items-start gap-2.5 rounded-2xl bg-ember/10 p-3 text-sm font-semibold text-ember-ink"><Egg weight="duotone" className="size-5 shrink-0" /><span>Te faltan {n0(targets.protein - tot.protein)} g de proteína: pechuga 150 g (46 g) o yogur griego 200 g (20 g).</span></p>}
       </section>
 
+      <PhotoButton onFile={takePhoto} tour="comida-foto" />
+
       <NutriProgress today={dateKey} todayKcal={tot.kcal} hasToday={items.length > 0} xpCount={xpCount} mealDays={extras.mealDays} week={extras.week} targetKcal={targets.kcal} />
 
       {!items.length && yesterday.length > 0 && (
@@ -407,7 +434,7 @@ export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = 
       })}
 
       {/* Hoja para agregar */}
-      <Sheet open={!!sheet} onClose={() => setSheet(null)} className="h-[90dvh] sm:h-[80vh] flex flex-col">
+      <Sheet open={!!sheet} onClose={() => { if (view === "photo") reading.current?.abort(); setSheet(null); }} className="h-[90dvh] sm:h-[80vh] flex flex-col">
         <div className="px-4 pb-2">
           {view === "list" ? (
             <>
@@ -433,14 +460,19 @@ export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = 
             </>
           ) : (
             <div className="flex items-center gap-1">
-              <button onClick={() => { setView("list"); if (plate.editId) setPlate(EMPTY_PLATE); }} aria-label="Volver a buscar" className="tap pressable -ml-2 grid place-items-center size-11 shrink-0 rounded-full text-ink hover:bg-cream"><ArrowLeft weight="bold" className="size-5" /></button>
-              <SheetTitle className="text-xl font-extrabold text-ink">{view === "custom" ? "Comida personalizada" : plate.editId ? "Editar receta" : "Armar plato"}</SheetTitle>
+              <button onClick={() => { reading.current?.abort(); setView("list"); if (plate.editId) setPlate(EMPTY_PLATE); }} aria-label="Volver a buscar" className="tap pressable -ml-2 grid place-items-center size-11 shrink-0 rounded-full text-ink hover:bg-cream"><ArrowLeft weight="bold" className="size-5" /></button>
+              <SheetTitle className="text-xl font-extrabold text-ink">{view === "photo" ? "Foto de tu comida" : view === "custom" ? "Comida personalizada" : plate.photo ? "Tu comida" : plate.editId ? "Editar receta" : "Armar plato"}</SheetTitle>
             </div>
           )}
         </div>
 
         <div ref={scroller} className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
-          {view === "plate" ? (
+          {view === "photo" && shot ? (
+            <PhotoWait shot={shot} onFile={takePhoto} onSearch={() => setView("list")} />
+          ) : view === "plate" && plate.photo ? (
+            <PhotoTable url={shot?.url ?? null} items={plate.items} setItems={(fn) => setPlate((p) => ({ ...p, items: fn(p.items) }))} name={plate.name} setName={(s) => setPlate((p) => ({ ...p, name: s }))} autoName={autoName}
+              slot={sheet ?? shownSlot ?? defaultSlot()} setSlot={setSheet} busy={busy} onLog={logPlate} onSave={savePlate} onAddMore={() => setView("list")} />
+          ) : view === "plate" ? (
             <PlateBuilder items={plate.items} setItems={(fn) => setPlate((p) => ({ ...p, items: fn(p.items) }))} servings={plate.servings} setServings={(n) => setPlate((p) => ({ ...p, servings: n }))}
               name={plate.name} setName={(s) => setPlate((p) => ({ ...p, name: s }))} autoName={autoName} editing={!!plate.editId} slotName={slotName} busy={busy}
               onLog={logPlate} onSave={savePlate} onDelete={plate.editId ? () => removeRecipe(plate.editId!) : undefined} onAddMore={() => setView("list")} onClear={() => setPlate(EMPTY_PLATE)} />
@@ -448,6 +480,9 @@ export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = 
             <CustomFoodForm defaultName={q} onSubmit={addCustom} />
           ) : (
             <>
+              {!q && (
+                <PhotoButton onFile={takePhoto} className="mb-1.5" />
+              )}
               {!q && (
                 <div className="mb-3 grid grid-cols-2 gap-1.5">
                   <button onClick={() => { setPick(null); setView("plate"); }} className="tap pressable flex items-center gap-2 min-h-12 rounded-2xl bg-white border border-line px-3 text-left text-sm font-bold text-ink hover:border-ink/40"><CookingPot weight="duotone" className="size-5 shrink-0 text-banana-ink" /><span>Armar plato<span className="block text-[11px] font-semibold text-muted">Varios ingredientes en uno</span></span></button>
