@@ -45,7 +45,7 @@ describe("foto de tu comida", () => {
 });
 
 describe("preguntas después de la foto", () => {
-  const o = (texto: string, alimento: number, factor = 1, agrega: unknown[] = []) => ({ texto, alimento, factor, agrega });
+  const o = (texto: string, alimento: number, factor = 1, otro: unknown[] = [], efecto = factor === 1 ? "igual" : "cantidad") => ({ texto, efecto, alimento, factor, otro });
   const demo = photoItems(FOTO_DEMO, "CR");
   const kcal = (ans: (number | null)[]) => sumIngs(applyAnswers(demo.items, [...demo.questions, FOTO_EATEN], ans)).kcal;
 
@@ -75,6 +75,26 @@ describe("preguntas después de la foto", () => {
     expect(q(Array.from({ length: 6 }, (_, i) => ({ texto: `¿${i}?`, opciones: [o("A", 0), o("B", 0, 2)] })))).toHaveLength(3);
     const wild = q([{ texto: "¿?", opciones: [o("A", -1, 0), o("B", 0, 9999)] }])[0].options;
     expect(wild.map((x) => x.factor)).toEqual([0.25, 3]);
+  });
+  it("un corte más graso cambia la grasa, no los gramos ni la proteína (caso real del 29 dic)", () => {
+    const steak = a("zzqx bistec", 160, 330, 42, 0, 18);
+    const r = photoItems({ plato: "x", alimentos: [steak], preguntas: [{ texto: "¿Cómo era el bistec?", opciones: [
+      o("Con algo de grasa", 0), o("Muy graso", 0, 1.25, [a("zzqx bistec graso", 200, 575, 50, 0, 41.3)], "cambia"),
+    ] }] });
+    const [i, ...rest] = applyAnswers(r.items, r.questions, [1]);
+    expect(rest).toHaveLength(0);
+    // Los macros del cambio llegaron para 200 g: se llevan a los 160 g de la foto.
+    expect(i).toMatchObject({ grams: 160, kcal: 460, protein: 40, fat: 33 });
+  });
+  it("cambiar el tipo no se pierde aunque la base solo tenga la versión original", () => {
+    const r = photoItems({ plato: "x", alimentos: [a("Pechuga de pollo", 150, 248, 46, 0, 5)], preguntas: [{ texto: "¿Tenía piel?", opciones: [o("No", 0), o("Sí", 0, 1, [a("Pechuga de pollo", 150, 300, 44, 0, 12)], "cambia")] }] });
+    expect(r.items[0].ref).toBe("pollo");
+    expect(applyAnswers(r.items, r.questions, [1])[0]).toMatchObject({ grams: 150, kcal: 300, fat: 12 });
+  });
+  it("cada efecto hace solo lo suyo", () => {
+    const oil = a("zzqx aceite", 10, 90, 0, 0, 10);
+    const [q] = photoItems({ plato: "x", alimentos: [a("zzqx uno", 100, 100)], preguntas: [{ texto: "¿?", opciones: [o("A", 0, 2, [oil], "cantidad"), o("B", 0, 2, [oil], "suma"), o("C", 0, 2, [], "cambia"), o("D", 0, 2, [oil], "raro")] }] }).questions;
+    expect(q.options.map((x) => [x.factor, !!x.add])).toEqual([[2, false], [1, true], [1, false], [1, false]]);
   });
   it("si las respuestas dejan el plato vacío, se conserva lo que se vio", () => {
     const r = photoItems({ plato: "x", alimentos: [a("zzqx uno", 100, 100)], preguntas: [{ texto: "¿?", opciones: [o("Sí", 0), o("No", 0, 0)] }] });
