@@ -60,7 +60,7 @@ export const NOVEDADES: Release[] = [
     title: "Tu comida, en una foto",
     intro: "Toma una foto del plato y recibe su tabla de nutrición, lista para corregir y guardar.",
     items: [
-      { title: "Foto de tu comida", benefit: "Ves cada alimento con sus gramos, calorías, proteína, carbos y grasa. Si algo no cuadra, cambias los gramos y el total se ajusta. Hasta 5 fotos al día.", icon: "bowl", href: "/app/nutricion", cta: "Probar con mi plato", audience: "completo" },
+      { title: "Foto de tu comida", benefit: "Tomas la foto, respondes unas preguntas sobre lo que no se ve, como el aceite o el azúcar, y recibes la tabla con gramos, calorías, proteína, carbos y grasa. Hasta 5 fotos al día.", icon: "bowl", href: "/app/nutricion", cta: "Probar con mi plato", audience: "completo" },
       { title: "Registra tu comida con una foto", benefit: "Con Entreno + Nutrición tomas una foto del plato y recibes sus calorías y su proteína, además de tus metas del día y recetas latinas.", icon: "bowl", href: "/app/suscripcion", cta: "Ver planes", audience: "entreno" },
     ],
   },
