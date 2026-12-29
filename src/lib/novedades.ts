@@ -55,6 +55,16 @@ export type Release = {
 // ───────────── Historial (la más nueva primero) ─────────────
 export const NOVEDADES: Release[] = [
   {
+    id: "2026-12-29-foto-desde-hoy",
+    date: "2026-12-29",
+    title: "La foto de tu comida, a un toque",
+    intro: "Ya no tienes que buscarla: está en Hoy y en el ícono de la app.",
+    items: [
+      { title: "Foto de tu comida desde Hoy", benefit: "Tocas el botón amarillo, tomas la foto y pasas directo a la tabla con sus calorías. En Android también sale al dejar presionado el ícono de Banana Burn.", icon: "bowl", href: "/app#registro", cta: "Ver en Hoy", audience: "completo" },
+      { title: "Prueba el ejemplo de la foto", benefit: "En Comida hay un plato de ejemplo: cambias el aceite y ves cómo cambia el total. La foto de tu propio plato viene en Entreno + Nutrición.", icon: "bowl", href: "/app/nutricion", cta: "Ver el ejemplo", audience: "entreno" },
+    ],
+  },
+  {
     id: "2026-12-28-foto-de-tu-comida",
     date: "2026-12-28",
     title: "Tu comida, en una foto",

@@ -141,7 +141,7 @@ export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, 
           <ul className="mt-5 space-y-2 text-sm text-body">
             {[
               "Cada serie con el peso exacto que te toca",
-              "Tus comidas del día con comida de tu país",
+              "Con Entreno + Nutrición, una foto de tu plato y ves sus calorías",
               "Coach Banana ajusta tu plan cada semana con tu peso real",
             ].map((x) => <li key={x} className="flex items-start gap-2"><Check weight="bold" aria-hidden className="mt-0.5 size-4 shrink-0 text-peel" /><span className="text-pretty">{t(x)}</span></li>)}
           </ul>

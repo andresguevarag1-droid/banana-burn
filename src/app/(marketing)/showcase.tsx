@@ -79,7 +79,7 @@ function bigCards(): Big[] {
 
 const SMALL: { icon: typeof Check; t: string; d: string; tag?: string; href?: string }[] = [
   { icon: ShieldCheck, t: "Banana Shield", d: "Si bajas rápido o usas GLP-1, cuida tu músculo. Con la guía de tu médico.", href: SIGNUP_GLP1 },
-  { icon: BowlFood, t: "Comida latina", d: "Del gallo pinto al combo de comida rápida, sin dietas locas.", tag: "Entreno + Nutrición" },
+  { icon: BowlFood, t: "Foto de tu comida", d: "Tómale una foto a tu plato, del gallo pinto a los tacos, y mira sus calorías.", tag: "Entreno + Nutrición" },
   { icon: PersonSimpleRun, t: "GPS para correr", d: "Distancia, ritmo y parciales por kilómetro." },
   { icon: Users, t: "Retos y comunidad", d: "Niveles, insignias y gente que va en lo mismo." },
 ];

@@ -1,4 +1,6 @@
 "use client";
+import { FotoHoy } from "./foto-hoy";
+import { FotoEjemploCorta } from "@/components/foto-ejemplo";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Image from "next/image";
@@ -97,6 +99,7 @@ export function TodayPanel({ initial, nutrition, habits, dateKey, demo }: {
   return (
     <div className="space-y-3">
       {daily.toast}
+      {nutrition && <FotoHoy />}
       {nutrition ? <Numbers n={{ ...nutrition, meal: meal ?? nutrition.meal }} log={log} base={base} /> : <NutritionTeaser />}
 
       <div className="grid grid-cols-3 gap-2.5">
@@ -250,9 +253,10 @@ function NutritionTeaser() {
       <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-banana/15 blur-3xl" />
       <div className="relative">
         <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs font-bold text-banana"><Lock weight="fill" aria-hidden className="size-3.5" />{t("Entreno + Nutrición")}</p>
-        <h2 id="hoy-nutri" className="mt-2 text-lg font-extrabold text-balance">{t("Suma tu plan de comida a tu entreno")}</h2>
+        <h2 id="hoy-nutri" className="mt-2 text-lg font-extrabold text-balance">{t("Tómale una foto a tu comida y mira sus calorías")}</h2>
       </div>
-      <p className="relative mt-2 text-sm text-white/75 text-pretty">{t("Tu entreno ya está listo. La nutrición es donde se pierde la grasa, y con este plan la tienes calculada para ti:")}</p>
+      <div className="relative mt-3"><FotoEjemploCorta t={t} /></div>
+      <p className="relative mt-3 text-sm text-white/75 text-pretty">{t("Tu entreno ya está listo. La nutrición es donde se pierde la grasa, y con este plan la tienes calculada para ti:")}</p>
       <ul className="relative mt-3 grid gap-2 text-sm sm:grid-cols-2">
         {TEASER.map((f) => <li key={f} className="flex gap-2"><CheckCircle weight="fill" aria-hidden className="mt-0.5 size-4.5 shrink-0 text-banana" /><span>{t(f)}</span></li>)}
       </ul>

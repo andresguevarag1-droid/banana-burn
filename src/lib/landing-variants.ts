@@ -13,6 +13,7 @@ export const HERO_VARIANTS = {
   reel_condominio: { title: "Tu gym del condominio, con entrenador", sub: "Coach Banana te dice qué hacer con las máquinas que tienes.", ...GYM },
   reel_casa_gym_parque: { title: "Entrena donde estés", sub: "En casa, en el gym o en el parque: 12 minutos para empezar.", ...CASA },
   reel_nadie_te_mira: { title: "Nadie te mira, nadie te juzga", sub: "Tu primer entreno es corto y Coach Banana te dice cada paso.", ...CASA },
+  foto_comida: { title: "¿Cuántas calorías tiene tu plato?", sub: "Tómale una foto y mira sus calorías, su proteína y sus macros. Tu entreno y tu comida, en la misma app.", shot: "/landing/foto-comida-dic.webp", alt: "Tabla de nutrición de Banana Burn hecha con la foto de un plato de gallo pinto con huevo" },
 } as const satisfies Record<string, HeroVariant>;
 
 export type HeroVariantKey = keyof typeof HERO_VARIANTS;

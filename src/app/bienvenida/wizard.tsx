@@ -40,6 +40,7 @@ import { countryName, dayName, monthNames, planName } from "@/lib/i18n/names";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/plan-borrador";
 import { INTENT_COOKIE, INTENT_MAX_AGE, encodeIntent } from "@/lib/checkout-intent";
 import { AnonPlanReady } from "./plan-listo";
+import { FotoEjemplo, FotoEjemploCorta } from "@/components/foto-ejemplo";
 import { ExerciseExample } from "./ejemplo-ejercicio";
 import { PrimerMinuto, firstMinuteDone } from "./primer-minuto";
 import { FirstWorkoutCard } from "@/components/pagos/first-workout-card";
@@ -150,7 +151,7 @@ const MICRO_FLOW = [
   ["sexo", "nacimiento", "medidas", "nombre"],
   ["main"],
   ["main", "identB", "constancia"],
-  ["dias", "minutos", "guia"],
+  ["dias", "minutos", "foto"],
   ["main", "freno", "frenoCard"],
   ["main"],
 ] as const;
@@ -341,6 +342,7 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
     h2u: t("Arma tu plan: 7 días gratis, regalo de H2U"),
     enero: t("Arma tu plan y empieza hoy"),
     neutra: t("Arma tu plan, con el peso exacto de cada serie"),
+    comida: t("Una foto de tu plato y ves sus calorías"),
   })[p];
   const go = (n: number, s = 0) => { setDir(posOf(n) > posOf(step) || (n === step && s > sub) ? 1 : -1); setStep(n); setSub(s); setShowMissing(false); window.scrollTo({ top: 0 }); };
   /** Siguiente pantalla: la próxima micropregunta o, al terminar las de esta pregunta, la pregunta siguiente. */
@@ -665,7 +667,7 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
         <div className="mx-auto max-w-md space-y-6">
           {step === 0 && cur === "edad" && (<>
             <h1 className="text-3xl font-extrabold tracking-tight text-ink text-balance">{promise(adPromise ?? "neutra")}</h1>
-            <ExerciseExample t={t} />
+            {adPromise === "comida" ? <FotoEjemploCorta t={t} /> : <ExerciseExample t={t} />}
             <div role="group" aria-labelledby="edad">
               <h2 id="edad" className="text-xl font-extrabold text-ink">{t("Empieza con tu edad")}</h2>
               <div className="mt-3 grid grid-cols-2 gap-3">
@@ -678,7 +680,7 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
                 ))}
               </div>
             </div>
-            <p className="flex items-center gap-2 text-sm font-semibold text-body"><CheckCircle weight="duotone" className="size-5 shrink-0 text-peel" />{t("Ves tu plan antes de pagar.")}</p>
+            <p className="flex items-center gap-2 text-sm font-semibold text-body"><CheckCircle weight="duotone" className="size-5 shrink-0 text-peel" />{adPromise === "comida" ? t("Tu entreno y tu comida, en un solo plan. Lo ves antes de pagar.") : t("Ves tu plan antes de pagar.")}</p>
           </>)}
 
           {step === 0 && cur === "main" && (<>
@@ -806,7 +808,7 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
               body={t("Cuando cada día sabes qué ejercicio toca, con cuánto peso y cuántas repeticiones, no tienes que decidir nada: solo hacerlo. Eso es tu plan, y Coach Banana lo ajusta cada semana según cómo te fue.")} />
           )}
 
-          {step === 4 && cur !== "guia" && (<>
+          {step === 4 && cur !== "foto" && (<>
             {show("dias") ? <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Cuántos días puedes entrenar?")}</h1><p className="mt-2 text-muted">{t("Sé realista: es mejor 4 días siempre que 6 a veces.")}</p></div>
               : <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Cuánto tiempo por sesión?")}</h1><p className="mt-2 text-muted">{t("Tus {n} días, con el tiempo que de verdad tienes.", { n: o.days })}</p></div>}
             {show("dias") && <div className="grid grid-cols-4 gap-2">{[3, 4, 5, 6].map((n) => <button key={n} type="button" onClick={() => { up({ days: n }); if (cur === "dias") window.setTimeout(adv, 220); }} className={`pressable h-20 rounded-3xl border-2 text-3xl font-extrabold tabular-nums transition-[background-color,border-color,color,transform] ${o.days === n ? "border-ink bg-banana text-ink" : "border-line bg-white text-muted"}`} aria-pressed={o.days === n}>{n}</button>)}</div>}
@@ -819,12 +821,12 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
             </>}
           </>)}
 
-          {step === 4 && cur === "guia" && (
-            <Trust kicker={t("Dato de confianza")}
-              title={t("Con {n} días por semana cumples lo que recomienda la OMS.", { n: o.days })}
-              body={t("La Organización Mundial de la Salud recomienda entrenar fuerza al menos 2 días por semana. Tu plan reparte tus días para que cada músculo trabaje y también descanse.")}
-              source={t("Directrices de la OMS sobre actividad física, 2020")} />
-          )}
+          {/* 29 dic 2026 (como BitePal y Cal AI): lo que hace distinta a la app, probado con el dedo antes de pedir los datos del cuerpo. */}
+          {step === 4 && cur === "foto" && (<>
+            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink text-balance">{t("¿Y tu comida? Solo tómale una foto")}</h1><p className="mt-2 text-muted text-pretty">{t("Ves sus calorías y macros en segundos, sin buscar alimento por alimento.")}</p></div>
+            <FotoEjemplo t={t} where="empezar" />
+            <p className="flex items-start gap-2 text-sm font-semibold text-body"><CheckCircle weight="duotone" className="size-5 shrink-0 text-peel" />{t("Viene en el plan Entreno + Nutrición. Al final eliges el tuyo.")}</p>
+          </>)}
 
           {step === 5 && cur === "main" && (<>
             <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Dónde entrenas?")}</h1><p className="mt-2 text-muted">{t("Elegimos los ejercicios según tu equipo.")}</p></div>

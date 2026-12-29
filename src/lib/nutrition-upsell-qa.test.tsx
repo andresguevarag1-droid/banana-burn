@@ -69,7 +69,7 @@ const ENTRENO = { plan: "entreno", app: true, nutrition: false, trial: null, acc
 const athlete = (o: object = {}) => ({ currentWeight: 90, goalWeight: 80, glp1: { on: false }, ...o });
 async function comida() {
   const { default: Nutricion } = await import("@/app/(app)/app/nutricion/page");
-  return renderToStaticMarkup((await Nutricion()) as ReactElement);
+  return renderToStaticMarkup((await Nutricion({})) as ReactElement);
 }
 
 describe("QA #111: pantalla Comida bloqueada", () => {

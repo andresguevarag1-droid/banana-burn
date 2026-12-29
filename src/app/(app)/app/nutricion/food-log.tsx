@@ -14,6 +14,7 @@ import { NutriProgress } from "./nutri-progress";
 import { BetterHint, calcSel, CustomFoodForm, FoodRow, n0, PickPanel, PlateBuilder, type CustomOut, type Sel } from "./food-parts";
 import { applyAnswers, FOTO_EATEN, type FotoQuestion } from "@/lib/foto-comida";
 import { PhotoButton, PhotoQuestions, PhotoTable, PhotoWait, readPhoto, type Shot } from "./foto";
+import { recogerFoto } from "@/lib/foto-pendiente";
 import { Toast } from "@/components/toast";
 import { ProgressBar } from "@/components/progress-bar";
 import { useSticky } from "@/components/use-presence";
@@ -165,6 +166,16 @@ export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = 
     setQuiz({ base: r.items, questions, answers: questions.map(() => null), result: r.items });
     setView("ask");
   }
+
+  // Acceso rápido (Hoy o el atajo del ícono): con la foto ya tomada la lee; sin foto, abre el tiempo de comida con el botón arriba.
+  useEffect(() => {
+    let sp: URLSearchParams;
+    try { sp = new URLSearchParams(window.location.search); } catch { return; }
+    if (!sp.has("foto")) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    const f = recogerFoto();
+    if (f) void takePhoto(f); else setSheet(defaultSlot());
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function finishQuiz() {
     if (!quiz) return;

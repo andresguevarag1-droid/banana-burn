@@ -121,7 +121,7 @@ export const isEmailClickKind = (v: unknown): v is EmailClickKind => (EMAIL_CLIC
 /** Pasos de la bienvenida que cuentan en onboarding_step: 0 a 6 (la oferta de la tarjeta ya tiene card_banner_view). */
 export const ONBOARDING_STEPS = 7;
 /** Micropantallas del cuestionario de /empezar (wizard MICRO_FLOW, sin "main"). "meta" = pasó la primera pantalla (edad) y ve la pregunta de la meta. */
-export const QUIZ_MICRO_IDS = ["edad", "meta", "identA", "nombre", "sexo", "nacimiento", "medidas", "identB", "constancia", "dias", "minutos", "guia", "freno", "frenoCard"] as const;
+export const QUIZ_MICRO_IDS = ["edad", "meta", "identA", "nombre", "sexo", "nacimiento", "medidas", "identB", "constancia", "dias", "minutos", "guia", "foto", "freno", "frenoCard"] as const;
 
 /**
  * Eventos del registro con forma fija: solo `path` y su único dato permitido. Lo demás se descarta, y si el dato no es uno
