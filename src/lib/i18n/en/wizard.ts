@@ -14,7 +14,6 @@ export const WIZARD: Record<string, string> = {
   [PROMO_TERMS]: "The 50% discount applies only to the first month of the monthly plan, once per account, if you save your card before your first charge and have never paid for a plan. From the second month on, you pay the regular price. The yearly plan doesn't include this discount.",
   [promoChargeLine("{day}")]: "We don't charge you today. On {day} your first month is charged at 50% off, unless you cancel before. Cancel anytime from My plan.",
   "Una foto de tu plato y ves sus calorías": "One photo of your plate and you see its calories",
-  "Tu entreno y tu comida, en un solo plan. Lo ves antes de pagar.": "Your workouts and your food in one plan. You see it before you pay.",
   "¿Y tu comida? Solo tómale una foto": "And your food? Just take a photo",
   "Ves sus calorías y macros en segundos, sin buscar alimento por alimento.": "You see its calories and macros in seconds, without searching food by food.",
   "Viene en el plan Entreno + Nutrición. Al final eliges el tuyo.": "It comes with the Training + Nutrition plan. You choose yours at the end.",

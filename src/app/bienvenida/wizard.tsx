@@ -40,7 +40,7 @@ import { countryName, dayName, monthNames, planName } from "@/lib/i18n/names";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/plan-borrador";
 import { INTENT_COOKIE, INTENT_MAX_AGE, encodeIntent } from "@/lib/checkout-intent";
 import { AnonPlanReady } from "./plan-listo";
-import { FotoEjemplo, FotoEjemploCorta } from "@/components/foto-ejemplo";
+import { FotoEjemplo } from "@/components/foto-ejemplo";
 import { ExerciseExample } from "./ejemplo-ejercicio";
 import { PrimerMinuto, firstMinuteDone } from "./primer-minuto";
 import { FirstWorkoutCard } from "@/components/pagos/first-workout-card";
@@ -667,7 +667,8 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
         <div className="mx-auto max-w-md space-y-6">
           {step === 0 && cur === "edad" && (<>
             <h1 className="text-3xl font-extrabold tracking-tight text-ink text-balance">{promise(adPromise ?? "neutra")}</h1>
-            {adPromise === "comida" ? <FotoEjemploCorta t={t} /> : <ExerciseExample t={t} />}
+            {/* 29 dic: con el anuncio de la comida basta el título; el plato se prueba más adelante. */}
+            {adPromise !== "comida" && <ExerciseExample t={t} />}
             <div role="group" aria-labelledby="edad">
               <h2 id="edad" className="text-xl font-extrabold text-ink">{t("Empieza con tu edad")}</h2>
               <div className="mt-3 grid grid-cols-2 gap-3">
@@ -680,7 +681,7 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
                 ))}
               </div>
             </div>
-            <p className="flex items-center gap-2 text-sm font-semibold text-body"><CheckCircle weight="duotone" className="size-5 shrink-0 text-peel" />{adPromise === "comida" ? t("Tu entreno y tu comida, en un solo plan. Lo ves antes de pagar.") : t("Ves tu plan antes de pagar.")}</p>
+            <p className="flex items-center gap-2 text-sm font-semibold text-body"><CheckCircle weight="duotone" className="size-5 shrink-0 text-peel" />{t("Ves tu plan antes de pagar.")}</p>
           </>)}
 
           {step === 0 && cur === "main" && (<>
