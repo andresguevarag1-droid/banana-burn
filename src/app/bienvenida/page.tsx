@@ -98,7 +98,8 @@ export default async function Bienvenida({ searchParams }: { searchParams: Promi
 
   // 20 dic 2026: "Tu primer minuto con Coach Banana" va antes de la tarjeta para quien llega recién registrado desde /empezar
   // (o en la demo con ?vista=primer-minuto&tarjeta=pago). Quien vuelve después o desde un correo va directo a la tarjeta.
-  const firstMinute = payNow && (resume || (v.demo && vista === "primer-minuto"));
+  // 29 dic 2026: se quitó del registro real. De 4 cuentas nuevas del 28 dic, 3 se fueron en esa pantalla sin ver el precio.
+  const firstMinute = payNow && v.demo && vista === "primer-minuto";
   // La tarjeta sale al entrar (o dos pasos después): stripe.js empieza a bajar ya, no al llegar al formulario.
   if (stripeOfferedTo(v.role) && (payNow || cardRequired || startOnCard || resumeCard)) warmStripe();
   // Vuelve a pagar con su plan ya guardado: su primer entreno real antes de la tarjeta.

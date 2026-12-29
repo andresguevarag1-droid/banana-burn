@@ -20,6 +20,7 @@ const ROWS: { t: string; c: [Cell, Cell, Cell, Cell] }[] = [
   { t: "Te muestra cómo se hace cada ejercicio", c: ["si", "si", "medio", "no"] },
   { t: "Te responde a cualquier hora", c: ["si", "no", "no", "no"] },
   { t: "Se adapta a tu gym, tu casa o sin equipo", c: ["si", "si", "medio", "medio"] },
+  { t: "Calcula las calorías de tu plato con una foto (en Entreno + Nutrición)", c: ["si", "no", "no", "no"] },
   { t: "Lleva tu progreso de fuerza, peso y medidas", c: ["si", "medio", "no", "no"] },
 ];
 const PRICE_ROW = ["Primer mes", "Se paga por sesión", "Gratis", "Ya pagas la membresía"] as const;

@@ -2,12 +2,14 @@
 // "Lo mejor de Banana Burn" en Hoy: accesos a lo que hace distinta a la app (coach, aprender, temporadas, correr, retos y
 // Banana Shield). Aparece cuando "Tus primeros pasos" ya no está (completada u oculta), para no amontonar, y se puede cerrar.
 import Link from "next/link";
-import { ArrowRight, ChatCircleText, GraduationCap, Medal, PersonSimpleRun, ShieldCheck, Users, X } from "@/components/icons";
+import { ArrowRight, Camera, ChatCircleText, GraduationCap, Medal, PersonSimpleRun, ShieldCheck, Users, X } from "@/components/icons";
 import { LO_MEJOR_HIDDEN, showLoMejor } from "@/lib/primeros-pasos";
 import { useLearnKeys } from "./learn-store";
+import { FOTO_HREF } from "@/lib/foto-pendiente";
 import { useT } from "@/lib/i18n/client";
 
 const ITEMS = [
+  { href: FOTO_HREF, icon: Camera, t: "Foto de tu comida", d: "Tómala y mira sus calorías y macros.", wide: true },
   { href: "/app/coach", icon: ChatCircleText, t: "Pregúntale al coach", d: "Te responde a cualquier hora" },
   { href: "/app/aprende", icon: GraduationCap, t: "Aprende a entrenar", d: "Lecciones de 30 segundos" },
   { href: "/app/temporadas", icon: Medal, t: "Temporadas", d: "Running, Raquetas y Cross Training" },
@@ -33,8 +35,8 @@ export function LoMejor({ serverKeys }: { serverKeys: readonly string[] }) {
         </button>
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {ITEMS.map(({ href, icon: I, t: title, d }) => (
-          <li key={href}>
+        {ITEMS.map(({ href, icon: I, t: title, d, ...x }) => (
+          <li key={href} className={"wide" in x ? "col-span-full" : undefined}>
             <Link href={href} className="pressable flex h-full flex-col gap-2 rounded-2xl bg-white/[.07] p-3.5 ring-1 ring-white/10 hover:bg-white/[.11]">
               <span className="grid size-9 place-items-center rounded-xl bg-banana text-ink"><I weight="duotone" aria-hidden className="size-5" /></span>
               <span className="font-extrabold leading-tight">{t(title)}</span>

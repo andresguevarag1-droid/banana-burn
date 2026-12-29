@@ -20,6 +20,7 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: "Entreno de hoy", url: "/app/entreno" },
+      { name: "Foto de mi comida", url: "/app/nutricion?foto=1" },
       { name: "Registrar comida", url: "/app/nutricion" },
     ],
   };

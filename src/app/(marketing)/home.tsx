@@ -9,6 +9,7 @@ import { Pricing } from "@/components/pricing";
 import { PLANS, annualSavingPct, usd } from "@/lib/plans";
 import { TRIAL_DAYS } from "@/lib/copy";
 import { Faq } from "./parts";
+import { FotoSection } from "./foto-section";
 import { StickyCta } from "./sticky-cta";
 import { InstallSection } from "./install-section";
 import { OfferBand } from "./new-sections";
@@ -17,6 +18,7 @@ import { AppTour } from "./app-tour";
 import { HeroPlayer } from "./hero-player";
 import { appJsonLd, faqJsonLd, ldScript, orgJsonLd, social } from "./seo";
 import { FaqCta, FROM, SIGNUP, homeFaq } from "./content";
+import { EJEMPLO_FOTO, ejemploTotal } from "@/lib/foto-ejemplo";
 import { offer } from "@/lib/offer";
 import { cardRequiredNow, payNowNow } from "@/lib/card-required";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
@@ -126,7 +128,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
               {v ? v.title : "Llega al gym sabiendo exactamente qué hacer."}
             </Tp></h1>
             <p className="mt-4 max-w-[34rem] text-[17px] sm:text-xl leading-relaxed text-ink/85 text-pretty">
-              {v ? v.sub : <><b className="text-ink">Tu entrenador personal en el celular.</b> Te dice qué hacer hoy, con cuánto peso y cuántas repeticiones, y cómo se hace cada ejercicio, aunque nunca hayas entrenado.</>}
+              {v ? v.sub : <><b className="text-ink">Tu entrenador personal en el celular.</b> Te dice qué hacer hoy, con cuánto peso y cuántas repeticiones, y cómo se hace cada ejercicio, aunque nunca hayas entrenado. Y con una foto de tu plato, sus calorías.</>}
             </p>
             <div data-sticky-anchor className="mt-6">
               <Link href={SIGNUP} data-cta="hero" className="pressable inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black sm:w-auto">{cta()} <ArrowRight weight="bold" className="size-5" /></Link>
@@ -148,9 +150,16 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
             <div className="absolute -bottom-2 -left-2 w-[135px] sm:w-[230px]">
               <Image src={POSE.flex} alt="Coach Banana, el entrenador de Banana Burn" width={460} height={460} sizes="(min-width: 640px) 230px, 135px" className="drop-shadow-xl" />
             </div>
+            <a href="#foto-comida" data-cta="hero-foto" className="pressable absolute bottom-10 right-0 flex items-center gap-2.5 rounded-2xl bg-white p-2 pr-3.5 text-ink shadow-lift sm:-right-4">
+              <span className="relative size-14 shrink-0 overflow-hidden rounded-xl"><Image src={EJEMPLO_FOTO} alt="" fill sizes="56px" className="object-cover" /></span>
+              <span><span className="block text-xs font-bold text-muted">Foto de tu comida</span><span className="block text-xl font-extrabold leading-tight tabular-nums">{ejemploTotal(1).kcal} kcal</span></span>
+            </a>
           </div>
         </div>
       </section>
+
+      {/* 1b. 29 dic: FOTO DE TU COMIDA, el gancho más fuerte, en el primer deslizamiento y para tocar */}
+      <FotoSection />
 
       {/* 2. PARA TI SI: que la persona se reconozca de inmediato */}
       <section aria-labelledby="para-quien" className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">

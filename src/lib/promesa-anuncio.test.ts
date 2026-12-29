@@ -9,6 +9,7 @@ describe("adPromise (#374)", () => {
   it("cada anuncio actual cae en su promesa", () => {
     expect(adPromise("meta", "reto_levantarse")).toBe("reto");
     expect(adPromise("meta", "us_reto_levantarse")).toBe("reto");
+    expect(adPromise("meta", "reto_calorias_foto")).toBe("comida");
     expect(adPromise("meta", "test_60s_int")).toBe("reto");
     expect(adPromise("meta", "reto_un_pie")).toBe("reto");
     expect(adPromise("meta", "condo_coach_banana")).toBe("condominio");

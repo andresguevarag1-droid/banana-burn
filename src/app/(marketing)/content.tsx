@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Minus, X } from "@/components/icons";
 import { PLANS } from "@/lib/plans";
 import { GLP1, TRIAL_DAYS, money } from "@/lib/copy";
+import { FOTO_PER_DAY } from "@/lib/foto-comida-reglas";
 import { offer } from "@/lib/offer";
 import { payNowNow } from "@/lib/card-required";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
@@ -39,7 +40,7 @@ export const faq = (now = new Date()): (readonly [string, string])[] => {
   ["Uso Ozempic o Mounjaro. ¿Es para mí?", `Sí. Banana Shield, incluido en ${COMPLETO.name}${o.payNow ? "" : " y en tu prueba gratis"}, prioriza fuerza y proteína para que lo que bajes sea grasa y no músculo, y baja la intensidad en tu día de inyección. No damos indicaciones sobre tu medicamento: eso lo ves con tu médico.`],
   ["¿Cuánto peso voy a bajar?", "Depende de ti y de tu punto de partida, así que no prometemos un número. Un ritmo sano es de 0.5 a 1 % de tu peso por semana, y Banana Burn mide tu tendencia real para mantenerte en ese rango sin perder músculo."],
   ["¿Cómo cancelo? ¿Hay reembolso?", o.faqCancel],
-  ["¿Qué diferencia hay entre los planes?", `Entreno incluye tu rutina, el peso de cada serie, Coach Banana para tus dudas de entreno (hasta ${COACH_LIMITS.entreno.day} preguntas al día), tu progreso, agua, pasos y sueño, la comunidad, los retos gratis y los niveles. Entreno + Nutrición suma tus calorías y macros, el registro de comidas, las recetas, el ajuste semanal según tu peso, Banana Shield y Coach Banana también para tu comida (hasta ${COACH_LIMITS.completo.day} preguntas al día). Los retos Premium no vienen en ningún plan: se compran aparte con un pago único. El Modo deporte se suma aparte por US$2.99 al mes.`],
+  ["¿Qué diferencia hay entre los planes?", `Entreno incluye tu rutina, el peso de cada serie, Coach Banana para tus dudas de entreno (hasta ${COACH_LIMITS.entreno.day} preguntas al día), tu progreso, agua, pasos y sueño, la comunidad, los retos gratis y los niveles. Entreno + Nutrición suma la foto de tu comida, tus calorías y macros, el registro de comidas, las recetas, el ajuste semanal según tu peso, Banana Shield y Coach Banana también para tu comida (hasta ${COACH_LIMITS.completo.day} preguntas al día). Los retos Premium no vienen en ningún plan: se compran aparte con un pago único. El Modo deporte se suma aparte por US$2.99 al mes.`],
   ["¿Cómo pago?", "Con tarjeta de crédito o débito, Visa o Mastercard. Los precios están en dólares (USD) y tu banco hace la conversión si tu tarjeta es en otra moneda."],
   ["¿Hay descuento en el primer mes?", o.payNow ? `Sí. Tu primer mes del plan mensual cuesta ${PROMO_PCT} % menos: ${money(promoPrice("entreno"))} en Entreno y ${money(promoPrice("completo"))} en ${COMPLETO.name}. Se cobra al registrarte y tienes garantía de ${GUARANTEE_DAYS} días. Es una vez por cuenta, si nunca pagaste un plan; el anual no tiene este descuento.` : `Sí. ${o.cardRequired ? "Al dejar tu tarjeta en el registro" : "Si dejas tu tarjeta lista antes de tu primer cobro"}, tu primer mes del plan mensual cuesta ${PROMO_PCT} % menos: ${money(promoPrice("entreno"))} en Entreno y ${money(promoPrice("completo"))} en ${COMPLETO.name}. Ese día no se cobra nada, te avisamos 2 días antes y cancelas cuando quieras desde Mi plan. Es una vez por cuenta, si nunca pagaste un plan; el anual no tiene este descuento.`],
   ["¿Mis datos están seguros?", "Tus datos de salud son privados y solo tuyos. Puedes exportarlos o borrar tu cuenta cuando quieras. Los tratamos según nuestra Política de privacidad y la ley de protección de datos de Costa Rica, donde está la empresa."],
@@ -59,6 +60,7 @@ export const homeFaq = (now = new Date()) => {
     // 15 dic: el gym del condominio es el ángulo que mejor convierte en anuncios.
     ["¿Me sirve para el gym de mi condominio?", "Sí. Al empezar marcas el equipo que tienes, y tu plan usa solo eso: mancuernas, máquinas, barra o nada. Si una máquina no está, la app te da otro ejercicio que trabaja lo mismo."] as const,
     pick("¿Sirve si entreno en casa o sin equipo?"),
+    ["¿Cómo funciona la foto de mi comida?", `Tomas la foto de tu plato, respondes unas preguntas sobre lo que no se ve, como el aceite o el azúcar, y recibes la tabla con gramos, calorías, proteína, carbos y grasa. Puedes corregirla antes de guardar. Es un cálculo aproximado, no guardamos la foto y viene en ${COMPLETO.name}, hasta ${FOTO_PER_DAY} al día.`] as const,
     pick("Uso Ozempic o Mounjaro. ¿Es para mí?"),
     ["¿Cuánto tiempo al día necesito?", "Tú eliges: sesiones de 15 a 60 minutos, de 3 a 6 días por semana. En los días apretados hay entrenos exprés de 10, 20 o 30 minutos sin equipo."] as const,
     // #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse (offer.ts).

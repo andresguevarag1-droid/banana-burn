@@ -1,6 +1,10 @@
 // en-US: Hoy (#299). La pantalla /app (src/app/(app)/app/page.tsx), src/components/hoy, los botones del entreno del día
 // (readiness.tsx), el banner de días gratis y el aviso del día 7 (#281), y los textos de la voz y del motor que Hoy muestra.
 export const TODAY: Record<string, string> = {
+  "Foto de tu comida": "Photo of your food",
+  "Tómala y mira sus calorías y macros.": "Take it and see its calories and macros.",
+  "Tómale una foto a tu comida y mira sus calorías": "Take a photo of your food and see its calories",
+  "Foto de tu comida: sus calorías y macros en segundos": "Photo of your food: its calories and macros in seconds",
   // Encabezado
   "Hoy": "Today",
   "Buenos días": "Good morning",
@@ -258,7 +262,6 @@ export const TODAY: Record<string, string> = {
   "Ver la receta": "See the recipe",
   "Ya cubriste lo que necesitabas hoy. Si te da hambre, elige fruta, yogur natural o vegetales.": "You covered what you needed today. If you get hungry, pick fruit, plain yogurt or vegetables.",
   "Entreno + Nutrición": "Training + Nutrition",
-  "Suma tu plan de comida a tu entreno": "Add a meal plan to your workouts",
   "Tu entreno ya está listo. La nutrición es donde se pierde la grasa, y con este plan la tienes calculada para ti:": "Your workouts are set. Nutrition is where fat loss happens, and with this plan it's calculated for you:",
   "Calorías y macros calculados para ti": "Calories and macros calculated for you",
   "Registro de comidas con alimentos latinos, Mis recetas y Armar plato": "Food log with Latin foods, My recipes and Build a plate",

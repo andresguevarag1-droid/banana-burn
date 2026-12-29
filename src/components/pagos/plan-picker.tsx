@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import Image from "next/image";
+import { EJEMPLO_FOTO } from "@/lib/foto-ejemplo";
 import { Check } from "@/components/icons";
 import { ANNUAL_SEASON_NOTE, PLANS, annualSaving, annualSavingPct, perDayLine, usd, type Billing, type PlanId } from "@/lib/plans";
 import { money } from "@/lib/copy";
@@ -37,6 +39,13 @@ export function PlanPicker({ value, onChange, disabled, promo = false, compact =
           </div>
         </div>
         <p className="mt-2 text-xs text-muted text-pretty">{promoOn ? `${t("Luego {price} USD al mes.", { price: usd(p.price.mes) })} ` : ""}{t("Precios en dólares: tu banco lo convierte a tu moneda.")}</p>
+        {/* 29 dic 2026: la foto de la comida se ve en todo el registro y solo viene en Entreno + Nutrición: aquí se dice y se suma con un toque. */}
+        {promoOn && p.id === "entreno" && (
+          <button type="button" data-cta="pago-sumar-foto" disabled={disabled} onClick={() => onChange({ ...value, plan: "completo" })} className="pressable mt-3 flex w-full items-center gap-3 rounded-2xl border border-line bg-white p-2.5 text-left">
+            <span className="relative size-14 shrink-0 overflow-hidden rounded-xl"><Image src={EJEMPLO_FOTO} alt="" fill sizes="56px" className="object-cover" /></span>
+            <span className="min-w-0"><span className="block text-sm font-extrabold text-ink">{t("Suma la foto de tu comida y nutrición")}</span><span className="block text-xs text-muted tabular-nums">{t("{price} USD tu primer mes, luego {full} al mes. Toca para cambiar.", { price: money(promoPrice("completo")), full: usd(PLANS.find((x) => x.id === "completo")!.price.mes) })}</span></span>
+          </button>
+        )}
         <button type="button" disabled={disabled} onClick={() => setOpen(true)} aria-expanded={false} className="pressable mt-2 inline-flex min-h-11 items-center text-sm font-bold text-ink underline underline-offset-4">{t("Ver otros planes")}</button>
       </div>
     );

@@ -11,20 +11,22 @@ import { useT } from "@/lib/i18n/client";
 
 const REPLAY = "bb:como-se-usa";
 
-export function PageTour({ tour, steps, serverKeys, finalLabel = "Entendido" }: { tour: TourId; steps: TourStep[]; serverKeys: readonly string[]; finalLabel?: string }) {
+export function PageTour({ tour, steps, serverKeys, finalLabel = "Entendido", autoOpen = true }: { /** false: la persona llegó a hacer algo concreto (la foto desde Hoy) y la guía no se le pone encima. */ autoOpen?: boolean; tour: TourId; steps: TourStep[]; serverKeys: readonly string[]; finalLabel?: string }) {
   const { keys, ready, mark } = useLearnKeys(serverKeys);
   const guide = useGuide();
   const [open, setOpen] = useState(false);
   const [auto, setAuto] = useState(false);
+  // Se decide al entrar: el parámetro de la dirección se borra enseguida y la pantalla se vuelve a pintar sin él.
+  const [allowed] = useState(autoOpen);
 
   // Primera vez: espera a que la guía decida (y se cierre) y a que la pantalla pinte.
   useEffect(() => {
-    if (!ready || auto || open) return;
+    if (!allowed || !ready || auto || open) return;
     const blocked = !guide || !guide.settled || guide.guideOpen || guide.deferIntro;
     if (!shouldAutoTour({ keys, tour, blocked })) return;
     const t = setTimeout(() => { setAuto(true); setOpen(true); }, 700);
     return () => clearTimeout(t);
-  }, [ready, auto, open, guide, keys, tour]);
+  }, [allowed, ready, auto, open, guide, keys, tour]);
 
   useEffect(() => {
     const h = (e: Event) => { if ((e as CustomEvent<string>).detail === tour) setOpen(true); };

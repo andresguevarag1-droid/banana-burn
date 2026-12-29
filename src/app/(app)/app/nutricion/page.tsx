@@ -24,7 +24,8 @@ const IDEAS = [
   { t: "Cena", icon: "fish", m: "Tilapia 200 g, yuca 150 g y vegetales salteados", k: 550, p: 56 },
 ];
 
-export default async function Nutricion() {
+export default async function Nutricion({ searchParams }: { searchParams?: Promise<{ foto?: string }> }) {
+  const foto = (await searchParams)?.foto != null;
   const v = (await getViewer())!;
   // Sin nutrición no se leen comidas ni metas: solo la invitación a Entreno + Nutrición.
   const ent = await getEntitlements(v);
@@ -39,7 +40,7 @@ export default async function Nutricion() {
   const px = d.program?.meta.experience ?? null;
   return (
     <div className="space-y-5 animate-enter">
-      <PageTour tour="comida" serverKeys={learn.keys} steps={[
+      <PageTour autoOpen={!foto} tour="comida" serverKeys={learn.keys} steps={[
         { target: "comida-foto", title: "Foto de tu comida", body: "Toma una foto del plato y respondes unas preguntas rápidas. Te damos una tabla con calorías, proteína, carbos y grasa para corregir y guardar." },
       ]} />
       <div className="-mb-3 flex justify-end"><HowToButton tour="comida" /></div>

@@ -18,7 +18,7 @@ const NUTRI_HINT = "Incluido en Entreno + Nutrición";
 const MAIN: Item[] = [
   { href: "/app", label: "Hoy", icon: House },
   { href: "/app/entrenar", label: "Entrenar", icon: Barbell },
-  { href: "/app/nutricion", label: "Comida", icon: BowlFood, hint: "Calorías, recetas y menú", nutri: true },
+  { href: "/app/nutricion", label: "Comida", icon: BowlFood, hint: "Foto, calorías, recetas y menú", nutri: true },
   { href: "/app/progreso", label: "Progreso", icon: ChartLine, hint: "Peso, medidas y fotos" },
   { href: "/app/comunidad", label: "Comunidad", icon: Users, hint: "Comparte y anímate con otros" },
 ];
