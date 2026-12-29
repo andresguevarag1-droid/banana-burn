@@ -40,7 +40,7 @@ export default async function Nutricion() {
   return (
     <div className="space-y-5 animate-enter">
       <PageTour tour="comida" serverKeys={learn.keys} steps={[
-        { target: "comida-foto", title: "Foto de tu comida", body: "Toma una foto del plato y te damos una tabla con calorías, proteína, carbos y grasa. Corriges los gramos y la guardas." },
+        { target: "comida-foto", title: "Foto de tu comida", body: "Toma una foto del plato y respondes unas preguntas rápidas. Te damos una tabla con calorías, proteína, carbos y grasa para corregir y guardar." },
       ]} />
       <div className="-mb-3 flex justify-end"><HowToButton tour="comida" /></div>
       <FirstTip id="nutricion" coach={coachOf(px).id === "banana" ? null : coachOf(px)} title="Registra como comes de verdad">Busca tu comida o arma tu plato. No tiene que ser perfecto: con registrar la mayoría de tus comidas ya ves si vas bien con tus calorías y tu proteína.</FirstTip>

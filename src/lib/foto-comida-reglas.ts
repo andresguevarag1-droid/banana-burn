@@ -2,6 +2,8 @@
 /** Fotos por persona al día (regla "comida:foto" de security/limits.ts). */
 export const FOTO_PER_DAY = 5;
 export const FOTO_MAX_ITEMS = 12;
+/** Preguntas sobre lo que la foto no muestra (además de cuánto se comió). Más de 3 cansa. */
+export const FOTO_MAX_QUESTIONS = 3;
 /** La foto llega ya reducida desde el teléfono (lado mayor de FOTO_SIDE px): esto solo frena archivos raros. */
 export const FOTO_MAX_BYTES = 3_000_000;
 export const FOTO_SIDE = 1280;

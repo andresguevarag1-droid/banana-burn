@@ -2,7 +2,7 @@
 // "Foto de tu comida": elegir la foto, esperar la lectura y la tabla de nutrición que la persona corrige antes de guardar.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Camera, Info, Plus, X } from "@/components/icons";
-import type { FotoResult } from "@/lib/foto-comida";
+import type { FotoQuestion, FotoResult } from "@/lib/foto-comida";
 import { FOTO_FAILED, FOTO_SIDE } from "@/lib/foto-comida-reglas";
 import { ingAmount, sumIngs, type RecipeIng } from "@/lib/user-recipes";
 import { SLOTS_MEAL, type Slot } from "@/lib/meals-shared";
@@ -65,7 +65,7 @@ export function PhotoWait({ shot, onFile, onSearch }: { shot: Shot; onFile: (f: 
       ) : (
         <div role="status" className="space-y-2">
           <p className="font-extrabold text-ink">Calculando tu comida</p>
-          <p className="text-sm text-muted">Tarda unos segundos. Después puedes corregir lo que haga falta.</p>
+          <p className="text-sm text-muted">Tarda unos segundos. Luego te hacemos unas preguntas para afinar la tabla.</p>
           {[0, 1, 2].map((i) => <div key={i} aria-hidden className="h-10 animate-pulse rounded-xl bg-white" />)}
         </div>
       )}
@@ -73,12 +73,40 @@ export function PhotoWait({ shot, onFile, onSearch }: { shot: Shot; onFile: (f: 
   );
 }
 
+/** Preguntas sobre lo que la foto no muestra. Todas en una pantalla y ninguna obligatoria: sin respuesta, queda el estimado. */
+export function PhotoQuestions({ url, questions, answers, setAnswer, onDone }: { url: string | null; questions: FotoQuestion[]; answers: (number | null)[]; setAnswer: (q: number, o: number | null) => void; onDone: () => void }) {
+  const id = useId();
+  return (
+    <div className="space-y-5 animate-enter">
+      <div className="flex items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {url && <img src={url} alt="Tu comida" className="size-16 shrink-0 rounded-2xl object-cover" />}
+        <p className="text-sm text-muted">Esto no se ve en la foto y cambia el total. Si no sabes alguna, déjala sin responder.</p>
+      </div>
+      {questions.map((q, i) => (
+        <fieldset key={i} className="space-y-2">
+          <legend className="font-extrabold text-ink">{q.text}</legend>
+          <div className="flex flex-wrap gap-2">
+            {q.options.map((o, j) => {
+              const on = answers[i] === j;
+              return <button key={o.label} type="button" aria-pressed={on} aria-describedby={`${id}-tip`} onClick={() => setAnswer(i, on ? null : j)}
+                className={`tap pressable min-h-11 rounded-2xl border px-4 py-2 text-left text-sm font-bold text-ink ${on ? "border-ink bg-banana" : "border-line bg-white hover:border-ink/40"}`}>{o.label}</button>;
+            })}
+          </div>
+        </fieldset>
+      ))}
+      <button onClick={onDone} className="btn-primary h-12 w-full">Ver mi tabla</button>
+      <p id={`${id}-tip`} className="sr-only">Toca de nuevo para quitar la respuesta.</p>
+    </div>
+  );
+}
+
 const COLS = "grid grid-cols-[minmax(0,1fr)_3rem_2.4rem_2.4rem_2.4rem_2rem] items-center gap-x-1";
 
 /** Tabla de nutrición de la foto: gramos editables, totales en vivo y guardar en la comida elegida. */
-export function PhotoTable({ url, items, setItems, name, setName, autoName, slot, setSlot, busy, onLog, onSave, onAddMore }: {
+export function PhotoTable({ url, items, setItems, name, setName, autoName, slot, setSlot, busy, onLog, onSave, onAddMore, onAnswers }: {
   url: string | null; items: RecipeIng[]; setItems: (f: (x: RecipeIng[]) => RecipeIng[]) => void; name: string; setName: (s: string) => void; autoName: string;
-  slot: Slot; setSlot: (s: Slot) => void; busy: boolean; onLog: () => void; onSave: () => void; onAddMore: () => void;
+  slot: Slot; setSlot: (s: Slot) => void; busy: boolean; onLog: () => void; onSave: () => void; onAddMore: () => void; onAnswers?: () => void;
 }) {
   const tot = useMemo(() => sumIngs(items), [items]);
   const id = useId();
@@ -103,6 +131,7 @@ export function PhotoTable({ url, items, setItems, name, setName, autoName, slot
         </div>
       </div>
       <p className="flex items-start gap-2 text-xs text-muted"><Info weight="bold" aria-hidden className="mt-px size-4 shrink-0" /><span>Es un estimado. El aceite, el azúcar y lo que queda debajo no se ven: corrige los gramos si sabes cuánto era.</span></p>
+      {onAnswers && <button onClick={onAnswers} className="btn-ghost h-11 w-full">Cambiar mis respuestas</button>}
       <button onClick={onAddMore} className="pressable inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line text-sm font-bold text-muted hover:border-ink/40 hover:text-ink"><Plus weight="bold" className="size-4" />Agregar un alimento</button>
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="radiogroup" aria-label="Guardar en">
         {SLOTS_MEAL.map((s) => <button key={s.id} role="radio" aria-checked={slot === s.id} onClick={() => setSlot(s.id)} className={`tap pressable h-11 rounded-xl text-sm font-bold ${slot === s.id ? "bg-banana text-ink" : "border border-line bg-white text-muted hover:text-ink"}`}>{s.n.split(" ")[0]}</button>)}

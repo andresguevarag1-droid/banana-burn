@@ -12,7 +12,8 @@ import { ingFrom, perServing, plateName, RC, recipeAsFood, sumIngs, type RecipeI
 import { addMeal, copyMeals, deleteRecipe, deleteSavedFood, removeMeal, saveFood, saveRecipe } from "@/app/actions/meals";
 import { NutriProgress } from "./nutri-progress";
 import { BetterHint, calcSel, CustomFoodForm, FoodRow, n0, PickPanel, PlateBuilder, type CustomOut, type Sel } from "./food-parts";
-import { PhotoButton, PhotoTable, PhotoWait, readPhoto, type Shot } from "./foto";
+import { applyAnswers, FOTO_EATEN, type FotoQuestion } from "@/lib/foto-comida";
+import { PhotoButton, PhotoQuestions, PhotoTable, PhotoWait, readPhoto, type Shot } from "./foto";
 import { Toast } from "@/components/toast";
 import { ProgressBar } from "@/components/progress-bar";
 import { useSticky } from "@/components/use-presence";
@@ -28,7 +29,7 @@ const PAGE = 30;
 const savedAsFood = (s: SavedFood): Food => { const gr = gramsOf(s.portion); return { id: MY + s.id, n: s.name, p: s.portion, k: s.kcal, pr: s.protein, c: s.carbs, f: s.fat, g: "extra", ...(gr ? { gr } : {}) }; };
 
 type Tab = FoodCat | "recent" | "mine" | "recetas";
-type View = "list" | "plate" | "custom" | "photo";
+type View = "list" | "plate" | "custom" | "photo" | "ask";
 /** Plato en armado: ingredientes, porciones que rinde, nombre, si se edita una receta guardada su id, y si salió de una foto. */
 type Plate = { items: RecipeIng[]; servings: number; name: string; editId: string | null; photo?: boolean };
 const EMPTY_PLATE: Plate = { items: [], servings: 1, name: "", editId: null };
@@ -70,6 +71,8 @@ export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = 
   const [quick, setQuick] = useState(quick0);
   const [wantRecipe, setWantRecipe] = useState<string | null>(null);
   const [shot, setShot] = useState<Shot | null>(null);
+  // Preguntas de la foto: lo que se leyó, las respuestas y la última tabla calculada (para no pisar correcciones hechas a mano).
+  const [quiz, setQuiz] = useState<{ base: RecipeIng[]; questions: FotoQuestion[]; answers: (number | null)[]; result: RecipeIng[] } | null>(null);
   const reading = useRef<AbortController | null>(null);
   const shownSlot = useSticky(sheet);
   const slotName = (SLOTS_MEAL.find((s) => s.id === (sheet ?? shownSlot))?.n ?? "").split(" ")[0].toLowerCase();
@@ -151,12 +154,23 @@ export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = 
     const c = new AbortController();
     reading.current = c;
     const url = URL.createObjectURL(file);
-    setShot({ url, error: null }); setPick(null); setQ(""); setView("photo");
+    setShot({ url, error: null }); setQuiz(null); setPick(null); setQ(""); setView("photo");
     setSheet((s) => s ?? defaultSlot());
     const r = await readPhoto(file, c.signal);
     if (c.signal.aborted) return;
     if (!r.ok) { setShot({ url, error: r.error }); return; }
+    // La tabla queda lista desde ya: si cierra en las preguntas, no pierde la foto que gastó.
     setPlate({ items: r.items, servings: 1, name: r.name, editId: null, photo: true });
+    const questions = [...r.questions, FOTO_EATEN];
+    setQuiz({ base: r.items, questions, answers: questions.map(() => null), result: r.items });
+    setView("ask");
+  }
+
+  function finishQuiz() {
+    if (!quiz) return;
+    const result = applyAnswers(quiz.base, quiz.questions, quiz.answers);
+    setQuiz({ ...quiz, result });
+    setPlate((p) => ({ ...p, items: result }));
     setView("plate");
   }
 
@@ -257,7 +271,7 @@ export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = 
     commit(temp, name, { slot, custom: { name, ...per, portion: plate.servings > 1 ? `1 de ${plate.servings} porciones` : "1 plato" } });
     if (!plate.editId) setPlate(EMPTY_PLATE);
     // Con la foto ya quedó la comida completa: se vuelve al día para ver el total.
-    if (plate.photo) { setSheet(null); setShot(null); }
+    if (plate.photo) { setSheet(null); setShot(null); setQuiz(null); }
     setView("list"); setQ("");
   }
   function savePlate() {
@@ -461,7 +475,7 @@ export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = 
           ) : (
             <div className="flex items-center gap-1">
               <button onClick={() => { reading.current?.abort(); setView("list"); if (plate.editId) setPlate(EMPTY_PLATE); }} aria-label="Volver a buscar" className="tap pressable -ml-2 grid place-items-center size-11 shrink-0 rounded-full text-ink hover:bg-cream"><ArrowLeft weight="bold" className="size-5" /></button>
-              <SheetTitle className="text-xl font-extrabold text-ink">{view === "photo" ? "Foto de tu comida" : view === "custom" ? "Comida personalizada" : plate.photo ? "Tu comida" : plate.editId ? "Editar receta" : "Armar plato"}</SheetTitle>
+              <SheetTitle className="text-xl font-extrabold text-ink">{view === "photo" ? "Foto de tu comida" : view === "ask" ? "Afina tu tabla" : view === "custom" ? "Comida personalizada" : plate.photo ? "Tu comida" : plate.editId ? "Editar receta" : "Armar plato"}</SheetTitle>
             </div>
           )}
         </div>
@@ -469,9 +483,11 @@ export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = 
         <div ref={scroller} className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
           {view === "photo" && shot ? (
             <PhotoWait shot={shot} onFile={takePhoto} onSearch={() => setView("list")} />
+          ) : view === "ask" && quiz ? (
+            <PhotoQuestions url={shot?.url ?? null} questions={quiz.questions} answers={quiz.answers} setAnswer={(q, o) => setQuiz((z) => z && { ...z, answers: z.answers.map((a, i) => (i === q ? o : a)) })} onDone={finishQuiz} />
           ) : view === "plate" && plate.photo ? (
             <PhotoTable url={shot?.url ?? null} items={plate.items} setItems={(fn) => setPlate((p) => ({ ...p, items: fn(p.items) }))} name={plate.name} setName={(s) => setPlate((p) => ({ ...p, name: s }))} autoName={autoName}
-              slot={sheet ?? shownSlot ?? defaultSlot()} setSlot={setSheet} busy={busy} onLog={logPlate} onSave={savePlate} onAddMore={() => setView("list")} />
+              slot={sheet ?? shownSlot ?? defaultSlot()} setSlot={setSheet} busy={busy} onLog={logPlate} onSave={savePlate} onAddMore={() => setView("list")} onAnswers={quiz && plate.items === quiz.result ? () => setView("ask") : undefined} />
           ) : view === "plate" ? (
             <PlateBuilder items={plate.items} setItems={(fn) => setPlate((p) => ({ ...p, items: fn(p.items) }))} servings={plate.servings} setServings={(n) => setPlate((p) => ({ ...p, servings: n }))}
               name={plate.name} setName={(s) => setPlate((p) => ({ ...p, name: s }))} autoName={autoName} editing={!!plate.editId} slotName={slotName} busy={busy}
