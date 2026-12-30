@@ -81,3 +81,24 @@ export function trialSequenceStep(i: TrialSequenceInput): TrialStep | null {
   const step = trialStepAt(i.createdAt, i.now ?? new Date(), i.betaEndsAt);
   return step && inTrialAudience(i) ? step : null;
 }
+
+// ───────────── 7 días gratis con la tarjeta en Stripe (partner_trials, 0082 y 0087; 30 dic 2026) ─────────────
+// La secuencia de arriba no les llega (cuenta desde el 1 dic y con plan asignado). Esta cuenta desde que guardaron la tarjeta
+// y dice lo que falta según lo que ya hicieron. Días 2 y 4; el día 6 va el aviso del cobro (sendTrialReminders).
+
+/** Fila de partner_trials con el estado de su suscripción. */
+export type CardTrial = { trial_started_at: string | null; trial_ends_at: string | null; reminder_sent_at: string | null; first_charged_at: string | null };
+
+/** Pieza que le toca hoy a quien está en sus 7 días gratis con tarjeta. `live`: su suscripción sigue en prueba y sin cancelar. */
+export function cardTrialStep(i: { trial: CardTrial; live: boolean; staff: boolean; tester: boolean; now?: Date }): TrialStep | null {
+  const now = i.now ?? new Date();
+  const start = Date.parse(i.trial.trial_started_at ?? ""), end = Date.parse(i.trial.trial_ends_at ?? "");
+  if (!i.live || i.staff || i.tester || i.trial.first_charged_at || !(start <= now.getTime()) || !(now.getTime() < end)) return null;
+  const step = STEP_BY_FULL_DAYS[Math.floor((now.getTime() - start) / DAY_MS)] ?? null;
+  if (step === "prueba_d6") return null;
+  return chargeReminderToday({ status: "scheduled", kind: "prueba", charge_at: i.trial.trial_ends_at, reminder_sent_at: i.trial.reminder_sent_at } as TrialSequenceCharge, now) ? null : step;
+}
+
+/** Lo que más le conviene hacer ahora: su primer entreno, su primera foto o seguir con el siguiente entreno. */
+export type CardTrialFocus = "entreno" | "foto" | "seguir";
+export const cardTrialFocus = (x: { workouts: number; meals: number }): CardTrialFocus => (x.workouts === 0 ? "entreno" : x.meals === 0 ? "foto" : "seguir");

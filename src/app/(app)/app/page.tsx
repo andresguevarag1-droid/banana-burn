@@ -243,7 +243,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ te
           </Link>
         )}
         {tester && tester.phase !== "ninguno" && <TesterCard phase={tester.phase} until={tester.until} daysLeft={tester.daysLeft} used={tester.used} tz={v.tz} />}
-        <FirstSteps server={{ keys: learnState.keys, workouts: learnState.workouts, weights: learnState.weights, coachMessages: learnState.coachMessages, push: learnState.push }} coach={{ name: guideCoach?.name ?? "Coach Banana", avatar: guideCoach?.avatar ?? null }} />
+        <FirstSteps server={{ keys: learnState.keys, workouts: learnState.workouts, weights: learnState.weights, meals: ent.nutrition ? learnState.meals : null, coachMessages: learnState.coachMessages, push: learnState.push }} coach={{ name: guideCoach?.name ?? "Coach Banana", avatar: guideCoach?.avatar ?? null }} />
         {recap && <WeekRecap r={recap} />}
         {ent.annualUpsell && ent.plan !== "free" && <AnnualUpsell plan={ent.plan} userId={v.id} />}
         <AnnouncementBanner locale={locale} />

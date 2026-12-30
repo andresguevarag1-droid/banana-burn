@@ -1,4 +1,5 @@
 "use client";
+import { FotoHoy } from "@/components/hoy/foto-hoy";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowRight, Barbell, Bell, CheckCircle, House, MonkeyBanana, ShieldCheck } from "@/components/icons";
@@ -87,6 +88,13 @@ export function NowOrLater({ paid = false, trial = false, clavePara = null }: { 
           {err && <p role="alert" className="mt-3 rounded-2xl bg-bad/10 p-3 text-sm font-semibold text-bad">{err}</p>}
           <button type="button" onClick={() => setLater(false)} className="tap mt-4 inline-flex min-h-12 items-center font-bold text-ink underline decoration-ink/30 underline-offset-4">{t("Mejor entreno ahora")}</button>
         </>
+      )}
+      {/* 30 dic: en los 7 días gratis, la primera foto también se hace desde aquí, entrene ahora o después. */}
+      {trial && !paid && (
+        <section aria-labelledby="primera-foto" className="mt-8 border-t border-line pt-6 text-left">
+          <h2 id="primera-foto" className="text-lg font-extrabold text-ink">{t(later ? "Mientras tanto, prueba esto" : "¿Vas a comer ahora?")}</h2>
+          <div className="mt-3"><FotoHoy /></div>
+        </section>
       )}
     </div>
   );

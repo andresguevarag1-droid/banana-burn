@@ -15,7 +15,7 @@ import { withLoginLinks } from "@/lib/email/login-link";
 import * as T from "@/lib/email/templates";
 import { forEachLimit } from "@/lib/concurrency";
 import { STAFF } from "@/lib/supabase/server";
-import { stepDay, trialSequenceStep, trialStepAt, type TrialSequenceCharge, type TrialStep } from "@/lib/trial-sequence";
+import { cardTrialFocus, cardTrialStep, stepDay, trialSequenceStep, type CardTrial, trialStepAt, type TrialSequenceCharge, type TrialStep } from "@/lib/trial-sequence";
 import { BETA_ENDS_AT } from "@/lib/plans";
 import { entitlementsFrom, type CompRow, type SubscriptionRow } from "@/lib/entitlements";
 import { kindFor, promoFor } from "@/lib/trial";
@@ -210,7 +210,8 @@ async function processChunk(admin: SupabaseClient, users: Profile[], prefsOf: Ma
   const phoneBy = group((phones.error ? [] : phones.data) as (NativeToken & { user_id: string })[]);
   const goalBy = new Map<string, GoalRow>();
   for (const g of (gl.error ? [] : gl.data) as GoalRow[]) goalBy.set(g.user_id, g);
-  const [stepBy, recoveryBy] = await Promise.all([trialSequenceFor(admin, users, prefsOf, now), recoveryFor(admin, users, prefsOf, now, mode)]);
+  const [stepBy, recoveryBy, cardStepBy] = await Promise.all([trialSequenceFor(admin, users, prefsOf, now), recoveryFor(admin, users, prefsOf, now, mode), cardTrialFor(admin, users, prefsOf, now)]);
+  for (const [id, step] of cardStepBy) stepBy.set(id, step);
   const payBy = await firstPaymentFor(admin, users, prefsOf, now, mode);
   const seasonBy = await seasonCloseFor(admin, users, prefsOf, now, mode);
   const langBy = await languagesOf(admin, ids);
@@ -219,7 +220,7 @@ async function processChunk(admin: SupabaseClient, users: Profile[], prefsOf: Ma
   // el tiempo de la función. Cada envío se reclama antes en notification_log, así que el orden no importa.
   await forEachLimit(users.map((u) => ({ ...u, ...langBy.get(u.id) })), USER_CONCURRENCY, async (u) => {
     // Un usuario con datos raros (o un fallo puntual de push/correo) no detiene al resto del lote.
-    try { await processUser(admin, u, prefsOf, now, mode, stats, { wkBy, dlBy, wsBy, logBy, subBy, phoneBy, goalBy, stepBy, recoveryBy, payBy, seasonBy }); }
+    try { await processUser(admin, u, prefsOf, now, mode, stats, { wkBy, dlBy, wsBy, logBy, subBy, phoneBy, goalBy, stepBy, recoveryBy, payBy, seasonBy, cardTrialIds: new Set(cardStepBy.keys()) }); }
     catch (e) { stats.errors++; logError("cron:recordatorios", "user_failed", { kind: errCode(e) }); }
   });
 }
@@ -259,6 +260,35 @@ export async function trialSequenceFor(admin: SupabaseClient, users: Pick<Profil
       paid: paid.has(u.id), comp: comp.has(u.id), tester: tester.has(u.id), charge: chargeBy.get(u.id) ?? null,
     });
     if (step) out.set(u.id, step);
+  }
+  return out;
+}
+
+/**
+ * 7 días gratis con tarjeta (cardTrialStep): qué pieza le toca hoy a cada cuenta del lote. Si la lectura falla, nadie la recibe:
+ * sin esos datos podría llegarle a quien canceló. Exportada para pruebas.
+ */
+export async function cardTrialFor(admin: SupabaseClient, users: Pick<Profile, "id">[], prefsOf: Map<string, Prefs>, now: Date): Promise<Map<string, TrialStep>> {
+  const out = new Map<string, TrialStep>();
+  const ids = users.filter((u) => prefsOf.get(u.id)?.email_reminders).map((u) => u.id);
+  if (!ids.length) return out;
+  const { data, error } = await admin.from("partner_trials").select("user_id,trial_started_at,trial_ends_at,reminder_sent_at,first_charged_at").in("user_id", ids).gt("trial_ends_at", now.toISOString());
+  const trials = (data as (CardTrial & { user_id: string })[] | null) ?? [];
+  if (error || !trials.length) { if (error) logError("cron:recordatorios", "card_trial_query_failed", { code: error.code }); return out; }
+  const open = trials.map((r) => r.user_id);
+  const [subs, prof, testers] = await Promise.all([
+    admin.from("subscriptions").select("user_id,status,cancel_at_period_end").in("user_id", open),
+    admin.from("profiles").select("id,role").in("id", open),
+    admin.from("tester_grants").select("user_id,revoked_at").in("user_id", open),
+  ]);
+  const failed = [subs, prof, testers].find((r) => r.error);
+  if (failed) { logError("cron:recordatorios", "card_trial_query_failed", { code: failed.error?.code }); return out; }
+  const live = new Set((subs.data as { user_id: string; status: string; cancel_at_period_end: boolean }[]).filter((r) => r.status === "trialing" && !r.cancel_at_period_end).map((r) => r.user_id));
+  const staff = new Set((prof.data as { id: string; role: string | null }[]).filter((r) => STAFF.includes(r.role as (typeof STAFF)[number])).map((r) => r.id));
+  const tester = new Set((testers.data as { user_id: string; revoked_at: string | null }[]).filter((r) => !r.revoked_at).map((r) => r.user_id));
+  for (const r of trials) {
+    const step = cardTrialStep({ trial: r, live: live.has(r.user_id), staff: staff.has(r.user_id), tester: tester.has(r.user_id), now });
+    if (step) out.set(r.user_id, step);
   }
   return out;
 }
@@ -395,6 +425,8 @@ type Grouped = {
   goalBy: Map<string, GoalRow>;
   /** Pieza de la secuencia de la prueba que le toca hoy (trialSequenceFor). */
   stepBy: Map<string, TrialStep>;
+  /** Cuentas cuya pieza de hoy es la de los 7 días gratis con tarjeta (cardTrialFor). */
+  cardTrialIds: Set<string>;
   /** Pieza después del primer pago que le toca hoy (firstPaymentFor). */
   payBy: Map<string, FirstPaymentStep>;
   /** Correo de recuperación (día 8 o 10) que toca hoy, en el día local (recoveryFor). */
@@ -414,7 +446,7 @@ export function goalFor(g: GoalRow | undefined, weights: { day: string; kg: numb
   return { start, current: Number.isFinite(current) ? current : start, goal, date: g.goal_date };
 }
 
-async function processUser(admin: SupabaseClient, u: Profile, prefsOf: Map<string, Prefs>, now: Date, mode: "hourly" | "daily", stats: RunStats, { wkBy, dlBy, wsBy, logBy, subBy, phoneBy, goalBy, stepBy, recoveryBy, payBy, seasonBy }: Grouped) {
+async function processUser(admin: SupabaseClient, u: Profile, prefsOf: Map<string, Prefs>, now: Date, mode: "hourly" | "daily", stats: RunStats, { wkBy, dlBy, wsBy, logBy, subBy, phoneBy, goalBy, stepBy, recoveryBy, payBy, seasonBy, cardTrialIds }: Grouped) {
   {
     const prefs = prefsOf.get(u.id)!;
     const c = localClock(now, prefs.timezone);
@@ -483,7 +515,7 @@ async function processUser(admin: SupabaseClient, u: Profile, prefsOf: Map<strin
     const goal = goalFor(goalBy.get(u.id), wsBy.get(u.id) ?? []);
 
     // La pieza reemplaza el correo del recordatorio (o la reactivación) de ese día; push y campanita siguen igual.
-    const stepSent = !!trialStep && await sendTrialStep(admin, u, trialStep, getEmail, stats);
+    const stepSent = !!trialStep && await sendTrialStep(admin, u, trialStep, getEmail, stats, cardTrialIds.has(u.id));
     if (stepSent) for (const d of decisions) if (REPLACED_BY_STEP.has(d.kind)) d.email = false;
     // Recuperación: en su día local no sale ningún otro correo, ni el semanal, a ninguna hora (antes o después de la pieza).
     // Solo si reclamarla falló siguen los demás (ese día no salió). Push y campanita siguen igual.
@@ -587,7 +619,7 @@ async function sendWeeklyNudge(admin: SupabaseClient, u: Profile, x: { day: stri
 const REPLACED_BY_STEP = new Set<Kind>(["recordatorio", "reactivacion_3", "reactivacion_7", "racha"]);
 
 /** Reclama y envía una pieza de la secuencia. true si se reclamó en esta corrida (aunque el correo fallara). */
-async function sendTrialStep(admin: SupabaseClient, u: Profile, step: TrialStep, getEmail: () => Promise<string | null>, stats: RunStats): Promise<boolean> {
+async function sendTrialStep(admin: SupabaseClient, u: Profile, step: TrialStep, getEmail: () => Promise<string | null>, stats: RunStats, cardTrial = false): Promise<boolean> {
   const userId = u.id;
   const { data: claimed, error } = await admin.from("notification_log")
     .upsert({ user_id: userId, kind: step, local_day: ONCE_DAY, channels: ["email"], pushes: 0 }, { onConflict: "user_id,kind,local_day", ignoreDuplicates: true })
@@ -599,7 +631,12 @@ async function sendTrialStep(admin: SupabaseClient, u: Profile, step: TrialStep,
     const unsubscribe = unsubscribeUrl(userId, "recordatorios");
     // #327: con sus datos reales (entrenos, series, kg); si la lectura falla, progress null y habla de su primer entreno.
     const progress = await progressOf(admin, userId);
-    const r = await sendEmail(to, withLoginLinks(T.secuenciaPrueba({ day: stepDay(step), unsubscribe, locale: u.locale, progress, personal: true, units: u.units ?? undefined }), userId), { idempotencyKey: `${step}/${userId}`, unsubscribe, tags: { kind: step } });
+    // 7 días gratis con tarjeta: el correo habla de lo que le falta. Sin poder leer sus comidas, no se le dice que no hizo ninguna.
+    const meals = cardTrial ? await admin.from("meals").select("id", { count: "exact", head: true }).eq("user_id", userId).limit(1) : null;
+    const mail = cardTrial && step !== "prueba_d6"
+      ? T.sieteDias({ day: stepDay(step) as 2 | 4, focus: cardTrialFocus({ workouts: progress?.workouts ?? 1, meals: meals?.error ? 1 : meals?.count ?? 0 }), progress, unsubscribe, locale: u.locale, units: u.units ?? undefined })
+      : null;
+    const r = await sendEmail(to, withLoginLinks(mail ?? T.secuenciaPrueba({ day: stepDay(step), unsubscribe, locale: u.locale, progress, personal: true, units: u.units ?? undefined }), userId), { idempotencyKey: `${step}/${userId}`, unsubscribe, ...(mail ? { replyTo: "hola@bananaburn.app" } : {}), tags: { kind: step } });
     if (r.ok) stats.email++;
   }
   stats.sent[step] = (stats.sent[step] ?? 0) + 1;

@@ -842,6 +842,43 @@ export function secuenciaPrueba(d: { day: TrialStepDay; unsubscribe: string; loc
   };
 }
 
+// ───────────── 7 días gratis con tarjeta (30 dic 2026) ─────────────
+// Días 2 y 4 desde que guardó la tarjeta, según lo que ya hizo (trial-sequence.ts, cardTrialFocus). Una sola acción por correo.
+// El aviso del cobro va aparte, 2 días antes (recordatorioCobro).
+type SieteDiasCopy = { subject: string; preheader: string; paragraphs: string[]; cta: string; path: string; kind: BtnKind };
+export const SIETE_DIAS: Record<2 | 4, Record<"entreno" | "foto" | "seguir", SieteDiasCopy>> = {
+  2: {
+    entreno: { subject: "Tu primer entreno dura 12 minutos", preheader: "Hazlo hoy en casa y ya sabes cómo se siente.", cta: "Hacer mi primer entreno", path: "/app/entreno?casa=1", kind: "banana",
+      paragraphs: ["Te quedan días gratis y todavía no probaste lo principal. Tu primer entreno dura 12 minutos, es en casa y sin equipo.", "Abres, sigues cada ejercicio con su animación y listo. No tienes que preparar nada."] },
+    foto: { subject: "Ya entrenaste. Ahora tómale una foto a tu comida", preheader: "Ves sus calorías sin buscar alimento por alimento.", cta: "Tomar la foto de mi comida", path: "/app/nutricion", kind: "banana",
+      paragraphs: ["Te falta la otra mitad: tu comida. En tu próximo plato, tómale una foto y te preguntamos por lo que no se ve, como el aceite.", "Recibes la tabla con calorías, proteína, carbos y grasa. Es un cálculo aproximado y puedes corregirlo antes de guardar."] },
+    seguir: { subject: "Tu siguiente entreno ya está listo", preheader: "Con el peso que te toca, según lo que hiciste.", cta: "Ver mi siguiente entreno", path: "/app/entrenar", kind: "banana",
+      paragraphs: ["Ya entrenaste y ya registraste tu comida. Eso es usar Banana Burn completa.", "Tu siguiente entreno parte de lo que levantaste la última vez. Revisa qué día te toca y respeta tu descanso."] },
+  },
+  4: {
+    entreno: { subject: "¿12 minutos hoy?", preheader: "Todavía estás a tiempo de probarla gratis.", cta: "Empezar ahora", path: "/app/entreno?casa=1", kind: "banana",
+      paragraphs: ["Aún no hiciste tu primer entreno, y así es difícil saber si Banana Burn es para ti. Son 12 minutos, en casa y sin equipo.", "Si algo te frenó, responde este correo y cuéntame qué fue. Y si prefieres no seguir, cancelas en Mi plan antes del primer cobro y no pagas nada."] },
+    foto: { subject: "¿Qué comes hoy? Tómale una foto", preheader: "Pruébala mientras la tienes gratis.", cta: "Tomar la foto de mi comida", path: "/app/nutricion", kind: "banana",
+      paragraphs: ["En tus días gratis tienes la foto de tu comida, y todavía no la usaste. Pruébala con tu próximo plato, aunque sea comida rápida.", "Con una sola foto sabes si te sirve. Después de la prueba viene solo en Entreno + Nutrición."] },
+    seguir: { subject: "Mira lo que ya llevas", preheader: "Tus entrenos y tus comidas, en el mismo lugar.", cta: "Ver mi progreso", path: "/app/progreso", kind: "banana",
+      paragraphs: ["Tus entrenos y tus comidas ya están juntos, sin otra app. En Progreso ves cómo cambia tu fuerza.", "Para tener con qué comparar, haz un entreno más esta semana."] },
+  },
+};
+
+export function sieteDias(d: { day: 2 | 4; focus: "entreno" | "foto" | "seguir"; progress?: TrialProgress | null; unsubscribe: string; locale?: Locale; units?: Units }): Email {
+  const locale = d.locale ?? DEFAULT_LOCALE, t = tr(locale);
+  const c = localized(SIETE_DIAS[d.day][d.focus], t);
+  const did = d.progress && d.progress.workouts > 0 ? [trialSequenceLine(d.progress, locale, d.units ?? defaultUnits(locale))] : [];
+  const body = [...did, ...c.paragraphs];
+  const hero: Hero = { eyebrow: t("Tus 7 días gratis"), title: esc(c.subject), lead: esc(c.preheader), mascot: true };
+  const reason = t("Recibes este correo porque estás en tu prueba de 7 días y tienes activados los recordatorios de Banana Burn.");
+  return {
+    subject: c.subject, preheader: c.preheader,
+    html: layout({ preheader: c.preheader, hero, body: body.map((x) => p(esc(x))).join("") + button(c.cta, c.path, c.kind) + p("<b>Coach Banana</b>"), unsubscribe: d.unsubscribe, reason, locale }),
+    text: textLayout([c.subject, "", ...body.flatMap((x) => [x, ""]), "Coach Banana", "", `${c.cta}: ${abs(c.path)}`], d.unsubscribe, reason, undefined, locale),
+  };
+}
+
 // ───────────── Campaña para volver a entrenar (#332; textos nuevos del 26 dic 2026) ─────────────
 // La envía un admin desde /admin/embudo/campana-50 (campana-50-server.ts), nunca un cron. Firmada por Andrés. El $4.99 del
 // primer mes vale para cualquier cuenta que nunca pagó, así que no lleva fecha límite. El botón abre el pago con ese precio.
