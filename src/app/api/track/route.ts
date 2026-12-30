@@ -2,6 +2,7 @@ import { clientIp, isSameOrigin } from "@/lib/security";
 import { hitLimit, tooMany } from "@/lib/security/limits";
 import { after } from "next/server";
 import { cleanEvent, cleanId, ONCE_PER_ACCOUNT } from "./event";
+import { isTeam } from "./equipo";
 import { sendCapi } from "@/lib/meta-capi";
 import { SITE_URL } from "@/lib/env";
 import { nativeAgentFrom } from "@/lib/platform-ua";
@@ -38,7 +39,11 @@ export async function POST(req: Request) {
     const r = db ? await db.from("funnel_events").select("id").eq("user_id", uid).eq("name", evt.name).limit(1) : null;
     if (r?.data?.length) return new Response(null, { status: 409 });
   }
-  console.info(JSON.stringify({ kind: "funnel", at: new Date().toISOString(), event: evt.name, ...evt.props }));
+  // Para el dashboard: `vis` junta los eventos de una misma visita (parte del id al azar del navegador, no identifica a nadie),
+  // `cuenta` dice si ya tiene cuenta y `equipo` si es uno de nosotros.
+  const ids = raw as { v?: unknown; s?: unknown }, vid = cleanId(ids.v), sid = cleanId(ids.s);
+  const at = new Date().toISOString(), team = await isTeam(uid);
+  console.info(JSON.stringify({ kind: "funnel", at, event: evt.name, ...evt.props, ...(sid ? { vis: sid.slice(0, 10) } : {}), ...(uid ? { cuenta: true } : {}), ...(team ? { equipo: true } : {}) }));
   const ip = clientIp(req);
   const ua = req.headers.get("user-agent") ?? "";
   const cookies = req.headers.get("cookie");
@@ -46,7 +51,6 @@ export async function POST(req: Request) {
   // Guardado en la base (0061) para medir el embudo sin depender del log.
   if (isSupabaseConfigured) {
     const { path, ...rest } = evt.props;
-    const ids = raw as { v?: unknown; s?: unknown }, vid = cleanId(ids.v), sid = cleanId(ids.s);
     after(async () => {
       const db = adminClient();
       if (!db) return;

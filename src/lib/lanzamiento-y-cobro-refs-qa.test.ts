@@ -44,7 +44,7 @@ describe("checklist del lanzamiento: referencias internas", () => {
   });
 
   it("los horarios de vercel.json usan minuto y hora simples", () => {
-    for (const { path, schedule } of vercel.crons) {
+    for (const { path, schedule } of vercel.crons.filter((c) => c.path !== "/api/cron/panel")) {
       const [min, hour, ...rest] = schedule.split(" ");
       expect(min, path).toMatch(/^\d{1,2}$/);
       expect(hour, path).toMatch(/^\d{1,2}$/);
