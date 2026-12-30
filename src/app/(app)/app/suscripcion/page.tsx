@@ -138,7 +138,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
         <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
           {ent.renewsAt && (ent.status === "trialing" && ent.plan !== "free" && ent.billing ? <Item k="Primer cobro" v={`${fmtDate(ent.renewsAt)} · ${usd(firstChargeMinor(ent.plan, ent.billing, PROMO_ID) / 100)}`} /> : <Item k="Próxima renovación" v={fmtDate(ent.renewsAt)} />)}
           {ent.endsAt && <Item k={ent.status === "past_due" ? "Acceso hasta (aprox.)" : ent.status === "canceling" ? "Acceso hasta" : "Terminó"} v={fmtDate(ent.endsAt)} />}
-          <Item k="Nutrición y Banana Shield" v={ent.nutrition ? (ent.trial ? "Incluidas en la prueba" : "Incluidas") : <s>No incluidas</s>} />
+          <Item k="Nutrición y Banana Shield" v={ent.nutrition ? (ent.trial ? "Incluidas en la prueba" : ent.status === "trialing" && ent.plan === "entreno" ? "Incluidas en tus días gratis" : "Incluidas") : <s>No incluidas</s>} />
           <Item k="Retos Premium" v="Aparte, con pago único" />
           {ent.fromSubscription && ent.billing && <Item k="Periodo" v={ent.billing === "anual" ? "Anual" : "Mensual"} />}
         </dl>
