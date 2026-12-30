@@ -86,7 +86,7 @@ export function whatsappMessage(s: Socio, origin = "https://bananaburn.app"): st
   return [
     `¡Gracias por tu compra en ${s.name}!`,
     "",
-    `Te regalamos ${s.trialDays} días gratis de Banana Burn: tu plan de entrenamiento en el gym o en casa, con qué ejercicio, cuánto peso y cuántas repeticiones hacer.`,
+    `Te regalamos ${s.trialDays} días gratis de Banana Burn: te guía en cada entreno, en el gym o en casa, y calcula las calorías de tu plato con una foto.`,
     "",
     `Actívalo aquí: ${origin}/${s.id}`,
     "",
