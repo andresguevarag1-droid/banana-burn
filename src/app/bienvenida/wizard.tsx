@@ -40,7 +40,8 @@ import { countryName, dayName, monthNames, planName } from "@/lib/i18n/names";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/plan-borrador";
 import { INTENT_COOKIE, INTENT_MAX_AGE, encodeIntent } from "@/lib/checkout-intent";
 import { AnonPlanReady } from "./plan-listo";
-import { FotoEjemplo } from "@/components/foto-ejemplo";
+import { ArmaPlato } from "@/components/arma-plato";
+import { leerPlato, platoTotal } from "@/lib/arma-plato";
 import { ExerciseExample } from "./ejemplo-ejercicio";
 import { PrimerMinuto, firstMinuteDone } from "./primer-minuto";
 import { FirstWorkoutCard } from "@/components/pagos/first-workout-card";
@@ -483,6 +484,9 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
   // Stripe carga en ese rato y aparece listo. Antes empezaba a cargar recién al saltarlo (8 s de espera el 26 dic).
   // 30 dic 2026: con los 7 días gratis la tarjeta también va arriba (plan elegido y tarjeta; los pasos del cobro, debajo del botón).
   const upTop = payNow || !!socio;
+  // El plato que armó en el cuestionario: el paso de la tarjeta lo menciona.
+  const [plateKcal, setPlateKcal] = useState(0);
+  useEffect(() => { if (step === STEPS) setPlateKcal(platoTotal(leerPlato()).kcal); }, [step]);
   const payHidden = payNow && minute === "pendiente";
   // El formulario cuenta como visto cuando de verdad se ve, no mientras carga detrás del primer minuto.
   useEffect(() => { if (step === STEPS && cardStep && !(cardRequired && payHidden) && (payments || demo)) track("card_form_view", { where: "bienvenida" }); }, [step, cardStep, cardRequired, payHidden, payments, demo]);
@@ -826,11 +830,11 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
             </>}
           </>)}
 
-          {/* 29 dic 2026 (como BitePal y Cal AI): lo que hace distinta a la app, probado con el dedo antes de pedir los datos del cuerpo. */}
+          {/* 29 dic 2026 (como BitePal y Cal AI): lo que hace distinta a la app, probado con el dedo antes de pedir los datos del cuerpo.
+              30 dic: la persona arma su propio plato en vez de ver uno de ejemplo. */}
           {step === 4 && cur === "foto" && (<>
-            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink text-balance">{t("¿Y tu comida? Solo tómale una foto")}</h1><p className="mt-2 text-muted text-pretty">{t("Ves sus calorías y macros en segundos, sin buscar alimento por alimento.")}</p></div>
-            <FotoEjemplo t={t} where="empezar" />
-            <p className="flex items-start gap-2 text-sm font-semibold text-body"><CheckCircle weight="duotone" className="size-5 shrink-0 text-peel" />{t("Viene en el plan Entreno + Nutrición. Al final eliges el tuyo.")}</p>
+            <div><h1 className="text-3xl font-extrabold tracking-tight text-ink text-balance">{t("¿Qué tenía tu último plato?")}</h1><p className="mt-2 text-muted text-pretty">{t("Tócalo y mira sus calorías. En la app te basta con una foto.")}</p></div>
+            <ArmaPlato t={t} />
           </>)}
 
           {step === 5 && cur === "main" && (<>
@@ -924,7 +928,7 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
               <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{payNow ? (minuteDone ? t("Desbloquea tu entreno completo") : t("Tu plan está listo. Empieza hoy")) : socio ? t("Tu plan está listo. Empieza gratis") : t("Deja tu tarjeta para empezar tus {n} días gratis", { n: TRIAL_DAYS })}</h1>
               {!(upTop && firstWorkout) && <p className="mt-2 text-muted text-pretty">{payNow ? (choice.plan === "completo" ? t("Entreno, Coach Banana, nutrición y Banana Shield desde el primer minuto.") : t("Tu rutina, el peso de cada serie y Coach Banana desde el primer minuto.")) : t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>}
             </div>
-            {socio && !payNow && firstWorkout && <p className="-mt-2 text-muted text-pretty">{t("Hoy no se cobra nada. Los 7 días tienes todo, también la foto de tu comida.")}</p>}
+            {socio && !payNow && firstWorkout && <p className="-mt-2 text-muted text-pretty">{plateKcal ? t("Armaste un plato de {kcal} kcal. Estos 7 días cuentas los tuyos con una foto. Hoy no se cobra nada.", { kcal: plateKcal }) : t("Hoy no se cobra nada. Los 7 días tienes todo, también la foto de tu comida.")}</p>}
             {payNow && upTop && firstWorkout && <FirstWorkoutCard settings={firstWorkout} locale={locale} />}
             {/* 30 dic 2026: con los 7 días gratis, el entreno y sumar nutrición bajan del botón: la tarjeta empieza en la primera pantalla. */}
             {/* 15 dic 2026: con pago hoy, el formulario sube: antes la tarjeta empezaba a ~1,360 px (casi 2 pantallas de celular) y
