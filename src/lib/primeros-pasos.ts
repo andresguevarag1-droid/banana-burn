@@ -15,7 +15,7 @@ export const isLearnKey = (k: unknown): k is string => typeof k === "string" && 
 export const TOUR_KEYS = { hoy: "tour-hoy-1", entrenar: "tour-entrenar-1", niveles: "tour-niveles-1", deporte: "tour-deporte-1", descanso: "tour-descanso-1", seguir: "tour-seguir-1", comida: "tour-comida-1" } as const;
 export type TourId = keyof typeof TOUR_KEYS;
 
-export type StepId = "semana" | "tecnica" | "entreno" | "peso" | "coach" | "avisos" | "leccion" | "instalar";
+export type StepId = "comida" | "semana" | "tecnica" | "entreno" | "peso" | "coach" | "avisos" | "leccion" | "instalar";
 
 export type FirstStep = {
   id: StepId;
@@ -33,6 +33,8 @@ export type StepSignals = {
   /** Claves guardadas (learn_keys o el respaldo local). */
   keys: readonly string[];
   workouts: number;
+  /** Comidas registradas. Sin el dato (o sin nutrición en su plan) el paso de la foto no aparece. */
+  meals?: number | null;
   /** Pesajes registrados. El primero lo deja la bienvenida, así que cuenta desde 2. */
   weights: number;
   coachMessages: number;
@@ -47,7 +49,7 @@ export type StepSignals = {
 };
 
 export const STEP_KEY: Record<StepId, string> = {
-  semana: "pp-semana", tecnica: "pp-tecnica", entreno: "pp-entreno", peso: "pp-peso", coach: "pp-coach", avisos: "pp-avisos", leccion: "pp-leccion", instalar: "pp-instalar",
+  comida: "pp-comida", semana: "pp-semana", tecnica: "pp-tecnica", entreno: "pp-entreno", peso: "pp-peso", coach: "pp-coach", avisos: "pp-avisos", leccion: "pp-leccion", instalar: "pp-instalar",
 };
 /** La persona cerró la tarjeta, o ya vio la celebración final. */
 export const PP_HIDDEN = "pp-oculto";
@@ -64,6 +66,7 @@ export function firstSteps(s: StepSignals, coach = "Coach Banana"): FirstStep[] 
   const has = (id: StepId) => s.keys.includes(STEP_KEY[id]);
   const steps: FirstStep[] = [
     { id: "entreno", title: "Haz tu primer entrenamiento", why: "La app te lleva paso a paso: qué hacer, cuántas veces y cuándo descansar.", href: "/app/entreno", cta: "Empezar", done: has("entreno") || s.workouts > 0 },
+    ...(s.meals == null ? [] : [{ id: "comida" as const, title: "Tómale una foto a tu comida", why: "Ves sus calorías, proteína, carbos y grasa sin buscar alimento por alimento.", href: "/app/nutricion", cta: "Tomar foto", done: s.meals > 0 }]),
     { id: "semana", title: "Mira tu plan de la semana", why: "Ahí ves qué día toca entrenar y qué ejercicios hay.", href: "/app/entrenar", cta: "Ver mi semana", done: has("semana") },
     { id: "tecnica", title: "Aprende a ver un ejercicio", why: "Cada ejercicio trae un dibujo que se mueve y los pasos para hacerlo bien.", href: "/app/entrenar#ejercicios", cta: "Ver un ejercicio", done: has("tecnica") },
     { id: "peso", title: "Registra tu peso", why: "Con tu peso de cada semana, la app ajusta tu plan.", href: "/app#peso", cta: "Registrar peso", done: has("peso") || s.weights > 1 },
