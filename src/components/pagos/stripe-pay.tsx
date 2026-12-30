@@ -270,6 +270,8 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
   const elements = useElements();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // La tarjeta ya usó sus días gratis en otra cuenta: puede empezar pagando hoy su primer mes.
+  const [used, setUsed] = useState(false);
   const [ready, setReady] = useState(false);
   const fail = (code: string | null | undefined, hint?: string | null) => {
     const kind = failKind(code ?? "error", hint);
@@ -281,6 +283,7 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
     e.preventDefault();
     if (!stripe || !elements || busy) return;
     setErr(null);
+    setUsed(false);
     setBusy(true);
     watch.submitted();
     onStart?.();
@@ -305,7 +308,7 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
       if (error) { fail(error.decline_code ?? error.code, error.message); setBusy(false); return; }
       const c = await fetch(`${SAVE_API[use]}/confirmar`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ setupIntent: setupIntent?.id }) });
       const cj = (await c.json().catch(() => ({}))) as { outcome?: string; kind?: string; error?: string; result?: string; card?: CardSaved["card"]; charge?: CardSaved["charge"]; startTrial?: StartTrial | null; consent?: { promo?: boolean } };
-      if (cj.outcome === "prueba_ok") { onSaved({ outcome: "prueba" }); return; }
+      if (cj.outcome === "prueba_ok") { trackStartTrial(cj.startTrial); onSaved({ outcome: "prueba" }); return; }
       if (cj.outcome === "guardada") {
         // #331: si esta tarjeta empezó la prueba, StartTrial al píxel con el event_id que el servidor ya mandó a Meta.
         trackStartTrial(cj.startTrial);
@@ -315,7 +318,7 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
       // No se guardó y no es un rechazo del banco: el monto cambió (#329), hay un cobro en curso o demasiados intentos.
       if (!cj.outcome && cj.error) { onConsentFix(cj); setErr(cj.error); setBusy(false); return; }
       if (cj.outcome === "confirmando") { if (where) track("card_step_error", { where, reason: "sin_confirmar" }); setErr(FAIL_MESSAGE.sin_confirmar); setBusy(false); return; }
-      if (cj.outcome === "tarjeta_usada" && cj.error) { if (where) track("card_step_error", { where, reason: "error" }); setErr(cj.error); setBusy(false); return; }
+      if (cj.outcome === "tarjeta_usada" && cj.error) { if (where) track("card_step_error", { where, reason: "error" }); setErr(cj.error); setUsed(true); setBusy(false); return; }
       fail(cj.kind ?? "rechazada");
     } catch {
       if (where) track("card_step_error", { where, reason: "conexion" });
@@ -331,6 +334,7 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
       </PaymentSlot>
       {consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{t(err)}</p>}
+      {used && <a href={`/pago/checkout?plan=${choice.plan}&pago=${choice.billing}`} data-cta="tarjeta-usada-pagar" className="btn-ghost h-12 w-full">{t("Pagar hoy mi primer mes")}</a>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
         {busy ? <CircleNotch className="size-5 animate-spin" aria-hidden /> : null}
         {busy ? t("Guardando tu tarjeta") : submitLabel}

@@ -257,6 +257,9 @@ export async function activateVerified(db: SupabaseClient, row: SubscriptionRow,
 async function firstPaidGuarantee(db: SupabaseClient, userId: string): Promise<string | null> {
   const { data: prof } = await db.from("profiles").select("created_at").eq("id", userId).maybeSingle();
   if (!payNowFor((prof?.created_at as string | undefined) ?? null)) return null;
+  // Quien empezó con 7 días gratis ya probó antes de pagar: su recibo no promete la garantía.
+  const { data: trial } = await db.from("partner_trials").select("id").eq("user_id", userId).maybeSingle();
+  if (trial) return null;
   const { data: subs } = await db.from("subscriptions").select("status").eq("user_id", userId);
   const paid = (subs ?? []).filter((s) => s.status !== "incomplete" && s.status !== "expired").length;
   return paid <= 1 ? new Date(Date.now() + GUARANTEE_DAYS * 86_400_000).toISOString() : null;

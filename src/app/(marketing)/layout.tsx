@@ -10,7 +10,7 @@ import { GLP1 } from "@/lib/copy";
 import { LocaleCookie } from "@/components/locale-cookie";
 
 /** #357: el botón de arriba. Desde el 1 dic ya no hay días gratis. */
-const navCta = () => (payNowNow() ? "Empieza hoy" : "Empieza 7 días gratis");
+const navCta = () => (payNowNow() ? "Empieza hoy" : "7 días gratis");
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

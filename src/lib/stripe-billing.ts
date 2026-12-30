@@ -29,7 +29,8 @@ import {
   isStripeConfigured, isStripeTestMode, isTrialOrder, orderFromSubId, payTodayOrder, publishableKey, renewalOrder, setupCardOf, stripeOfferedTo, stripeSubId,
   trialOrder, type ChargeOutcome, type SavedStripeCard, type StripeEvent, type StripeSetupIntent,
 } from "@/lib/stripe";
-import { SOCIOS, TRIAL_BLOCK_MESSAGE, socioOf, socioTrialEnd, trialBlockFor, type Socio, type TrialBlock } from "@/lib/socios";
+import { startTrialEvent, type StartTrial } from "@/lib/meta-pixel";
+import { SOCIOS, TRIAL_BLOCK_MESSAGE, trialSocio, socioTrialEnd, trialBlockFor, type Socio, type TrialBlock } from "@/lib/socios";
 import { notifyInApp, sendChargeReminder, sendTrialStarted } from "@/lib/email";
 import { usd2 } from "@/lib/num";
 import { recordPaymentFailed } from "@/lib/pago-fallo-server";
@@ -437,7 +438,7 @@ async function socioBlock(db: SupabaseClient, userId: string, socio: Socio | nul
  */
 export async function socioTrialOffer(v: Viewer, cookie: string | null | undefined, now = new Date()): Promise<Socio | null> {
   try {
-    const socio = socioOf(cookie, now);
+    const socio = trialSocio(cookie, now);
     if (!socio || v.demo || !isStripeConfigured() || !stripeOfferedTo(v.role)) return null;
     const db = adminClient();
     if (!db) return null;
@@ -453,7 +454,7 @@ export type TrialStart = { clientSecret: string; publishableKey: string; order: 
 /** Guarda la tarjeta sin cobrar (SetupIntent). La suscripción queda "incomplete" hasta que confirmStripeTrial() la verifica. */
 export async function startStripeTrial(v: Viewer, socioRaw: string | null | undefined, plan: PlanId, billing: Billing, consent: Consent, now = new Date()): Promise<TrialStart> {
   offered(v);
-  const socio = socioOf(socioRaw, now);
+  const socio = trialSocio(socioRaw, now);
   const db = admin();
   const block = await socioBlock(db, v.id, socio);
   if (block) throw new BillingError(TRIAL_BLOCK_MESSAGE[block], 409);
@@ -478,7 +479,13 @@ export async function startStripeTrial(v: Viewer, socioRaw: string | null | unde
 }
 
 export type TrialConfirmOutcome = "prueba_ok" | "confirmando" | "rechazada" | "tarjeta_usada";
-export type TrialConfirm = { outcome: TrialConfirmOutcome; kind?: FailKind; chargeAt?: string };
+export type TrialConfirm = { outcome: TrialConfirmOutcome; kind?: FailKind; chargeAt?: string; /** StartTrial de Meta: mismo event_id desde el navegador y el servidor. */ startTrial?: StartTrial | null };
+
+/** 30 dic 2026: guardar la tarjeta es la señal que Meta tiene que buscar (antes esta prueba no le avisaba nada). */
+function trialMetaEvent(trialId: number, s: Pick<SubscriptionRow, "plan" | "billing">): StartTrial | null {
+  const plan = s.plan ?? "entreno", billing = s.billing ?? "mes";
+  return startTrialEvent({ id: `s${trialId}`, plan, billing, amountMinor: firstChargeMinor(plan, billing, PROMO_ID) });
+}
 
 /**
  * Verifica en Stripe que la tarjeta quedó guardada y empieza los 7 días. `viewerId`: quien lo pide desde el navegador (debe ser
@@ -508,7 +515,11 @@ export async function confirmStripeTrial(setupIntentId: string, viewerId: string
     alert("la tarjeta de Stripe no coincide con la suscripción", { order });
     return { outcome: "rechazada", kind: "error" };
   }
-  if (sub0.status === "trialing" || sub0.status === "active") return { outcome: "prueba_ok", chargeAt: sub0.current_period_end ?? undefined };
+  if (sub0.status === "trialing" || sub0.status === "active") {
+    // El webhook pudo activarla antes que el navegador: se devuelve el mismo StartTrial (Meta lo junta por event_id).
+    const { data: pt } = await db.from("partner_trials").select("id,setup_intent_id").eq("user_id", sub0.user_id).maybeSingle();
+    return { outcome: "prueba_ok", chargeAt: sub0.current_period_end ?? undefined, startTrial: sub0.status === "trialing" && pt?.setup_intent_id === si.id ? trialMetaEvent(pt.id as number, sub0) : null };
+  }
   if (si.status !== "succeeded") {
     if (si.status === "requires_payment_method" && si.last_setup_error) {
       const e = si.last_setup_error;
@@ -558,9 +569,9 @@ export async function confirmStripeTrial(setupIntentId: string, viewerId: string
   const firstMinor = firstChargeMinor(plan, billing, PROMO_ID);
   const cardLabel = card.brand && card.last4 ? `${card.brand.toUpperCase()} terminada en ${card.last4}` : null;
   await sendTrialStarted({ userId: sub0.user_id, plan: planName(plan), amount: firstMinor / 100, currency: "USD", chargeAt, kind: "prueba", promo: billing === "mes", card: cardLabel, chargeId: 0, key: `socio-${trialId}` }).catch(() => null);
-  await notifyInApp(sub0.user_id, { kind: "prueba", title: `Tus ${socio.trialDays} días gratis empezaron`, body: `Regalo de ${socio.name}. Hoy no te cobramos. El ${fmtDay(chargeAt)} se cobra tu primer mes (${usd2(firstMinor / 100)}), salvo que canceles antes en Mi plan.`, url: "/app/suscripcion" }).catch(() => false);
+  await notifyInApp(sub0.user_id, { kind: "prueba", title: `Tus ${socio.trialDays} días gratis empezaron`, body: `${socio.gift ? `Regalo de ${socio.name}. ` : ""}Hoy no te cobramos. Haz tu primer entreno y tómale una foto a tu próxima comida. El ${fmtDay(chargeAt)} se cobra tu primer mes (${usd2(firstMinor / 100)}), salvo que canceles antes en Mi plan.`, url: "/app/suscripcion" }).catch(() => false);
   log("prueba de socio activa", { userId: sub0.user_id, socio: socio.id, chargeAt });
-  return { outcome: "prueba_ok", chargeAt };
+  return { outcome: "prueba_ok", chargeAt, startTrial: trialMetaEvent(trialId, sub0) };
 }
 
 /** ¿Ya se hizo el primer cobro de la prueba de socio de esta cuenta? (los siguientes van a precio normal). */

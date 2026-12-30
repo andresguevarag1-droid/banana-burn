@@ -5,6 +5,7 @@ import { isSameOrigin, memoryRateLimit } from "@/lib/security";
 import { BillingError } from "@/lib/billing";
 import { confirmStripeTrial } from "@/lib/stripe-billing";
 import { FAIL_MESSAGE } from "@/lib/pago-fallo";
+import { reportStartTrial } from "@/lib/meta-start-trial";
 import { TRIAL_BLOCK_MESSAGE } from "@/lib/socios";
 
 export const dynamic = "force-dynamic";
@@ -23,8 +24,9 @@ export async function POST(req: Request) {
   if (typeof body.setupIntent !== "string") return NextResponse.json({ ok: false, error: "Tarjeta inválida." }, { status: 400 });
   try {
     const r = await confirmStripeTrial(body.setupIntent, v.id);
+    reportStartTrial(req, r.startTrial);
     const error = r.outcome === "tarjeta_usada" ? TRIAL_BLOCK_MESSAGE.tarjeta_usada : r.kind ? FAIL_MESSAGE[r.kind] : undefined;
-    return NextResponse.json({ ok: r.outcome === "prueba_ok", outcome: r.outcome, ...(r.chargeAt ? { chargeAt: r.chargeAt } : {}), ...(r.kind ? { kind: r.kind } : {}), ...(error ? { error } : {}) });
+    return NextResponse.json({ ok: r.outcome === "prueba_ok", outcome: r.outcome, ...(r.chargeAt ? { chargeAt: r.chargeAt } : {}), ...(r.startTrial ? { startTrial: r.startTrial } : {}), ...(r.kind ? { kind: r.kind } : {}), ...(error ? { error } : {}) });
   } catch (e) {
     if (e instanceof BillingError) return NextResponse.json({ ok: false, error: e.message }, { status: e.status });
     logError("pagos", "stripe_trial_confirm_failed", { kind: errCode(e) });

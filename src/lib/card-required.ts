@@ -50,8 +50,16 @@ export const PAY_NOW_FROM = "2026-12-01T06:00:00.000Z";
  */
 export const payNowFor = (createdAt: string | null | undefined, from = PAY_NOW_FROM, now = new Date()) => now.getTime() >= Date.parse(from) || at(createdAt) >= Date.parse(from);
 
-/** ¿Una cuenta que se crea ahora paga desde el primer día? Para los textos públicos. */
-export const payNowNow = (now = new Date(), from = PAY_NOW_FROM) => now.getTime() >= Date.parse(from);
+/**
+ * 30 dic 2026 (decisión del dueño): vuelven los 7 días gratis con la tarjeta guardada en Stripe. De 51 personas que llegaron a
+ * pagar hoy, 4 tocaron la tarjeta. Las cuentas que nunca tuvieron un plan empiezan con $0 (socio "web" en socios.ts) y el
+ * primer cobro llega el día 8. Quien ya usó su prueba o ya tuvo un plan sigue pagando al empezar (payNowFor no cambia).
+ */
+export const WEB_TRIAL_FROM = "2026-12-30T06:00:00.000Z";
+export const webTrialNow = (now = new Date(), from = WEB_TRIAL_FROM) => now.getTime() >= Date.parse(from);
+
+/** ¿Una cuenta que se crea ahora paga desde el primer día? Para los textos públicos. Solo del 1 al 29 dic 2026. */
+export const payNowNow = (now = new Date(), from = PAY_NOW_FROM, until = WEB_TRIAL_FROM) => now.getTime() >= Date.parse(from) && now.getTime() < Date.parse(until);
 
 /** Solo demo: ?tarjeta=pago muestra las pantallas como desde PAY_NOW_FROM. */
 export const payNowDemo = (demo: boolean, param: string | string[] | null | undefined) => demo && param === "pago";

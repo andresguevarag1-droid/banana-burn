@@ -70,9 +70,9 @@ const heroTrust = (now = new Date()) => payNowNow(now)
   ? [`Garantía de ${GUARANTEE_DAYS} días`, `Primer mes al ${PROMO_PCT} %`, "Cancelas cuando quieras", "Te enseñamos desde cero"]
   : [`${TRIAL_DAYS} días gratis`, cardRequiredNow(now) ? "Hoy no se cobra nada" : "Sin tarjeta", "Cancelas cuando quieras", "Te enseñamos desde cero"];
 
-const STEPS: [string, string][] = [
+const steps = (): [string, string][] => [
   ["Cuéntanos de ti", "Tu meta, tu nivel, tus días, dónde entrenas y lo que te ha frenado antes. Con cada respuesta tu plan se arma más a tu medida, y lo ves antes de pagar."],
-  ["Activa tu primer mes", `${usd(promoPrice("entreno"))} con garantía de 7 días: si no es para ti, te devolvemos el 100 %. Cancelas cuando quieras desde Mi plan.`],
+  payNowNow() ? ["Activa tu primer mes", `${usd(promoPrice("entreno"))} con garantía de 7 días: si no es para ti, te devolvemos el 100 %. Cancelas cuando quieras desde Mi plan.`] : [`Empieza ${TRIAL_DAYS} días gratis`, `Dejas tu tarjeta y hoy no se cobra nada. Te avisamos 2 días antes: el día ${TRIAL_DAYS + 1} se cobra tu primer mes, desde ${usd(promoPrice("entreno"))}. Si cancelas antes, no pagas.`],
   ["Entrena hoy mismo", "La app te dice cada ejercicio, el peso y las repeticiones. Cuando completas tus series, la próxima vez el peso sube solo."],
 ];
 
@@ -193,7 +193,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
           <Image src={POSE.saluda} alt="Coach Banana saludando con el celular en la mano" width={360} height={360} sizes="(min-width: 640px) 176px, 96px" className="-mb-4 w-24 shrink-0 sm:w-44" />
         </div>
         <ol className="mt-8 grid gap-3 lg:grid-cols-3">
-          {STEPS.map(([t, d], i) => (
+          {steps().map(([t, d], i) => (
             <li key={t} className="flex gap-4 rounded-[1.5rem] bg-cream p-5 sm:p-6 lg:flex-col">
               <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-lg font-extrabold tabular-nums text-banana">{i + 1}</span>
               <div>
