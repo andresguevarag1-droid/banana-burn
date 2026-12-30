@@ -26,7 +26,7 @@ export function PlanPicker({ value, onChange, disabled, promo = false, compact =
   if (!open) {
     const p = PLANS.find((x) => x.id === value.plan) ?? PLANS[0];
     return (
-      <div data-plan-compact className="rounded-2xl border-2 border-ink bg-banana-soft p-4">
+      <div data-plan-compact className={`rounded-2xl border-2 border-ink bg-banana-soft px-4 ${trialDay ? "pb-1 pt-3" : "py-4"}`}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <span className="block font-extrabold text-ink">{t(p.name)}{value.billing === "anual" ? ` ${t("anual")}` : ""}</span>
@@ -42,13 +42,13 @@ export function PlanPicker({ value, onChange, disabled, promo = false, compact =
         {trialDay && <p className="mt-2 text-sm font-semibold text-ink text-pretty tabular-nums">{value.billing === "anual" ? t("El {day} se cobran {price} USD del año, si no cancelas antes.", { day: trialDay, price: usd(p.price.anual) }) : t("El {day} se cobra {price} USD, si no cancelas antes.", { day: trialDay, price: money(promoPrice(p.id)) })}</p>}
         <p className="mt-2 text-xs text-muted text-pretty">{promoOn ? `${t("Luego {price} USD al mes.", { price: usd(p.price.mes) })} ` : ""}{t("Precios en dólares: tu banco lo convierte a tu moneda.")}</p>
         {/* 29 dic 2026: la foto de la comida se ve en todo el registro y solo viene en Entreno + Nutrición: aquí se dice y se suma con un toque. */}
-        {promoOn && p.id === "entreno" && (
+        {!trialDay && promoOn && p.id === "entreno" && (
           <button type="button" data-cta="pago-sumar-foto" disabled={disabled} onClick={() => onChange({ ...value, plan: "completo" })} className="pressable mt-3 flex w-full items-center gap-3 rounded-2xl border border-line bg-white p-2.5 text-left">
             <span className="relative size-14 shrink-0 overflow-hidden rounded-xl"><Image src={EJEMPLO_FOTO} alt="" fill sizes="56px" className="object-cover" /></span>
-            <span className="min-w-0"><span className="block text-sm font-extrabold text-ink">{t("Suma la foto de tu comida y nutrición")}</span><span className="block text-xs text-muted tabular-nums">{t(trialDay ? "Hoy $0. Tu primer mes a {price} USD, luego {full} al mes. Toca para cambiar." : "{price} USD tu primer mes, luego {full} al mes. Toca para cambiar.", { price: money(promoPrice("completo")), full: usd(PLANS.find((x) => x.id === "completo")!.price.mes) })}</span></span>
+            <span className="min-w-0"><span className="block text-sm font-extrabold text-ink">{t("Suma la foto de tu comida y nutrición")}</span><span className="block text-xs text-muted tabular-nums">{t("{price} USD tu primer mes, luego {full} al mes. Toca para cambiar.", { price: money(promoPrice("completo")), full: usd(PLANS.find((x) => x.id === "completo")!.price.mes) })}</span></span>
           </button>
         )}
-        <button type="button" disabled={disabled} onClick={() => setOpen(true)} aria-expanded={false} className="pressable mt-2 inline-flex min-h-11 items-center text-sm font-bold text-ink underline underline-offset-4">{t("Ver otros planes")}</button>
+        <button type="button" disabled={disabled} onClick={() => setOpen(true)} aria-expanded={false} className={`pressable inline-flex min-h-11 items-center text-sm font-bold text-ink underline underline-offset-4 ${trialDay ? "" : "mt-2"}`}>{t("Ver otros planes")}</button>
       </div>
     );
   }
@@ -99,5 +99,24 @@ export function PlanPicker({ value, onChange, disabled, promo = false, compact =
         })}
       </div>
     </div>
+  );
+}
+
+/**
+ * 30 dic 2026: con los 7 días gratis, sumar nutrición va debajo del botón y no antes de la tarjeta. Esos días ya tiene todo con
+ * cualquier plan; esto solo decide qué conserva desde el día del cobro. Al sumarla dice el cobro nuevo, porque el texto
+ * que autoriza el cobro queda más arriba.
+ */
+export function PhotoUpsell({ value, onChange, disabled, trialDay }: { value: PlanChoice; onChange: (v: PlanChoice) => void; disabled?: boolean; trialDay: string }) {
+  const t = useT();
+  const [added, setAdded] = useState(false);
+  const price = money(promoPrice("completo")), full = usd(PLANS.find((x) => x.id === "completo")!.price.mes);
+  if (value.billing !== "mes") return null;
+  if (value.plan === "completo") return added ? <p role="status" className="rounded-2xl bg-banana-soft p-4 text-sm font-semibold text-ink text-pretty tabular-nums">{t("Listo, elegiste Entreno + Nutrición. Hoy $0. El {day} se cobra {price} USD y luego {full} al mes, si no cancelas antes.", { day: trialDay, price, full })}</p> : null;
+  return (
+    <button type="button" data-cta="pago-sumar-foto" disabled={disabled} onClick={() => { setAdded(true); onChange({ ...value, plan: "completo" }); }} className="pressable flex w-full items-center gap-3 rounded-2xl border border-line bg-white p-2.5 text-left">
+      <span className="relative size-14 shrink-0 overflow-hidden rounded-xl"><Image src={EJEMPLO_FOTO} alt="" fill sizes="56px" className="object-cover" /></span>
+      <span className="min-w-0"><span className="block text-sm font-extrabold text-ink text-pretty">{t("¿Quieres seguir con la foto de tu comida después de los 7 días?")}</span><span className="block text-xs text-muted text-pretty tabular-nums">{t("Va en Entreno + Nutrición. Hoy $0. Tu primer mes a {price} USD, luego {full} al mes. Toca para cambiar.", { price, full })}</span></span>
+    </button>
   );
 }

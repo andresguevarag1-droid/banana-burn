@@ -273,6 +273,11 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
   // La tarjeta ya usó sus días gratis en otra cuenta: puede empezar pagando hoy su primer mes.
   const [used, setUsed] = useState(false);
   const [ready, setReady] = useState(false);
+  // 30 dic 2026: lo mismo que ya tenía el pago de hoy. Alguien tocó "Empezar mis 7 días gratis" sin escribir la tarjeta, no supo
+  // qué faltaba y se fue. El botón dice qué falta, la pantalla lleva al campo y Apple Pay / Google Pay van arriba.
+  const [complete, setComplete] = useState(false);
+  const [express, setExpress] = useState(false);
+  const slotRef = useRef<HTMLDivElement>(null);
   const fail = (code: string | null | undefined, hint?: string | null) => {
     const kind = failKind(code ?? "error", hint);
     if (where) track("card_step_error", { where, reason: kind });
@@ -281,6 +286,11 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    await save();
+  }
+
+  /** El mismo guardado para la tarjeta y para Apple Pay / Google Pay (los dos viven en el mismo grupo de Elements). */
+  async function save() {
     if (!stripe || !elements || busy) return;
     setErr(null);
     setUsed(false);
@@ -290,7 +300,7 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
     try {
       const { error: invalid } = await elements.submit();
       // 25 dic 2026: estas salidas no dejaban motivo (un "tocó pagar" del 24 dic quedó sin explicación). Ahora sí.
-      if (invalid) { if (where) track("card_step_error", { where, reason: "datos" }); setErr(invalid.message ?? "Revisa los datos de tu tarjeta."); setBusy(false); return; }
+      if (invalid) { if (where) track("card_step_error", { where, reason: "datos" }); setErr(invalid.message ? `${invalid.message} ${t("Revisa el campo marcado en rojo.")}` : t("Revisa los datos de tu tarjeta.")); slotRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); setBusy(false); return; }
       if (beforeStart && !(await beforeStart())) { if (where) track("card_step_error", { where, reason: "error" }); setBusy(false); return; }
       const r = await fetch(SAVE_API[use], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: choice.plan, billing: choice.billing, ...(condo ? { condo } : {}), ...accepted }) });
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; clientSecret?: string; error?: string; consent?: { promo?: boolean } };
@@ -329,15 +339,28 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <PaymentSlot ready={ready}>
-        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={watch.changed} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" }, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
-      </PaymentSlot>
-      {consentText}
+      {/* Con Apple Pay / Google Pay disponible, las condiciones van arriba para que se lean antes de cualquiera de los dos botones. */}
+      {express && consentText}
+      <div hidden={!express}>
+        {/* Link sí: los dos cobros reales de diciembre entraron con Link y Stripe los devuelve como tarjeta. */}
+        <ExpressCheckoutElement
+          options={{ buttonType: { applePay: "plain", googlePay: "plain" }, buttonHeight: 52, paymentMethods: { applePay: "auto", googlePay: "auto", link: "auto", amazonPay: "never", paypal: "never", klarna: "never" } }}
+          onReady={(e) => { const m = e.availablePaymentMethods; setExpress(!!m && Object.values(m).some(Boolean)); }}
+          onClick={(e) => { watch.touched(); e.resolve(); }}
+          onConfirm={() => { void save(); }}
+        />
+        <p className="mt-2 text-xs text-muted text-pretty">{t("Con Apple Pay, Google Pay o Link la guardas con un toque, sin escribirla. Hoy no se cobra nada y aplican las condiciones de arriba.")}</p>
+        <div className="mt-4 flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line" />{t("o escribe tu tarjeta")}<span className="h-px flex-1 bg-line" /></div>
+      </div>
+      <div ref={slotRef} className="scroll-mt-24"><PaymentSlot ready={ready}>
+        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={(e) => { watch.changed(e); setComplete(!!e.complete); if (e.complete) setErr(null); }} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
+      </PaymentSlot></div>
+      {!express && consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{t(err)}</p>}
       {used && <a href={`/pago/checkout?plan=${choice.plan}&pago=${choice.billing}`} data-cta="tarjeta-usada-pagar" className="btn-ghost h-12 w-full">{t("Pagar hoy mi primer mes")}</a>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
         {busy ? <CircleNotch className="size-5 animate-spin" aria-hidden /> : null}
-        {busy ? t("Guardando tu tarjeta") : submitLabel}
+        {busy ? t("Guardando tu tarjeta") : ready && !complete ? t("Completa los datos de tu tarjeta") : submitLabel}
       </button>
       <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />{t("Hoy no se cobra nada. Tu tarjeta la guarda Stripe para Atlas Solutions CR LLC. Banana Burn nunca ve su número.")}</p>
     </form>
