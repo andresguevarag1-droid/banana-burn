@@ -8,7 +8,7 @@ import { track, trackOnce, FunnelTracker } from "@/components/analytics";
 import { ONBOARDING_STEPS, type EmailClickKind } from "@/app/api/track/event";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, ArrowsLeftRight, Banana, BananaFlame, CircleNotch, Barbell, Check, CheckCircle, Egg, Gorilla, House, MonkeyBanana, Minus, PersonSimpleRun, Plus, Scales, Syringe, Target, Timer, Warning, Info } from "@/components/icons";
+import { ArrowLeft, ArrowRight, ArrowsLeftRight, Banana, BananaFlame, Camera, CircleNotch, DeviceMobile, Barbell, Check, CheckCircle, Egg, Gorilla, House, MonkeyBanana, Minus, PersonSimpleRun, Plus, Scales, Syringe, Target, Timer, Warning, Info } from "@/components/icons";
 import { WeekIcon } from "@/components/icons/week-icon";
 import { ageOn, planWeek, scheduleFor, targets } from "@/lib/engine";
 import { MEDS, glp1Targets } from "@/lib/glp1";
@@ -143,7 +143,7 @@ function Trust({ kicker, title, body, source }: { kicker: string; title: string;
   );
 }
 
-type Freno = "saber" | "tiempo" | "constancia" | "pena";
+type Freno = "saber" | "calorias" | "apps" | "tiempo" | "constancia" | "pena";
 /** Pantallas de cada pregunta. Sin cuenta (/empezar) cada una se parte en micropreguntas de un toque, con frases para
  * identificarse y tarjetas de confianza; el contador sigue diciendo "n de 7". Con cuenta queda como antes. */
 const MICRO_FLOW = [
@@ -846,7 +846,7 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
           {step === 5 && cur === "freno" && (<>
             <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("¿Qué te ha frenado antes?")}</h1><p className="mt-2 text-muted">{t("Elige lo que más se parece a ti.")}</p></div>
             <div className="space-y-3">
-              {([["saber", "No sé qué hacer en el gym", <Target key="i" weight="duotone" />], ["tiempo", "No tengo tiempo", <Timer key="i" weight="duotone" />], ["constancia", "Empiezo y lo dejo", <BananaFlame key="i" />], ["pena", "Me da pena entrenar frente a otros", <House key="i" weight="duotone" />]] as const).map(([k, l, ic]) => (
+              {([["saber", "No sé qué hacer en el gym", <Target key="i" weight="duotone" />], ["calorias", "Me cansa contar calorías", <Camera key="i" weight="duotone" />], ["apps", "Uso una app para entrenar y otra para comer", <DeviceMobile key="i" weight="duotone" />], ["tiempo", "No tengo tiempo", <Timer key="i" weight="duotone" />], ["constancia", "Empiezo y lo dejo", <BananaFlame key="i" />], ["pena", "Me da pena entrenar frente a otros", <House key="i" weight="duotone" />]] as const).map(([k, l, ic]) => (
                 <Choice key={k} on={ident.freno === k} icon={ic} t={t(l)} onClick={() => { setIdent((x) => ({ ...x, freno: k })); window.setTimeout(adv, 220); }} />
               ))}
             </div>
@@ -855,6 +855,8 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
           {step === 5 && cur === "frenoCard" && (() => {
             const c = {
               saber: [t("Llegas al gym y ya sabes qué hacer."), t("Los ejercicios traen la animación de Coach Banana, el peso que te toca y las repeticiones. Nada de copiar al de al lado.")],
+              calorias: [t("Le tomas una foto a tu plato y listo."), t("Te preguntamos por el aceite o la salsa y ves sus calorías, proteína, carbos y grasa. Lo tienes en tus 7 días gratis y después con Entreno + Nutrición.")],
+              apps: [t("Tu entreno y tu comida, en una sola app."), t("Lo que entrenas y lo que comes quedan juntos, con tu agua, tus pasos y tu peso. Lo tienes todo en tus 7 días gratis y después con Entreno + Nutrición.")],
               tiempo: [t("Tu primer entreno dura 12 minutos."), t("Y el día que no tengas tiempo, hay entrenos exprés de 10 minutos. Es mejor poco y seguido que mucho de vez en cuando.")],
               constancia: [t("Tu racha y tu nivel te jalan a volver."), t("Cada entreno suma a tu nivel y a tu racha, y ves cómo sube tu fuerza semana a semana. Eso es lo que hace que vuelvas.")],
               pena: [t("Entrena donde te sientas bien."), t("Puedes empezar en casa o sin equipo. Y cuando vayas al gym, llegas con tu plan en el celular, sin preguntarle a nadie.")],
@@ -922,6 +924,7 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
               <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{payNow ? (minuteDone ? t("Desbloquea tu entreno completo") : t("Tu plan está listo. Empieza hoy")) : socio ? t("Tu plan está listo. Empieza gratis") : t("Deja tu tarjeta para empezar tus {n} días gratis", { n: TRIAL_DAYS })}</h1>
               {!(upTop && firstWorkout) && <p className="mt-2 text-muted text-pretty">{payNow ? (choice.plan === "completo" ? t("Entreno, Coach Banana, nutrición y Banana Shield desde el primer minuto.") : t("Tu rutina, el peso de cada serie y Coach Banana desde el primer minuto.")) : t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>}
             </div>
+            {socio && !payNow && firstWorkout && <p className="-mt-2 text-muted text-pretty">{t("Tu entreno y tu comida en una sola app. Los 7 días tienes todo, con cualquier plan.")}</p>}
             {upTop && firstWorkout && <FirstWorkoutCard settings={firstWorkout} locale={locale} />}
             {/* 15 dic 2026: con pago hoy, el formulario sube: antes la tarjeta empezaba a ~1,360 px (casi 2 pantallas de celular) y
                 nadie la tocaba. Plan elegido → tarjeta; el resumen del plan y los pasos del cobro van debajo del botón. */}
