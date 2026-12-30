@@ -35,7 +35,8 @@ describe("checklist del lanzamiento y del primer cobro", () => {
   });
 
   it("las horas de los crons coinciden con vercel.json en hora de Costa Rica", () => {
-    for (const { path, schedule } of vercel.crons) {
+    // El del dashboard corre cada hora y salió después del lanzamiento: no va en este checklist.
+    for (const { path, schedule } of vercel.crons.filter((c) => c.path !== "/api/cron/panel")) {
       const [min, hourUtc] = schedule.split(" ").map(Number);
       const h = (hourUtc + CR_OFFSET_H + 24) % 24;
       const hm = `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;

@@ -12,6 +12,10 @@
     {
       "path": "/api/cron/avisos",
       "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/panel",
+      "schedule": "5 * * * *"
     }
   ],
   "headers": [
