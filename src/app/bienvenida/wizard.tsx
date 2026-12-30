@@ -27,7 +27,7 @@ import { ChargeSteps, PayTrustStrip, SecurePay } from "@/components/card-trust";
 import { trustCopy } from "@/lib/card-trust";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
 import { PlanReady, type ReadyItem } from "./plan-ready";
-import { PlanPicker, type PlanChoice } from "@/components/pagos/plan-picker";
+import { PhotoUpsell, PlanPicker, type PlanChoice } from "@/components/pagos/plan-picker";
 import { DAY_MS, PROMO_TERMS, PROMO_TITLE, promoApplies, promoChargeLine, promoPrice } from "@/lib/trial";
 import { money as money2 } from "@/lib/copy";
 import { voiceForLevel } from "@/lib/voice";
@@ -924,8 +924,9 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
               <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{payNow ? (minuteDone ? t("Desbloquea tu entreno completo") : t("Tu plan está listo. Empieza hoy")) : socio ? t("Tu plan está listo. Empieza gratis") : t("Deja tu tarjeta para empezar tus {n} días gratis", { n: TRIAL_DAYS })}</h1>
               {!(upTop && firstWorkout) && <p className="mt-2 text-muted text-pretty">{payNow ? (choice.plan === "completo" ? t("Entreno, Coach Banana, nutrición y Banana Shield desde el primer minuto.") : t("Tu rutina, el peso de cada serie y Coach Banana desde el primer minuto.")) : t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>}
             </div>
-            {socio && !payNow && firstWorkout && <p className="-mt-2 text-muted text-pretty">{t("Tu entreno y tu comida en una sola app. Los 7 días tienes todo, con cualquier plan.")}</p>}
-            {upTop && firstWorkout && <FirstWorkoutCard settings={firstWorkout} locale={locale} />}
+            {socio && !payNow && firstWorkout && <p className="-mt-2 text-muted text-pretty">{t("Hoy no se cobra nada. Los 7 días tienes todo, también la foto de tu comida.")}</p>}
+            {payNow && upTop && firstWorkout && <FirstWorkoutCard settings={firstWorkout} locale={locale} />}
+            {/* 30 dic 2026: con los 7 días gratis, el entreno y sumar nutrición bajan del botón: la tarjeta empieza en la primera pantalla. */}
             {/* 15 dic 2026: con pago hoy, el formulario sube: antes la tarjeta empezaba a ~1,360 px (casi 2 pantallas de celular) y
                 nadie la tocaba. Plan elegido → tarjeta; el resumen del plan y los pasos del cobro van debajo del botón. */}
             <PlanPicker value={choice} onChange={setChoice} disabled={pending} promo compact={upTop} trialDay={socio && !payNow ? chargeDay : null} />
@@ -955,6 +956,8 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
                 {payNow && <ChargeSteps payNow ariaLabel={payNowLine(choice, t)} rows={payNowRows(choice, t)} />}
                 {payNow && <PlanReady items={readyItems} />}
                 {upTop && !payNow && <ChargeSteps ariaLabel={requiredLine(chargeDay, choice, t)} rows={chargeRows(chargeDay, choice, t)} />}
+                {socio && !payNow && chargeDay && <PhotoUpsell value={choice} onChange={setChoice} disabled={pending} trialDay={chargeDay} />}
+                {upTop && !payNow && firstWorkout && <FirstWorkoutCard settings={firstWorkout} locale={locale} />}
                 {upTop && !payNow && <PlanReady items={readyItems} />}
                 {/* #323: quién guarda la tarjeta y qué garantizamos, pegado al formulario. */}
                 <SecurePay trust={trustCopy(locale, payNow)} />
