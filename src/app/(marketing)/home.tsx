@@ -9,6 +9,7 @@ import { Pricing } from "@/components/pricing";
 import { PLANS, annualSavingPct, usd } from "@/lib/plans";
 import { TRIAL_DAYS } from "@/lib/copy";
 import { Faq } from "./parts";
+import { Dolores } from "./dolores";
 import { FotoSection } from "./foto-section";
 import { StickyCta } from "./sticky-cta";
 import { InstallSection } from "./install-section";
@@ -128,7 +129,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
               {v ? v.title : "Llega al gym sabiendo exactamente qué hacer."}
             </Tp></h1>
             <p className="mt-4 max-w-[34rem] text-[17px] sm:text-xl leading-relaxed text-ink/85 text-pretty">
-              {v ? v.sub : <><b className="text-ink">Tu entrenador personal en el celular.</b> Te dice qué hacer hoy, con cuánto peso y cuántas repeticiones, y cómo se hace cada ejercicio, aunque nunca hayas entrenado. Y con una foto de tu plato, sus calorías.</>}
+              {v ? v.sub : <><b className="text-ink">Tu entrenador personal en el celular.</b> Te dice qué hacer hoy, con cuánto peso y cuántas repeticiones, y cómo se hace cada ejercicio, aunque nunca hayas entrenado. Y con una foto de tu plato, sus calorías. Todo en una sola app.</>}
             </p>
             <div data-sticky-anchor className="mt-6">
               <Link href={SIGNUP} data-cta="hero" className="pressable inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black sm:w-auto">{cta()} <ArrowRight weight="bold" className="size-5" /></Link>
@@ -160,6 +161,9 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
 
       {/* 1b. 29 dic: FOTO DE TU COMIDA, el gancho más fuerte, en el primer deslizamiento y para tocar */}
       <FotoSection />
+
+      {/* 1c. 30 dic: el concepto y los dolores que quita */}
+      {!payNowNow() && <Dolores />}
 
       {/* 2. PARA TI SI: que la persona se reconozca de inmediato */}
       <section aria-labelledby="para-quien" className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
