@@ -10,7 +10,9 @@
 //     plan, y una prueba por tarjeta (huella de la tarjeta en Stripe, índice único en la base).
 //   - Sin comisión: es un intercambio de valor. H2U no recibe datos de Banana Burn ni Banana Burn datos de H2U.
 
-export type SocioId = "h2u";
+import { webTrialNow } from "./card-required";
+
+export type SocioId = "h2u" | "web";
 
 export type Socio = {
   id: SocioId;
@@ -21,10 +23,14 @@ export type Socio = {
   campaign: string;
   /** Hasta cuándo vale el enlace (null: sin fecha). */
   until: string | null;
+  /** true: es un regalo de otra marca y se dice. La prueba propia de la web no. */
+  gift: boolean;
 };
 
 export const SOCIOS: Record<SocioId, Socio> = {
-  h2u: { id: "h2u", name: "H2U", trialDays: 7, campaign: "h2u_7dias", until: null },
+  h2u: { id: "h2u", name: "H2U", trialDays: 7, campaign: "h2u_7dias", until: null, gift: true },
+  // 30 dic 2026: los 7 días gratis de cualquier cuenta nueva (sin enlace de socio).
+  web: { id: "web", name: "Banana Burn", trialDays: 7, campaign: "web_7dias", until: null, gift: false },
 };
 
 /** Cookie que deja el enlace del socio (dura lo que tarda alguien en abrir el WhatsApp y registrarse). */
@@ -41,6 +47,9 @@ export function socioOf(raw: string | null | undefined, now = new Date()): Socio
   if (s.until && Date.parse(s.until) <= now.getTime()) return null;
   return s;
 }
+
+/** La prueba que le toca a quien se registra: la del socio que lo mandó o, desde el 30 dic 2026, la de la web. */
+export const trialSocio = (raw: string | null | undefined, now = new Date()): Socio | null => socioOf(raw, now) ?? (webTrialNow(now) ? SOCIOS.web : null);
 
 /** A dónde manda el enlace del socio: el cuestionario, con su utm para el panel y la promesa del primer paso. */
 export const socioLanding = (s: Socio) => `/empezar?utm_source=${s.id}&utm_medium=whatsapp&utm_campaign=${s.campaign}`;

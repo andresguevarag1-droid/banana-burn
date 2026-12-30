@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getViewer } from "@/lib/supabase/server";
 import { confirmStripeCard, confirmStripePayment, confirmStripeTrial } from "@/lib/stripe-billing";
+import { reportStartTrial } from "@/lib/meta-start-trial";
 import { confirmPurchase } from "@/lib/challenge-purchase";
 import { errCode, logError } from "@/lib/log";
 import { memoryRateLimit } from "@/lib/security";
@@ -27,6 +28,7 @@ export async function GET(req: Request) {
       const saved = await confirmStripeCard(si, v);
       if (saved) return to("/app/suscripcion");
       const r = await confirmStripeTrial(si, v.id);
+      reportStartTrial(req, r.startTrial);
       if (r.outcome === "prueba_ok") return to("/app/primer-entreno?prueba=1");
       return to(r.outcome === "confirmando" ? "/app/suscripcion?pago=pendiente" : "/bienvenida");
     } catch (e) {

@@ -1,14 +1,12 @@
-import { NextResponse, after } from "next/server";
+import { NextResponse } from "next/server";
 import { errCode, logError } from "@/lib/log";
 import { getViewer } from "@/lib/supabase/server";
-import { clientIp, isSameOrigin, memoryRateLimit, singleFlight } from "@/lib/security";
+import { isSameOrigin, memoryRateLimit, singleFlight } from "@/lib/security";
 import { BillingError } from "@/lib/billing";
 import { ConsentMismatch } from "@/lib/trial-billing";
 import { confirmStripeCard } from "@/lib/stripe-billing";
 import { FAIL_MESSAGE } from "@/lib/pago-fallo";
-import { sendStartTrial } from "@/lib/meta-capi";
-import { SITE_URL } from "@/lib/env";
-import { nativeAgentFrom } from "@/lib/platform-ua";
+import { reportStartTrial } from "@/lib/meta-start-trial";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -31,14 +29,8 @@ export async function POST(req: Request) {
     if (!r) return NextResponse.json({ ok: false, error: "Tarjeta inválida." }, { status: 400 });
     if (r.outcome !== "guardada") return NextResponse.json({ ok: false, outcome: r.outcome, kind: r.kind, error: FAIL_MESSAGE[r.kind] });
     const { card, charge, outcome, startTrial } = r.result;
-    // #331: la tarjeta empezó la prueba: StartTrial a Meta desde el servidor, con el mismo event_id del píxel. Desde la app nativa, nada.
-    const ua = req.headers.get("user-agent") ?? "";
-    if (startTrial && !nativeAgentFrom(ua)) {
-      const ip = clientIp(req);
-      const send = () => sendStartTrial(startTrial, { ip: ip === "local" ? "" : ip, ua, cookies: req.headers.get("cookie"), origin: SITE_URL, path: refererPath(req) });
-      // after() fuera de un request (pruebas) lanza: el evento a Meta nunca puede tumbar el guardado.
-      try { after(send); } catch { void Promise.resolve().then(send).catch(() => null); }
-    }
+    // #331: la tarjeta empezó la prueba: StartTrial a Meta desde el servidor, con el mismo event_id del píxel.
+    reportStartTrial(req, startTrial);
     return NextResponse.json({ ok: true, outcome: "guardada", result: outcome, card, charge, startTrial: startTrial ?? null });
   } catch (e) {
     if (e instanceof ConsentMismatch) return NextResponse.json({ ok: false, error: e.message, consent: e.terms }, { status: e.status });
@@ -46,9 +38,4 @@ export async function POST(req: Request) {
     logError("pagos", "stripe_card_confirm_failed", { kind: errCode(e) });
     return NextResponse.json({ ok: false, outcome: "confirmando", error: FAIL_MESSAGE.sin_confirmar }, { status: 502 });
   }
-}
-
-/** Pantalla donde se guardó la tarjeta (bienvenida, Mi plan…), sin parámetros, para event_source_url. */
-function refererPath(req: Request): string {
-  try { return new URL(req.headers.get("referer") ?? "/", SITE_URL).pathname.slice(0, 120); } catch { return "/"; }
 }

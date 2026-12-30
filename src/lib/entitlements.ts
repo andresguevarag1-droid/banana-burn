@@ -188,9 +188,11 @@ export function entitlementsFrom(i: AccessInput): Entitlements {
     && Number.isFinite(paidSince) && paidSince <= now.getTime() - 20 * DAY
     && !i.subs.some((s) => s.status === "incomplete" || s.status === "past_due")
     && (!charge || charge.phase === "cobrado" || charge.phase === "cancelado");
+  // 30 dic 2026: los 7 días gratis traen todo, también con el plan Entreno (misma regla que _has_nutrition_access, 0087).
+  const freeDays = source === "subscription" && cur?.status === "trialing" && Date.parse(cur.current_period_end ?? "") > now.getTime();
   const base = { annualUpsell, status, billing, renewsAt, endsAt, compEndsAt: comp ? compChainEnd(comps, now) : undefined, trialEndsAt: endedAt?.toISOString(), fromSubscription: source === "subscription", charge, card, cardStep };
 
-  if (plan !== "free") return { ...base, plan, access: source, app: true, nutrition: plan === "completo", locked: false, trial: null };
+  if (plan !== "free") return { ...base, plan, access: source, app: true, nutrition: plan === "completo" || freeDays, locked: false, trial: null };
   // #328: primer cobro rechazado una vez: sigue con todo hasta el segundo intento (el banner de Hoy pide cambiar la tarjeta).
   if (!beta && inGrace(tc, now)) return { ...base, plan: "free", access: "trial", app: true, nutrition: true, locked: false, trial: null };
   if (live) {

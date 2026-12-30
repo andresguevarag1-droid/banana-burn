@@ -43,6 +43,7 @@ export function NowOrLater({ paid = false, trial = false, clavePara = null }: { 
       {trial && !paid && !later && (
         <div role="status" className="mb-6 rounded-[1.5rem] bg-ink p-4 text-left text-white">
           <p className="flex items-center gap-2 font-extrabold"><CheckCircle weight="fill" className="size-6 shrink-0 text-banana" />{t("Tus días gratis empezaron. Hoy no se cobró nada.")}</p>
+          <p className="mt-2 text-sm font-semibold text-white text-pretty">{t("Hoy haz dos cosas: tu primer entreno y una foto de tu próxima comida. Así ves si es para ti.")}</p>
           <p className="mt-2 flex items-start gap-2 text-sm text-white/80"><ShieldCheck weight="duotone" className="mt-0.5 size-5 shrink-0 text-banana" />{t("Te avisamos por correo 2 días antes del primer cobro. Si no quieres seguir, cancelas antes en Mi plan y no pagas nada.")}</p>
         </div>
       )}

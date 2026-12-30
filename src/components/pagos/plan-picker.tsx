@@ -15,7 +15,7 @@ export type PlanChoice = { plan: PlanId; billing: Billing };
  * decide el servidor con plans.ts. Sin descuentos por nivel (esos son solo para programas Premium).
  * `promo` (0043): el plan mensual muestra el precio tachado y el del primer mes con 50 %; el anual va a precio normal.
  */
-export function PlanPicker({ value, onChange, disabled, promo = false, compact = false }: { value: PlanChoice; onChange: (v: PlanChoice) => void; disabled?: boolean; promo?: boolean; compact?: boolean }) {
+export function PlanPicker({ value, onChange, disabled, promo = false, compact = false, trialDay = null }: { value: PlanChoice; onChange: (v: PlanChoice) => void; disabled?: boolean; promo?: boolean; compact?: boolean; /** Día del primer cobro cuando hoy no se paga nada (7 días gratis). */ trialDay?: string | null }) {
   const promoOn = promo && value.billing === "mes";
   const [open, setOpen] = useState(!compact);
   const t = useT();
@@ -33,17 +33,19 @@ export function PlanPicker({ value, onChange, disabled, promo = false, compact =
             <span className="block text-sm text-muted text-pretty">{t(p.tagline)}</span>
           </div>
           <div className="text-right shrink-0">
-            {promoOn && <span className="block text-xs text-muted tabular-nums"><s><span className="sr-only">{t("Precio normal")} </span>{usd(p.price.mes)}</s></span>}
-            <span className="block font-extrabold tabular-nums text-ink">{promoOn ? money(promoPrice(p.id)) : usd(p.price[value.billing])} USD</span>
-            <span className="block text-xs text-muted">{promoOn ? t("tu primer mes") : value.billing === "anual" ? t("al año") : t("al mes")}</span>
+            {trialDay && <><span className="block text-2xl font-extrabold leading-tight tabular-nums text-ink">$0</span><span className="block text-xs text-muted">{t("hoy")}</span></>}
+            {!trialDay && promoOn && <span className="block text-xs text-muted tabular-nums"><s><span className="sr-only">{t("Precio normal")} </span>{usd(p.price.mes)}</s></span>}
+            {!trialDay && <span className="block font-extrabold tabular-nums text-ink">{promoOn ? money(promoPrice(p.id)) : usd(p.price[value.billing])} USD</span>}
+            {!trialDay && <span className="block text-xs text-muted">{promoOn ? t("tu primer mes") : value.billing === "anual" ? t("al año") : t("al mes")}</span>}
           </div>
         </div>
+        {trialDay && <p className="mt-2 text-sm font-semibold text-ink text-pretty tabular-nums">{value.billing === "anual" ? t("El {day} se cobran {price} USD del año, si no cancelas antes.", { day: trialDay, price: usd(p.price.anual) }) : t("El {day} se cobra {price} USD, si no cancelas antes.", { day: trialDay, price: money(promoPrice(p.id)) })}</p>}
         <p className="mt-2 text-xs text-muted text-pretty">{promoOn ? `${t("Luego {price} USD al mes.", { price: usd(p.price.mes) })} ` : ""}{t("Precios en dólares: tu banco lo convierte a tu moneda.")}</p>
         {/* 29 dic 2026: la foto de la comida se ve en todo el registro y solo viene en Entreno + Nutrición: aquí se dice y se suma con un toque. */}
         {promoOn && p.id === "entreno" && (
           <button type="button" data-cta="pago-sumar-foto" disabled={disabled} onClick={() => onChange({ ...value, plan: "completo" })} className="pressable mt-3 flex w-full items-center gap-3 rounded-2xl border border-line bg-white p-2.5 text-left">
             <span className="relative size-14 shrink-0 overflow-hidden rounded-xl"><Image src={EJEMPLO_FOTO} alt="" fill sizes="56px" className="object-cover" /></span>
-            <span className="min-w-0"><span className="block text-sm font-extrabold text-ink">{t("Suma la foto de tu comida y nutrición")}</span><span className="block text-xs text-muted tabular-nums">{t("{price} USD tu primer mes, luego {full} al mes. Toca para cambiar.", { price: money(promoPrice("completo")), full: usd(PLANS.find((x) => x.id === "completo")!.price.mes) })}</span></span>
+            <span className="min-w-0"><span className="block text-sm font-extrabold text-ink">{t("Suma la foto de tu comida y nutrición")}</span><span className="block text-xs text-muted tabular-nums">{t(trialDay ? "Hoy $0. Tu primer mes a {price} USD, luego {full} al mes. Toca para cambiar." : "{price} USD tu primer mes, luego {full} al mes. Toca para cambiar.", { price: money(promoPrice("completo")), full: usd(PLANS.find((x) => x.id === "completo")!.price.mes) })}</span></span>
           </button>
         )}
         <button type="button" disabled={disabled} onClick={() => setOpen(true)} aria-expanded={false} className="pressable mt-2 inline-flex min-h-11 items-center text-sm font-bold text-ink underline underline-offset-4">{t("Ver otros planes")}</button>

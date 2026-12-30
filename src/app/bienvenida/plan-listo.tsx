@@ -25,8 +25,8 @@ import { PROOF_TEXT } from "@/lib/prueba-social";
 const SIGNUP = `/entrar?modo=registro&next=${encodeURIComponent(DRAFT_NEXT)}`;
 const LOGIN = `/entrar?next=${encodeURIComponent(DRAFT_NEXT)}`;
 
-export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, proof = null, saveHere = null, onBack }: {
-  locale: Locale; units: Units; full: Onboard; tg: { kcal: number; protein: number }; week: ReturnType<typeof planWeek>; pace: Pace | null; priceLine: string; proof?: number | null; /** El correo se pide aquí, en una hoja, sin salir a /entrar (REGISTRO_SIN_CLAVE). */ saveHere?: { inapp: boolean } | null; onBack: () => void;
+export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, freeDays = null, proof = null, saveHere = null, onBack }: {
+  locale: Locale; units: Units; full: Onboard; tg: { kcal: number; protein: number }; week: ReturnType<typeof planWeek>; pace: Pace | null; priceLine: string; freeDays?: number | null; proof?: number | null; /** El correo se pide aquí, en una hoja, sin salir a /entrar (REGISTRO_SIN_CLAVE). */ saveHere?: { inapp: boolean } | null; onBack: () => void;
 }) {
   const t = tr(locale);
   const imperial = units === "imperial";
@@ -151,7 +151,7 @@ export function AnonPlanReady({ locale, units, full, tg, week, pace, priceLine, 
       <footer className="sticky bottom-0 z-10 border-t border-line/60 bg-paper/95 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur">
         <div className="mx-auto max-w-md">
           {priceLine && <p className="mb-2 text-center text-xs font-semibold text-muted text-pretty">{priceLine}</p>}
-          <Link href={SIGNUP} onClick={openSave} data-cta="plan-listo-guardar" className="btn-banana w-full h-14 text-base">{t("Guardar mi plan")} <ArrowRight className="size-5" /></Link>
+          <Link href={SIGNUP} onClick={openSave} data-cta="plan-listo-guardar" className="btn-banana w-full h-14 text-base">{freeDays ? t("Empezar mis {n} días gratis", { n: freeDays }) : t("Guardar mi plan")} <ArrowRight className="size-5" /></Link>
           <p className="mt-1.5 flex items-center justify-center gap-1 text-center text-xs text-muted"><Lock weight="duotone" aria-hidden className="size-3.5" />{t("Tus respuestas quedan solo en este teléfono.")}</p>
         </div>
       </footer>

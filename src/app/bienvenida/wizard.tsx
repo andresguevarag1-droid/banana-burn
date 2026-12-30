@@ -234,7 +234,7 @@ export function payNowRows(c: PlanChoice, t: T = tr(DEFAULT_LOCALE)): [string, s
   ];
 }
 
-export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false, locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null, socio = null, goalHref = null, fromGoalLink = false, firstMinute = false, train = null, saveHere = null }: {
+export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fromAgeLink = false, locale = DEFAULT_LOCALE, units: initialUnits, name: initialName, demo, initialGoal, glp1, country, intent, trialEndsAt, trialBeta = false, nutrition = true, cardOffer = false, cardRequired = false, onboarded = false, chargeAt: offerChargeAt = null, payments = true, startOnCard = false, startOnVoice = false, betaFirstPaid = "", betaLastFree = "", emailClick = null, payNow = false, anon = false, resume = false, priceLine = "", proof = null, adPromise = null, socio = null, goalHref = null, fromGoalLink = false, firstMinute = false, train = null, saveHere = null }: {
   /** /empezar: el correo se pide sobre el plan, sin salir a /entrar. */
   saveHere?: { inapp: boolean } | null;
   /** Quien vuelve a pagar: cómo entrena, de su perfil (firstWorkoutSettings). En la primera visita salen de sus respuestas. */
@@ -250,7 +250,7 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
   fromGoalLink?: boolean;
   /** 0082: llegó con el enlace de un socio (H2U) y su cuenta puede usar la prueba: el paso de la tarjeta guarda la tarjeta con
    * Stripe sin cobrar y empieza los días gratis (el servidor ya lo revisó en socioTrialOffer). */
-  socio?: { id: string; name: string; trialDays: number } | null;
+  socio?: { id: string; name: string; trialDays: number; gift: boolean } | null;
   /** #363: prueba social con números reales para la pantalla del plan listo (null: no se muestra). */
   proof?: number | null;
   /** #374: /empezar llegó desde un anuncio: el subtítulo del primer paso repite la promesa de ese anuncio (promesa-anuncio.ts). */
@@ -261,6 +261,8 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
   resume?: boolean;
   /** #358: precio de hoy en una línea para la pantalla del plan listo (lo calcula el servidor). */
   priceLine?: string;
+  /** 30 dic 2026: días gratis que se ofrecen en /empezar (null: se paga hoy). */
+  freeDays?: number | null;
   /** #357: cuenta del pago desde el día 1: el paso de la tarjeta cobra hoy el primer mes (50 %) o el año, con garantía de 7 días. */
   payNow?: boolean;
   /** Solo demo: abrir en el paso de experiencia (?vista=lenguaje). */
@@ -479,6 +481,8 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
   useEffect(() => { if (firstMinuteDone()) { setMinuteDone(true); setMinute((m) => (m === "pendiente" ? "hecho" : m)); } }, []);
   // 27 dic 2026: mientras la persona ve "Tu primer minuto", la pantalla de pago ya está montada y escondida: el formulario de
   // Stripe carga en ese rato y aparece listo. Antes empezaba a cargar recién al saltarlo (8 s de espera el 26 dic).
+  // 30 dic 2026: con los 7 días gratis la tarjeta también va arriba (plan elegido y tarjeta; los pasos del cobro, debajo del botón).
+  const upTop = payNow || !!socio;
   const payHidden = payNow && minute === "pendiente";
   // El formulario cuenta como visto cuando de verdad se ve, no mientras carga detrás del primer minuto.
   useEffect(() => { if (step === STEPS && cardStep && !(cardRequired && payHidden) && (payments || demo)) track("card_form_view", { where: "bienvenida" }); }, [step, cardStep, cardRequired, payHidden, payments, demo]);
@@ -595,7 +599,7 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
   useEffect(() => { if (resuming && step === STEPS) setResuming(false); }, [resuming, step]);
 
   if (anon && step === STEPS && full && tg) {
-    return <AnonPlanReady locale={locale} units={units} full={full} tg={tg} week={week} pace={pace} priceLine={priceLine} proof={proof} saveHere={saveHere} onBack={() => go(6)} />;
+    return <AnonPlanReady locale={locale} units={units} full={full} tg={tg} week={week} pace={pace} priceLine={priceLine} freeDays={freeDays} proof={proof} saveHere={saveHere} onBack={() => go(6)} />;
   }
 
   if (resuming) {
@@ -681,7 +685,7 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
                 ))}
               </div>
             </div>
-            <p className="flex items-center gap-2 text-sm font-semibold text-body"><CheckCircle weight="duotone" className="size-5 shrink-0 text-peel" />{t("Ves tu plan antes de pagar.")}</p>
+            <p className="flex items-center gap-2 text-sm font-semibold text-body"><CheckCircle weight="duotone" className="size-5 shrink-0 text-peel" />{freeDays ? t("{n} días gratis. Hoy no pagas nada.", { n: freeDays }) : t("Ves tu plan antes de pagar.")}</p>
           </>)}
 
           {step === 0 && cur === "main" && (<>
@@ -895,10 +899,10 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
               onFinish={() => { setMinuteDone(true); setMinute("hecho"); window.scrollTo({ top: 0 }); }}
               onSkip={() => { setMinute("saltado"); window.scrollTo({ top: 0 }); }} />
           )}
-          {step === STEPS && cardRequired && (<div data-pay-step inert={payHidden} aria-hidden={payHidden || undefined} className={`${payNow && firstWorkout ? "space-y-4" : "space-y-6"} ${payHidden ? "pointer-events-none h-px overflow-hidden opacity-0" : ""}`}>
+          {step === STEPS && cardRequired && (<div data-pay-step inert={payHidden} aria-hidden={payHidden || undefined} className={`${upTop && firstWorkout ? "space-y-4" : "space-y-6"} ${payHidden ? "pointer-events-none h-px overflow-hidden opacity-0" : ""}`}>
             {/* #269: desde el 23 de noviembre de 2026 la tarjeta es obligatoria para empezar la prueba. Hoy no se cobra nada. */}
             <div>
-              {socio && !payNow && (
+              {socio?.gift && !payNow && (
                 <div data-socio={socio.id} className="mb-3 flex items-center gap-3 rounded-3xl bg-banana-soft p-3">
                   {/* 0082: Coach Banana con la botella Water H de H2U (imagen de la alianza). */}
                   <Image src={`/socios/${socio.id}-coach.webp`} alt={t("Coach Banana con la botella de {socio}", { socio: socio.name })} width={72} height={72} className="size-18 shrink-0 rounded-2xl" />
@@ -915,15 +919,16 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
                   <p className="mt-2 text-sm text-white/80 text-pretty">{t("Te faltan {n} ejercicios para cerrar tu primer entreno. No dejes tu racha a medias.", { n: exercisesLeft })}</p>
                 </div>
               )}
-              <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{payNow ? (minuteDone ? t("Desbloquea tu entreno completo") : t("Tu plan está listo. Empieza hoy")) : t("Deja tu tarjeta para empezar tus {n} días gratis", { n: socio?.trialDays ?? TRIAL_DAYS })}</h1>
-              {!(payNow && firstWorkout) && <p className="mt-2 text-muted text-pretty">{payNow ? (choice.plan === "completo" ? t("Entreno, Coach Banana, nutrición y Banana Shield desde el primer minuto.") : t("Tu rutina, el peso de cada serie y Coach Banana desde el primer minuto.")) : t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>}
+              <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{payNow ? (minuteDone ? t("Desbloquea tu entreno completo") : t("Tu plan está listo. Empieza hoy")) : socio ? t("Tu plan está listo. Empieza gratis") : t("Deja tu tarjeta para empezar tus {n} días gratis", { n: TRIAL_DAYS })}</h1>
+              {!(upTop && firstWorkout) && <p className="mt-2 text-muted text-pretty">{payNow ? (choice.plan === "completo" ? t("Entreno, Coach Banana, nutrición y Banana Shield desde el primer minuto.") : t("Tu rutina, el peso de cada serie y Coach Banana desde el primer minuto.")) : t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>}
             </div>
-            {payNow && firstWorkout && <FirstWorkoutCard settings={firstWorkout} locale={locale} />}
+            {upTop && firstWorkout && <FirstWorkoutCard settings={firstWorkout} locale={locale} />}
             {/* 15 dic 2026: con pago hoy, el formulario sube: antes la tarjeta empezaba a ~1,360 px (casi 2 pantallas de celular) y
                 nadie la tocaba. Plan elegido → tarjeta; el resumen del plan y los pasos del cobro van debajo del botón. */}
-            <PlanPicker value={choice} onChange={setChoice} disabled={pending} promo compact={payNow} />
+            <PlanPicker value={choice} onChange={setChoice} disabled={pending} promo compact={upTop} trialDay={socio && !payNow ? chargeDay : null} />
             {payNow && (payments || demo) && <PayTrustStrip trust={trustCopy(locale, payNow)} line={t("Garantía de {n} días y cancelas cuando quieras.", { n: GUARANTEE_DAYS })} />}
-            {!payNow && <ChargeSteps ariaLabel={requiredLine(chargeDay, choice, t)} rows={chargeRows(chargeDay, choice, t)} />}
+            {upTop && !payNow && (payments || demo) && <PayTrustStrip trust={trustCopy(locale, false)} line={t("Te avisamos 2 días antes del cobro. Si cancelas antes, no pagas nada.")} />}
+            {!upTop && <ChargeSteps ariaLabel={requiredLine(chargeDay, choice, t)} rows={chargeRows(chargeDay, choice, t)} />}
             {payments || demo ? (
               <>
                 {payNow ? (
@@ -946,6 +951,8 @@ export function Wizard({ ageHref = null, initialBand = null, fromAgeLink = false
                 {/* Con pago hoy: hoy, la garantía y el mes 2, y lo que ya armamos para esta persona, debajo del botón. */}
                 {payNow && <ChargeSteps payNow ariaLabel={payNowLine(choice, t)} rows={payNowRows(choice, t)} />}
                 {payNow && <PlanReady items={readyItems} />}
+                {upTop && !payNow && <ChargeSteps ariaLabel={requiredLine(chargeDay, choice, t)} rows={chargeRows(chargeDay, choice, t)} />}
+                {upTop && !payNow && <PlanReady items={readyItems} />}
                 {/* #323: quién guarda la tarjeta y qué garantizamos, pegado al formulario. */}
                 <SecurePay trust={trustCopy(locale, payNow)} />
               </>

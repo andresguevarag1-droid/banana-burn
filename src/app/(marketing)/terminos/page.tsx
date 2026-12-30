@@ -4,7 +4,7 @@ import { TRIAL_DAYS } from "@/lib/copy";
 import { BETA_ENDS_AT, BETA_GRACE_UNTIL, PLANS, betaLive } from "@/lib/plans";
 import { money } from "@/lib/copy";
 import { PROMO_PCT, PROMO_TERMS, promoPrice } from "@/lib/trial";
-import { CARD_REQUIRED_FROM, PAY_NOW_FROM, cardRequiredNow, payNowNow } from "@/lib/card-required";
+import { CARD_REQUIRED_FROM, PAY_NOW_FROM, WEB_TRIAL_FROM, cardRequiredNow, payNowNow, webTrialNow } from "@/lib/card-required";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
 
 // Pública e igual para todos: ISR (la CDN la sirve y se regenera cada hora; nada depende de la persona).
@@ -49,6 +49,20 @@ function trialSection(now = new Date()): LegalSection {
         promo[5],
       ],
       `Desde el ${from} estas reglas aplican a todas las cuentas, también a las creadas antes: ya no hay prueba gratis. Hasta esa fecha hubo una prueba de ${TRIAL_DAYS} días (con tarjeta desde el ${cardFrom}).`,
+    ] };
+  }
+  // 30 dic 2026: 7 días gratis con la tarjeta guardada en Stripe para las cuentas que nunca tuvieron un plan.
+  if (webTrialNow(now)) {
+    const from = day(Date.parse(WEB_TRIAL_FROM)), paid = day(Date.parse(PAY_NOW_FROM));
+    return { id: "prueba", t: "Prueba gratis, tarjeta y primer cobro", p: [
+      `Desde el ${from}, si tu cuenta nunca tuvo un plan, dejas tu tarjeta y empiezas ${TRIAL_DAYS} días gratis con todas las funciones, incluida la nutrición y Banana Shield. El día que la guardas no se te cobra nada.`,
+      [`El primer cobro llega ${TRIAL_DAYS} días después de guardar tu tarjeta, salvo que canceles antes. Tu primer mes del plan mensual cuesta ${PROMO_PCT} % menos (por ejemplo, ${money(promoPrice("entreno"))} en vez de ${money(ENTRENO.price.mes)}). Desde el segundo mes se cobra el precio normal. El plan anual no tiene este descuento.`,
+        "Te avisamos por correo 2 días antes del primer cobro, con la fecha y el monto.",
+        "Si cancelas desde Mi plan antes del primer cobro, no pagas nada y conservas el acceso hasta el final de tus días gratis.",
+        "Al terminar la prueba tienes las funciones del plan que elegiste: la nutrición y la foto de tu comida siguen solo en Entreno + Nutrición.",
+        "La prueba gratis es una por persona y una por tarjeta. Si ya la usaste o ya tuviste un plan, al empezar se cobra tu plan ese mismo día.",
+        promo[5]],
+      `Garantía de ${GUARANTEE_DAYS} días: quien paga el mismo día que empieza, sin prueba gratis, desde el ${paid}, puede pedir la devolución del 100 % de su primer cobro desde Mi plan durante los ${GUARANTEE_DAYS} días siguientes. Una por persona.`,
     ] };
   }
   // #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse. Las cuentas de antes conservan sus reglas.
@@ -125,7 +139,7 @@ const SECTIONS: LegalSection[] = [
   { id: "reembolsos", t: "Reembolsos y derecho de retracto", p: [
     "Si contrataste a distancia puedes ejercer tu derecho de retracto dentro de los 8 días hábiles siguientes a la compra, conforme a la Ley N.º 7472 de Promoción de la Competencia y Defensa Efectiva del Consumidor, escribiendo a hola@bananaburn.app. Fuera de ese plazo no hacemos reembolsos proporcionales de periodos ya iniciados, salvo cuando la ley lo exija o por un error de cobro de nuestra parte.",
     "Cuando el primer cobro se hace al terminar la prueba gratis, los 8 días hábiles se cuentan desde ese cobro, no desde que guardaste la tarjeta.",
-    `Las cuentas nuevas desde el 1 de diciembre de 2026 tienen además la garantía de ${GUARANTEE_DAYS} días sobre su primer cobro, que se pide en Mi plan (ver «Primer cobro y garantía de ${GUARANTEE_DAYS} días»).`,
+    `Quien paga el mismo día que empieza, sin prueba gratis, desde el 1 de diciembre de 2026, tiene además la garantía de ${GUARANTEE_DAYS} días sobre su primer cobro, que se pide en Mi plan.`,
   ] },
   { id: "afiliados", t: "Programa de referidos (afiliados)", p: [
     "Algunas personas invitadas por Banana Burn tienen un enlace de referido y ganan una comisión cuando alguien crea su cuenta con ese enlace y paga un plan. Solo Banana Burn invita o asigna referidores y puede retirar el rol; lo ya ganado se paga igual.",
@@ -149,5 +163,5 @@ const SECTIONS: LegalSection[] = [
 
 export default function Page() {
   const S = SECTIONS.map((x) => (x.id === "prueba" ? trialSection() : payNowNow() && PAY_NOW_SECTIONS[x.id] ? PAY_NOW_SECTIONS[x.id] : x));
-  return <LegalPage title="Términos y condiciones" updated={payNowNow() ? "19 de diciembre de 2026" : "25 de octubre de 2026"} intro="Estas condiciones explican cómo funciona Banana Burn, qué puedes esperar de nosotros y qué esperamos de ti. Están escritas para leerse en cinco minutos." sections={S} />;
+  return <LegalPage title="Términos y condiciones" updated={webTrialNow() ? "30 de diciembre de 2026" : payNowNow() ? "19 de diciembre de 2026" : "25 de octubre de 2026"} intro="Estas condiciones explican cómo funciona Banana Burn, qué puedes esperar de nosotros y qué esperamos de ti. Están escritas para leerse en cinco minutos." sections={S} />;
 }

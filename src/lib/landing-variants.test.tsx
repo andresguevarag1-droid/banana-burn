@@ -118,12 +118,20 @@ describe("textos del hero", () => {
     }, 20_000);
   }
 
-  it("desde el 1 de diciembre la variante usa la oferta del momento, como el resto de la landing", async () => {
-    at(after);
+  it("del 1 al 29 de diciembre la variante usa la oferta de ese momento, como el resto de la landing", async () => {
+    at(new Date("2026-12-15T12:00:00Z"));
     const t = text(await anuncio("reel_nadie_te_mira"));
     // #357: pago desde el día 1 con garantía de 7 días: nada de "gratis" en botones ni "hoy no se cobra".
     expect(t).toContain("Garantía de 7 días");
     expect(t).not.toMatch(/sin tarjeta|Hoy no se cobra nada|días gratis|Crear mi plan gratis|Empezar gratis/i);
+  }, 20_000);
+
+  it("desde el 30 de diciembre vuelve a ofrecer los 7 días gratis, sin prometer la garantía", async () => {
+    at(after);
+    const t = text(await anuncio("reel_nadie_te_mira"));
+    expect(t).toContain("7 días gratis");
+    expect(t).toContain("Hoy no se cobra nada");
+    expect(t).not.toMatch(/garantía de 7 días|te devolvemos el 100/i);
   }, 20_000);
 
   it("una variante desconocida en la ruta interna no existe", async () => {
