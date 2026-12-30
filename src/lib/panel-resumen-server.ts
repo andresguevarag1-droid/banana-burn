@@ -30,7 +30,7 @@ export async function loadPanelResumen(db: SupabaseClient, now = new Date()): Pr
     // Solo entrenos terminados.
     readAll<{ user_id: string; day: string }>((a, b) => db.from("workouts").select("user_id,day").gte("day", from).not("finished_at", "is", null).order("id").range(a, b)),
     days("meals"), days("daily_logs"), days("weights"),
-    readAll<PanelRows["payments"][number]>((a, b) => db.from("payment_events").select("user_id,amount_minor,created_at").eq("type", "charge.approved").eq("status", "processed").order("id").range(a, b)),
+    readAll<PanelRows["payments"][number]>((a, b) => db.from("payment_events").select("user_id,amount_minor,created_at:received_at").eq("type", "charge.approved").eq("status", "processed").order("id").range(a, b)),
   ]);
   return panelResumen({ profiles, testers: testers.map((t) => t.user_id), subs, workouts, meals, other: [...logs, ...weights], payments }, now);
 }

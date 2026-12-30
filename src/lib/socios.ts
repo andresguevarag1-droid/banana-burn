@@ -90,6 +90,6 @@ export function whatsappMessage(s: Socio, origin = "https://bananaburn.app"): st
     "",
     `Actívalo aquí: ${origin}/${s.id}`,
     "",
-    `Hoy no se cobra nada. Si te gusta, el día ${s.trialDays + 1} se cobra tu primer mes a $4.99 y luego $9.99 al mes. Si no, cancelas antes desde la app, sin costo.`,
+    `Hoy no se cobra nada. Si te gusta, el día ${s.trialDays + 1} se cobra tu primer mes: Entreno a $4.99 y luego $9.99 al mes, o Entreno + Nutrición, que incluye la foto, a $7.49 y luego $14.99 al mes. Si no, cancelas antes desde la app, sin costo.`,
   ].join("\n");
 }
