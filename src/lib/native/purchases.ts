@@ -25,14 +25,15 @@ async function sdk(o: Pick<StoreOptions, "key" | "userId">) {
   const { Purchases } = await import("@revenuecat/purchases-capacitor");
   if (!(await Purchases.isConfigured()).isConfigured) await Purchases.configure({ apiKey: o.key, appUserID: o.userId });
   else if ((await Purchases.getAppUserID()).appUserID !== o.userId) await Purchases.logIn({ appUserID: o.userId });
-  return Purchases;
+  // Dentro de un objeto: el plugin es un proxy que responde a cualquier nombre, también a `then`, y `await` se quedaría esperando.
+  return { Purchases };
 }
 
 const DAYS: Record<string, number> = { DAY: 1, WEEK: 7, MONTH: 30, YEAR: 365 };
 
 /** Los planes con el precio que da Apple para el país de la persona. Vacío si faltan productos: mejor nada que un plan a medias. */
 export async function loadPlans(o: StoreOptions): Promise<StorePlan[]> {
-  const P = await sdk(o);
+  const { Purchases: P } = await sdk(o);
   const pkgs = ((await P.getOfferings()).current?.availablePackages ?? []).filter((p) => APPLE_PRODUCTS[p.product.identifier]);
   if (!pkgs.length) return [];
   const elig = await P.checkTrialOrIntroductoryPriceEligibility({ productIdentifiers: pkgs.map((p) => p.product.identifier) }).catch(() => ({} as Record<string, { status: number }>));
@@ -54,12 +55,12 @@ function failure(e: unknown): BuyResult {
 }
 
 export async function buy(o: StoreOptions, p: StorePlan): Promise<BuyResult> {
-  try { await (await sdk(o)).purchasePackage({ aPackage: p.pkg }); return "listo"; } catch (e) { return failure(e); }
+  try { await (await sdk(o)).Purchases.purchasePackage({ aPackage: p.pkg }); return "listo"; } catch (e) { return failure(e); }
 }
 export async function restore(o: StoreOptions): Promise<BuyResult> {
-  try { await (await sdk(o)).restorePurchases(); return "listo"; } catch (e) { return failure(e); }
+  try { await (await sdk(o)).Purchases.restorePurchases(); return "listo"; } catch (e) { return failure(e); }
 }
 /** Al volver del canje de Apple o de una compra a medias: manda a RevenueCat lo que Apple ya tiene en el teléfono. */
 export async function catchUp(o: StoreOptions): Promise<BuyResult> {
-  try { await (await sdk(o)).syncPurchases(); return "listo"; } catch (e) { return failure(e); }
+  try { await (await sdk(o)).Purchases.syncPurchases(); return "listo"; } catch (e) { return failure(e); }
 }

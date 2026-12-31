@@ -124,6 +124,10 @@ const SECTIONS: LegalSection[] = [
     "Los planes y precios vigentes se muestran en la página de precios, en dólares estadounidenses (USD). Los pagos los procesa Stripe y se cobran a nombre de Atlas Solutions CR LLC. Algunos cobros, como las renovaciones de planes anteriores, los procesan ONVO Pay o Tilopay a nombre de Atlas Resources SRL. Si tu tarjeta es en otra moneda, tu banco hace la conversión y puede cobrar comisiones propias.",
     ["Las suscripciones se renuevan automáticamente al final de cada periodo (mensual o anual) hasta que las canceles.", "Puedes cancelar cuando quieras en 2 toques desde Mi plan: tocas Cancelar mi plan y confirmas. Sigues con acceso hasta el final del periodo ya pagado y no se renueva. Te enviamos la confirmación por correo.", (payNowNow() ? "Si un cobro de renovación no pasa, el acceso se pausa en ese momento hasta que se pague; te avisamos y lo reintentamos. Tus datos quedan guardados." : "Si un cobro de renovación falla, lo reintentaremos y te avisaremos. Si no se resuelve, el acceso se pausa hasta que actualices tu pago o elijas un plan; tus datos quedan guardados."), "Si cambiamos un precio, te avisaremos con al menos 30 días de anticipación y aplicará desde tu siguiente renovación."],
   ] },
+  { id: "compras-apple", t: "Si compras en la app de iPhone", p: [
+    "Cuando el plan se compra dentro de la app de iPhone, lo cobra Apple en tu Apple ID y no usamos ninguna tarjeta guardada con nosotros. El precio y la duración se muestran antes de confirmar.",
+    ["Se renueva solo al final de cada periodo, salvo que lo canceles al menos 24 horas antes en tu iPhone: Ajustes, tu nombre, Suscripciones.", "Cambiar de plan, cancelar y pedir un reembolso se hace con Apple, según sus reglas. Borrar tu cuenta de Banana Burn no cancela esa suscripción.", "El plan sirve en la app y en la web con la misma cuenta."],
+  ] },
   // #329: lo mismo que dice el texto de consentimiento arriba del botón que guarda la tarjeta (src/lib/billing-consent.ts).
   { id: "cobro-recurrente", t: "Cobro recurrente y cómo cancelar", p: [
     "Antes de guardar tu tarjeta ves, justo arriba del botón, la fecha y el monto del primer cobro y el monto que se cobra después cada mes o cada año. Al tocar el botón autorizas ese cobro recurrente hasta que canceles en Mi plan. El día que guardas la tarjeta durante tu prueba no se cobra nada.",
@@ -163,5 +167,5 @@ const SECTIONS: LegalSection[] = [
 
 export default function Page() {
   const S = SECTIONS.map((x) => (x.id === "prueba" ? trialSection() : payNowNow() && PAY_NOW_SECTIONS[x.id] ? PAY_NOW_SECTIONS[x.id] : x));
-  return <LegalPage title="Términos y condiciones" updated={webTrialNow() ? "30 de diciembre de 2026" : payNowNow() ? "19 de diciembre de 2026" : "25 de octubre de 2026"} intro="Estas condiciones explican cómo funciona Banana Burn, qué puedes esperar de nosotros y qué esperamos de ti. Están escritas para leerse en cinco minutos." sections={S} />;
+  return <LegalPage title="Términos y condiciones" updated={webTrialNow() ? "31 de diciembre de 2026" : payNowNow() ? "19 de diciembre de 2026" : "25 de octubre de 2026"} intro="Estas condiciones explican cómo funciona Banana Burn, qué puedes esperar de nosotros y qué esperamos de ti. Están escritas para leerse en cinco minutos." sections={S} />;
 }

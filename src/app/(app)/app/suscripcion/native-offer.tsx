@@ -60,7 +60,7 @@ export function NativeOffer({ quiet = false }: { quiet?: boolean }) {
         return setView({ s: "no", retry: o.code !== "no_disponible" && o.code !== "ya_tiene", text: o.code === "no_disponible" ? undefined : o.error });
       }
       // Cerró la app a mitad de compra o venía de canjear: se revisa antes de ofrecer otra.
-      if (m.pendingFor(o.userId) && (await m.catchUp(o)) === "listo" && await confirm(o.userId, true)) return;
+      if (m.pendingFor(o.userId) && (await m.catchUp(o)) === "listo" && await confirm(o.userId, true)) return setView({ s: "no", retry: false, text: "Tu plan ya está activo" });
       const plans = await m.loadPlans(o);
       setBilling(o.redeem ? "mes" : "anual"); // Igual que en la web: el mensual va primero solo si su primer mes va al 50 %.
       setView(plans.length ? { s: "listo", o, plans } : { s: "no", retry: true, text: "Apple no respondió con los planes. Intenta de nuevo." });
@@ -108,7 +108,11 @@ export function NativeOffer({ quiet = false }: { quiet?: boolean }) {
       if (now.userId !== view.o.userId) return void load();
       m.setPending(now.userId);
       const url = p && offerTerms(p, now.redeem).half ? now.redeem?.[p.plan] : null;
-      if (url) { window.open(url, "_blank"); return; }
+      if (url) {
+        // boot.ts lo pasa al sistema: se abre la App Store con el código ya puesto.
+        window.open(url, "_blank");
+        return setNote({ ok: true, text: "Confirma en la App Store y vuelve aquí. Tu plan se activa solo." });
+      }
       if (p) await finish(await m.buy(now, p), now.userId, false);
     } catch { setNote({ ok: false, text: "Algo falló. Si Apple te cobró, toca Restaurar compras." }); } finally { working.current = false; setBusy(null); }
   }
@@ -174,4 +178,4 @@ function Note({ ok, text, other }: { ok: boolean; text: string; other?: boolean 
   return <div role={ok ? "status" : "alert"} className={`mt-3 rounded-2xl p-3 text-sm font-semibold text-pretty ${ok ? "bg-banana-soft text-ink" : "bg-paper text-bad"}`}>{text}{other && <a href="/entrar/unir" className="mt-1 flex min-h-11 items-center text-ink underline underline-offset-4">Entrar con mi otra cuenta</a>}</div>;
 }
 /** Entró con Apple y su correo oculto, o con otro correo: su plan está en la otra cuenta. */
-const OtherAccount = () => <a href="/entrar/unir" data-cta="unir-cuenta" className="btn-ghost mt-4 h-12 w-full">Ya tengo un plan en otra cuenta</a>;
+const OtherAccount = () => <a href="/entrar/unir" data-cta="unir-cuenta" className="btn-ghost mt-4 h-auto min-h-12 w-full py-2 text-center">Ya tengo un plan en otra cuenta</a>;
