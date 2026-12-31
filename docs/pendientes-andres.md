@@ -6,6 +6,22 @@ pasos exactos y qué me tienes que pasar. Las llaves y contraseñas **nunca** va
 
 Estado: `[ ]` es pendiente y `[x]` es listo.
 
+## Para publicar en iPhone: el orden
+
+Lo primero manda sobre lo demás: sin el punto 1 no hay 2, y sin el 2 no hay compras ni TestFlight. El detalle de cada
+paso está más abajo, en el punto que se indica.
+
+1. [ ] **D-U-N-S** de la empresa que publica (punto 9). El nombre tiene que quedar igual en todo.
+2. [ ] **Apple Developer Program** como organización, $99 al año (punto 10).
+3. [ ] **Contrato de apps de pago**, banco e impuestos: App Store Connect, **Business**. Sin esto no se vende nada.
+4. [ ] **App Store Small Business Program**: baja la comisión. Se pide después de aceptar el contrato del punto 3.
+5. [ ] **Autorización por escrito** de Atlas Resources SRL a la empresa que publica (punto 12).
+6. [ ] **RevenueCat**: crear la cuenta y conectarla con App Store Connect.
+7. [ ] **Identificador `app.bananaburn`** con Push Notifications, HealthKit, Associated Domains, Sign in with Apple e
+   In-App Purchase (punto 8).
+8. [ ] **Llaves** de APNs (punto 16) y de Iniciar sesión con Apple, guardadas por ti en Vercel. Nunca en el chat.
+9. [ ] Correr las migraciones que te pase, unir las PRs, probar en tu iPhone y aprobar el envío.
+
 ## Ya (para poder avanzar la Fase 1)
 
 ### [x] 1. Decidir cómo compilamos iOS
@@ -53,7 +69,7 @@ Así el APK de cada run se firma con la misma llave y Google y los App Links la 
    (`keytool` viene con Java; si no lo tienes: `brew install --cask temurin`.)
 2. GitHub, repo `banana-burn`, Settings, Secrets and variables, Actions, **New repository secret**: nombre
    `ANDROID_DEBUG_KEYSTORE_B64`, valor: pega (Cmd+V). Guarda el archivo `.keystore` en un lugar seguro, fuera del repo.
-3. Actions, "App nativa", **Run workflow** en `feature/app-nativa`. En el resumen del run salen dos huellas: SHA-256 y SHA-1.
+3. Actions, "App nativa", **Run workflow** en `main`. En el resumen del run salen dos huellas: SHA-256 y SHA-1.
 
 ### [ ] 6. Google: clientes OAuth para la app
 En Google Cloud Console, **el mismo proyecto** del proveedor Google de Supabase, APIs y servicios, Credenciales:
@@ -84,12 +100,12 @@ Después revisa que https://www.bananaburn.app/.well-known/assetlinks.json muest
 
 ## Cuentas de las tiendas (no bloquean el desarrollo; las necesito antes de la Fase 3)
 
-### [ ] 9. D-U-N-S de Atlas Solutions LLC
+### [ ] 9. D-U-N-S de Atlas Solutions CR LLC
 Apple y Google piden el número D-U-N-S para cuentas de organización. Pídelo gratis en
 https://developer.apple.com/enroll/duns-lookup/ con el nombre legal exacto y la dirección registrada de la LLC.
 Tarda de 1 a 5 días hábiles (a veces hasta 2 semanas).
 
-### [ ] 10. Apple Developer Program (organización) a nombre de Atlas Solutions LLC
+### [ ] 10. Apple Developer Program (organización) a nombre de Atlas Solutions CR LLC
 1. https://developer.apple.com/programs/enroll/ → **Organization**, con el D-U-N-S del punto 9 ($99 al año).
 2. Usa un Apple ID con verificación en dos pasos y un correo del dominio (por ejemplo `apps@bananaburn.app`).
 3. Cuando esté aprobado, en App Store Connect → **Agreements, Tax, and Banking**: firma el **Paid Apps Agreement**,
@@ -98,14 +114,14 @@ Tarda de 1 a 5 días hábiles (a veces hasta 2 semanas).
    https://developer.apple.com/app-store/small-business-program/
 5. Agrégame como lo necesites más adelante (te digo qué rol y qué llaves cuando lleguemos).
 
-### [ ] 11. Google Play Console (organización) a nombre de Atlas Solutions LLC
+### [ ] 11. Google Play Console (organización) a nombre de Atlas Solutions CR LLC
 1. https://play.google.com/console/signup → **Organización**, con el D-U-N-S ($25, pago único). Las cuentas de
    organización no tienen la regla de "20 testers por 14 días" que sí tienen las personales.
 2. Completa la verificación de identidad y el **perfil de pagos** (cuenta bancaria de la LLC) para cobrar compras.
 3. Inscríbete en la tarifa de servicio de 15 % (es automática para el primer millón de dólares al año, confirma que esté activa).
 
 ### [ ] 12. Licencia de marca y código entre las dos empresas
-Atlas Resources SRL (dueña de la marca y del código) debe autorizar por escrito a Atlas Solutions LLC a publicar
+Atlas Resources SRL (dueña de la marca y del código) debe autorizar por escrito a Atlas Solutions CR LLC a publicar
 "Banana Burn" en las tiendas y cobrar ahí. Apple puede pedir prueba de derechos sobre el nombre. Esto es con tu abogado.
 
 ## Precios (los defines tú)
@@ -125,7 +141,7 @@ Lista que necesito (en USD; las tiendas convierten a cada país):
 solo agregan (no cambian ni borran nada) y el código funciona sin ellas, pero sin 0057 no hay avisos en la app y sin
 0058 Salud guarda solo los pasos.
 1. Supabase, proyecto de producción, **SQL Editor**, **New query**.
-2. Abre `supabase/migrations/0057_push_nativo.sql` en GitHub (rama `feature/app-nativa` o `main` después del merge),
+2. Abre `supabase/migrations/0057_push_nativo.sql` en GitHub (rama `main`),
    copia todo, pégalo y toca **Run**. Debe decir "Success".
 3. Lo mismo con `supabase/migrations/0058_salud.sql`.
 4. Para confirmar: pega `supabase/revisar_migraciones.sql` completo y toca **Run**. Las filas `0057_push_nativo.sql` y
@@ -142,7 +158,7 @@ solo agregan (no cambian ni borran nada) y el código funciona sin ellas, pero s
 5. Vercel, proyecto `banana-burn`, Settings, Environment Variables: nombre `FCM_SERVICE_ACCOUNT_JSON`, valor: el
    contenido completo de ese JSON, entorno **Production** (y Preview si quieres probar en previews), marcado como
    **Sensitive**.
-6. Actions, "App nativa", **Run workflow** en `feature/app-nativa`: el APK nuevo ya trae Firebase. Instálalo.
+6. Actions, "App nativa", **Run workflow** en `main`: el APK nuevo ya trae Firebase. Instálalo.
 7. Vercel: `NEXT_PUBLIC_NATIVE_PUSH` = `1` y **Redeploy** de producción. Desde ahí la app ofrece "Activar avisos".
    Importante: solo cuando el APK que usan las personas trae Firebase (hoy solo tú lo tienes); un APK sin Firebase se
    cierra al activar avisos.

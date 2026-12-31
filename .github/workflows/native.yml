@@ -121,7 +121,8 @@ jobs:
   ios:
     name: iOS (simulador)
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.ios == 'true'
-    runs-on: macos-15
+    # macos-26 trae Xcode 26: Apple exige el SDK de iOS 26 para subir apps (docs/ios/REVISION-APPLE.md).
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -137,3 +138,15 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Versión de Xcode
+        run: xcodebuild -version && xcodebuild -showsdks | grep -i ios
+      # Instala la app en un simulador, la abre y guarda capturas (artefacto "ios-capturas").
+      - name: Abrir en el simulador
+        run: bash scripts/ios-simulador.sh build/Build/Products/Debug-iphonesimulator/App.app capturas "iPhone 17"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-capturas
+          path: capturas
+          retention-days: 14
+          if-no-files-found: warn

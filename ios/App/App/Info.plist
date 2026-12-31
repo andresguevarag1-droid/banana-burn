@@ -26,6 +26,12 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Banana Burn usa la cámara cuando tomas una foto de tu comida, de tu progreso o de un problema que reportas a soporte. Tú decides cuándo tomarla.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Banana Burn usa las fotos que eliges para calcular tu comida, guardar tu progreso o mostrar un problema a soporte. No revisa el resto de tus fotos.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Banana Burn guarda en tus fotos las imágenes que decides descargar, por ejemplo la de una carrera.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Banana Burn lee tus pasos, tu peso y tu energía activa de Salud para mostrar tu progreso y ajustar tu plan. No escribe nada en Salud ni comparte estos datos con anunciantes.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
@@ -61,18 +67,11 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-	<key>UISupportedInterfaceOrientations~ipad</key>
-	<array>
-		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>

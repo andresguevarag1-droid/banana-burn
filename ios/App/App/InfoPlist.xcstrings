@@ -1,0 +1,108 @@
+{
+  "sourceLanguage": "es",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banana Burn usa la cámara cuando tomas una foto de tu comida, de tu progreso o de un problema que reportas a soporte. Tú decides cuándo tomarla."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banana Burn uses the camera when you take a photo of your meal, your progress or a problem you report to support. You decide when to take it."
+          }
+        }
+      }
+    },
+    "NSHealthShareUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banana Burn lee tus pasos, tu peso y tu energía activa de Salud para mostrar tu progreso y ajustar tu plan. No escribe nada en Salud ni comparte estos datos con anunciantes."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banana Burn reads your steps, weight and active energy from Health to show your progress and adjust your plan. It writes nothing to Health and does not share this data with advertisers."
+          }
+        }
+      }
+    },
+    "NSLocationAlwaysAndWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para que tu carrera se siga midiendo con la pantalla apagada, Banana Burn usa tu ubicación mientras la carrera está en curso. Nunca la usa fuera de una carrera."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To keep measuring your run with the screen off, Banana Burn uses your location while the run is in progress. It never uses it outside a run."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banana Burn usa tu ubicación solo mientras registras una carrera, para medir la distancia, el tiempo y el ritmo."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banana Burn uses your location only while you record a run, to measure distance, time and pace."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banana Burn guarda en tus fotos las imágenes que decides descargar, por ejemplo la de una carrera."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banana Burn saves to your photos the images you choose to download, such as the one from a run."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banana Burn usa las fotos que eliges para calcular tu comida, guardar tu progreso o mostrar un problema a soporte. No revisa el resto de tus fotos."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banana Burn uses the photos you pick to estimate your meal, save your progress or show a problem to support. It does not look at the rest of your photos."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
