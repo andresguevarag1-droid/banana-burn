@@ -41,7 +41,11 @@ export function ExerciseMotion({ anim, label = true, className = "", mus, cues, 
   const [broken, setBroken] = useState(false);
   // Sin señal: la copia que el reproductor guardó en memoria al empezar.
   const [copy, setCopy] = useState<string>();
-  const fail = () => { const c = sheet && !copy ? keptSheet(sheet.url) : undefined; if (c) setCopy(c); else setBroken(true); };
+  const fail = () => {
+    if (copy) return; // cada cuadro avisa por su cuenta: los avisos tardíos de la imagen que falló no descartan la copia
+    const c = sheet && keptSheet(sheet.url);
+    if (c) setCopy(c); else setBroken(true);
+  };
   if (sheet && !broken) return <ExerciseSheet anim={anim} sheet={copy ? { ...sheet, url: copy } : sheet} label={label} className={className} mus={mus} cues={cues} phases={phases} priority={priority} onFail={fail} />;
   return <ExerciseMascot label={label} className={className} missing={!sheet} />;
 }
