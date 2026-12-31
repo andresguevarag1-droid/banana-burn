@@ -18,7 +18,7 @@ leer antes de enviar. "Listo" no quiere decir "probado en iPhone": eso está en 
 | 4.2 | Más que una web empaquetada | Hay Salud, GPS, avisos locales y vibración. Es el mayor riesgo de rechazo |
 | 4.8 | Si hay Google, también Apple | Hecho en código; falta la cuenta |
 | 5.1.1(v) | Borrar la cuenta en la app y revocar Apple | Se borra; falta revocar (B9) y avisar que Apple sigue cobrando |
-| 5.1.2(i) | Decir qué datos van a una IA de terceros y pedir permiso | Falta el permiso (B6); la política ya nombra a Anthropic |
+| 5.1.2(i) | Decir qué datos van a una IA de terceros y pedir permiso | Hoja de permiso y control en el servidor en [438](https://github.com/andresguevarag1-droid/banana-burn/pull/438), sin unir; la política nombra a Anthropic |
 | 5.1.3 | Datos de Salud: nunca para anuncios | Meta está apagado dentro de la app |
 
 Capturas (confirmar al armar la ficha): un juego de iPhone de 6.9" y, si Apple lo pide, otro de 6.1". De 1 a 10, sin transparencia.

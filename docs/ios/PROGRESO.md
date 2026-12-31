@@ -4,16 +4,16 @@ Una cuenta, un código y un backend. La web cobra con Stripe; la app de iPhone, 
 Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**, **listo sin probar** o **verificado**
 (con evidencia). Última vuelta: 31 de diciembre de 2026.
 
-## Bloqueos (B1 a B13)
+## Bloqueos (B1 a B14)
 
 | | Qué | Estado | Evidencia o qué falta |
 | --- | --- | --- | --- |
 | B1 | Compras de Apple | sin empezar | Necesita RevenueCat y los productos en App Store Connect |
-| B2 | Pagos web visibles en la app | en curso | Medido el 31 dic: 255 rastros en 111 pantallas (`scripts/app-sin-pagos.mjs`, PR aparte) |
-| B3 | `/api/pagos/*` no mira si viene de la app | en curso | PR aparte |
+| B2 | Pagos web visibles en la app | verificado en demo, sin unir | De 255 rastros a 0 en 103 pantallas (`scripts/app-sin-pagos.mjs`, también en CI): [436](https://github.com/andresguevarag1-droid/banana-burn/pull/436) |
+| B3 | `/api/pagos/*` no mira si viene de la app | verificado en demo, sin unir | 403 con la app y respuesta normal con Safari: [436](https://github.com/andresguevarag1-droid/banana-burn/pull/436) |
 | B4 | Textos de permiso de cámara y fotos | listo sin probar | `src/lib/native/ios-project.test.ts`; falta verlo en un iPhone |
 | B5 | `PrivacyInfo.xcprivacy` | listo sin probar | Va dentro del `.app` compilado; Apple lo valida al subir |
-| B6 | Permiso antes de mandar datos a la IA (5.1.2(i)) | sin empezar | |
+| B6 | Permiso antes de mandar datos a la IA (5.1.2(i)) | verificado en demo, sin unir | [438](https://github.com/andresguevarag1-droid/banana-burn/pull/438). Falta correr la 0088 y verlo en un iPhone |
 | B7 | "beta" en la interfaz | sin empezar | |
 | B8 | Bloquear personas en la comunidad | sin empezar | |
 | B9 | Revocar Apple al borrar la cuenta | sin empezar | La llave `.p8` la pone Andrés |
@@ -21,6 +21,7 @@ Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**
 | B11 | La base limita `provider` | sin empezar | Migración nueva, aditiva |
 | B12 | `armv7` y orientación | listo sin probar | `arm64`. El horizontal se queda: el reproductor de entreno lo usa |
 | B13 | Los avisos push nunca se activaban en iPhone | listo sin probar | Hallazgo nuevo: `AppDelegate.swift` no pasaba el token a Capacitor. Falta la llave de APNs y un iPhone |
+| B14 | La app de iPhone se cerraba sola al abrir | verificado en simulador | Hallazgo nuevo, ya estaba en `main`: Capacitor exige que `appStartPath` (`/app`) exista en `native/www`. Abre y sigue abierta 40 s: [52924640410](https://github.com/andresguevarag1-droid/banana-burn/actions/runs/52924640410) |
 
 ## Lista final
 
@@ -38,7 +39,7 @@ Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**
   fila sin proveedor conocido como ONVO. Hay que cerrarlo antes de guardar la primera fila de Apple.
 
 **Cumplimiento**
-- [ ] B1 a B13 resueltos y verificados. *En curso.*
+- [ ] B1 a B14 resueltos y verificados. *En curso.*
 - [ ] Permisos, privacidad, borrado y consentimiento probados en un iPhone real. *Sin empezar.*
 - [ ] Reglas de Apple punto por punto en `REVISION-APPLE.md`. *En curso.*
 
@@ -79,4 +80,4 @@ Tomadas al trabajar:
 
 ## Próximo paso
 
-Quitar los pagos web de la app (B2 y B3), con la prueba automática. Después B7, B6 y B8.
+Quitar "beta" (B7) y poder bloquear personas (B8). Después la cuenta (B9, B10) y las compras (B1, B11).
