@@ -1,3 +1,6 @@
+import { AiConsentSettings } from "@/components/permiso-ia";
+import { AI_WHO } from "@/lib/permiso-ia";
+import { missingAiConsents } from "@/lib/permiso-ia-server";
 import { nativePlanView } from "../suscripcion/native-plan";
 import Link from "next/link";
 import { createClient, getViewer } from "@/lib/supabase/server";
@@ -207,6 +210,12 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
       <section id="cuenta" className="card p-5 scroll-mt-6">
         <H icon={User} className="mb-4">Cuenta</H>
         <AccountSettings name={a.name} email={v.email} newPassword={sp.clave === "nueva" && !v.demo} />
+      </section>
+
+      <section id="permisos" className="card p-5 scroll-mt-6">
+        <H icon={Lock}>Permisos de datos</H>
+        <p className="mt-1 mb-4 text-sm text-muted text-pretty">Estas funciones envían datos a {AI_WHO} Si apagas una, dejamos de enviarlos y el resto de la app sigue igual.</p>
+        <AiConsentSettings need={await missingAiConsents(v)} />
       </section>
 
       <section className="card p-5">

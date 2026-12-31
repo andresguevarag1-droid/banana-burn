@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient, getViewer } from "@/lib/supabase/server";
+import { aiConsentMissing } from "@/lib/permiso-ia-server";
 import { ruleFeedback, type Body } from "@/lib/feedback";
 import { COACH_STYLE_RULE, dataText, stripEmoji } from "@/lib/coach";
 import { clientIp, isSameOrigin, memoryRateLimit } from "@/lib/security";
@@ -33,7 +34,8 @@ export async function POST(req: Request) {
   const coach = coachOf((await getActiveProgram(v).catch(() => null))?.c.program.experience);
   const rules = () => ruleFeedback(b, coach.name);
   const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return Response.json({ text: rules(), source: "reglas" });
+  // Sin llave o sin su permiso (App Store 5.1.2(i)), los comentarios salen por reglas: nada va al proveedor externo.
+  if (!key || await aiConsentMissing(v, "coach")) return Response.json({ text: rules(), source: "reglas" });
 
   // Cupo diario de llamadas a la IA (las reglas locales no tienen costo y siempre responden).
   let allowed = true;

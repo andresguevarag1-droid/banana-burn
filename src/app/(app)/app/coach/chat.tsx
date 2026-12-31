@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowCounterClockwise, ArrowRight, ArrowUp, ChatCircle, Moon, Monkey, Plus, WarningCircle } from "@/components/icons";
 import { COACH_LIMITS, quotaFrom, quotaLine, resetLabel, type CoachLimitBody, type CoachQuota } from "@/lib/coach-quota";
 import { errorFor, isLocalOnly, splitCut, type ChatError } from "./errors";
+import { useAiConsent } from "@/components/permiso-ia";
+import { AI_CONSENT_CODE } from "@/lib/permiso-ia";
 import { autoAsk } from "@/lib/coach-prompt";
 
 type Msg = { role: "user" | "assistant"; content: string; at?: string };
@@ -96,6 +98,7 @@ export function Chat({ initial, opener, suggest, name, configured = true, quota:
   // Sin preguntas, la respuesta de la burbuja queda guardada desde el primer render (se ve aunque no haya campo).
   const [input, setInput] = useState(() => (autoAsk({ ask, configured, out }) === "fill" ? ask! : ""));
   const [busy, setBusy] = useState(false);
+  const consent = useAiConsent();
   const [failed, setFailed] = useState<Failed | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -130,6 +133,12 @@ export function Chat({ initial, opener, suggest, name, configured = true, quota:
           setQuota(quotaFrom(tier, b.reason === "day" ? (b.dayLimit ?? 0) : 0, b.reason === "month" ? (b.monthLimit ?? 0) : 0));
           return;
         }
+      }
+      // Falta su permiso: la pregunta vuelve al campo y se envía sola si acepta.
+      if (res.status === 403 && res.headers.get("x-coach-state") === AI_CONSENT_CODE) {
+        setMsgs(msgs); setInput(q);
+        consent.ask({ kind: "coach", onYes: (saved) => void saved.then((ok) => (ok ? setPending(q) : setFailed({ q, err: { text: "No se guardó tu permiso. Intenta de nuevo.", retry: true } }))) });
+        return;
       }
       if (!res.ok || !res.body) {
         const body = res.headers.get("content-type")?.startsWith("text/plain") ? await res.text().catch(() => "") : "";

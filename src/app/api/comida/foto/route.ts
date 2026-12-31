@@ -2,6 +2,8 @@
 // petición: no se guarda, no se registra y nunca va a la base. Solo con nutrición (Entreno + Nutrición, prueba o cortesía).
 import Anthropic from "@anthropic-ai/sdk";
 import { getViewer } from "@/lib/supabase/server";
+import { AI_CONSENT_ERROR } from "@/lib/permiso-ia";
+import { aiConsentMissing } from "@/lib/permiso-ia-server";
 import { accessError } from "@/lib/entitlements";
 import { clientIp, isSameOrigin, memoryRateLimit } from "@/lib/security";
 import { hitLimit, tooMany } from "@/lib/security/limits";
@@ -29,6 +31,8 @@ export async function POST(req: Request) {
   if (!v) return bad("Entra a tu cuenta para continuar.", 401);
   const denied = await accessError(v, "nutrition");
   if (denied) return bad(denied, 402);
+  // Sin su permiso la foto ni se lee (App Store 5.1.2(i)).
+  if (await aiConsentMissing(v, "foto")) return bad(AI_CONSENT_ERROR.foto, 403);
   if (Number(req.headers.get("content-length") ?? 0) > FOTO_MAX_BYTES + 10_000) return bad("Esa foto pesa demasiado. Prueba con otra.", 413);
   const file = (await req.formData().catch(() => null))?.get("foto");
   if (!(file instanceof Blob) || !file.size) return bad(FOTO_FAILED, 400);

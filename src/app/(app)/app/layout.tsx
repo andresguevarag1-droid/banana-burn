@@ -1,6 +1,8 @@
 import { getSeasonsView } from "@/lib/seasons-server";
 import { requestPlatform } from "@/lib/platform-server";
 import { modeLive } from "@/lib/modo-deporte";
+import { AiConsentProvider } from "@/components/permiso-ia";
+import { missingAiConsents } from "@/lib/permiso-ia-server";
 import { PlatformProvider } from "@/components/platform-provider";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
@@ -67,6 +69,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Dentro de la app nativa no se muestra nada de los pagos web (native-pay.ts).
   const platform = await requestPlatform();
   const native = platform !== "web";
+  // En la web solo hace falta si lo retiró, y ahí lo dice el servidor al enviar: no se consulta en cada página.
+  const aiNeed = native ? await missingAiConsents(v) : [];
   const affP = isAffiliate(v);
   const [ent, xp, prog, unseen, tester, guide, newsState] = await Promise.all([getEntitlements(v), getXpTotal(v).catch(() => null), getActiveProgram(v).catch(() => null), getUnseenGifts(v).catch(() => ({ gifts: [], undelivered: false })), getMyTester(v).catch(() => null), getGuideState(v).catch(() => ({ seenVersion: null, tips: [], persisted: false })), getNewsState(v).catch(() => ({ seenId: null, seenAt: null, createdAt: null, persisted: false }))]);
   const affiliate = await affP;
@@ -125,7 +129,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const prefs = await getPrefs();
   const t = tr(prefs.locale);
   return (
-    <PlatformProvider value={platform}>
+    <PlatformProvider value={platform}><AiConsentProvider need={aiNeed}>
     <LocaleProvider locale={prefs.locale} units={prefs.units}>
     <div data-theme={theme ?? undefined} className={theme ? "lg:pl-64 min-h-dvh bg-paper bg-[radial-gradient(110%_420px_at_50%_0%,var(--color-plat-soft),transparent)] bg-no-repeat" : "lg:pl-64"} style={live && !theme ? ({ "--program": COVER_ACCENT[live.c.cover] } as React.CSSProperties) : undefined}>
       <ThemeRoot theme={theme} />
@@ -160,6 +164,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </GuideProvider>
     </div>
     </LocaleProvider>
-    </PlatformProvider>
+    </AiConsentProvider></PlatformProvider>
   );
 }

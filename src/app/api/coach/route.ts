@@ -1,6 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { getViewer, createClient } from "@/lib/supabase/server";
 import { getAthlete } from "@/lib/athlete";
+import { AI_CONSENT_CODE, AI_CONSENT_ERROR } from "@/lib/permiso-ia";
+import { aiConsentMissing } from "@/lib/permiso-ia-server";
 import { getEntitlements } from "@/lib/entitlements";
 import { APP_LOCKED_MSG } from "@/lib/plan-access";
 import { getProgress } from "@/lib/progress";
@@ -68,6 +70,9 @@ export async function POST(req: Request) {
   // responde ni gasta cupo. coach_take_quota (0032) lo repite en la base.
   const ent = await getEntitlements(v);
   if (!ent.app) return new Response(APP_LOCKED_MSG, { status: 402, headers: { ...headers, "X-Coach-State": "locked" } });
+
+  // Sin su permiso no sale nada hacia el proveedor externo ni se gasta cupo (App Store 5.1.2(i)).
+  if (await aiConsentMissing(v, "coach")) return new Response(AI_CONSENT_ERROR.coach, { status: 403, headers: { ...headers, "X-Coach-State": AI_CONSENT_CODE } });
 
   // Sin llave de Anthropic: con cuentas reales el coach aún no está listo (no se gasta cupo ni se responden frases de ejemplo);
   // en modo demo se mantienen las respuestas de ejemplo.

@@ -1,7 +1,8 @@
 // Ruta de la foto de comida: permisos, tipo de archivo, límite y errores. La IA va simulada (nunca se llama de verdad).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ viewer: null as unknown, denied: null as string | null, budget: true, limit: { ok: true } as unknown, create: vi.fn(), usage: vi.fn(), same: true }));
+const m = vi.hoisted(() => ({ viewer: null as unknown, denied: null as string | null, budget: true, limit: { ok: true } as unknown, create: vi.fn(), usage: vi.fn(), same: true, falta: false }));
+vi.mock("@/lib/permiso-ia-server", () => ({ aiConsentMissing: async () => m.falta }));
 vi.mock("@/lib/supabase/server", () => ({ getViewer: async () => m.viewer }));
 vi.mock("@/lib/entitlements", () => ({ accessError: async () => m.denied }));
 vi.mock("@/lib/security", () => ({ isSameOrigin: () => m.same, clientIp: () => "1", memoryRateLimit: () => true }));
@@ -14,7 +15,7 @@ const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8]);
 const send = (bytes: Uint8Array | null = JPG) => { const f = new FormData(); if (bytes) f.append("foto", new Blob([bytes as BlobPart]), "x.jpg"); return POST(new Request("http://localhost/api/comida/foto", { method: "POST", body: f })); };
 const answer = (o: unknown) => m.create.mockResolvedValue({ content: [{ type: "text", text: typeof o === "string" ? o : JSON.stringify(o) }], usage: { input_tokens: 10, output_tokens: 5 }, stop_reason: "end_turn" });
 
-beforeEach(() => { Object.assign(m, { viewer: { id: "u", demo: false, country: "CR" }, denied: null, budget: true, limit: { ok: true }, same: true }); m.create.mockReset(); m.usage.mockReset(); process.env.ANTHROPIC_API_KEY = "prueba"; });
+beforeEach(() => { Object.assign(m, { viewer: { id: "u", demo: false, country: "CR" }, denied: null, budget: true, limit: { ok: true }, same: true, falta: false }); m.create.mockReset(); m.usage.mockReset(); process.env.ANTHROPIC_API_KEY = "prueba"; });
 
 describe("POST /api/comida/foto", () => {
   it("sin sesión 401, sin nutrición 402, otro origen 403: nunca llama a la IA", async () => {
@@ -22,6 +23,10 @@ describe("POST /api/comida/foto", () => {
     m.viewer = { id: "u" }; m.denied = "Viene en Entreno + Nutrición"; expect((await send()).status).toBe(402);
     m.denied = null; m.same = false; expect((await send()).status).toBe(403);
     expect(m.create).not.toHaveBeenCalled();
+  });
+  it("sin su permiso 403 y la foto no sale hacia el proveedor", async () => {
+    m.falta = true; const r = await send(); expect(r.status).toBe(403);
+    expect((await r.json()).error).toMatch(/permiso/); expect(m.create).not.toHaveBeenCalled(); expect(m.usage).not.toHaveBeenCalled();
   });
   it("rechaza lo que no es una foto y lo que no trae archivo", async () => {
     expect((await send(new TextEncoder().encode("<svg onload=1>")) ).status).toBe(415);

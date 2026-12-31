@@ -54,6 +54,7 @@ from (values
   (49,'0060_enlace_correo.sql',       to_regclass('public.email_login_uses') is not null and (select relrowsecurity from pg_class where oid = 'public.email_login_uses'::regclass) and not has_table_privilege('authenticated', 'public.email_login_uses', 'select')),
   (50,'0061_eventos_embudo.sql',      to_regclass('public.funnel_events') is not null and (select relrowsecurity from pg_class where oid = 'public.funnel_events'::regclass) and not has_table_privilege('authenticated', 'public.funnel_events', 'select')),
   (51,'0062_llaves_cobro.sql',        to_regclass('public.charge_keys') is not null and (select relrowsecurity from pg_class where oid = 'public.charge_keys'::regclass) and not has_table_privilege('authenticated', 'public.charge_keys', 'select') and to_regclass('public.charge_keys_unica') is not null),
-  (52,'0063_avisos_sistema.sql',      exists (select 1 from pg_constraint where conname = 'admin_events_kind_check' and pg_get_constraintdef(oid) like '%sistema%'))
+  (52,'0063_avisos_sistema.sql',      exists (select 1 from pg_constraint where conname = 'admin_events_kind_check' and pg_get_constraintdef(oid) like '%sistema%')),
+  (53,'0088_permiso_datos.sql',       to_regclass('public.ai_consents') is not null and to_regprocedure('public.set_ai_consent(text,boolean)') is not null)
 ) as m(orden, archivo, aplicada)
 order by m.orden;
