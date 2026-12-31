@@ -1,4 +1,5 @@
 "use server";
+import { OFFENSIVE_MSG, offensiveText } from "@/lib/texto-comunidad";
 import { revalidatePath } from "next/cache";
 import { createClient, getViewer } from "@/lib/supabase/server";
 import { SITE_URL } from "@/lib/env";
@@ -70,6 +71,7 @@ export async function updateName(name: string): Promise<{ ok: boolean; demo?: bo
   { const lim = v.demo ? null : await limitError("cuenta:perfil", v.id); if (lim) return { ok: false, error: lim }; }
   const full = String(name ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
   if (full.length < 2) return { ok: false, error: "Escribe tu nombre (mínimo 2 letras)." };
+  if (offensiveText(full)) return { ok: false, error: OFFENSIVE_MSG };
   if (v.demo) return { ok: true, demo: true };
   const sb = await createClient();
   const { error } = await sb.from("profiles").update({ full_name: full }).eq("id", v.id);
