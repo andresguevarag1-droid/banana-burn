@@ -9,7 +9,7 @@ const args = process.argv.slice(2);
 const base = args.find((a) => a.startsWith("http")) ?? "http://localhost:3210";
 const web = args.includes("--web");
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
-const UA = web ? `${IPHONE} Version/26.0 Safari/604.1` : `${IPHONE} BananaBurnApp/2 (ios)`;
+const UA = web ? `${IPHONE} Version/26.0 Safari/604.1` : `${IPHONE} BananaBurnApp/3 (ios)`;
 
 /** Texto visible prohibido dentro de la app. */
 const TEXT = [

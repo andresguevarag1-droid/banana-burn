@@ -90,6 +90,27 @@ export async function cancelAtPeriodEndFor(userId: string, reason?: string): Pro
   return { endsAt };
 }
 
+/**
+ * Compró con Apple teniendo un plan de la web que se renovaba: la web deja de cobrarle y conserva lo ya pagado. El equipo revisa
+ * si corresponde devolver algo. Sin correo: la persona no canceló nada.
+ */
+export async function stopWebRenewalsFor(db: SupabaseClient, userId: string): Promise<number> {
+  const { data, error } = await db.from("subscriptions").select(SUB_COLS).eq("user_id", userId).neq("provider", "apple").in("status", ["active", "trialing", "past_due"]).eq("cancel_at_period_end", false);
+  if (error) throw new Error(`subscriptions: ${error.message}`);
+  const rows = (data as SubscriptionRow[] | null) ?? [];
+  for (const r of rows) {
+    if (r.provider_subscription_id && r.provider !== "tilopay" && r.provider !== "stripe" && !isIntroSub(r.provider_subscription_id)) {
+      try { await cancelSubscription(r.provider_subscription_id); } catch (e) { if (!(e instanceof OnvoError && e.status === 404)) throw e; }
+    }
+    const at = new Date().toISOString();
+    const { error: uErr } = await db.from("subscriptions").update({ cancel_at_period_end: true, canceled_at: at, updated_at: at }).eq("id", r.id);
+    if (uErr) throw new Error(`subscriptions: ${uErr.message}`);
+    console.error(JSON.stringify({ scope: "pagos", msg: "ALERTA compró con Apple teniendo un plan de la web: ya no se renueva en la web, revisar reembolso", userId, web: r.provider_subscription_id }));
+    recordServerError("pagos/reembolso", "refund_review");
+  }
+  return rows.length;
+}
+
 export async function recordAppEvent(db: SupabaseClient, key: string, type: string, userId: string, subId: string | null, payload: Record<string, unknown>) {
   const { error } = await db.from("payment_events").insert({ event_key: key, type, user_id: userId, provider_subscription_id: subId, status: "processed", payload, processed_at: new Date().toISOString() });
   if (error && !/duplicate|unique/i.test(error.message)) log("no se pudo registrar evento de app", { key, error: error.message });
