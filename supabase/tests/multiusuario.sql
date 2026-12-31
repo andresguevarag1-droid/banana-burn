@@ -2628,6 +2628,10 @@ delete from public.posts where body like 'bloqueo: de %';
 update public.profiles p set visibility = a.visibility, share_workouts = a.share_workouts, suspended_at = a.suspended_at from bbtest.antes89 a where a.id = p.id;
 insert into public.follows select * from bbtest.follows89 on conflict do nothing;
 
+-- 0090: la llave para revocar Apple solo la toca el servidor.
+select bbtest.ok('0090: nadie la lee ni la escribe por la API', not has_table_privilege('authenticated', 'public.apple_tokens', 'select') and not has_table_privilege('authenticated', 'public.apple_tokens', 'insert') and not has_table_privilege('anon', 'public.apple_tokens', 'select'));
+select bbtest.ok('0090: RLS activa', (select relrowsecurity from pg_class where oid = 'public.apple_tokens'::regclass));
+
 -- ───────────── Resumen ─────────────
 select bbtest.ok('aislamiento: ninguna fila de B quedó modificada por A', (select count(*) = 1 from public.weights where user_id = bbtest.u('B')));
 do $$

@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { cancelSubscription, detachPaymentMethod, OnvoError } from "@/lib/onvo";
 import { detachPaymentMethod as stripeDetach } from "@/lib/stripe";
 import { removeCardToken } from "@/lib/tilopay";
+import { revokeApple } from "@/lib/apple-revoke";
 
 const BUCKET = "progreso";
 const ID_BUCKET = "identidad";
@@ -115,6 +116,9 @@ export async function deleteAccountData(admin: SupabaseClient, userId: string, s
   } catch {
     console.error(JSON.stringify({ scope, msg: "scrub_deleted_user falló", userId }));
   }
+
+  // 3b) "Continuar con Apple": revoca el acceso en Apple (App Store 5.1.1(v)). Si Apple no responde, se sigue.
+  await revokeApple(admin, userId);
 
   // 4) Cuenta y datos en cascada.
   const { error } = await admin.auth.admin.deleteUser(userId);

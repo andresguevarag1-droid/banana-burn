@@ -37,5 +37,6 @@ export const EXPORT_BY_USER = [
  * cobro. La huella de la tarjeta no sale (es un identificador de Stripe, no el número) y nadie la lee por la API.
  * signup_attribution (0069) va descrita: los parámetros utm/fbclid de la URL, la página y la fecha de la primera visita;
  * sin IP ni user agent, y la persona no la lee por la API (solo el staff para el embudo).
+ * apple_tokens (0090) va descrita: la llave que permite desconectar Apple al borrar la cuenta. Es un secreto del servidor.
  */
-export const EXPORT_SPECIAL = ["push_subscriptions", "native_push_tokens", "referral_signals", "payment_methods", "coach_quota_tickets", "card_fingerprints", "affiliates", "affiliate_payout_methods", "affiliate_referrals", "admin_events", "email_login_uses", "funnel_events", "charge_keys", "signup_attribution", "partner_trials"] as const;
+export const EXPORT_SPECIAL = ["push_subscriptions", "native_push_tokens", "referral_signals", "payment_methods", "coach_quota_tickets", "card_fingerprints", "affiliates", "affiliate_payout_methods", "affiliate_referrals", "admin_events", "email_login_uses", "funnel_events", "charge_keys", "signup_attribution", "partner_trials", "apple_tokens"] as const;
