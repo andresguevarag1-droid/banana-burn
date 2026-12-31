@@ -10,6 +10,7 @@ import { attributeNewAccount } from "@/lib/attribution-server";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { sendWelcomeEmail } from "@/lib/email";
 import { logError } from "@/lib/log";
+import { isAppleRelay } from "@/lib/unir-cuenta";
 import { SIN_CLAVE, registroSinClave } from "@/lib/registro-sin-clave";
 import { loginOutcome, normEmail, requireEmailConfirm, signupError } from "./validate";
 
@@ -160,11 +161,13 @@ export async function confirmAndCheck(email: string, password: string): Promise<
  * que hace el callback: correo de bienvenida y atribución de invitaciones. Idempotente: el correo sale una vez por
  * persona (claimOnce) y la base solo atribuye cuentas de menos de 72 h.
  */
-export async function afterSocialSignIn(): Promise<void> {
+export async function afterSocialSignIn(): Promise<{ ask: boolean }> {
   const sb = await createServerClient();
   const { data } = await sb.auth.getUser();
   const user = data.user;
-  if (!user) return;
+  if (!user) return { ask: false };
   await sendWelcomeEmail({ userId: user.id, to: user.email ?? undefined }).catch(() => {});
   await attributeNewAccount(user.id, user.email).catch(() => {});
+  // Cuenta recién creada con "Ocultar mi correo": puede que ya tenga otra con su plan (/entrar/unir lo pregunta una vez).
+  return { ask: isAppleRelay(user.email) && Date.now() - Date.parse(user.created_at) < 10 * 60_000 };
 }
