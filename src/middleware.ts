@@ -1,3 +1,4 @@
+import { isExpiredAction } from "@/lib/sesion-vencida";
 import { HANDOFF_PARAM, looksLikeHandoff, withoutHandoff } from "@/lib/handoff";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
@@ -131,6 +132,9 @@ async function handle(req: NextRequest) {
       return noStore(r);
     }
   }
+  // Sesión vencida con la pantalla abierta: una acción (POST) no se redirige. El navegador no puede seguir ese 307 y la
+  // persona veía "Sin conexión". Pasa y la acción responde "Tu sesión expiró. Vuelve a entrar": cada una valida su sesión.
+  if (!user && isExpiredAction(req.method, path, req.headers.has("next-action"))) return noStore(res);
   if (isPrivate && !user) {
     const url = req.nextUrl.clone();
     url.pathname = "/entrar";
