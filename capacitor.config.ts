@@ -11,7 +11,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
  *   saber (por ejemplo, un plugin nuevo): una app vieja puede cargar una web nueva.
  */
 const PROD_URL = "https://www.bananaburn.app";
-const NATIVE_SHELL = 2; // 2: push, notificaciones locales, haptics, keep-awake, Salud y GPS en segundo plano
+const NATIVE_SHELL = 3; // 2: push, notificaciones locales, haptics, keep-awake, Salud y GPS en segundo plano. 3: compras de Apple
 
 function origin(u: string | undefined): string | null {
   const raw = (u ?? "").trim().replace(/^(["'])(.*)\1$/, "$2");

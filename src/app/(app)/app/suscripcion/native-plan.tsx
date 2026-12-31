@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "@/components/icons";
 import { PLANS } from "@/lib/plans";
 import type { Entitlements } from "@/lib/entitlements";
+import { canBuyInApp } from "@/lib/store-products";
 import { NativeOffer } from "./native-offer";
 import { ApplePlanCard } from "./apple-plan-card";
 import { NativeCancel } from "./native-cancel";
@@ -46,7 +47,7 @@ export function NativePlan({ ent, tz }: { ent: Entitlements; tz: string }) {
         <dl className="mt-4 text-sm"><div className="rounded-2xl bg-paper p-3"><dt className="text-xs font-semibold text-muted">Nutrición y Banana Shield</dt><dd className="font-bold text-ink">{ent.nutrition ? "Incluidas" : "No incluidas"}</dd></div></dl>
       </section>
       {/* Quien ya paga (o ya tiene su plan programado) nunca ve una compra: nadie paga dos veces. */}
-      {!p.active && !p.web && ent.status !== "past_due" && <NativeOffer />}
+      {!p.web && canBuyInApp(ent) && <NativeOffer quiet={p.active} />}
       {ent.apple && <ApplePlanCard status={ent.status} />}
       {p.cancel && <NativeCancel kind={p.cancel} until={p.until} />}
       <p className="text-xs text-muted">¿Dudas con tu plan? Escríbenos a <a className="underline" href="mailto:hola@bananaburn.app">hola@bananaburn.app</a>.</p>

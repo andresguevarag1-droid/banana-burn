@@ -8,7 +8,7 @@ Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**
 
 | | Qué | Estado | Evidencia o qué falta |
 | --- | --- | --- | --- |
-| B1 | Compras de Apple | sin empezar | Necesita RevenueCat y los productos en App Store Connect |
+| B1 | Compras de Apple | listo sin probar | Construidas y apagadas; casos probados con Apple y RevenueCat simulados. Pasos y lo que falta comprobar: `COMPRAS.md` |
 | B2 | Pagos web visibles en la app | verificado en demo, unido | De 255 rastros a 0 en 103 pantallas (`scripts/app-sin-pagos.mjs`, también en CI): [436](https://github.com/andresguevarag1-droid/banana-burn/pull/436) |
 | B3 | `/api/pagos/*` no mira si viene de la app | verificado en demo, unido | 403 con la app y respuesta normal con Safari: [436](https://github.com/andresguevarag1-droid/banana-burn/pull/436) |
 | B4 | Textos de permiso de cámara y fotos | listo sin probar | `src/lib/native/ios-project.test.ts`; falta verlo en un iPhone |
@@ -18,7 +18,7 @@ Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**
 | B8 | Bloquear personas en la comunidad | verificado en demo y en la base de pruebas | Perfil, publicación y comentario; lista en `/app/perfil/bloqueados`. 0089 corrida, según Andrés. Falta verlo con dos cuentas reales |
 | B9 | Revocar Apple al borrar la cuenta | listo sin probar | `src/lib/apple-revoke.ts` y migración 0090. Falta la llave `.p8` y probarlo con un Apple real |
 | B10 | Universal Links (AASA 404) | sin empezar | Falta `APPLE_TEAM_ID` en Vercel; sale de la cuenta de Apple |
-| B11 | La base limita `provider` | sin empezar | **Hecho** en 0091 (falta correr el SQL): `subscriptions` acepta `apple` y ningún cobro propio lo toca (`src/lib/store-plan.ts`). Falta sumar las ventas de Apple a los números del embudo en el panel. |
+| B11 | La base limita `provider` | listo, unido | **Hecho** en 0091 (falta correr el SQL): `subscriptions` acepta `apple` y ningún cobro propio lo toca (`src/lib/store-plan.ts`). Falta sumar las ventas de Apple a los números del embudo en el panel. |
 | B12 | `armv7` y orientación | listo sin probar | `arm64`. El horizontal se queda: el reproductor de entreno lo usa |
 | B13 | Los avisos push nunca se activaban en iPhone | listo sin probar | Hallazgo nuevo: `AppDelegate.swift` no pasaba el token a Capacitor. Falta la llave de APNs y un iPhone |
 | B14 | La app de iPhone se cerraba sola al abrir | verificado en simulador | Hallazgo nuevo, ya estaba en `main`: Capacitor exige que `appStartPath` (`/app`) exista en `native/www`. Abre y sigue abierta 40 s: [52924640410](https://github.com/andresguevarag1-droid/banana-burn/actions/runs/52924640410) |
@@ -30,13 +30,12 @@ Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**
 - [ ] Plan comprado en la web, visible en la app. *Sin empezar.*
 - [ ] Plan comprado en la app, visible en la web. *Sin empezar (B1).*
 - [ ] Un entreno hecho en una aparece en la otra. *Sin probar.*
-- [ ] Imposible quedar con dos cobros por el mismo plan. *Sin empezar (B1).*
+- [ ] Imposible quedar con dos cobros por el mismo plan. *Probado con datos simulados; falta sandbox.*
 
 **Compras**
 - [ ] Casos de la fase 3 probados en sandbox. *Sin empezar.*
 - [ ] Cero rastros de Stripe, precios o enlaces de pago, con prueba automática. *En curso.*
-- [ ] El motor de cobros web ignora las suscripciones de Apple. *Sin empezar.* Riesgo visto: `providerOfRow` trata una
-  fila sin proveedor conocido como ONVO. Hay que cerrarlo antes de guardar la primera fila de Apple.
+- [ ] El motor de cobros web ignora las suscripciones de Apple. *Probado con datos simulados ([445](https://github.com/andresguevarag1-droid/banana-burn/pull/445)).*
 
 **Cumplimiento**
 - [ ] B1 a B14 resueltos y verificados. *En curso.*
@@ -119,4 +118,4 @@ Tomadas al trabajar:
 
 ## Próximo paso
 
-Las compras (B1, B11) con la oferta D1.
+Probar las compras en sandbox (`COMPRAS.md`) cuando exista la cuenta. Mientras tanto: Universal Links (B10) y la fase 4.
