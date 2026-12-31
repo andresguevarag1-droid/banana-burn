@@ -54,7 +54,7 @@ export async function testersAmong(sb: SupabaseClient, ids: string[]): Promise<S
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("es-419", { day: "numeric", month: "long", timeZone: "America/Costa_Rica" });
 
 const COPY: Record<TesterNotice, (r: TesterGrantRow) => { title: string; body: string; url: string }> = {
-  asignado: (r) => ({ title: r.renewal ? "Renovamos tu mes de tester" : "Eres tester de Banana Burn", body: `Entreno + Nutrición gratis hasta el ${fmt(r.expires_at)}. Gracias por probar la beta.`, url: "/app" }),
+  asignado: (r) => ({ title: r.renewal ? "Renovamos tu mes de tester" : "Eres tester de Banana Burn", body: `Entreno + Nutrición gratis hasta el ${fmt(r.expires_at)}. Gracias por probar Banana Burn.`, url: "/app" }),
   pronto: (r) => {
     const n = testerDaysLeft(r.expires_at);
     return { title: n <= 1 ? "Hoy es tu último día de tester" : `Te quedan ${n} días de tester`, body: `Tu mes gratis termina el ${fmt(r.expires_at)}. Si algo te faltó contarnos, toca Reportar algo en Hoy.`, url: "/app" };

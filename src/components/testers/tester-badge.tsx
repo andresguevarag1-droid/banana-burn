@@ -6,7 +6,7 @@ import { Flask } from "@/components/icons";
  */
 export function TesterBadge({ compact = false, className = "" }: { compact?: boolean; className?: string }) {
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-ink font-bold text-banana whitespace-nowrap align-middle ${compact ? "h-5 px-1.5 text-[11px]" : "h-6 px-2 text-xs"} ${className}`} title="Tester de la beta: ayuda a probar Banana Burn">
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-ink font-bold text-banana whitespace-nowrap align-middle ${compact ? "h-5 px-1.5 text-[11px]" : "h-6 px-2 text-xs"} ${className}`} title="Tester: ayuda a probar Banana Burn">
       <Flask weight="fill" className={compact ? "size-3" : "size-3.5"} aria-hidden />
       Tester
     </span>

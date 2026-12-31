@@ -62,6 +62,7 @@ export const RULES = {
   // ── Comunidad (publicar y comentar ya tienen tope por tabla en 0012; aquí lo que se puede alternar sin fin)
   "comunidad:like": { windows: [{ sec: 10 * MIN, max: 150 }], db: true, msg: SLOW },
   "comunidad:seguir": { windows: [{ sec: 10 * MIN, max: 60 }], db: true, msg: SLOW },
+  "comunidad:bloquear": { windows: [{ sec: 10 * MIN, max: 40 }], db: true, msg: SLOW },
   "comunidad:escribir": { windows: [{ sec: 10 * MIN, max: 40 }], db: true, msg: SLOW },
   "comunidad:perfil": { windows: [{ sec: HOUR, max: 20 }], db: true, msg: "Cambiaste tu perfil muchas veces seguidas. Intenta en una hora." },
   "comunidad:leer": { windows: [{ sec: MIN, max: 120 }], db: false, msg: SLOW },

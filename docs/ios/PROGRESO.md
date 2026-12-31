@@ -9,13 +9,13 @@ Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**
 | | Qué | Estado | Evidencia o qué falta |
 | --- | --- | --- | --- |
 | B1 | Compras de Apple | sin empezar | Necesita RevenueCat y los productos en App Store Connect |
-| B2 | Pagos web visibles en la app | verificado en demo, sin unir | De 255 rastros a 0 en 103 pantallas (`scripts/app-sin-pagos.mjs`, también en CI): [436](https://github.com/andresguevarag1-droid/banana-burn/pull/436) |
-| B3 | `/api/pagos/*` no mira si viene de la app | verificado en demo, sin unir | 403 con la app y respuesta normal con Safari: [436](https://github.com/andresguevarag1-droid/banana-burn/pull/436) |
+| B2 | Pagos web visibles en la app | verificado en demo, unido | De 255 rastros a 0 en 103 pantallas (`scripts/app-sin-pagos.mjs`, también en CI): [436](https://github.com/andresguevarag1-droid/banana-burn/pull/436) |
+| B3 | `/api/pagos/*` no mira si viene de la app | verificado en demo, unido | 403 con la app y respuesta normal con Safari: [436](https://github.com/andresguevarag1-droid/banana-burn/pull/436) |
 | B4 | Textos de permiso de cámara y fotos | listo sin probar | `src/lib/native/ios-project.test.ts`; falta verlo en un iPhone |
 | B5 | `PrivacyInfo.xcprivacy` | listo sin probar | Va dentro del `.app` compilado; Apple lo valida al subir |
-| B6 | Permiso antes de mandar datos a la IA (5.1.2(i)) | verificado en demo, sin unir | [438](https://github.com/andresguevarag1-droid/banana-burn/pull/438). Falta correr la 0088 y verlo en un iPhone |
-| B7 | "beta" en la interfaz | sin empezar | |
-| B8 | Bloquear personas en la comunidad | sin empezar | |
+| B6 | Permiso antes de mandar datos a la IA (5.1.2(i)) | verificado en demo, unido | [438](https://github.com/andresguevarag1-droid/banana-burn/pull/438). Falta correr la 0088 y verlo en un iPhone |
+| B7 | "beta" en la interfaz | verificado en demo | 0 rastros en 104 pantallas. Quedan solo el panel y los correos, que no se tocan |
+| B8 | Bloquear personas en la comunidad | verificado en demo y en la base de pruebas | Perfil, publicación y comentario; lista en `/app/perfil/bloqueados`. Falta correr la 0089 y verlo con dos cuentas reales |
 | B9 | Revocar Apple al borrar la cuenta | sin empezar | La llave `.p8` la pone Andrés |
 | B10 | Universal Links (AASA 404) | sin empezar | Falta `APPLE_TEAM_ID` en Vercel; sale de la cuenta de Apple |
 | B11 | La base limita `provider` | sin empezar | Migración nueva, aditiva |
@@ -57,9 +57,9 @@ Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**
 
 ## Decisiones
 
-Pendientes de Andrés; mientras tanto se trabaja con el valor propuesto, sin publicar nada que dependa de él.
+Aprobadas por Andrés el 31 de diciembre de 2026. No incluyen unir PRs, publicar ni enviar a revisión: eso se pide aparte.
 
-| | Propuesta |
+| | Decisión |
 | --- | --- |
 | D1 | 7 días gratis y luego el precio normal |
 | D2 | Mismos precios que la web (`src/lib/plans.ts`) |
@@ -73,6 +73,11 @@ Tomadas al trabajar:
 - Sin pagos web también en Android: Google Play tiene una regla parecida y es el mismo código.
 - El píxel y la API de Meta ya estaban apagados dentro de la app. No hay rastreo, así que no se pide el permiso ATT.
 
+## Cuentas
+
+- Apple Developer: la empresa (Atlas Solutions CR LLC) se envió a revisión el 31 de diciembre de 2026. Apple dice hasta
+  5 días hábiles y avisa por correo. Después siguen el contrato de apps de pago, el banco, los impuestos y el App ID.
+
 ## Intentos fallidos
 
 - La página de Apple con las razones de API obligatorias no carga su texto desde aquí. `CA92.1` (UserDefaults) y
@@ -80,4 +85,4 @@ Tomadas al trabajar:
 
 ## Próximo paso
 
-Quitar "beta" (B7) y poder bloquear personas (B8). Después la cuenta (B9, B10) y las compras (B1, B11).
+Sin conexión y sesión vencida. Después la cuenta (B9, B10) y las compras (B1, B11).

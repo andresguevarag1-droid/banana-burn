@@ -27,7 +27,7 @@ const ALLOW = [/^Modo demo/, /^Pagos y cobros$/, /No tienes que comprar nada má
 /** Enlaces que sacan a páginas de venta o de pago web. */
 const HREF = /^(https:\/\/(www\.)?bananaburn\.app)?\/(precios|h2u|pago|condominios|en\/pricing|c\/|app\/instalar|admin)|stripe\.com/;
 
-const PAGES = ["/app", "/app/aprende", "/app/coach", "/app/comunidad", "/app/conexiones", "/app/correr", "/app/correr/plan", "/app/correr/tecnica", "/app/ejercicios", "/app/entrenar", "/app/entreno", "/app/glp1", "/app/incluye", "/app/niveles", "/app/novedades", "/app/nutricion", "/app/nutricion/recetas", "/app/perfil", "/app/perfil/verificar", "/app/primer-entreno", "/app/progreso", "/app/referidos", "/app/retos", "/app/soporte", "/app/soporte/nuevo", "/app/suscripcion", "/app/temporadas", "/app/afiliados", "/app/instalar", "/entrar", "/empezar", "/bienvenida", "/privacidad", "/terminos", "/precios", "/h2u", "/pago", "/condominios", "/admin", "/"];
+const PAGES = ["/app", "/app/aprende", "/app/coach", "/app/comunidad", "/app/conexiones", "/app/correr", "/app/correr/plan", "/app/correr/tecnica", "/app/ejercicios", "/app/entrenar", "/app/entreno", "/app/glp1", "/app/incluye", "/app/niveles", "/app/novedades", "/app/nutricion", "/app/nutricion/recetas", "/app/perfil", "/app/perfil/bloqueados", "/app/perfil/verificar", "/app/primer-entreno", "/app/progreso", "/app/referidos", "/app/retos", "/app/soporte", "/app/soporte/nuevo", "/app/suscripcion", "/app/temporadas", "/app/afiliados", "/app/instalar", "/entrar", "/empezar", "/bienvenida", "/privacidad", "/terminos", "/precios", "/h2u", "/pago", "/condominios", "/admin", "/"];
 const STATES = ["beta", "prueba", "nueva", "fallo", "procesando", "cancelado", "vencida"];
 
 const browser = await chromium.launch();

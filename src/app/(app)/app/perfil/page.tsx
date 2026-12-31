@@ -66,7 +66,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
   // En la app: el plan en una línea, sin tarjetas ni montos de la web.
   const inApp = native ? nativePlanView(ent, (iso) => fmtDay(iso, v.tz) ?? "") : null;
   const planTitle = inApp ? inApp.title : plan ? plan.name : ent.trial ? "Prueba gratis" : "Sin plan";
-  const planText = inApp ? inApp.line : isTester && (ent.access === "comp" || ent.access === "demo") ? `Mes de tester de la beta hasta el ${fmtDay(tester!.until ?? undefined, v.tz)}: Entreno + Nutrición, sin cobros.${ent.charge?.testerHold ? ` Tu cobro programado pasa al ${fmtDay(ent.charge.chargeAt, v.tz)}.` : ""}`
+  const planText = inApp ? inApp.line : isTester && (ent.access === "comp" || ent.access === "demo") ? `Mes de tester hasta el ${fmtDay(tester!.until ?? undefined, v.tz)}: Entreno + Nutrición, sin cobros.${ent.charge?.testerHold ? ` Tu cobro programado pasa al ${fmtDay(ent.charge.chargeAt, v.tz)}.` : ""}`
     : ent.access === "demo" ? "Modo demo: acceso completo, sin cobros." : ent.access === "comp" ? `Plan de cortesía${ent.compEndsAt ? ` hasta el ${fmtDay(ent.compEndsAt, v.tz)}` : ""}, sin cobros.`
     : ent.access === "staff" ? "Acceso completo por ser parte del equipo."
     : ent.access === "manual" ? "Plan asignado por el equipo de Banana Burn, sin cobros automáticos."
@@ -199,6 +199,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
       <section id="comunidad" className="card p-5 scroll-mt-6">
         <H icon={Users} className="mb-4">Perfil en la comunidad</H>
         <CommunitySettings username={cp.username} bio={cp.bio} visibility={cp.visibility} share={cp.share} />
+        <Link href="/app/perfil/bloqueados" className="tap mt-3 inline-flex h-11 items-center gap-1 text-sm font-bold text-banana-ink hover:text-ink">Personas bloqueadas <ArrowRight weight="bold" className="size-3.5" /></Link>
       </section>
 
       <section className="card p-5">

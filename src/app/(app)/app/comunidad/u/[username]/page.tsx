@@ -58,7 +58,7 @@ export default async function PerfilPublico({ params }: { params: Promise<{ user
           <div className="flex items-end justify-between gap-3">
             <Avatar name={p.name} xp={xp} size="xl" className={`relative z-10 -mt-12 !ring-offset-0 shadow-lift ${frame ? "" : "ring-4 !ring-white"}`} frame={frame ? FRAME_RING[frame] : ""} />
             <div className="flex items-center gap-2 pt-3">
-              {p.me ? <Link href="/app/perfil#comunidad" className="btn-ghost h-11 px-4 text-sm"><PencilSimple weight="bold" className="size-4" />Editar perfil</Link> : <><ReportUser userId={p.id} /><FollowButton userId={p.id} name={p.name} initial={p.iFollow} refresh /></>}
+              {p.me ? <Link href="/app/perfil#comunidad" className="btn-ghost h-11 px-4 text-sm"><PencilSimple weight="bold" className="size-4" />Editar perfil</Link> : <><ReportUser userId={p.id} name={p.name} /><FollowButton userId={p.id} name={p.name} initial={p.iFollow} refresh /></>}
             </div>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">

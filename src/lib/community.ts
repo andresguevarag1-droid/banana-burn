@@ -26,6 +26,27 @@ export const COMMENTS_PREVIEW = 3;
 /** ¿La RPC no existe todavía (migración sin aplicar)? */
 const missingRpc = (e: { code?: string } | null) => !!e && ["PGRST202", "42883"].includes(e.code ?? "");
 
+// ───────────── Personas bloqueadas (0089) ─────────────
+export type BlockedPerson = { id: string; username: string | null; name: string; at: string };
+
+/** Mi lista de personas bloqueadas. `ready: false` si la base todavía no tiene la 0089 o no respondió. */
+export async function getBlocked(v: Viewer): Promise<{ ready: boolean; list: BlockedPerson[] }> {
+  if (v.demo) return { ready: true, list: [{ id: "d6", username: "jp.vargas", name: "José Pablo Vargas", at: ago(50) }] };
+  const { data, error } = await (await createClient()).rpc("my_blocks");
+  if (error) return { ready: false, list: [] };
+  return { ready: true, list: ((data ?? []) as { user_id: string; username: string | null; full_name: string | null; created_at: string }[]).map((r) => ({ id: r.user_id, username: r.username, name: r.full_name || r.username || "Atleta", at: r.created_at })) };
+}
+
+/**
+ * La base ya oculta a las personas bloqueadas (RLS de 0089), menos al equipo, que modera y ve todo. Si alguien del
+ * equipo bloquea a una persona desde la app, aquí se quita de lo que ve en la comunidad; el panel no cambia.
+ */
+async function staffBlocks(sb: Sb, v: Viewer): Promise<Set<string>> {
+  if (v.role === "free" || v.role === "pro") return new Set();
+  const { data } = await sb.from("user_blocks").select("blocked").eq("blocker", v.id);
+  return new Set((data ?? []).map((r) => r.blocked as string));
+}
+
 // ───────────── Modo demo: una sola historia, coherente con demo-story ─────────────
 const ago = (h: number) => new Date(Date.now() - h * 3600e3).toISOString();
 const DEMO_AUTHORS: Author[] = [
@@ -111,7 +132,10 @@ async function feedCounts(sb: Sb, v: Viewer, postIds: (number | string)[]): Prom
 }
 
 /** Arma las tarjetas: autores (con nivel), bananas y los últimos comentarios visibles (RLS decide qué se ve). */
-async function hydrate(sb: Sb, v: Viewer, list: PostRow[]): Promise<FeedPost[]> {
+async function hydrate(sb: Sb, v: Viewer, rows: PostRow[]): Promise<FeedPost[]> {
+  if (!rows.length) return [];
+  const blocked = await staffBlocks(sb, v);
+  const list = blocked.size ? rows.filter((p) => !blocked.has(p.user_id)) : rows;
   if (!list.length) return [];
   const postIds = list.map((p) => p.id);
   const userIds = [...new Set(list.map((p) => p.user_id))];
@@ -123,7 +147,7 @@ async function hydrate(sb: Sb, v: Viewer, list: PostRow[]): Promise<FeedPost[]> 
     sb.from("comments").select("id,post_id,user_id,body,created_at").in("post_id", postIds).eq("hidden", false).order("created_at", { ascending: false }).limit(COMMENT_ROWS),
     badgesOf(sb, userIds),
   ]);
-  const cm = [...(cmDesc ?? [])].reverse();
+  const cm = (cmDesc ?? []).filter((c) => !blocked.has(c.user_id as string)).reverse();
   const cmUsers = [...new Set((cm ?? []).map((c) => c.user_id as string))].filter((u) => !userIds.includes(u));
   const [{ data: cmProfs }, cmLv, testers] = await Promise.all([
     cmUsers.length ? sb.from("public_profiles").select("id,username,full_name").in("id", cmUsers) : Promise.resolve({ data: [] }),
@@ -168,7 +192,11 @@ export async function getComments(v: Viewer, postId: string): Promise<FeedCommen
   }
   if (!/^[0-9]{1,18}$/.test(postId)) return [];
   const sb = await createClient();
-  const { data: cm } = await sb.from("comments").select("id,user_id,body,created_at").eq("post_id", Number(postId)).eq("hidden", false).order("created_at").limit(200);
+  const [{ data: all }, blocked] = await Promise.all([
+    sb.from("comments").select("id,user_id,body,created_at").eq("post_id", Number(postId)).eq("hidden", false).order("created_at").limit(200),
+    staffBlocks(sb, v),
+  ]);
+  const cm = (all ?? []).filter((c) => !blocked.has(c.user_id as string));
   const ids = [...new Set((cm ?? []).map((c) => c.user_id as string))];
   const [{ data: profs }, b, testers] = await Promise.all([
     ids.length ? sb.from("public_profiles").select("id,username,full_name").in("id", ids) : Promise.resolve({ data: [] }),

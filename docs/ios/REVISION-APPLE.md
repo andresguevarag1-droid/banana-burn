@@ -7,8 +7,8 @@ leer antes de enviar. "Listo" no quiere decir "probado en iPhone": eso está en 
 | --- | --- | --- |
 | Requisitos | Compilar con Xcode 26 y el SDK de iOS 26 o más nuevo | La compilación usa `macos-26`. Apple no ha publicado fecha para el SDK de iOS 27 |
 | Requisitos | Cuestionario de edad nuevo | Falta, en App Store Connect |
-| 1.2 | Contenido de usuarios: filtro, reporte, bloqueo y contacto | Falta bloquear (B8); lo demás se revisa ahí |
-| 2.2 | Nada de versiones beta | Falta quitar "beta" (B7) |
+| 1.2 | Contenido de usuarios: filtro, reporte, bloqueo y contacto | Reportar, bloquear y contacto de soporte: listos (migración 0089). **Falta un filtro automático de texto ofensivo**: hoy se modera por reportes |
+| 2.2 | Nada de versiones beta | Sin "beta" en la app; `scripts/app-sin-pagos.mjs` lo vigila |
 | 2.3.10 | No nombrar otras plataformas en la app o la ficha | En curso (B2) |
 | 2.5.4 | Segundo plano solo para lo declarado | Ubicación al correr; falta explicarlo en las notas de revisión |
 | 3.1.1 | Lo digital se vende con compras de Apple | Falta (B1, B2, B3) |
@@ -18,7 +18,7 @@ leer antes de enviar. "Listo" no quiere decir "probado en iPhone": eso está en 
 | 4.2 | Más que una web empaquetada | Hay Salud, GPS, avisos locales y vibración. Es el mayor riesgo de rechazo |
 | 4.8 | Si hay Google, también Apple | Hecho en código; falta la cuenta |
 | 5.1.1(v) | Borrar la cuenta en la app y revocar Apple | Se borra; falta revocar (B9) y avisar que Apple sigue cobrando |
-| 5.1.2(i) | Decir qué datos van a una IA de terceros y pedir permiso | Hoja de permiso y control en el servidor en [438](https://github.com/andresguevarag1-droid/banana-burn/pull/438), sin unir; la política nombra a Anthropic |
+| 5.1.2(i) | Decir qué datos van a una IA de terceros y pedir permiso | Hoja de permiso y control en el servidor en [438](https://github.com/andresguevarag1-droid/banana-burn/pull/438); la política nombra a Anthropic |
 | 5.1.3 | Datos de Salud: nunca para anuncios | Meta está apagado dentro de la app |
 
 Capturas (confirmar al armar la ficha): un juego de iPhone de 6.9" y, si Apple lo pide, otro de 6.1". De 1 a 10, sin transparencia.

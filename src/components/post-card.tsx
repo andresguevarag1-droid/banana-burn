@@ -5,6 +5,7 @@ import { Banana, BananaCoin, BananaMedal, BananaTrophy, Barbell, BrandIcon, Chat
 import { Avatar, LevelBadge } from "@/components/community/avatar";
 import { NameFlair } from "@/components/community/flair";
 import { TesterBadge } from "@/components/testers/tester-badge";
+import { BlockButton, useBlocked } from "@/components/community/block";
 import { addComment, deleteComment, deletePost, getComments, report, toggleKudo, type ReportReason } from "@/app/actions/community";
 import { fmtDuration, fmtNum, fmtVolume, tagDef, timeAgo } from "@/lib/community-view";
 import type { Author, FeedComment, FeedPost } from "@/lib/community";
@@ -41,6 +42,7 @@ function Comment({ c, onDeleted }: { c: FeedComment; onDeleted: (id: string) => 
   const [pending, start] = useTransition();
   const temp = c.id.startsWith("tmp-");
   const href = profileHref(c.author);
+  if (useBlocked(c.author.id)) return null;
   return (
     <li className="group">
       <div className="flex items-start gap-2">
@@ -65,6 +67,7 @@ function Comment({ c, onDeleted }: { c: FeedComment; onDeleted: (id: string) => 
           {c.mine
             ? <button type="button" onClick={() => setMenu("confirm")} className="chip pressable h-11 px-4 bg-white border border-line text-bad"><Trash weight="duotone" className="size-4" />Borrar comentario</button>
             : <button type="button" onClick={() => setMenu("report")} className="chip pressable h-11 px-4 bg-white border border-line text-ink"><Flag weight="duotone" className="size-4" />Reportar comentario</button>}
+          {!c.mine && <BlockButton userId={c.author.id} name={c.author.name} />}
         </div>
       )}
       {menu === "confirm" && (
@@ -78,7 +81,7 @@ function Comment({ c, onDeleted }: { c: FeedComment; onDeleted: (id: string) => 
         </div>
       )}
       {menu === "report" && <div className="mt-1 ml-10"><ReportChips label="Motivo del reporte del comentario" onCancel={() => setMenu("closed")} onPick={(k) => { setMenu("closed"); setState("reported"); start(async () => { const r = await report("comment", c.id, k).catch(() => ({ ok: false, error: "Sin conexión." })); if (!r.ok) { setState("error"); setMsg(r.error ?? "No pudimos enviar el reporte."); } }); }} /></div>}
-      {state === "reported" && <p className="mt-1 ml-10 text-xs font-semibold text-peel" role="status">Gracias, lo revisaremos.</p>}
+      {state === "reported" && <div className="mt-1 ml-10 flex flex-wrap items-center gap-x-3 gap-y-2"><p className="text-xs font-semibold text-peel" role="status">Gracias, lo revisaremos.</p><BlockButton userId={c.author.id} name={c.author.name} /></div>}
       {state === "error" && msg && <p className="mt-1 ml-10 text-xs font-semibold text-bad" role="alert">{msg}</p>}
     </li>
   );
@@ -158,7 +161,8 @@ export function PostCard({ p, me, onDeleted }: { p: FeedPost; me: string; onDele
   const [, startKudo] = useTransition();
   const input = useRef<HTMLInputElement>(null);
   const cid = useId();
-  if (gone) return null;
+  const blocked = useBlocked(p.author.id);
+  if (gone || blocked) return null;
   const d = p.data;
   const href = profileHref(p.author);
   const tag = p.kind === "text" ? tagDef(d.tag) : null;
@@ -225,7 +229,7 @@ export function PostCard({ p, me, onDeleted }: { p: FeedPost; me: string; onDele
         {p.mine ? (
           <button onClick={() => setConfirmDel((o) => !o)} aria-expanded={confirmDel} className="tap pressable grid place-items-center size-11 rounded-full text-faint hover:bg-cream hover:text-ink" aria-label="Borrar publicación"><Trash weight="duotone" className="size-4" /></button>
         ) : (
-          <button disabled={reported} onClick={() => setOpenReport((o) => !o)} aria-expanded={openReport} aria-controls={`report-${p.id}`} className="tap pressable grid place-items-center size-11 rounded-full text-faint hover:bg-cream hover:text-ink disabled:text-peel" aria-label={reported ? "Reportado" : "Reportar publicación"}><Flag weight="duotone" className="size-4" /></button>
+          <button disabled={reported} onClick={() => setOpenReport((o) => !o)} aria-expanded={openReport} aria-controls={`report-${p.id}`} className="tap pressable grid place-items-center size-11 rounded-full text-faint hover:bg-cream hover:text-ink disabled:text-peel" aria-label={reported ? "Reportado" : "Reportar o bloquear"}><Flag weight="duotone" className="size-4" /></button>
         )}
       </header>
 
@@ -237,11 +241,12 @@ export function PostCard({ p, me, onDeleted }: { p: FeedPost; me: string; onDele
         </div>
       )}
       {openReport && !reported && (
-        <div id={`report-${p.id}`} className="mx-4 mt-2">
+        <div id={`report-${p.id}`} className="mx-4 mt-2 space-y-2">
           <ReportChips label="Motivo del reporte" onCancel={() => setOpenReport(false)} onPick={(k) => { setReported(true); setOpenReport(false); start(async () => { const r = await report("post", p.id, k).catch(() => ({ ok: false, error: "Sin conexión." })); if (!r.ok) { setReported(false); setErr(r.error ?? "No pudimos enviar el reporte."); } }); }} />
+          <BlockButton userId={p.author.id} name={p.author.name} />
         </div>
       )}
-      {reported && <p className="mx-4 mt-2 text-xs font-semibold text-peel" role="status">Gracias, lo revisaremos.</p>}
+      {reported && <div className="mx-4 mt-2 flex flex-wrap items-center gap-x-3 gap-y-2"><p className="text-xs font-semibold text-peel" role="status">Gracias, lo revisaremos.</p><BlockButton userId={p.author.id} name={p.author.name} /></div>}
 
       <div className="px-4 pt-3">
         {tag && TagIcon && <p className={`mb-2 inline-flex items-center gap-1.5 rounded-full px-2.5 h-7 text-xs font-bold ${TAG_SKIN[tag.id]}`}><TagIcon weight="duotone" className="size-4" />{tag.label}</p>}

@@ -170,6 +170,24 @@ export async function setFollow(userId: string, on: boolean): Promise<Res> {
   return { ok: true };
 }
 
+/**
+ * Bloquear o desbloquear a una persona (0089). La base corta los seguimientos y la oculta en las dos direcciones.
+ * No pide plan vigente: protegerse no depende de pagar. No revalida la ruta para que la pantalla pueda mostrar la
+ * confirmación; quien llama refresca cuando toca.
+ */
+export async function setBlock(userId: string, on: boolean): Promise<Res> {
+  const v = await getViewer();
+  if (!v) return { ok: false, error: "Tu sesión expiró. Vuelve a entrar." };
+  if (typeof on !== "boolean" || userId === v.id) return { ok: false, error: "No pudimos hacer el cambio." };
+  { const lim = v.demo ? null : await limitError("comunidad:bloquear", v.id); if (lim) return { ok: false, error: lim }; }
+  if (v.demo) return { ok: true };
+  if (!isUuid(userId)) return { ok: false, error: "No pudimos hacer el cambio." };
+  const sb = await createClient();
+  const { error } = await sb.rpc(on ? "block_user" : "unblock_user", { p_user: userId });
+  if (error) return { ok: false, error: on ? "No pudimos bloquear a esta persona. Repórtala o escríbenos a hola@bananaburn.app." : "No pudimos desbloquear. Intenta de nuevo." };
+  return { ok: true };
+}
+
 export type ReportReason = "spam" | "acoso" | "contenido_inapropiado" | "desinformacion_salud" | "otro";
 const REASONS: ReportReason[] = ["spam", "acoso", "contenido_inapropiado", "desinformacion_salud", "otro"];
 

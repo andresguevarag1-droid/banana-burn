@@ -41,7 +41,7 @@ export type Badge = { id: string; icon: string; n: string; d: string; got: boole
 
 /** `tester`: fue tester de la beta alguna vez (0029). La medalla solo aparece para quien lo fue: nadie la ve bloqueada. */
 export function badges(s: { workouts: number; streak: number; prs: number; weighIns: number; lostKg: number; tester?: boolean }): Badge[] {
-  const extra: Badge[] = s.tester ? [{ id: "tester", icon: "flask", n: "Tester beta", d: "Ayudó a probar Banana Burn en la beta", got: true }] : [];
+  const extra: Badge[] = s.tester ? [{ id: "tester", icon: "flask", n: "Tester", d: "Ayudó a probar Banana Burn", got: true }] : [];
   return [
     ...extra,
     { id: "first", icon: "medal", n: "Primer entreno", d: "Completa tu primera sesión", got: s.workouts >= 1 },

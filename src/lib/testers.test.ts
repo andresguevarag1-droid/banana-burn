@@ -93,10 +93,10 @@ describe("demo y medalla", () => {
     expect(testerState(demoTesterRows("fin", NOW), NOW).phase).toBe("terminado");
     expect(demoTesterRows(null, NOW)).toEqual([]);
   });
-  it("medalla Tester beta solo para quien lo fue", () => {
+  it("medalla Tester solo para quien lo fue", () => {
     const base = { workouts: 3, streak: 2, prs: 1, weighIns: 2, lostKg: 1 };
     expect(badges(base).some((b) => b.id === "tester")).toBe(false);
-    expect(badges({ ...base, tester: true }).find((b) => b.id === "tester")).toMatchObject({ got: true, n: "Tester beta" });
+    expect(badges({ ...base, tester: true }).find((b) => b.id === "tester")).toMatchObject({ got: true, n: "Tester" });
   });
 });
 
