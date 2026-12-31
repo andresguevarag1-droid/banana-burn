@@ -1,6 +1,10 @@
 # App nativa con Capacitor: plan, hallazgos y riesgos
 
-Rama: `feature/app-nativa` (sale de `main` en `dc0c3d2`). Nada de esto llega a `main` sin tu aprobación.
+> **Al día (31 dic 2026).** Las fases 1 y 2 ya están en `main`. Los cobros web nuevos van por **Stripe**; ONVO y Tilopay
+> solo quedan para tarjetas de antes del 16 de diciembre. Lo que sigue de este documento describe cómo estaba el código
+> al empezar la app: donde dice ONVO, Tilopay o la rama `feature/app-nativa`, vale esta nota. El estado del
+> iPhone está en [`ios/PROGRESO.md`](ios/PROGRESO.md).
+
 Lo que solo tú puedes hacer está en [`pendientes-andres.md`](pendientes-andres.md).
 
 ## 1. Lo que encontré en el repo
