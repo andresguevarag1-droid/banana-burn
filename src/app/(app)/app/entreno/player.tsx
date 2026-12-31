@@ -11,6 +11,8 @@ import { learn } from "@/components/primeros-pasos/learn-store";
 import { FULL_BONUS, SET_XP, levelCrossed, workoutXp } from "@/lib/gamify";
 import type { Technique } from "@/lib/engine/technique";
 import { ExerciseMotion } from "@/components/exercise-motion";
+import { keepSheets } from "@/components/workout/keep-sheets";
+import { sheetFor } from "@/lib/exercise-frames";
 import { RichTip } from "@/components/rich-tip";
 import { Sheet as BottomSheet, SheetTitle } from "@/components/sheet";
 import { Toast } from "@/components/toast";
@@ -200,6 +202,15 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
   const noXp = doneToday;
 
   useWakeLock(phase === "play" && !gate);
+
+  // Lo que hará falta sin señal se trae al empezar: los dibujos de los ejercicios que siguen y sus ritmos.
+  const sheetKey = exercises.map((e) => (e.tech?.anim && sheetFor(e.tech.anim)?.url) || "").filter(Boolean).join("|");
+  useEffect(() => {
+    if (!online || !sheetKey) return;
+    let alive = true;
+    const t = setTimeout(() => { import("@/lib/motion").catch(() => {}); void keepSheets(sheetKey.split("|"), () => alive); }, 2000);
+    return () => { alive = false; clearTimeout(t); };
+  }, [sheetKey, online]);
 
   // Restaurar sesión en curso (acepta el formato anterior)
   useEffect(() => {
