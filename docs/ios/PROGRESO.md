@@ -61,13 +61,38 @@ Aprobadas por Andrés el 31 de diciembre de 2026. No incluyen unir PRs, publicar
 
 | | Decisión |
 | --- | --- |
-| D1 | 7 días gratis y luego el precio normal |
+| D1 | Igual que la web (cambio de Andrés del 31 de diciembre): 7 días gratis, primer mes al 50 % y luego el precio normal. Ver abajo |
 | D2 | Mismos precios que la web (`src/lib/plans.ts`) |
 | D3 | Sin Modo deporte ni retos de pago en la primera versión |
 | D4 | CR, MX, CO, GT, PA, RD y EE. UU. |
 | D5 | Nutrición y foto incluidas en los 7 días, con cualquier plan |
 | D6 | Publica Atlas Solutions CR LLC, igual que en el D-U-N-S |
 | D7 | La app no se usa sin cuenta |
+
+### D1: la oferta de la web dentro de la app
+
+| | 7 días | Primer mes | Después |
+| --- | --- | --- | --- |
+| Entreno mensual | gratis | $4.99 | $9.99 al mes |
+| Entreno + Nutrición mensual | gratis | $7.49 | $14.99 al mes |
+| Anuales | gratis | sin 50 %, igual que en la web | $59.99 y $89.99 al año |
+
+Los montos salen de `promoPrice` (`src/lib/trial.ts`) y `src/lib/plans.ts`; la app muestra siempre los que devuelve Apple.
+
+Apple da una sola oferta de introducción por persona y grupo, así que se usan dos piezas:
+1. Oferta de introducción: prueba gratis de 1 semana en los cuatro productos.
+2. Código de oferta para suscriptores nuevos: 1 mes al 50 %, solo en los mensuales, con la opción de sumarse a la oferta de
+   introducción en **Sí**. Según la ayuda de App Store Connect ("Set up subscription offer codes"), así se usa primero la
+   introducción y después la del código. Con **No** se perderían los 7 días.
+
+En la pantalla de planes, el botón del mensual abre el canje de Apple con el código ya puesto; nadie tiene que escribirlo.
+Una compra mensual sin código daría 7 días y luego el precio completo: no debe existir ese camino para quien tiene derecho
+al 50 % (nunca pagó un plan). El servidor decide a quién se le muestra.
+
+Sin comprobar hasta tener la cuenta de Apple: que existan los precios $4.99 y $7.49, el límite de usos y el vencimiento del
+código, y la secuencia completa en sandbox. No se envía a revisión sin ver los tres cobros en sandbox.
+
+Diferencia conocida: Apple no sabe quién ya usó la prueba en la web y podría darle otra vez los 7 días.
 
 Tomadas al trabajar:
 - Sin pagos web también en Android: Google Play tiene una regla parecida y es el mismo código.
@@ -85,4 +110,4 @@ Tomadas al trabajar:
 
 ## Próximo paso
 
-Sin conexión y sesión vencida. Después la cuenta (B9, B10) y las compras (B1, B11).
+Unir una compra de la web con una cuenta de "Ocultar mi correo". Después, las compras (B1, B11) con la oferta D1.
