@@ -94,3 +94,16 @@ export function pendingReason(s: { status?: string | null; created_at?: string |
   const age = s.created_at ? now.getTime() - Date.parse(s.created_at) : Infinity;
   return age < 2 * 3600_000 ? "Pago en curso" : "Sin respuesta del procesador: no volvió del pago (cerró la página o no terminó la verificación del banco)";
 }
+
+/**
+ * Qué dato frenó el formulario de Stripe, según el código de elements.submit(). Lo que no es una validación (type distinto de
+ * validation_error) es "config": la tarjeta de la persona no tuvo la culpa.
+ */
+export function cardField(e: { type?: string; code?: string } | null | undefined): "numero" | "vencimiento" | "codigo" | "postal" | "otro" | "config" {
+  const c = (e?.code ?? "").toLowerCase();
+  if (/number/.test(c)) return "numero";
+  if (/expiry|exp_/.test(c)) return "vencimiento";
+  if (/cvc|cvv/.test(c)) return "codigo";
+  if (/zip|postal/.test(c)) return "postal";
+  return e?.type && e.type !== "validation_error" ? "config" : "otro";
+}

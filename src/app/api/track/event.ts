@@ -38,6 +38,11 @@ export const FUNNEL_EVENTS = [
   // (reason "error") o si a los 10 s seguía sin aparecer (reason "slow"). Separa "no lo tocó" de "no le apareció".
   "card_form_ready",
   "card_form_fail",
+  // 31 dic 2026: dónde se detiene guardar la tarjeta. card_stage: "servidor" (nuestro servidor creó el intento en Stripe) y "banco"
+  // (Stripe aceptó la tarjeta). card_express: Apple Pay, Google Pay o Link "visto" o "tocado". card_step_error lleva además `campo`:
+  // qué dato faltó o no servía (CARD_FIELDS), nunca su valor.
+  "card_stage",
+  "card_express",
   // 20 dic 2026: "Tu primer minuto con Coach Banana" antes de la tarjeta: lo vio, lo empezó, lo terminó o lo saltó.
   "first_minute",
   "card_step_error",
@@ -114,6 +119,9 @@ export type SignupErrorReason = (typeof SIGNUP_ERRORS)[number];
 /** Dónde se pide la tarjeta (#280). "dia6" es el correo del día 6: se cuenta al llegar a Mi plan desde su enlace. */
 export const CARD_ASK_WHERE = ["bienvenida", "hoy-banner", "primer-entreno", "primera-serie", "salida", "mi-plan", "muro", "dia6"] as const;
 export type CardAskWhere = (typeof CARD_ASK_WHERE)[number];
+/** Qué dato de la tarjeta frenó el formulario. "config": no fue un dato, falló la configuración del formulario. */
+export const CARD_FIELDS = ["numero", "vencimiento", "codigo", "postal", "otro", "config"] as const;
+export type CardField = (typeof CARD_FIELDS)[number];
 /** Correos cuyo enlace lleva ?e= para email_click. */
 export const EMAIL_CLICK_KINDS = ["tarjeta_rescate_1", "tarjeta_rescate_2", "campana_50_actuales", "pregunta_sin_pagar"] as const;
 export type EmailClickKind = (typeof EMAIL_CLICK_KINDS)[number];
@@ -127,7 +135,7 @@ export const QUIZ_MICRO_IDS = ["edad", "meta", "identA", "nombre", "sexo", "naci
  * Eventos del registro con forma fija: solo `path` y su único dato permitido. Lo demás se descarta, y si el dato no es uno
  * de los valores conocidos el evento entero se rechaza (así nunca entra texto libre, como un correo).
  */
-type Rule = { key?: string; ok?: (v: unknown) => boolean; /** Un segundo dato obligatorio. */ also?: { key: string; ok: (v: unknown) => boolean } };
+type Rule = { key?: string; ok?: (v: unknown) => boolean; /** Un segundo dato obligatorio. */ also?: { key: string; ok: (v: unknown) => boolean }; /** Un dato opcional: si no es válido, se quita. */ opt?: { key: string; ok: (v: unknown) => boolean } };
 const isWhere = (v: unknown) => (CARD_ASK_WHERE as readonly unknown[]).includes(v);
 const STRICT: Partial<Record<string, Rule>> = {
   signup_view: { key: "inapp", ok: (v) => typeof v === "boolean" },
@@ -142,7 +150,9 @@ const STRICT: Partial<Record<string, Rule>> = {
   card_submit: { key: "where", ok: isWhere },
   card_form_ready: { key: "where", ok: isWhere, also: { key: "secs", ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 300 } },
   card_form_fail: { key: "where", ok: isWhere, also: { key: "reason", ok: (v) => v === "error" || v === "slow" } },
-  card_step_error: { key: "where", ok: isWhere, also: { key: "reason", ok: (v) => (FAIL_KINDS as readonly unknown[]).includes(v) } },
+  card_step_error: { key: "where", ok: isWhere, also: { key: "reason", ok: (v) => (FAIL_KINDS as readonly unknown[]).includes(v) }, opt: { key: "campo", ok: (v) => (CARD_FIELDS as readonly unknown[]).includes(v) } },
+  card_stage: { key: "where", ok: isWhere, also: { key: "paso", ok: (v) => v === "servidor" || v === "banco" } },
+  card_express: { key: "where", ok: isWhere, also: { key: "paso", ok: (v) => v === "visto" || v === "tocado" } },
   card_tilopay_hint: { key: "where", ok: isWhere },
   card_browser_ask: { key: "where", ok: isWhere },
   card_browser_open: { key: "where", ok: isWhere },
@@ -180,6 +190,7 @@ export function cleanEvent(raw: unknown): CleanEvent | null {
     if (typeof p.path === "string" && !PII.test(p.path)) out.path = p.path.slice(0, 120);
     if (strict.key) out[strict.key] = p[strict.key] as string | number;
     if (strict.also) out[strict.also.key] = p[strict.also.key] as string | number;
+    if (strict.opt && strict.opt.ok(p[strict.opt.key])) out[strict.opt.key] = p[strict.opt.key] as string;
     return { name: name as FunnelEvent, props: out };
   }
   if (props && typeof props === "object" && !Array.isArray(props)) {

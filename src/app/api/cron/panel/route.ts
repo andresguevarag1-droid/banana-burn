@@ -3,6 +3,7 @@ import { bearerOk } from "@/lib/security";
 import { errCode, logError } from "@/lib/log";
 import { adminClient } from "@/lib/supabase/admin";
 import { loadPanelResumen } from "@/lib/panel-resumen-server";
+import { revisarPasarela } from "@/lib/pasarela";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,8 @@ export async function GET(req: Request) {
   if (!db) return NextResponse.json({ ok: true, skipped: "sin base" });
   try {
     const now = new Date();
-    console.info(JSON.stringify({ kind: "panel", at: now.toISOString(), ...(await loadPanelResumen(db, now)) }));
+    const [resumen, pasarela] = await Promise.all([loadPanelResumen(db, now), revisarPasarela(now)]);
+    console.info(JSON.stringify({ kind: "panel", at: now.toISOString(), ...resumen, pasarela }));
     return NextResponse.json({ ok: true });
   } catch (e) {
     logError("cron:panel", "resumen_failed", { kind: errCode(e) });

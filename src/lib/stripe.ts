@@ -208,6 +208,26 @@ export function setupCardOf(si: StripeSetupIntent): SavedStripeCard | null {
   return cardOf({ id: si.id, status: si.status, amount: 0, currency: "usd", payment_method: si.payment_method ?? null });
 }
 
+// ───────────────────────── Revisión de la pasarela (pasarela.ts) ─────────────────────────
+
+/** Intentos desde `since` (segundos): cuántos, cuántos pasaron y el código de los que fallaron. Sin contar nuestras pruebas. */
+export async function countStripeIntents(kind: "setup_intents" | "payment_intents", since: number, opts?: { fetcher?: FetchLike; env?: NodeJS.ProcessEnv }) {
+  type Row = { status: string; metadata?: Record<string, string>; last_setup_error?: { code?: string | null; decline_code?: string | null } | null; last_payment_error?: { code?: string | null; decline_code?: string | null } | null };
+  const r = await call<{ data?: Row[] }>("GET", `/v1/${kind}?limit=100&created[gte]=${since}`, null, opts);
+  const rows = (r.data ?? []).filter((x) => x.metadata?.kind !== "revision");
+  return {
+    total: rows.length, ok: rows.filter((x) => x.status === "succeeded").length,
+    errors: rows.flatMap((x) => { const e = x.last_setup_error ?? x.last_payment_error; return x.status !== "succeeded" && e ? [e.decline_code ?? e.code ?? "otro"] : []; }),
+  };
+}
+
+/** Crea un intento de guardar tarjeta sin cliente ni tarjeta y lo cancela: prueba la llave y el permiso, sin cobrar nada. */
+export async function probeSetupIntent(opts?: { fetcher?: FetchLike; env?: NodeJS.ProcessEnv }): Promise<boolean> {
+  const si = await call<StripeSetupIntent>("POST", "/v1/setup_intents", { usage: "off_session", "automatic_payment_methods[enabled]": true, description: "Banana Burn: revisión automática", metadata: { kind: "revision" } }, opts);
+  await call("POST", `/v1/setup_intents/${encodeURIComponent(si.id)}/cancel`, {}, opts).catch(() => null);
+  return Boolean(si.client_secret);
+}
+
 export function refundPaymentIntent(paymentIntentId: string, reason: string, opts?: { fetcher?: FetchLike; env?: NodeJS.ProcessEnv }) {
   return call<{ id: string; status: string }>("POST", "/v1/refunds", { payment_intent: paymentIntentId, metadata: { reason } }, { idempotencyKey: `refund-${paymentIntentId}`, ...opts });
 }

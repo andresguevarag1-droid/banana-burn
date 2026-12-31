@@ -4,6 +4,19 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export const normEmail = (e: unknown) => (typeof e === "string" ? e.trim().toLowerCase() : "");
 
+/**
+ * Qué le falta al correo, en palabras. El navegador de Instagram no siempre muestra su propio aviso: alguien tocó 4 veces
+ * "Guardar y continuar" antes de que se enviara (30 dic 2026).
+ */
+export function emailError(email: unknown): string | null {
+  const mail = normEmail(email);
+  if (!mail) return "Escribe tu correo.";
+  if (!mail.includes("@")) return "A tu correo le falta la @. Por ejemplo: tucorreo@gmail.com";
+  if (/\.(con|cmo|comm|vom)$/.test(mail)) return "Revisa el final de tu correo: ¿quisiste escribir .com?";
+  if (mail.length > 254 || !EMAIL.test(mail)) return "Revisa que tu correo esté bien escrito.";
+  return null;
+}
+
 /** Error en español o null si el correo y la contraseña sirven para crear una cuenta. */
 export function signupError(email: unknown, password: unknown): string | null {
   const mail = normEmail(email);
@@ -40,7 +53,7 @@ export function requireEmailConfirm(env: Record<string, string | undefined> = pr
 export function signupReason(message: unknown): SignupErrorReason {
   const m = typeof message === "string" ? message : "";
   if (/already registered|already been registered|already exists|ya existe una cuenta/i.test(m)) return "email_taken";
-  if (/correo esté bien|invalid.*email|email.*invalid/i.test(m)) return "invalid_email";
+  if (/correo esté bien|escribe tu correo|falta la @|final de tu correo|invalid.*email|email.*invalid/i.test(m)) return "invalid_email";
   if (/password|contraseña es muy débil|caracteres/i.test(m)) return "weak_password";
   if (/rate limit|security purposes|demasiados intentos|ya te enviamos/i.test(m)) return "rate_limit";
   if (/failed to fetch|network|load failed|no pudimos conectar/i.test(m)) return "network";

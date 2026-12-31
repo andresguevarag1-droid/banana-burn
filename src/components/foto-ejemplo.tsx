@@ -31,6 +31,21 @@ export function FotoEjemploCorta({ t = same, note }: { t?: T; note?: string }) {
   );
 }
 
+/** Primera pantalla de /empezar para quien viene del anuncio de la comida: el plato con sus calorías encima, sin nada que tocar. */
+export function PlatoAnuncio({ t = same }: { t?: T }) {
+  const m = ejemploTotal(0);
+  return (
+    <div data-plato-anuncio className="relative h-40 overflow-hidden rounded-3xl bg-cream">
+      <Image src={EJEMPLO_FOTO} alt={t("Plato con gallo pinto, huevo frito, plátano maduro, natilla y ensalada")} fill sizes="(min-width: 640px) 448px, 100vw" priority className="object-cover object-[50%_60%]" />
+      <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-xs font-bold text-banana"><Camera weight="fill" aria-hidden className="size-4" />{t("Ejemplo real de la app")}</span>
+      <p className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-3 rounded-2xl bg-paper px-3 py-2 text-ink">
+        <span className="text-2xl font-extrabold leading-none tracking-tight tabular-nums">{m.kcal} <span className="text-sm">kcal</span></span>
+        <span className="text-xs font-bold text-muted tabular-nums">{t("{n} g proteína", { n: m.protein })}</span>
+      </p>
+    </div>
+  );
+}
+
 /** Versión completa: se toca la respuesta del aceite y el total cambia. `where` va en la analítica. */
 export function FotoEjemplo({ t = same, where, priority = false }: { t?: T; where: string; priority?: boolean }) {
   const id = useId();
