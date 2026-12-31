@@ -46,6 +46,7 @@ export const RULES = {
   "comida:foto": { windows: [{ sec: MIN, max: 3 }, { sec: DAY, max: FOTO_PER_DAY }], db: true, msg: FOTO_LIMIT },
   // ── Cuenta
   "cuenta:apple": { windows: [{ sec: HOUR, max: 20 }], db: true, msg: "Demasiados intentos seguidos. Espera un momento." },
+  "cuenta:unir": { windows: [{ sec: HOUR, max: 20 }], db: true, msg: "Demasiados intentos seguidos. Espera un momento." },
   "cuenta:permiso": { windows: [{ sec: MIN, max: 12 }, { sec: HOUR, max: 60 }], db: true, msg: "Demasiados cambios seguidos. Espera un momento." },
   "cuenta:exportar": { windows: [{ sec: HOUR, max: 6 }, { sec: DAY, max: 20 }], db: true, msg: "Ya descargaste tus datos varias veces. Intenta en una hora." },
   "cuenta:borrar": { windows: [{ sec: HOUR, max: 5 }], db: true, msg: "Demasiados intentos. Espera una hora e intenta de nuevo." },

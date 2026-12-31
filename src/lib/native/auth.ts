@@ -46,19 +46,52 @@ async function keepAppleCode(r: AppleCode) {
   await fetch("/api/cuenta/apple", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }), signal: AbortSignal.timeout(4_000) }).catch(() => {});
 }
 
+/** Abre la hoja del sistema y devuelve el id token con su nonce. */
+async function askToken(provider: SocialProvider) {
+  const { SocialLogin } = await plugin();
+  const { raw, hashed } = await nonces();
+  const res =
+    provider === "google"
+      ? await SocialLogin.login({ provider: "google", options: { scopes: ["email", "profile"], nonce: hashed } })
+      : await SocialLogin.login({ provider: "apple", options: { scopes: ["email", "name"], nonce: hashed } });
+  return { token: (res.result as { idToken?: string | null }).idToken, nonce: raw, result: res.result };
+}
+
 export async function signInNative(provider: SocialProvider): Promise<SocialResult> {
   try {
-    const { SocialLogin } = await plugin();
-    const { raw, hashed } = await nonces();
-    const res =
-      provider === "google"
-        ? await SocialLogin.login({ provider: "google", options: { scopes: ["email", "profile"], nonce: hashed } })
-        : await SocialLogin.login({ provider: "apple", options: { scopes: ["email", "name"], nonce: hashed } });
-    const idToken = (res.result as { idToken?: string | null }).idToken;
-    if (!idToken) return { ok: false, canceled: false };
-    const { error } = await createClient().auth.signInWithIdToken({ provider, token: idToken, nonce: raw });
+    const { token, nonce, result } = await askToken(provider);
+    if (!token) return { ok: false, canceled: false };
+    const { error } = await createClient().auth.signInWithIdToken({ provider, token, nonce });
     if (error) return { ok: false, canceled: false };
-    if (provider === "apple") await keepAppleCode(res.result as AppleCode);
+    if (provider === "apple") await keepAppleCode(result as AppleCode);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, canceled: isCancel(e) };
+  }
+}
+
+const subOf = (idToken: string): string | null => {
+  try { return (JSON.parse(atob(idToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))) as { sub?: string }).sub ?? null; } catch { return null; }
+};
+
+/**
+ * Conecta Apple a la cuenta con la sesión abierta (/entrar/unir). Primero intenta conectar: solo si Supabase dice que ese Apple
+ * ya es de otra cuenta, el servidor borra la cuenta nueva (si es suya y está vacía) y se conecta. Así, con "Manual linking"
+ * apagado en Supabase no se borra nada.
+ */
+export async function linkApple(): Promise<SocialResult> {
+  try {
+    const { token, nonce, result } = await askToken("apple");
+    if (!token) return { ok: false, canceled: false };
+    const link = () => createClient().auth.linkIdentity({ provider: "apple", token, nonce });
+    let { error } = await link();
+    if (error?.code === "identity_already_exists") {
+      const r = await fetch("/api/cuenta/unir", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paso: "terminar", sub: subOf(token) }) });
+      if (!r.ok) return { ok: false, canceled: false };
+      ({ error } = await link());
+    }
+    if (error) return { ok: false, canceled: false };
+    await keepAppleCode(result as AppleCode);
     return { ok: true };
   } catch (e) {
     return { ok: false, canceled: isCancel(e) };

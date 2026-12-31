@@ -33,7 +33,7 @@ export function cancelStepFor(s: { provider?: string | null; provider_subscripti
   return (s.provider ?? "onvo") === "onvo" ? "onvo" : "skip";
 }
 
-export async function deleteAccountData(admin: SupabaseClient, userId: string, scope = "cuenta"): Promise<DeleteResult> {
+export async function deleteAccountData(admin: SupabaseClient, userId: string, scope = "cuenta", opts: { /** Unir cuentas (unir-cuenta.ts): su Apple pasa a la otra cuenta, no se revoca. */ keepApple?: boolean } = {}): Promise<DeleteResult> {
   // 1) Suscripciones que todavía pueden cobrar.
   const { data: subs } = await admin.from("subscriptions").select("id,provider,provider_subscription_id,status").eq("user_id", userId).in("status", ["active", "trialing", "past_due", "incomplete"]);
   for (const s of subs ?? []) {
@@ -118,7 +118,7 @@ export async function deleteAccountData(admin: SupabaseClient, userId: string, s
   }
 
   // 3b) "Continuar con Apple": revoca el acceso en Apple (App Store 5.1.1(v)). Si Apple no responde, se sigue.
-  await revokeApple(admin, userId);
+  if (!opts.keepApple) await revokeApple(admin, userId);
 
   // 4) Cuenta y datos en cascada.
   const { error } = await admin.auth.admin.deleteUser(userId);

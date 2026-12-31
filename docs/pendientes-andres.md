@@ -90,7 +90,8 @@ Después revisa que https://www.bananaburn.app/.well-known/assetlinks.json muest
 ### [ ] 8. "Continuar con Apple" y Universal Links (cuando exista la cuenta de Apple, punto 10)
 1. developer.apple.com, Certificates, Identifiers & Profiles, Identifiers: el App ID `app.bananaburn` con
    **Sign in with Apple** y **Associated Domains** activados.
-2. Supabase, Authentication, Providers, Apple: actívalo y en **Client IDs** pon `app.bananaburn`.
+2. Supabase, Authentication, Providers, Apple: actívalo y en **Client IDs** pon `app.bananaburn`. En Authentication,
+   Sign In / Providers, enciende **Allow manual linking** (deja conectar Apple a una cuenta que ya existe).
 3. Vercel (Production): `APPLE_TEAM_ID` = tu Team ID (Membership, 10 caracteres) y `NEXT_PUBLIC_NATIVE_APPLE_AUTH=1`.
    Redeploy. Revisa https://www.bananaburn.app/.well-known/apple-app-site-association.
 4. Apple, Services, Sign in with Apple for Email Communication: registra `bananaburn.app` y `hola@bananaburn.app`, para

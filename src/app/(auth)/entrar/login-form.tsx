@@ -260,7 +260,8 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
       setBusy(false);
       return;
     }
-    await afterSocialSignIn().catch(() => {});
+    const after = await afterSocialSignIn().catch(() => null);
+    if (after?.ask) return location.assign("/entrar/unir?nuevo=1");
     go();
   }
 

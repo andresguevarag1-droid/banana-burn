@@ -94,6 +94,15 @@ código, y la secuencia completa en sandbox. No se envía a revisión sin ver lo
 
 Diferencia conocida: Apple no sabe quién ya usó la prueba en la web y podría darle otra vez los 7 días.
 
+### Cuentas dobles por "Ocultar mi correo"
+
+Quien ya tenía cuenta y entra con Apple con otro correo queda con dos. No se mueve ningún plan ni cobro: en `/entrar/unir`
+entra a su cuenta de siempre con un código y conecta Apple a esa. Para liberar ese Apple se borra la cuenta nueva, solo si
+la persona lo confirma, solo entra con Apple y no tiene una sola fila de dinero (`MONEY_TABLES`, `src/lib/unir-cuenta.ts`).
+Al guardar compras de Apple en una tabla nueva hay que sumarla a esa lista.
+Necesita "Allow manual linking" en Supabase; apagado, igual entra a su cuenta, pero Apple no queda conectado y no se borra
+nada. Sin probar con un Apple real.
+
 Tomadas al trabajar:
 - Sin pagos web también en Android: Google Play tiene una regla parecida y es el mismo código.
 - El píxel y la API de Meta ya estaban apagados dentro de la app. No hay rastreo, así que no se pide el permiso ATT.
@@ -110,4 +119,4 @@ Tomadas al trabajar:
 
 ## Próximo paso
 
-Unir una compra de la web con una cuenta de "Ocultar mi correo". Después, las compras (B1, B11) con la oferta D1.
+Las compras (B1, B11) con la oferta D1.
