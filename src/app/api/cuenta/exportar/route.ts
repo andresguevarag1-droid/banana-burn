@@ -35,6 +35,9 @@ export async function GET() {
     ]);
     out.follows = { sigues: fl1.data ?? [], te_siguen: fl2.data ?? [] };
     out.reports = rp.data ?? [];
+    // Personas que bloqueaste (0089). Quién te bloqueó no se muestra a nadie.
+    const blocks = await sb.rpc("my_blocks");
+    out.personas_bloqueadas = blocks.error ? [] : blocks.data ?? [];
     out.push_subscriptions = push.data ?? [];
     out.native_push_tokens = nativePush.error ? [] : nativePush.data ?? [];
     // Referidos (0025): a quién invitaste (solo nombre de pila, inicial y estado), tus recompensas y lo que guardamos para evitar abusos.

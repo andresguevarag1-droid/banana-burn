@@ -27,9 +27,9 @@ export function TesterCard({ phase, until, daysLeft, used, tz }: TesterCardProps
         <div className="flex items-start gap-3.5">
           <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-ink text-banana"><Flask weight="duotone" className="size-7" aria-hidden /></span>
           <div className="min-w-0">
-            <p className="eyebrow">Tester de la beta</p>
+            <p className="eyebrow">Tester de Banana Burn</p>
             <h2 id="tester-fin" className="mt-0.5 text-lg font-extrabold leading-snug text-ink text-balance">Gracias por ayudarnos a probar Banana Burn</h2>
-            <p className="mt-1 text-sm text-muted text-pretty">Tu mes de tester terminó el {date}. Tus datos, récords y medallas siguen guardados, y tu insignia de Tester beta se queda en tus logros. Para seguir registrando, elige un plan cuando quieras.</p>
+            <p className="mt-1 text-sm text-muted text-pretty">Tu mes de tester terminó el {date}. Tus datos, récords y medallas siguen guardados, y tu insignia de Tester se queda en tus logros. Para seguir registrando, elige un plan cuando quieras.</p>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -45,7 +45,7 @@ export function TesterCard({ phase, until, daysLeft, used, tz }: TesterCardProps
     <section aria-labelledby="tester-t" className="relative overflow-hidden rounded-[1.5rem] bg-ink p-5 text-white">
       <Flask weight="duotone" aria-hidden className="pointer-events-none absolute -right-6 -top-6 size-36 rotate-12 text-banana opacity-[.08] select-none" />
       <div className="relative flex items-center justify-between gap-3">
-        <p className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[.14em] text-banana"><Flask weight="fill" className="size-3.5" aria-hidden />Tester de la beta</p>
+        <p className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[.14em] text-banana"><Flask weight="fill" className="size-3.5" aria-hidden />Tester de Banana Burn</p>
         {!soon && <p className="shrink-0 rounded-full bg-white/10 px-3 py-1 text-sm font-extrabold tabular-nums text-banana">{daysLeft.toLocaleString("es-419")} días</p>}
       </div>
       <h2 id="tester-t" className="relative mt-2 text-xl font-extrabold leading-tight tracking-tight text-balance">
@@ -53,7 +53,7 @@ export function TesterCard({ phase, until, daysLeft, used, tz }: TesterCardProps
       </h2>
       <p className="relative mt-1 text-sm text-[#E9E1C9] text-pretty">
         {soon ? `Tu mes gratis termina el ${date}. Si algo te faltó contarnos, este es buen momento. Después vuelves a las reglas normales y eliges un plan si quieres seguir.`
-          : `Hasta el ${date}, como agradecimiento por probar la beta. Si algo falla o se te ocurre una idea, cuéntanos.`}
+          : `Hasta el ${date}, como agradecimiento por probar Banana Burn. Si algo falla o se te ocurre una idea, cuéntanos.`}
       </p>
       <ProgressBar value={used} min={0.03} className="relative mt-4 h-2" track="bg-white/15" fill="bg-banana" label={`Mes de tester: ${daysLeftLabel(daysLeft)}${daysLeft > 1 ? " restantes" : ""}`} />
       <div className="relative mt-4 flex flex-wrap items-center gap-2">

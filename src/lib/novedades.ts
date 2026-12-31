@@ -181,7 +181,7 @@ export const NOVEDADES: Release[] = [
       },
       {
         title: "Tarjeta guardada y cobro con aviso",
-        benefit: "Puedes guardar tu tarjeta en Mi plan: ese día no se cobra nada, te avisamos 2 días antes del cobro y cancelas cuando quieras. Si creaste tu cuenta durante la beta, tu acceso gratis llega hasta el 7 de noviembre y el primer cobro es el 8 de noviembre.",
+        benefit: "Puedes guardar tu tarjeta en Mi plan: ese día no se cobra nada, te avisamos 2 días antes del cobro y cancelas cuando quieras. Si creaste tu cuenta antes del 1 de noviembre, tu acceso gratis llega hasta el 7 de noviembre y el primer cobro es el 8 de noviembre.",
         icon: "shield", href: "/app/suscripcion", cta: "Ver mi plan",
       },
       {
@@ -218,7 +218,7 @@ export const NOVEDADES: Release[] = [
         icon: "shield", href: "/app/perfil/verificar", cta: "Verificar mi perfil",
       },
       {
-        title: "Testers de la beta",
+        title: "Testers de Banana Burn",
         benefit: "Si el equipo te invita como tester, tienes un mes de Entreno + Nutrición sin cobros y un botón Reportar algo en Hoy para contarnos qué mejorar. Si ya tenías un cobro programado, espera al final de ese mes.",
         icon: "flask", href: "/app",
       },

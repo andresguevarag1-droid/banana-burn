@@ -2580,6 +2580,54 @@ select bbtest.ok('0088: B no ve el permiso de A', (select count(*) = 0 from publ
 reset role;
 select bbtest.ok('0088: anónimo no puede', not has_table_privilege('anon', 'public.ai_consents', 'select') and not has_function_privilege('anon', 'public.set_ai_consent(text, boolean)', 'execute'));
 
+-- 0089: bloquear personas. B y D publican en público; A sigue a B y D comenta en la publicación de B.
+reset role;
+create table bbtest.follows89 as select * from public.follows;
+create table bbtest.antes89 as select id, username, visibility, share_workouts, suspended_at from public.profiles where id in (bbtest.u('A'), bbtest.u('B'), bbtest.u('D'));
+grant select on bbtest.antes89 to authenticated;
+delete from public.follows where follower in (bbtest.u('A'), bbtest.u('B'), bbtest.u('D')) and followee in (bbtest.u('A'), bbtest.u('B'), bbtest.u('D'));
+update public.profiles set visibility = 'publico', share_workouts = true, suspended_at = null where id in (bbtest.u('A'), bbtest.u('B'), bbtest.u('D'));
+insert into public.follows (follower, followee) values (bbtest.u('A'), bbtest.u('B')), (bbtest.u('B'), bbtest.u('A'));
+insert into public.posts (user_id, kind, body, visibility) values (bbtest.u('B'), 'text', 'bloqueo: de B', 'publico'), (bbtest.u('A'), 'text', 'bloqueo: de A', 'publico'), (bbtest.u('D'), 'text', 'bloqueo: de D', 'publico');
+insert into public.comments (post_id, user_id, body) select id, bbtest.u('B'), 'comentario de B' from public.posts where body = 'bloqueo: de D';
+set role authenticated; select bbtest.login('A');
+select bbtest.ok('0089: antes del bloqueo A ve a B', (select count(*) = 1 from public.posts where body = 'bloqueo: de B') and (select count(*) = 1 from public.comments where body = 'comentario de B') and exists (select 1 from public.public_profiles where id = bbtest.u('B')));
+select public.block_user(bbtest.u('B')); select public.block_user(bbtest.u('B'));
+select bbtest.ok('0089: bloquear dos veces deja una fila', (select count(*) = 1 from public.user_blocks));
+select bbtest.ok('0089: A ya no ve la publicación de B', (select count(*) = 0 from public.posts where body = 'bloqueo: de B'));
+select bbtest.ok('0089: A ya no ve el comentario de B en lo de D', (select count(*) = 0 from public.comments where body = 'comentario de B'));
+select bbtest.ok('0089: A sigue viendo a D', (select count(*) = 1 from public.posts where body = 'bloqueo: de D'));
+select bbtest.ok('0089: A no ve el perfil de B', not exists (select 1 from public.public_profiles where id = bbtest.u('B')) and not exists (select 1 from public.community_profile((select username from bbtest.antes89 where id = bbtest.u('B')))) and not exists (select 1 from public.community_profile_stats(bbtest.u('B'))));
+select bbtest.ok('0089: B no sale en rankings ni Descubrir de A', not exists (select 1 from public.community_board('global') where user_id = bbtest.u('B')) and not exists (select 1 from public.community_people('todos') where id = bbtest.u('B')) and not exists (select 1 from public.weekly_leaderboard() where user_id = bbtest.u('B')));
+select bbtest.ok('0089: A sigue saliendo en su ranking', exists (select 1 from public.community_board('global') where user_id = auth.uid()));
+select bbtest.ok('0089: se cortan los seguimientos', (select count(*) = 0 from public.follows where followee = bbtest.u('B') or follower = bbtest.u('B')));
+select bbtest.ok('0089: A ve a B en su lista', (select count(*) = 1 from public.my_blocks() where user_id = bbtest.u('B')));
+select bbtest.fails('0089: A no puede seguir a B', $q$insert into public.follows (follower, followee) values (auth.uid(), bbtest.u('B'))$q$, '42501');
+select bbtest.fails('0089: no se escribe directo', $q$insert into public.user_blocks (blocker, blocked) values (auth.uid(), bbtest.u('D'))$q$, '42501');
+select bbtest.fails('0089: no puedes bloquearte', $q$select public.block_user(auth.uid())$q$, '22023');
+select bbtest.login('B');
+select bbtest.ok('0089: B tampoco ve a A ni sabe que lo bloqueó', (select count(*) = 0 from public.posts where body = 'bloqueo: de A') and not exists (select 1 from public.public_profiles where id = bbtest.u('A')) and (select count(*) = 0 from public.user_blocks) and (select count(*) = 0 from public.my_blocks()));
+select bbtest.fails('0089: B no puede seguir a A', $q$insert into public.follows (follower, followee) values (auth.uid(), bbtest.u('A'))$q$, '42501');
+reset role;
+create table bbtest.post89 as select id from public.posts where body = 'bloqueo: de A';
+grant select on bbtest.post89 to authenticated;
+set role authenticated; select bbtest.login('B');
+select bbtest.fails('0089: B no comenta lo de A', $q$insert into public.comments (post_id, user_id, body) select id, auth.uid(), 'hola' from bbtest.post89$q$, '42501');
+select bbtest.fails('0089: B no da bananas a A', $q$insert into public.kudos (post_id, user_id) select id, auth.uid() from bbtest.post89$q$, '42501');
+select public.unblock_user(bbtest.u('A'));
+select bbtest.ok('0089: B no puede quitarse el bloqueo de A', not exists (select 1 from public.public_profiles where id = bbtest.u('A')));
+select bbtest.login('D');
+select bbtest.ok('0089: D sigue viendo a los dos', (select count(*) = 2 from public.posts where body in ('bloqueo: de A', 'bloqueo: de B')) and (select count(*) = 1 from public.comments where body = 'comentario de B'));
+select bbtest.login('A');
+select public.unblock_user(bbtest.u('B'));
+select bbtest.ok('0089: al desbloquear A vuelve a ver a B, sin seguirlo', (select count(*) = 1 from public.posts where body = 'bloqueo: de B') and (select count(*) = 0 from public.follows where followee = bbtest.u('B')));
+reset role;
+select bbtest.ok('0089: anónimo no puede', not has_table_privilege('anon', 'public.user_blocks', 'select') and not has_function_privilege('anon', 'public.block_user(uuid)', 'execute') and not has_table_privilege('anon', 'public.public_profiles', 'select'));
+select bbtest.ok('0089: la vista sigue de solo lectura', not has_table_privilege('authenticated', 'public.public_profiles', 'update') and not has_table_privilege('authenticated', 'public.public_profiles', 'delete'));
+delete from public.posts where body like 'bloqueo: de %';
+update public.profiles p set visibility = a.visibility, share_workouts = a.share_workouts, suspended_at = a.suspended_at from bbtest.antes89 a where a.id = p.id;
+insert into public.follows select * from bbtest.follows89 on conflict do nothing;
+
 -- ───────────── Resumen ─────────────
 select bbtest.ok('aislamiento: ninguna fila de B quedó modificada por A', (select count(*) = 1 from public.weights where user_id = bbtest.u('B')));
 do $$

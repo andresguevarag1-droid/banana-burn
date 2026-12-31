@@ -102,9 +102,9 @@ describe("insignias junto al nombre (community_flair)", () => {
 
 describe("insignia de tester (0029)", () => {
   it("se muestra y se puede destacar si la ganó", () => {
-    expect(toInsignia({ id: "tester" }, 1)).toMatchObject({ label: "Tester de la beta", icon: "flask", kind: "logro" });
+    expect(toInsignia({ id: "tester" }, 1)).toMatchObject({ label: "Tester", icon: "flask", kind: "logro" });
     expect(canFeature([{ id: "tester", kind: "logro" }], "tester")).toBe(true);
     expect(canFeature([{ id: "nivel", kind: "nivel" }], "tester")).toBe(false);
-    expect(toFlair({ verified: false, tier: 2, total_xp: 100, featured: "tester" }).featured).toMatchObject({ label: "Tester de la beta" });
+    expect(toFlair({ verified: false, tier: 2, total_xp: 100, featured: "tester" }).featured).toMatchObject({ label: "Tester" });
   });
 });

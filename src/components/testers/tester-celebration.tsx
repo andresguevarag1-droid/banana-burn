@@ -49,10 +49,10 @@ function TesterDialog({ until, renewal, demo, onClose }: { until: string; renewa
             <Image src="/brand/mascota-sola.webp" alt="" width={176} height={176} priority className="relative -mb-2 size-40 object-contain drop-shadow-lg" />
           </div>
           <div className="px-6 pb-6 pt-5 text-center">
-            <p className="text-sm font-bold text-banana-ink">{renewal ? "Seguimos contigo" : "Tester de la beta"}</p>
+            <p className="text-sm font-bold text-banana-ink">{renewal ? "Seguimos contigo" : "Tu mes de tester"}</p>
             <h2 id="tester-dlg-t" className="mt-1 text-[1.6rem] font-extrabold leading-tight tracking-tight text-balance">{renewal ? "Renovamos tu mes de tester" : "Eres tester de Banana Burn"}</h2>
             <p id="tester-dlg-d" className="mt-2 text-sm font-semibold text-ink/80 text-pretty">
-              Como agradecimiento por ayudarnos a probar la beta, tienes Entreno + Nutrición gratis hasta el {fmt(until)}. Sin cobros y sin tarjeta.
+              Como agradecimiento por ayudarnos a probar cada mejora, tienes Entreno + Nutrición gratis hasta el {fmt(until)}. Sin cobros y sin tarjeta.
             </p>
             <ul className="mt-4 space-y-1.5 rounded-2xl bg-white/70 px-4 py-3 text-left text-sm text-ink">
               <li className="flex gap-2"><span className="mt-1.5 size-2 shrink-0 rounded-full bg-ink" aria-hidden />Usa la app como siempre: entrenos, comidas y coach.</li>
