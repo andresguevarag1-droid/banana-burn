@@ -321,3 +321,7 @@ html[data-native] body:has([data-own-safe-top]) { padding-top: 0; }
 .pm-breathe { animation: pm-breathe 2.4s ease-in-out infinite; }
 .pm-breathe:active { transform: scale(.97); animation: none; }
 @media (prefers-reduced-motion: reduce) { .pm-count, .pm-pop, .pm-rise, .pm-breathe { animation: none; } }
+
+/* Letra grande del iPhone (src/lib/letter-size.ts): los botones crecen con su texto y las palabras largas parten con guion. */
+html[data-letra] :is(.btn-primary, .btn-ghost) { height: auto; min-height: 3rem; padding-block: .375rem; text-align: center; }
+html[data-letra] .grid-cols-4 > * { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }

@@ -1,3 +1,4 @@
+import { LetterSize } from "@/components/letter-size";
 import { RefCapture } from "@/components/ref-capture";
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/plus-jakarta-sans";
@@ -27,7 +28,7 @@ export const viewport: Viewport = { themeColor: "#FFF8E3", width: "device-width"
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es-419">
-      <body className="min-h-dvh">{children}<ErrorReporter release={(process.env.BB_RELEASE || "").slice(0, 12)} /><MetaPixel /><RefCapture /><RecorridoTracker /><NativeShell />{process.env.VERCEL === "1" && <WebAnalytics />}</body>
+      <body className="min-h-dvh">{children}<ErrorReporter release={(process.env.BB_RELEASE || "").slice(0, 12)} /><MetaPixel /><RefCapture /><RecorridoTracker /><NativeShell /><LetterSize />{process.env.VERCEL === "1" && <WebAnalytics />}</body>
     </html>
   );
 }
