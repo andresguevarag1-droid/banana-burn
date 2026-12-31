@@ -8,6 +8,7 @@ import { isPostTag, type PostTag } from "@/lib/community-view";
 import { todayFor } from "@/lib/today";
 import { isUuid } from "@/lib/security";
 import { validateUsername } from "@/lib/username";
+import { OFFENSIVE_MSG, offensiveText } from "@/lib/texto-comunidad";
 import { limitError } from "@/lib/security/limits";
 
 const clean = (s: unknown, n: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -43,6 +44,7 @@ export async function createPost(body: string, visibility?: "publico" | "seguido
   const text = cleanBody(body, POST_MAX);
   if (!text) return { ok: false, error: "Escribe algo antes de publicar." };
   if (String(body ?? "").trim().length > POST_MAX) return { ok: false, error: `Máximo ${POST_MAX} caracteres.` };
+  if (offensiveText(text)) return { ok: false, error: OFFENSIVE_MSG };
   const w = await canWrite();
   if (!w.ok) return { ok: false, error: w.error };
   const v = w.v;
@@ -67,6 +69,7 @@ export async function createPost(body: string, visibility?: "publico" | "seguido
 export async function publishTodayWorkout(body: string, visibility?: "publico" | "seguidores"): Promise<Res & { post?: FeedPost; demo?: boolean }> {
   const text = cleanBody(body, POST_MAX);
   if (String(body ?? "").trim().length > POST_MAX) return { ok: false, error: `Máximo ${POST_MAX} caracteres.` };
+  if (offensiveText(text)) return { ok: false, error: OFFENSIVE_MSG };
   const w = await canWrite();
   if (!w.ok) return { ok: false, error: w.error };
   const v = w.v;
@@ -106,6 +109,7 @@ export async function toggleKudo(postId: string, on: boolean): Promise<Res> {
 export async function addComment(postId: string, body: string): Promise<Res & { id?: string }> {
   const text = clean(body, 300);
   if (!text) return { ok: false, error: "Escribe un comentario." };
+  if (offensiveText(text)) return { ok: false, error: OFFENSIVE_MSG };
   const w = await canWrite();
   if (!w.ok) return { ok: false, error: w.error };
   if (w.v.demo) return { ok: true, id: `demo-${Date.now()}` };
@@ -231,6 +235,7 @@ export async function saveCommunityProfile(input: { username: string; bio: strin
   if (!u.ok) return { ok: false, error: u.error };
   const username = u.username;
   if (!["publico", "seguidores", "privado"].includes(input.visibility)) return { ok: false, error: "Visibilidad inválida." };
+  if (offensiveText(input.bio)) return { ok: false, error: OFFENSIVE_MSG };
   if (v.demo) return { ok: true, demo: true };
   const sb = await createClient();
   const { error } = await sb.from("profiles").update({ username, bio: clean(input.bio, 160) || null, visibility: input.visibility, share_workouts: input.share === true }).eq("id", v.id);
