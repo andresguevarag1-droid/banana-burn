@@ -159,3 +159,12 @@ describe("textos", () => {
     expect(countLabel(12)).toBe("12 novedades");
   });
 });
+
+it("el aviso de novedades en el teléfono solo va a quien lo aceptó", async () => {
+  const { newsPushAllowed } = await import("./novedades");
+  expect(newsPushAllowed(undefined)).toBe(false);
+  expect(newsPushAllowed({ push_reminders: true, marketing: false })).toBe(false);
+  expect(newsPushAllowed({ push_reminders: true, marketing: null })).toBe(false);
+  expect(newsPushAllowed({ push_reminders: false, marketing: true })).toBe(false);
+  expect(newsPushAllowed({ push_reminders: true, marketing: true })).toBe(true);
+});
