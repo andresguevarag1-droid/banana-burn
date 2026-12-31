@@ -22,10 +22,27 @@ xcrun simctl boot "$udid" 2>/dev/null || true
 xcrun simctl bootstatus "$udid" -b
 xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 || true
 xcrun simctl install "$udid" "$app"
-pid=$(xcrun simctl launch "$udid" "$id" -AppleLanguages "(es)" | awk '{print $2}')
-sleep 4;  xcrun simctl io "$udid" screenshot "$out/1-arranque.png"
-sleep 16; xcrun simctl io "$udid" screenshot "$out/2-cargada.png"
-sleep 20
-kill -0 "$pid" 2>/dev/null || { echo "::error::La app se cerró sola"; exit 1; }
-xcrun simctl io "$udid" screenshot "$out/3-estable.png"
+# Captura pequeña también en el registro (base64): se puede ver sin bajar el artefacto.
+shot() {
+  xcrun simctl io "$udid" screenshot "$out/$1.png"
+  sips -Z 700 -s format jpeg -s formatOptions 55 "$out/$1.png" --out "$out/$1.jpg" >/dev/null
+  echo "::group::captura $1"; echo "BASE64 $1 $(base64 < "$out/$1.jpg" | tr -d '\n')"; echo "::endgroup::"
+}
+# Por qué se cerró: el informe de cierre de macOS y lo último que dijo la app.
+why() {
+  echo "::error::La app se cerró sola ($1)"
+  sleep 8
+  find "$HOME/Library/Logs/DiagnosticReports" -name 'App*' -mmin -15 -print 2>/dev/null | while read -r f; do echo "== $f"; head -c 12000 "$f"; echo; cp "$f" "$out/"; done
+  xcrun simctl spawn "$udid" log show --last 3m --style compact --predicate 'process == "App"' 2>/dev/null | tail -80 || true
+  exit 1
+}
+
+launched=$(xcrun simctl launch "$udid" "$id" -AppleLanguages "(es)")
+echo "Abierta: $launched"
+pid=${launched##*: }
+alive() { ps -p "$pid" >/dev/null 2>&1; }
+sleep 4;  shot 1-arranque; alive || why "a los 4 s"
+sleep 16; shot 2-cargada;  alive || why "a los 20 s"
+sleep 20; alive || why "a los 40 s"
+shot 3-estable
 echo "La app sigue abierta después de 40 s en $(xcrun simctl list devices | grep "$udid" | head -1)"
