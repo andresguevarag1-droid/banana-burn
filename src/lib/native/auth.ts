@@ -36,6 +36,16 @@ function plugin() {
   return ready;
 }
 
+/** El plugin entrega el código de un solo uso como `authorizationCode` o, en su modo por defecto, como `accessToken`. */
+type AppleCode = { authorizationCode?: string; accessToken?: { token?: string } | null };
+
+/** Deja lista la revocación por si algún día borra su cuenta. Nunca frena la entrada: máximo 4 s y sin errores a la vista. */
+async function keepAppleCode(r: AppleCode) {
+  const code = r.authorizationCode || r.accessToken?.token;
+  if (!code) return;
+  await fetch("/api/cuenta/apple", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }), signal: AbortSignal.timeout(4_000) }).catch(() => {});
+}
+
 export async function signInNative(provider: SocialProvider): Promise<SocialResult> {
   try {
     const { SocialLogin } = await plugin();
@@ -48,6 +58,7 @@ export async function signInNative(provider: SocialProvider): Promise<SocialResu
     if (!idToken) return { ok: false, canceled: false };
     const { error } = await createClient().auth.signInWithIdToken({ provider, token: idToken, nonce: raw });
     if (error) return { ok: false, canceled: false };
+    if (provider === "apple") await keepAppleCode(res.result as AppleCode);
     return { ok: true };
   } catch (e) {
     return { ok: false, canceled: isCancel(e) };

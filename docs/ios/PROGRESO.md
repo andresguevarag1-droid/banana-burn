@@ -13,10 +13,10 @@ Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**
 | B3 | `/api/pagos/*` no mira si viene de la app | verificado en demo, unido | 403 con la app y respuesta normal con Safari: [436](https://github.com/andresguevarag1-droid/banana-burn/pull/436) |
 | B4 | Textos de permiso de cámara y fotos | listo sin probar | `src/lib/native/ios-project.test.ts`; falta verlo en un iPhone |
 | B5 | `PrivacyInfo.xcprivacy` | listo sin probar | Va dentro del `.app` compilado; Apple lo valida al subir |
-| B6 | Permiso antes de mandar datos a la IA (5.1.2(i)) | verificado en demo, unido | [438](https://github.com/andresguevarag1-droid/banana-burn/pull/438). Falta correr la 0088 y verlo en un iPhone |
+| B6 | Permiso antes de mandar datos a la IA (5.1.2(i)) | verificado en demo, unido | [438](https://github.com/andresguevarag1-droid/banana-burn/pull/438). 0088 corrida, según Andrés. Falta verlo en un iPhone |
 | B7 | "beta" en la interfaz | verificado en demo | 0 rastros en 104 pantallas. Quedan solo el panel y los correos, que no se tocan |
-| B8 | Bloquear personas en la comunidad | verificado en demo y en la base de pruebas | Perfil, publicación y comentario; lista en `/app/perfil/bloqueados`. Falta correr la 0089 y verlo con dos cuentas reales |
-| B9 | Revocar Apple al borrar la cuenta | sin empezar | La llave `.p8` la pone Andrés |
+| B8 | Bloquear personas en la comunidad | verificado en demo y en la base de pruebas | Perfil, publicación y comentario; lista en `/app/perfil/bloqueados`. 0089 corrida, según Andrés. Falta verlo con dos cuentas reales |
+| B9 | Revocar Apple al borrar la cuenta | listo sin probar | `src/lib/apple-revoke.ts` y migración 0090. Falta la llave `.p8` y probarlo con un Apple real |
 | B10 | Universal Links (AASA 404) | sin empezar | Falta `APPLE_TEAM_ID` en Vercel; sale de la cuenta de Apple |
 | B11 | La base limita `provider` | sin empezar | Migración nueva, aditiva |
 | B12 | `armv7` y orientación | listo sin probar | `arm64`. El horizontal se queda: el reproductor de entreno lo usa |

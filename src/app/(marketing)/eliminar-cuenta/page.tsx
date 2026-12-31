@@ -28,6 +28,7 @@ const S: LegalSection[] = [
       "Pesos, medidas, fotos de progreso y fotos de verificación de identidad.",
       "Entrenos, carreras, comidas, retos, publicaciones y conversaciones con tu coach.",
       "Los avisos y recordatorios dejan de llegar.",
+      "Si entras con Apple desde la app, desconectamos ese acceso.",
     ],
   ] },
   { id: "conserva", t: "Qué se conserva", p: [
@@ -42,7 +43,7 @@ const S: LegalSection[] = [
     ],
   ] },
   { id: "quien", t: "Quién responde", p: [
-    "Banana Burn es una marca de Atlas Solutions CR LLC, la empresa que cobra los planes. La aplicación la opera Atlas Resources SRL (Costa Rica), responsable de tus datos. En App Store y Google Play la publica Atlas Solutions LLC. Para cualquier duda sobre tus datos escríbenos a hola@bananaburn.app.",
+    "Banana Burn es una marca de Atlas Solutions CR LLC, la empresa que cobra los planes. La aplicación la opera Atlas Resources SRL (Costa Rica), responsable de tus datos. En App Store y Google Play la publica Atlas Solutions CR LLC. Para cualquier duda sobre tus datos escríbenos a hola@bananaburn.app.",
   ] },
 ];
 

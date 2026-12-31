@@ -96,7 +96,8 @@ Después revisa que https://www.bananaburn.app/.well-known/assetlinks.json muest
 4. Apple, Services, Sign in with Apple for Email Communication: registra `bananaburn.app` y `hola@bananaburn.app`, para
    que los correos lleguen a quien oculta su correo con Apple.
 5. Para revocar el acceso de Apple al borrar una cuenta (Apple lo exige) necesito una llave de Sign in with Apple
-   (`.p8`): Keys, crear, marcar Sign in with Apple. Te digo dónde guardarla cuando lleguemos.
+   (`.p8`): Keys, crear, marcar Sign in with Apple. Guárdala en Vercel
+   (Production): `APPLE_SIGNIN_KEY_ID` y `APPLE_SIGNIN_PRIVATE_KEY`. **Antes** de encender el punto 3 y con la 0090 corrida.
 
 ## Cuentas de las tiendas (no bloquean el desarrollo; las necesito antes de la Fase 3)
 
