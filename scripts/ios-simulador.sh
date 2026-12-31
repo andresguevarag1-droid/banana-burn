@@ -32,7 +32,12 @@ shot() {
 why() {
   echo "::error::La app se cerró sola ($1)"
   sleep 8
-  find "$HOME/Library/Logs/DiagnosticReports" -name 'App*' -mmin -15 -print 2>/dev/null | while read -r f; do echo "== $f"; head -c 12000 "$f"; echo; cp "$f" "$out/"; done
+  find "$HOME/Library/Logs/DiagnosticReports" -name '*.ips' -mmin -15 -print 2>/dev/null | while read -r f; do echo "== $f"; head -c 12000 "$f"; echo; cp "$f" "$out/"; done
+  # La abre otra vez con el depurador: el punto exacto del cierre.
+  dbg=$(xcrun simctl launch --wait-for-debugger --terminate-running-process "$udid" "$id" | awk '{print $NF}')
+  ( sleep 100; pkill -x lldb ) & killer=$!
+  xcrun lldb -b -p "$dbg" -o "process handle SIGUSR1 -s false" -o continue -k "thread info" -k "bt 40" -k "quit 1" 2>&1 | tail -90 || true
+  kill "$killer" 2>/dev/null || true
   xcrun simctl spawn "$udid" log show --last 3m --style compact --predicate 'process == "App"' 2>/dev/null | tail -80 || true
   exit 1
 }
