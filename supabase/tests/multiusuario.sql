@@ -2632,6 +2632,20 @@ insert into public.follows select * from bbtest.follows89 on conflict do nothing
 select bbtest.ok('0090: nadie la lee ni la escribe por la API', not has_table_privilege('authenticated', 'public.apple_tokens', 'select') and not has_table_privilege('authenticated', 'public.apple_tokens', 'insert') and not has_table_privilege('anon', 'public.apple_tokens', 'select'));
 select bbtest.ok('0090: RLS activa', (select relrowsecurity from pg_class where oid = 'public.apple_tokens'::regclass));
 
+-- 0091: un plan de Apple cuenta como plan pagado, y las tablas de los cobros propios no lo aceptan.
+reset role;
+insert into auth.users (id, email) values ('a991a991-0000-4000-8000-0000000000a9', 'plan-apple@prueba.test') on conflict (id) do nothing;
+insert into public.profiles (id) values ('a991a991-0000-4000-8000-0000000000a9') on conflict (id) do nothing;
+update public.profiles set created_at = now() - interval '200 days', plan = 'free' where id = 'a991a991-0000-4000-8000-0000000000a9';
+insert into public.subscriptions (user_id, provider, provider_subscription_id, status, plan, billing, current_period_start, current_period_end)
+  values ('a991a991-0000-4000-8000-0000000000a9', 'apple', 'apl:prueba-1', 'active', 'entreno', 'mes', now() - interval '1 day', now() + interval '29 days');
+select bbtest.ok('0091: un regalo empieza cuando termina el plan de Apple', public._access_covered_until('a991a991-0000-4000-8000-0000000000a9', 'entreno') > now() + interval '28 days');
+select bbtest.fails('0091: la misma compra de Apple no entra dos veces', $q$ insert into public.subscriptions (user_id, provider, provider_subscription_id, status) values (bbtest.u('A'), 'apple', 'apl:prueba-1', 'active') $q$, '23505');
+select bbtest.fails('0091: Apple exige su prefijo', $q$ insert into public.subscriptions (user_id, provider, provider_subscription_id, status) values (bbtest.u('A'), 'apple', 'sub_x', 'active') $q$, '23514');
+select bbtest.fails('0091: el prefijo de Apple no sirve para otro procesador', $q$ insert into public.subscriptions (user_id, provider, provider_subscription_id, status) values (bbtest.u('A'), 'stripe', 'apl:x', 'active') $q$, '23514');
+select bbtest.fails('0091: sin llaves de cobro propias para Apple', $q$ insert into public.charge_keys (user_id, periodo, procesador, origen, referencia) values (bbtest.u('A'), 'primer_cobro', 'apple', 'primer_cobro', 'x') $q$, '23514');
+delete from auth.users where id = 'a991a991-0000-4000-8000-0000000000a9';
+
 -- ───────────── Resumen ─────────────
 select bbtest.ok('aislamiento: ninguna fila de B quedó modificada por A', (select count(*) = 1 from public.weights where user_id = bbtest.u('B')));
 do $$

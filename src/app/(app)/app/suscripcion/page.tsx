@@ -23,7 +23,7 @@ import { adminClient } from "@/lib/supabase/admin";
 import { askWhere } from "@/lib/card-ask";
 import { CAMPAIGN } from "@/lib/campana-50";
 import { firstMonthHalf } from "@/lib/trial-billing";
-import { GuaranteePanel } from "./guarantee-panel"; import { guaranteeView } from "./guarantee-view";
+import { ApplePlanCard } from "./apple-plan-card"; import { GuaranteePanel } from "./guarantee-panel"; import { guaranteeView } from "./guarantee-view";
 
 export const metadata = { title: "Mi plan" };
 
@@ -56,7 +56,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
   // Modo demo: estado de ejemplo de la tarjeta (?demo=beta|prueba|nueva|fallo|procesando|cancelado|vencida), sin llamar a Stripe.
   const jar = await cookies();
   const cs = v.demo ? demoCardState(sp.demo ?? jar.get("bb_demo_tarjeta")?.value) : null;
-  const ent: Entitlements = cs ? { ...real, charge: cs.charge, card: cs.card, cardStep: cs.cardStep, trial: cs.trial, locked: cs.locked, plan: "free", status: "none", access: cs.locked ? "none" : "trial", app: !cs.locked, nutrition: !cs.locked } : real;
+  const ent: Entitlements = v.demo && sp.demo === "apple" ? { ...real, apple: true, fromSubscription: true, access: "subscription", status: "active", billing: "mes", plan: "entreno", nutrition: false, renewsAt: new Date(Date.now() + 20 * 864e5).toISOString() } : cs ? { ...real, charge: cs.charge, card: cs.card, cardStep: cs.cardStep, trial: cs.trial, locked: cs.locked, plan: "free", status: "none", access: cs.locked ? "none" : "trial", app: !cs.locked, nutrition: !cs.locked } : real;
   if (await isNativeRequest()) return <NativePlan ent={ent} tz={v.tz} />;
   const charge = ent.charge ?? null;
   const cardStep = ent.cardStep ?? "none";
@@ -99,7 +99,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
     : ent.access === "manual" ? { label: "Asignado", cls: "bg-peel/10 text-peel" }
     : ent.access === "demo" ? STATUS.demo
     : { label: "Sin plan", cls: "bg-line text-muted" };
-  const price = plan && ent.fromSubscription && ent.billing ? plan.price[ent.billing] : null;
+  const price = plan && ent.fromSubscription && !ent.apple && ent.billing ? plan.price[ent.billing] : null;
 
   return (
     <div className="space-y-5 animate-enter max-w-2xl">
@@ -139,25 +139,26 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
           <span className={`chip shrink-0 ${st.cls}`}>{st.label}</span>
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
-          {ent.renewsAt && (ent.status === "trialing" && ent.plan !== "free" && ent.billing ? <Item k="Primer cobro" v={`${fmtDate(ent.renewsAt)} · ${usd(firstChargeMinor(ent.plan, ent.billing, PROMO_ID) / 100)}`} /> : <Item k="Próxima renovación" v={fmtDate(ent.renewsAt)} />)}
+          {ent.renewsAt && (ent.status === "trialing" && ent.plan !== "free" && ent.billing && !ent.apple ? <Item k="Primer cobro" v={`${fmtDate(ent.renewsAt)} · ${usd(firstChargeMinor(ent.plan, ent.billing, PROMO_ID) / 100)}`} /> : <Item k="Próxima renovación" v={fmtDate(ent.renewsAt)} />)}
           {ent.endsAt && <Item k={ent.status === "past_due" ? "Acceso hasta (aprox.)" : ent.status === "canceling" ? "Acceso hasta" : "Terminó"} v={fmtDate(ent.endsAt)} />}
           <Item k="Nutrición y Banana Shield" v={ent.nutrition ? (ent.trial ? "Incluidas en la prueba" : ent.status === "trialing" && ent.plan === "entreno" ? "Incluidas en tus días gratis" : "Incluidas") : <s>No incluidas</s>} />
           <Item k="Retos Premium" v="Aparte, con pago único" />
           {ent.fromSubscription && ent.billing && <Item k="Periodo" v={ent.billing === "anual" ? "Anual" : "Mensual"} />}
         </dl>
-        {ent.status === "past_due" && <p role="alert" className="mt-4 rounded-2xl bg-bad/5 border border-bad/20 p-3 text-sm text-bad font-semibold">No pudimos cobrar tu renovación. Cambia tu tarjeta aquí abajo y lo intentamos de nuevo en ese momento, o revisa que tu tarjeta tenga fondos.</p>}
-        {ent.status === "past_due" && payments && ent.plan !== "free" && ent.billing && <PastDueCard choice={{ plan: ent.plan, billing: ent.billing }} />}
+        {ent.status === "past_due" && !ent.apple && <p role="alert" className="mt-4 rounded-2xl bg-bad/5 border border-bad/20 p-3 text-sm text-bad font-semibold">No pudimos cobrar tu renovación. Cambia tu tarjeta aquí abajo y lo intentamos de nuevo en ese momento, o revisa que tu tarjeta tenga fondos.</p>}
+        {ent.status === "past_due" && !ent.apple && payments && ent.plan !== "free" && ent.billing && <PastDueCard choice={{ plan: ent.plan, billing: ent.billing }} />}
         {/* 0082: prueba de un socio (H2U): hoy no se cobró nada; el primer cobro es al terminar los días gratis. */}
-        {ent.status === "trialing" && ent.renewsAt && ent.plan !== "free" && ent.billing && <p className="mt-4 rounded-2xl bg-banana-soft p-3 text-sm font-semibold text-ink text-pretty">Estás en tus días gratis. El {fmtDate(ent.renewsAt)} se cobra tu primer mes ({usd(firstChargeMinor(ent.plan, ent.billing, PROMO_ID) / 100)}) y luego {usd(PLANS.find((p) => p.id === ent.plan)!.price[ent.billing])} {ent.billing === "anual" ? "al año" : "al mes"}. Si no quieres seguir, cancela antes de esa fecha y no se cobra nada.</p>}
+        {ent.status === "trialing" && !ent.apple && ent.renewsAt && ent.plan !== "free" && ent.billing && <p className="mt-4 rounded-2xl bg-banana-soft p-3 text-sm font-semibold text-ink text-pretty">Estás en tus días gratis. El {fmtDate(ent.renewsAt)} se cobra tu primer mes ({usd(firstChargeMinor(ent.plan, ent.billing, PROMO_ID) / 100)}) y luego {usd(PLANS.find((p) => p.id === ent.plan)!.price[ent.billing])} {ent.billing === "anual" ? "al año" : "al mes"}. Si no quieres seguir, cancela antes de esa fecha y no se cobra nada.</p>}
         {ent.status === "canceling" && <p className="mt-4 text-sm text-muted">Cancelaste tu plan. Sigues con acceso hasta el {fmtDate(ent.endsAt)}. No se renueva.</p>}
         {ent.access === "comp" && <p className="mt-4 text-sm text-muted">Es un plan regalado{ent.compEndsAt ? ` hasta el ${fmtDay(ent.compEndsAt)}` : ""}; no tiene cobros automáticos.</p>}
         {(ent.access === "manual" || ent.access === "staff") && !v.demo && <p className="mt-4 text-sm text-muted">Este plan fue asignado por el equipo de Banana Burn; no tiene cobros automáticos.</p>}
       </section>
 
+      {ent.apple && <ApplePlanCard status={ent.status} />}
       {guarantee && <GuaranteePanel view={guarantee} tz={v.tz} demo={v.demo} />}
       {/* Con la prueba con tarjeta (o el cobro programado o en curso) se elige y cambia el plan arriba: aquí no se cobra hoy. */}
-      {!(cardStep === "trial" || (charge && (charge.phase === "programado" || charge.phase === "procesando" || (charge.phase === "cancelado" && cardStep === "none")))) && <SubscriptionManager
-        current={{ plan: ent.plan, billing: ent.fromSubscription ? ent.billing ?? null : null, status: ent.status, endsAt: ent.endsAt ?? ent.renewsAt ?? null, renewsAt: ent.renewsAt ?? null, fromSubscription: ent.fromSubscription, cancellable: ent.fromSubscription && (ent.status === "active" || ent.status === "past_due" || ent.status === "trialing") }}
+      {!(ent.apple && ent.status !== "canceling" && ent.status !== "canceled" && ent.status !== "expired") && !(cardStep === "trial" || (charge && (charge.phase === "programado" || charge.phase === "procesando" || (charge.phase === "cancelado" && cardStep === "none")))) && <SubscriptionManager
+        current={{ plan: ent.plan, billing: ent.fromSubscription ? ent.billing ?? null : null, status: ent.status, endsAt: ent.endsAt ?? ent.renewsAt ?? null, renewsAt: ent.renewsAt ?? null, fromSubscription: ent.fromSubscription, cancellable: ent.fromSubscription && !ent.apple && (ent.status === "active" || ent.status === "past_due" || ent.status === "trialing") }}
         intent={intent}
         firstMonthHalf={promoOffer}
         payments={payments}
@@ -203,7 +204,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
             ))}
           </ul>
         )}
-        <p className="mt-3 text-xs text-faint">Para facturas o reembolsos escríbenos a <a className="underline" href="mailto:hola@bananaburn.app">hola@bananaburn.app</a>.</p>
+        <p className="mt-3 text-xs text-faint">Para {ent.apple ? "dudas de tu plan" : "facturas o reembolsos"} escríbenos a <a className="underline" href="mailto:hola@bananaburn.app">hola@bananaburn.app</a>.</p>
       </section>
     </div>
   );

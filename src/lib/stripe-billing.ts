@@ -1,4 +1,5 @@
 import "server-only";
+import { APPLE_ACTIVE_MSG, appleRenews } from "@/lib/store-plan";
 // Stripe: el único procesador de los pagos y tarjetas nuevos, en todos los países (cuenta de Atlas Solutions CR LLC). Servidor, service_role.
 //   1. startStripePayToday(): pago desde el día 1. Guarda el consentimiento, crea la suscripción "incomplete" y un
 //      PaymentIntent que guarda la tarjeta. El navegador lo confirma con el formulario de Stripe (el número nunca pasa por aquí).
@@ -78,6 +79,8 @@ export async function payTodayTerms(db: SupabaseClient, userId: string, plan: Pl
   const live = (subs as RenewalRow[] | null) ?? [];
   if (chargeBusy(tc as { status: "unknown"; last_error: string | null } | null) || live.some((r) => renewalInFlight(r.last_renewal_error)))
     throw new BillingError("Estamos procesando un cobro de tu plan. Revisa en unos minutos.", 409);
+  // Con un plan que Apple sigue cobrando no se vende otro: serían dos cobros al mes. Si ya lo canceló allá, sí puede pagar aquí.
+  if (live.some(appleRenews)) throw new BillingError(APPLE_ACTIVE_MSG, 409);
   if (live.some((r) => r.status === "active" && !r.cancel_at_period_end && r.plan === plan && r.billing === billing && profilePlanFor(r, now) !== "free")) throw new BillingError("Ya tienes este plan activo.", 409);
   // Prueba de un socio que todavía no pagó: conserva el 50 % que se le prometió.
   const partnerUnpaid = !!pt && !(pt as { first_charged_at: string | null }).first_charged_at;

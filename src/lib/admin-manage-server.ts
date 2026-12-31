@@ -44,7 +44,7 @@ export async function getManageData(v: Viewer, id: string): Promise<ManageData |
   const [auth, charge, renewing, catalog] = await Promise.all([
     readAuth(admin, id),
     admin ? admin.from("trial_charges").select("status,charge_at,plan,billing,amount_minor").eq("user_id", id).in("status", ["scheduled", "retry_scheduled", "failed"]).maybeSingle().then((x) => (x.data as ManageCharge) ?? null) : Promise.resolve(null),
-    sb.from("subscriptions").select("id").eq("user_id", id).in("status", ["active", "trialing", "past_due"]).eq("cancel_at_period_end", false).limit(1).then((x) => !!x.data?.length),
+    sb.from("subscriptions").select("id").eq("user_id", id).neq("provider", "apple").in("status", ["active", "trialing", "past_due"]).eq("cancel_at_period_end", false).limit(1).then((x) => !!x.data?.length),
     readCatalog(sb),
   ]);
   return {

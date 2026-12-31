@@ -57,6 +57,7 @@ from (values
   (52,'0063_avisos_sistema.sql',      exists (select 1 from pg_constraint where conname = 'admin_events_kind_check' and pg_get_constraintdef(oid) like '%sistema%')),
   (53,'0088_permiso_datos.sql',       to_regclass('public.ai_consents') is not null and to_regprocedure('public.set_ai_consent(text,boolean)') is not null),
   (54,'0089_bloquear_personas.sql',   to_regclass('public.user_blocks') is not null and to_regprocedure('public.block_user(uuid)') is not null and to_regprocedure('public.my_blocks()') is not null),
-  (55,'0090_apple_revocar.sql',       to_regclass('public.apple_tokens') is not null and not has_table_privilege('authenticated', 'public.apple_tokens', 'select'))
+  (55,'0090_apple_revocar.sql',       to_regclass('public.apple_tokens') is not null and not has_table_privilege('authenticated', 'public.apple_tokens', 'select')),
+  (56,'0091_planes_de_apple.sql',     exists (select 1 from pg_constraint where conname = 'subscriptions_provider_ok' and pg_get_constraintdef(oid) like '%apple%') and exists (select 1 from pg_constraint where conname = 'subscriptions_apple_id_ok'))
 ) as m(orden, archivo, aplicada)
 order by m.orden;

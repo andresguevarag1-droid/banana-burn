@@ -9,6 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/supabase/admin";
 import type { Viewer } from "@/lib/supabase/server";
 import type { SubscriptionRow } from "@/lib/entitlements";
+import { APPLE_CANCEL_MSG, isApplePlan } from "@/lib/store-plan";
 import { PLANS, type Billing, type PlanId } from "@/lib/plans";
 import { sendPaymentFailed, sendPaymentReceipt, sendSubscriptionCanceled } from "@/lib/email";
 import { errInfo } from "@/lib/security/log";
@@ -58,7 +59,10 @@ export async function cancelAtPeriodEndFor(userId: string, reason?: string): Pro
   const v = { id: userId };
   const db = admin();
   const { data: rows } = await db.from("subscriptions").select(SUB_COLS).eq("user_id", v.id).in("status", ["active", "trialing", "past_due"]).eq("cancel_at_period_end", false);
-  const subs = (rows as SubscriptionRow[] | null) ?? [];
+  const all = (rows as SubscriptionRow[] | null) ?? [];
+  // Un plan de Apple solo lo cancela la persona en Apple: marcarlo aquí diría "cancelado" y Apple seguiría cobrando.
+  const subs = all.filter((r) => !isApplePlan(r));
+  if (!subs.length && all.length) throw new BillingError(APPLE_CANCEL_MSG, 409);
   if (!subs.length) throw new BillingError("No tienes una suscripción activa para cancelar.", 404);
   let endsAt: string | null = null;
   for (const r of subs) {
@@ -123,6 +127,12 @@ async function cancelOthers(db: SupabaseClient, keep: SubscriptionRow) {
   const { data } = await db.from("subscriptions").select(SUB_COLS).eq("user_id", keep.user_id).neq("id", keep.id).in("status", ["active", "trialing", "past_due", "incomplete"]);
   const now = Date.now();
   for (const r of (data as SubscriptionRow[] | null) ?? []) {
+    // Plan de Apple: no podemos cancelarlo. Pagó en la web mientras compraba en la app (payTodayTerms frena lo demás).
+    if (isApplePlan(r)) {
+      console.error(JSON.stringify({ scope: "pagos", msg: "ALERTA plan pagado en la web con un plan de Apple vigente: revisar reembolso", userId: keep.user_id, apple: r.provider_subscription_id, by: keep.provider_subscription_id }));
+      recordServerError("pagos/reembolso", "refund_review");
+      continue;
+    }
     // Un plan PAGADO hace poco se reemplaza (dos cobros casi juntos: compra directa y cobro de la tarjeta, o dos pestañas):
     // el equipo revisa si corresponde un reembolso. Queda en los registros y en app_errors (/admin/salud).
     const paidRecently = r.status !== "incomplete" && !!r.current_period_start && now - Date.parse(r.current_period_start) < 3 * 864e5 && !!r.current_period_end && Date.parse(r.current_period_end) > now + 864e5;
