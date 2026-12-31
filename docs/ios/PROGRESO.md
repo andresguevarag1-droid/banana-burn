@@ -18,7 +18,7 @@ Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**
 | B8 | Bloquear personas en la comunidad | verificado en demo y en la base de pruebas | Perfil, publicación y comentario; lista en `/app/perfil/bloqueados`. 0089 corrida, según Andrés. Falta verlo con dos cuentas reales |
 | B9 | Revocar Apple al borrar la cuenta | listo sin probar | `src/lib/apple-revoke.ts` y migración 0090. Falta la llave `.p8` y probarlo con un Apple real |
 | B10 | Universal Links (AASA 404) | sin empezar | Falta `APPLE_TEAM_ID` en Vercel; sale de la cuenta de Apple |
-| B11 | La base limita `provider` | sin empezar | Migración nueva, aditiva |
+| B11 | La base limita `provider` | sin empezar | **Hecho** en 0091 (falta correr el SQL): `subscriptions` acepta `apple` y ningún cobro propio lo toca (`src/lib/store-plan.ts`). Falta sumar las ventas de Apple a los números del embudo en el panel. |
 | B12 | `armv7` y orientación | listo sin probar | `arm64`. El horizontal se queda: el reproductor de entreno lo usa |
 | B13 | Los avisos push nunca se activaban en iPhone | listo sin probar | Hallazgo nuevo: `AppDelegate.swift` no pasaba el token a Capacitor. Falta la llave de APNs y un iPhone |
 | B14 | La app de iPhone se cerraba sola al abrir | verificado en simulador | Hallazgo nuevo, ya estaba en `main`: Capacitor exige que `appStartPath` (`/app`) exista en `native/www`. Abre y sigue abierta 40 s: [52924640410](https://github.com/andresguevarag1-droid/banana-burn/actions/runs/52924640410) |

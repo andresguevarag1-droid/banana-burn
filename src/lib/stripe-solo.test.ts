@@ -374,3 +374,67 @@ describe("nada nuevo puede empezar en ONVO ni en Tilopay", () => {
     expect(readFileSync("src/lib/tilopay.ts", "utf8")).not.toMatch(/processTokenize"|processPayment"/);
   });
 });
+
+// 0091: lo que se compró con Apple lo cobra Apple. El motor propio nunca lo cobra, renueva, cancela ni reemplaza.
+describe("plan comprado con Apple", () => {
+  const apple = (over: Record<string, unknown> = {}) => sub({ provider: "apple", provider_subscription_id: "apl:2000000123", provider_customer_id: null, status: "active", current_period_start: "2026-11-16T00:00:00.000Z", current_period_end: "2026-12-16T00:00:00.000Z", renewal_attempts: 0, next_renewal_attempt_at: null, last_renewal_error: null, ...over });
+  const CARD_ROW = { user_id: U, provider: "stripe", provider_customer_id: "cus_1111", provider_payment_method_id: "pm_1", status: "active" };
+
+  it("con el periodo vencido y una tarjeta guardada, ningún cobro propio lo toca", async () => {
+    const { sweepTilopayRenewals } = await import("./tilopay-billing");
+    const { sweepOnvoIntro } = await import("./onvo-intro");
+    for (const over of [{}, { status: "past_due" }, { status: "trialing" }, { cancel_at_period_end: true }]) {
+      const f = setup({ subscriptions: [apple(over)], payment_methods: [CARD_ROW] });
+      const before = JSON.stringify(f.tables.subscriptions);
+      await sb.sweepStripeRenewals(at(3));
+      await sweepTilopayRenewals(at(3));
+      await sweepOnvoIntro(at(3));
+      expect(JSON.stringify(f.tables.subscriptions)).toBe(before);
+    }
+    expect(calls).toHaveLength(0);
+    expect(legacy.cancelSubscription).not.toHaveBeenCalled();
+  });
+
+  it("un cobro programado de la web no se hace si ya paga con Apple", async () => {
+    const f = setup({
+      subscriptions: [apple({ current_period_end: at(20).toISOString() })], payment_methods: [CARD_ROW],
+      trial_charges: [{ id: 1, user_id: U, idem_key: "k", kind: "trial", plan: "entreno", billing: "mes", amount_minor: 499, promo: null, trial_started_at: at(-7).toISOString(), trial_ends_at: at(-1).toISOString(), charge_at: at(-1).toISOString(), next_attempt_at: at(-1).toISOString(), status: "scheduled", attempts: 0, last_attempt_at: null, provider_subscription_id: null, last_error: null }],
+    });
+    await tb.sweepTrialCharges(NOW, { skipReminders: true });
+    expect(charges()).toHaveLength(0);
+    expect(f.tables.trial_charges[0].status).not.toBe("succeeded");
+  });
+
+  it("la web no vende otro plan mientras Apple pueda cobrar; si ya canceló allá, sí", async () => {
+    const live = { current_period_end: at(10).toISOString() };
+    for (const over of [live, { ...live, status: "trialing" }, { status: "past_due" }]) {
+      setup({ subscriptions: [apple(over)] });
+      expect(await sb.quotePayToday(viewer(), "completo", "anual")).toMatchObject({ error: expect.stringContaining("lo cobra Apple") });
+      await expect(sb.startStripePayToday(viewer(), "completo", "anual", accept("completo", "anual", false))).rejects.toMatchObject({ status: 409 });
+    }
+    expect(calls).toHaveLength(0);
+    setup({ subscriptions: [apple({ ...live, cancel_at_period_end: true })] });
+    expect(await sb.quotePayToday(viewer(), "completo", "anual")).toEqual({ promo: false });
+  });
+
+  it("si pagó en la web mientras compraba en la app: no marca cancelado el de Apple y avisa al equipo", async () => {
+    const { recordServerError } = await import("@/lib/monitor/server");
+    const f = setup();
+    await sb.startStripePayToday(viewer(), "entreno", "mes", accept("entreno", "mes"));
+    f.tables.subscriptions.push(apple({ id: 99, current_period_end: at(30).toISOString() }));
+    await sb.confirmStripePayment(pay(), U);
+    expect(f.tables.subscriptions.find((s) => s.id === 99)).toMatchObject({ status: "active", cancel_at_period_end: false });
+    expect(recordServerError).toHaveBeenCalledWith("pagos/reembolso", "refund_review");
+  });
+
+  it("cancelar desde aquí no finge: explica dónde. Con uno de cada uno, solo cancela el de la web", async () => {
+    const { cancelAtPeriodEndFor } = await import("./billing");
+    const f = setup({ subscriptions: [apple()] });
+    await expect(cancelAtPeriodEndFor(U)).rejects.toMatchObject({ status: 409, message: expect.stringContaining("solo se cancela ahí") });
+    expect(f.tables.subscriptions[0].cancel_at_period_end).toBe(false);
+    const g = setup({ subscriptions: [apple(), sub({ id: 6, provider: "stripe", provider_subscription_id: "str:x", current_period_end: at(9).toISOString() })] });
+    await cancelAtPeriodEndFor(U);
+    expect(g.tables.subscriptions.map((s) => s.cancel_at_period_end)).toEqual([false, true]);
+    expect(legacy.cancelSubscription).not.toHaveBeenCalled();
+  });
+});

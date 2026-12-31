@@ -38,13 +38,16 @@ const pay = { periodStart: "2026-11-30T15:00:00.000Z", periodEnd: "2026-12-30T15
 const cobrar = (f: ReturnType<typeof setup>) => billing.activateVerified(f.db, f.tables.subscriptions[0] as never, pay);
 
 beforeEach(() => {
+  // Dentro del periodo pagado: con el reloj real la prueba empezó a fallar el 31 de diciembre de 2026, al vencer ese periodo.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-30T15:00:00.000Z"));
   fetchMock.mockClear(); email.sendPaymentReceipt.mockClear();
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("META_CAPI_TOKEN", "");
   vi.stubEnv("ALEGRA_USER", "andres@prueba.test"); vi.stubEnv("ALEGRA_TOKEN", "token-de-prueba");
   vi.stubEnv("ALEGRA_CLIENT_ID", "1"); vi.stubEnv("ALEGRA_ITEM_ID", "2"); vi.stubEnv("ALEGRA_TAX_ID", "3");
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe("cola de comprobantes con ALEGRA_ENABLED apagada (por defecto)", () => {
   it("un cobro exitoso crea un comprobante pendiente una sola vez y no llama a Alegra", async () => {

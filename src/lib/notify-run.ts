@@ -344,7 +344,7 @@ export async function firstPaymentFor(admin: SupabaseClient, users: Pick<Profile
     return prefs?.email_reminders && atReminderHour(now, prefs, mode);
   }).map((u) => u.id);
   if (!ids.length) return out;
-  const subs = await allPages((a, b) => admin.from("subscriptions").select("user_id,status,plan,billing,cancel_at_period_end,current_period_start,current_period_end,created_at").in("user_id", ids).order("id").range(a, b));
+  const subs = await allPages((a, b) => admin.from("subscriptions").select("user_id,provider,status,plan,billing,cancel_at_period_end,current_period_start,current_period_end,created_at").in("user_id", ids).order("id").range(a, b));
   if (subs.error) { logError("cron:recordatorios", "first_payment_query_failed", { code: subs.error.code }); return out; }
   const subsBy = new Map<string, FirstPaymentSub[]>();
   for (const r of subs.data as (FirstPaymentSub & { user_id: string })[]) subsBy.set(r.user_id, [...(subsBy.get(r.user_id) ?? []), r]);
