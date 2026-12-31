@@ -108,7 +108,7 @@ describe("correos de recuperación: copy del documento", () => {
 
   it("el layout de /app pinta el aviso solo sin otro aviso arriba", () => {
     const layout = readFileSync("src/app/(app)/app/layout.tsx", "utf8");
-    expect(layout).toContain('const recovery = (!banner || banner === "none") && !cs && (await getRecoveryNotice(v, ent));');
+    expect(layout).toContain('const recovery = !native && (!banner || banner === "none") && !cs && (await getRecoveryNotice(v, ent));');
     expect(layout).toContain("<RecoveryNotice account={v.id} />");
   });
 });

@@ -1,3 +1,7 @@
+import { getSeasonsView } from "@/lib/seasons-server";
+import { requestPlatform } from "@/lib/platform-server";
+import { modeLive } from "@/lib/modo-deporte";
+import { PlatformProvider } from "@/components/platform-provider";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { after } from "next/server";
@@ -60,11 +64,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const v = await getViewer();
   if (!v) redirect("/entrar?next=/app");
   if (!v.onboarded) redirect("/bienvenida");
+  // Dentro de la app nativa no se muestra nada de los pagos web (native-pay.ts).
+  const platform = await requestPlatform();
+  const native = platform !== "web";
   const affP = isAffiliate(v);
   const [ent, xp, prog, unseen, tester, guide, newsState] = await Promise.all([getEntitlements(v), getXpTotal(v).catch(() => null), getActiveProgram(v).catch(() => null), getUnseenGifts(v).catch(() => ({ gifts: [], undelivered: false })), getMyTester(v).catch(() => null), getGuideState(v).catch(() => ({ seenVersion: null, tips: [], persisted: false })), getNewsState(v).catch(() => ({ seenId: null, seenAt: null, createdAt: null, persisted: false }))]);
   const affiliate = await affP;
   // #269: cuenta nueva desde el 23 de noviembre sin su tarjeta: su prueba empieza al dejarla, en el paso de la bienvenida.
-  if (ent.cardStep === "card") redirect("/bienvenida");
+  if (ent.cardStep === "card" && !native) redirect("/bienvenida");
   // Un regalo creado por la base (recompensa de referidos) todavía sin correo ni push: se manda después de responder.
   // Programa activo: solo con acceso a la app (sin acceso queda guardado y vuelve al renovar).
   const live = prog && ent.app ? prog : null;
@@ -76,8 +83,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Tarjeta guardada (0026): en demo, el estado de ejemplo. Revisión al abrir la app: si el cobro ya tocaba (o el aviso
   // del día 5, o hay que confirmar uno en curso), se hace después de responder. El cron diario es el respaldo.
   const cs = v.demo ? demoCardState((await cookies()).get("bb_demo_tarjeta")?.value) : null;
-  const charge = cs ? cs.charge : ent.charge ?? null;
-  const cardStep = cs ? cs.cardStep : ent.cardStep ?? "none";
+  const charge = native ? null : cs ? cs.charge : ent.charge ?? null;
+  const cardStep = native ? "none" : cs ? cs.cardStep : ent.cardStep ?? "none";
   const trial = cs ? cs.trial : ent.trial;
   // En demo, los estados de ejemplo con el muro (?demo=fallo|vencida) también lo muestran.
   const locked = ent.locked || Boolean(cs?.locked);
@@ -91,33 +98,34 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const learn = v.demo ? null : await getLearnState(v).catch(() => null);
   const firstRun = learn !== null && learn.workouts === 0;
   const guideInput: GuideInput = {
-    trained: !firstRun,
+    trained: !firstRun, native,
     name: v.name, plan: ent.plan, nutrition: ent.nutrition, cardStep,
     trial: trial ? { beta: Boolean(trial.beta), endsAt: trial.endsAt, daysLeft: trial.daysLeft } : null,
     charge: charge ? { kind: charge.kind, phase: charge.phase, plan: charge.plan, amount: charge.amount, chargeAt: charge.chargeAt } : null,
     program: live ? { slug: live.c.id, title: live.c.title, mode: px?.mode ?? null, welcome: px?.welcome ?? null, habits: px?.habits.map((h) => h.label) ?? [], hasTips: Boolean(px?.tips.length), week: live.run.week, weeks: live.run.weeks, ...(live.run.byDays ? { day: Math.min(live.run.days, live.run.effectiveDay + 1), days: live.run.days } : {}), coach: liveCoach && liveCoach.id !== "banana" ? liveCoach.name : null, cover: live.c.cover, icon: live.c.icon } : null,
   };
   // Novedades (0036): lo que cambió desde la última visita, según el plan. Espera su turno detrás de la guía y las celebraciones.
-  const news = newsView({ nutrition: ent.nutrition, plan: ent.plan, program: Boolean(live), staff: NEWS_STAFF_ROLES.includes(v.role) }, newsState);
+  const news = newsView({ nutrition: ent.nutrition, plan: ent.plan, program: Boolean(live), staff: NEWS_STAFF_ROLES.includes(v.role), native }, newsState);
   const banner0 = bannerFor({ betaLive: betaLive(), fromSubscription: ent.fromSubscription, cardStep, charge, trial: Boolean(trial) });
   // Antes del primer entreno, ningún aviso de tarjeta o prueba arriba de Hoy: lo primero que ve es su entreno, no un cobro.
   // (Los avisos de cobro en curso, rechazado o programado sí se muestran: hay algo que atender.)
-  const banner = firstRun && (banner0 === "beta-add" || banner0 === "beta" || banner0 === "trial") ? null : banner0;
+  const banner = native ? null : firstRun && (banner0 === "beta-add" || banner0 === "beta" || banner0 === "trial") ? null : banner0;
   // 0066: residente de un condominio con tarjeta sin tarjeta todavía. Su aviso va antes de los de prueba (no de un cobro
   // en curso o rechazado). Antes del primer entreno, solo si ya se le terminó la prueba.
   const adminDb = v.demo ? null : adminClient();
   // Solo con el muro a la vista: el precio del primer mes que de verdad se le cobraría.
-  const halfFirst = locked && ent.status !== "past_due" && await firstMonthHalf(adminDb, v.id);
-  const condoPending = adminDb && !cs && banner !== "failed" && banner !== "processing" ? await pendingCardCondo(adminDb, v.id).catch(() => null) : null;
+  const halfFirst = !native && locked && ent.status !== "past_due" && await firstMonthHalf(adminDb, v.id);
+  const condoPending = !native && adminDb && !cs && banner !== "failed" && banner !== "processing" ? await pendingCardCondo(adminDb, v.id).catch(() => null) : null;
   const condoBanner = condoPending && (!firstRun || !condoPending.tryUntil) ? condoPending : null;
   // #280: del día 1 al 6 sin tarjeta, Hoy tiene su banner con los días que quedan; ahí no se repite el aviso de la prueba.
-  const hoyAsk = !cs && Boolean(hoyCardBanner(ent));
+  const hoyAsk = !native && !cs && Boolean(hoyCardBanner(ent));
   // Prueba terminada sin plan ni cobro (desde el día 8): aviso de recuperación, solo si no hay otro aviso arriba.
-  const recovery = (!banner || banner === "none") && !cs && (await getRecoveryNotice(v, ent));
+  const recovery = !native && (!banner || banner === "none") && !cs && (await getRecoveryNotice(v, ent));
   // #287: idioma y unidades de la cuenta para toda la app (lo que no está traducido sigue en español).
   const prefs = await getPrefs();
   const t = tr(prefs.locale);
   return (
+    <PlatformProvider value={platform}>
     <LocaleProvider locale={prefs.locale} units={prefs.units}>
     <div data-theme={theme ?? undefined} className={theme ? "lg:pl-64 min-h-dvh bg-paper bg-[radial-gradient(110%_420px_at_50%_0%,var(--color-plat-soft),transparent)] bg-no-repeat" : "lg:pl-64"} style={live && !theme ? ({ "--program": COVER_ACCENT[live.c.cover] } as React.CSSProperties) : undefined}>
       <ThemeRoot theme={theme} />
@@ -125,8 +133,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {live && <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-1 bg-[var(--program)]" />}
       <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-full focus:bg-ink focus:text-white focus:px-4 focus:py-2">{t("Saltar al contenido")}</a>
       {v.demo && <DemoBanner />}
-      <AppNav affiliate={affiliate} name={v.name} staff={STAFF.includes(v.role)} nutrition={ent.nutrition} program={live ? { slug: live.c.id, title: live.c.title, mode: live.c.program.experience?.mode ?? null } : null} coachName={liveCoach && liveCoach.id !== "banana" ? liveCoach.name : null} news={{ latestId: news.latestId, unseen: news.unseenIds.length > 0, persisted: newsState.persisted }} />
-      <InstallBeacon />
+      <AppNav sport={native && await getSeasonsView(v).then((s) => s.owned.size > 0 || modeLive(s.mode)).catch(() => false)} affiliate={affiliate} name={v.name} staff={STAFF.includes(v.role)} nutrition={ent.nutrition} program={live ? { slug: live.c.id, title: live.c.title, mode: live.c.program.experience?.mode ?? null } : null} coachName={liveCoach && liveCoach.id !== "banana" ? liveCoach.name : null} news={{ latestId: news.latestId, unseen: news.unseenIds.length > 0, persisted: newsState.persisted }} />
+      {!native && <InstallBeacon />}
       <TzSync current={v.tz} />
       <ConnectionStatus />
       <UpdatePrompt version={deployId()} />
@@ -147,10 +155,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           : banner === "trial" && trial ? <HideOnPath path={FIRST_WORKOUT_PATH}><HideOnPath path={hoyAsk ? "/app" : ""}><TrialBanner daysLeft={trial.daysLeft} charge={charge && (charge.phase === "programado" || charge.phase === "cancelado") ? { amount: charge.amount, canceled: charge.phase === "cancelado" } : null} /></HideOnPath></HideOnPath>
           : recovery ? <RecoveryNotice account={v.id} />
           : null}
-        <PlanGate firstMonthHalf={halfFirst} locked={locked} pastDue={ent.status === "past_due"} noTrial={payNowFor(newsState.createdAt)} trialEndedOn={ent.locked && ent.trialEndsAt ? fmtDay(ent.trialEndsAt, v.tz) : null} cardStep={cardStep} chargePhase={charge?.phase ?? null}>{children}</PlanGate>
+        <PlanGate native={native} firstMonthHalf={halfFirst} locked={locked} pastDue={ent.status === "past_due"} noTrial={payNowFor(newsState.createdAt)} trialEndedOn={ent.locked && ent.trialEndsAt ? fmtDay(ent.trialEndsAt, v.tz) : null} cardStep={cardStep} chargePhase={charge?.phase ?? null}>{children}</PlanGate>
       </main>
       </GuideProvider>
     </div>
     </LocaleProvider>
+    </PlatformProvider>
   );
 }

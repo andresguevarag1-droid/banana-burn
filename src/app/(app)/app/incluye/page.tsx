@@ -1,3 +1,4 @@
+import { isNativeRequest } from "@/lib/platform-server";
 import Link from "next/link";
 import { PoseImage } from "@/components/primeros-pasos/pose-image";
 import { ArrowRight, Barbell, BookOpen, BowlFood, ChartLine, Check, Lock, ShieldCheck, Users, type PhosphorIcon } from "@/components/icons";
@@ -35,6 +36,7 @@ const ITEMS: Item[] = [
 export default async function Incluye() {
   const v = (await getViewer())!;
   const ent = await getEntitlements(v);
+  const native = await isNativeRequest();
   const trial = ent.plan === "free" && !!ent.trial;
   const planName = trial ? "tu prueba" : ent.nutrition ? COMPLETO.name : ENTRENO.name;
   return (
@@ -61,7 +63,7 @@ export default async function Incluye() {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 font-extrabold leading-tight text-ink">{locked ? <Lock weight="bold" className="size-4 shrink-0 text-muted" aria-hidden /> : <Check weight="bold" className="size-4 shrink-0 text-peel" aria-hidden />}{it.title}</span>
                   <span className="mt-0.5 block text-sm text-muted text-pretty">{it.body}</span>
-                  {locked && <span className="mt-1 block text-xs font-bold text-banana-ink">Incluido en {COMPLETO.name}, por {money(COMPLETO.price.mes)} al mes</span>}
+                  {locked && <span className="mt-1 block text-xs font-bold text-banana-ink">Incluido en {COMPLETO.name}{native ? "" : `, por ${money(COMPLETO.price.mes)} al mes`}</span>}
                 </span>
                 <ArrowRight weight="bold" className="mt-1 size-4 shrink-0 text-faint" />
               </Link>
@@ -70,12 +72,12 @@ export default async function Incluye() {
         })}
       </ul>
 
-      <section className="rounded-[1.5rem] bg-cream p-5">
+      {!native && <section className="rounded-[1.5rem] bg-cream p-5">
         <h2 className="font-extrabold text-ink">¿Cuánto cuesta un entrenador personal?</h2>
         <p className="mt-1 text-[15px] text-body text-pretty">En México, una sesión con entrenador personal suele costar entre 400 y 1,000 pesos mexicanos, unos $20 a $55 dólares. Con 3 sesiones por semana, eso pasa de $200 dólares al mes.</p>
         <p className="mt-2 text-[15px] font-bold text-ink text-pretty">Banana Burn te acompaña todos los días desde {money(ENTRENO.price.mes)} al mes. Un entrenador en persona te corrige en vivo; la app te da el plan, la técnica y el seguimiento a cualquier hora.</p>
         <p className="mt-2 text-xs text-muted">Precio de referencia publicado por Cronoshare México, octubre de 2026.</p>
-      </section>
+      </section>}
 
       <div className="flex flex-wrap gap-2">
         <Link href="/app/aprende" className="btn-ghost h-12 px-5"><BookOpen weight="bold" className="size-5" />Aprende a entrenar</Link>

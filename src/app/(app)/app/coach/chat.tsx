@@ -1,4 +1,5 @@
 "use client";
+import { useIsNativeApp } from "@/components/platform-provider";
 import { CoachPic } from "@/components/coach-pic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -61,7 +62,8 @@ function LimitCard({ q, now, coachName }: { q: CoachQuota; now: Date | null; coa
   const title = month ? "Usaste tus preguntas del mes" : when?.startsWith("hoy") ? `${coachName} vuelve hoy más tarde` : `${coachName} descansa hasta mañana`;
   const used = month ? `tus ${q.monthLimit?.toLocaleString("es-419")} preguntas de este mes` : `tus ${q.dayLimit?.toLocaleString("es-419")} preguntas de hoy`;
   const more = COACH_LIMITS.completo;
-  const upsell = q.tier === "entreno" || q.tier === "prueba";
+  const native = useIsNativeApp();
+  const upsell = !native && (q.tier === "entreno" || q.tier === "prueba");
   return (
     <div className="card p-5 animate-enter" role="status">
       <div className="flex items-start gap-3">

@@ -1,3 +1,4 @@
+import { isNativeRequest } from "@/lib/platform-server";
 import { PREMIUM_RETOS_NOTE } from "@/lib/plans";
 import Link from "next/link";
 import { getViewer } from "@/lib/supabase/server";
@@ -35,7 +36,10 @@ export default async function Retos() {
   ]);
   const activeIds = new Set(active.map((a) => a.c.id));
   // Las temporadas viven en /app/temporadas (fechas oficiales y compra propia): aquí solo un acceso.
-  const list = [...catalog.values()].filter((c) => !c.id.startsWith("temporada-")).sort((a, b) => Number(b.featured) - Number(a.featured) || a.sort - b.sort);
+  // Los retos y programas de pago no se venden dentro de la app: ahí solo salen los gratis y los que ya son suyos.
+  const native = await isNativeRequest();
+  const mineHas = (id: string) => owned.has(id) || activeIds.has(id) || states.some((s) => s.slug === id);
+  const list = [...catalog.values()].filter((c) => !c.id.startsWith("temporada-") && (!native || c.priceUsd <= 0 || mineHas(c.id))).sort((a, b) => Number(b.featured) - Number(a.featured) || a.sort - b.sort);
   const by = (k: StoreSection) => list.filter((c) => storeSection(c, today) === k);
   const stateOf = new Map(states.map((s) => [s.slug, s]));
   // Para ella, primero los programas de chicas (Coach Platanita); a un hombre no le abrimos la tienda con ellos (van al final).
@@ -60,16 +64,16 @@ export default async function Retos() {
           <h1 className="mt-1 text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance">Elige tu próxima transformación</h1>
           <p className="mt-1 max-w-[60ch] text-muted">Un programa toma el control de tu entreno por unas semanas, con un objetivo concreto. Los retos suman un hábito cada día.</p>
         </div>
-        <Link href="/app/temporadas" className="chip h-9 bg-ink text-banana">Temporadas deportivas: running, raquetas y cross training</Link>
+        {!native && <Link href="/app/temporadas" className="chip h-9 bg-ink text-banana">Temporadas deportivas: running, raquetas y cross training</Link>}
         <Link href="/app/niveles" className="pressable inline-flex h-12 items-center gap-2 rounded-2xl border border-line bg-white pl-1.5 pr-3 text-sm font-bold text-ink hover:border-ink/25">
           <LevelBadge idx={perks.level.idx} size="sm" />
-          <span className="min-w-0"><span className="block leading-tight">{perks.level.n}</span><span className="block text-[11px] font-semibold text-muted">{perks.discountPct > 0 ? `${perks.discountPct}% en Premium` : perks.extraGrace > 0 ? `+${perks.extraGrace} comodín por nivel` : "Sube de nivel para descuentos"}</span></span>
+          <span className="min-w-0"><span className="block leading-tight">{perks.level.n}</span><span className="block text-[11px] font-semibold text-muted">{perks.discountPct > 0 && !native ? `${perks.discountPct}% en Premium` : perks.extraGrace > 0 ? `+${perks.extraGrace} comodín por nivel` : native ? "Tu nivel" : "Sube de nivel para descuentos"}</span></span>
         </Link>
       </header>
 
-      <section className="rounded-3xl border border-line bg-banana-soft p-4" aria-label="Tu plan y las compras">
+      <section className="rounded-3xl border border-line bg-banana-soft p-4" aria-label={native ? "Tu plan" : "Tu plan y las compras"}>
         <p className="font-extrabold text-ink">Tu plan incluye entrenos, progreso y retos gratis</p>
-        <p className="mt-1 text-sm text-body">{PREMIUM_RETOS_NOTE}</p>
+        {!native && <p className="mt-1 text-sm text-body">{PREMIUM_RETOS_NOTE}</p>}
         <p className="mt-1 text-sm text-body">Los programas guían tus sesiones. Los retos de hábitos acompañan tu rutina.</p>
         {programs[0] && <Link href={`/app/retos/${programs[0].id}`} className="btn-primary mt-3 w-full sm:w-auto">Ver {programs[0].title}</Link>}
       </section>
@@ -103,7 +107,7 @@ export default async function Retos() {
         <section className="space-y-3" aria-labelledby="sec-programas">
           <div>
             <h2 id="sec-programas" className="flex items-center gap-2 text-xl font-extrabold text-ink"><Sparkle weight="duotone" className="size-5 text-banana-ink" />Programas</h2>
-            <p className="max-w-[65ch] text-sm text-muted">Al empezarlo, tu entreno de cada día sale del programa: ejercicios, series, descansos y cargas que suben solas. Pago único, aparte de tu plan.{perks.discountPct > 0 ? ` Tu nivel ${perks.level.n} te da ${perks.discountPct} % de descuento.` : ""}</p>
+            <p className="max-w-[65ch] text-sm text-muted">Al empezarlo, tu entreno de cada día sale del programa: ejercicios, series, descansos y cargas que suben solas.{native ? "" : " Pago único, aparte de tu plan."}{perks.discountPct > 0 && !native ? ` Tu nivel ${perks.level.n} te da ${perks.discountPct} % de descuento.` : ""}</p>
           </div>
           <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
             {programs.map((c, i) => <ProgramCard key={c.id} c={c} big={i === 0 && c.featured} owned={owned.has(c.id)} discountPct={perks.discountPct} status={(stateOf.get(c.id)?.status as "activo" | "pausado" | "completado" | undefined) ?? null} days={days.get(c.id) ?? ""} />)}
@@ -143,7 +147,7 @@ export default async function Retos() {
           <section key={s.key} className="space-y-3" aria-labelledby={`sec-${s.key}`}>
             <div>
               <h2 id={`sec-${s.key}`} className="text-xl font-extrabold text-ink">{s.title}</h2>
-              <p className="text-sm text-muted">{s.desc}</p>
+              <p className="text-sm text-muted">{native && s.key === "premium" ? "Ya son tuyos y puedes repetirlos." : s.desc}</p>
             </div>
             {/* Móvil: carrusel deslizable dentro de la sección (la página no se desborda); desde sm, rejilla. */}
             <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">{items.map(card)}</div>

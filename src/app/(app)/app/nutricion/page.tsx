@@ -1,3 +1,4 @@
+import { isNativeRequest } from "@/lib/platform-server";
 import { getViewer } from "@/lib/supabase/server";
 import { getEntitlements } from "@/lib/entitlements";
 import { dashboard, getAthlete } from "@/lib/athlete";
@@ -30,7 +31,8 @@ export default async function Nutricion({ searchParams }: { searchParams?: Promi
   // Sin nutrición no se leen comidas ni metas: solo la invitación a Entreno + Nutrición.
   const ent = await getEntitlements(v);
   if (!ent.nutrition) {
-    if (!canUpsellNutrition(ent, betaLive())) return <div className="card p-6"><h1 className="text-2xl font-extrabold text-ink">Comida</h1><p className="mt-2 text-muted">Consulta el acceso de tu plan en Mi plan.</p><Link href="/app/suscripcion" className="btn-primary mt-4">Ver mi plan</Link></div>;
+    // En la app no se ofrece cambiar un plan pagado en la web: se vería como una segunda compra.
+    if ((await isNativeRequest()) || !canUpsellNutrition(ent, betaLive())) return <div className="card p-6"><h1 className="text-2xl font-extrabold text-ink">Comida</h1><p className="mt-2 text-muted">Consulta el acceso de tu plan en Mi plan.</p><Link href="/app/suscripcion" className="btn-primary mt-4">Ver mi plan</Link></div>;
     const a = await getAthlete(v);
     return <div className="mx-auto max-w-xl py-4 animate-enter"><NutritionUpsell goal={a.glp1.on || a.goalWeight < a.currentWeight ? "protein" : "strength"} /></div>;
   }

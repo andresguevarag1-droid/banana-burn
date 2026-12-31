@@ -9,6 +9,7 @@
 //   4. Español neutro, sin emojis, sin rayas largas, sin "IA". novedades.test.ts lo revisa.
 // Al entrar a Hoy, quien no vio una versión recibe "Lo nuevo en Banana Burn" con todo lo que cambió desde su última
 // visita (las versiones juntas, la más nueva arriba). El historial completo vive en /app/novedades.
+import { mentionsWebPay, nativeRedirect } from "./native-pay";
 import type { IconName } from "@/components/icons/named";
 
 /**
@@ -271,7 +272,7 @@ export const isReleaseId = (s: unknown): s is string => typeof s === "string" &&
 /** Posición en el historial: 0 = la más nueva. -1 si no existe (id borrado o inventado). */
 export const releaseIndex = (id: string | null | undefined, list: Release[] = NOVEDADES) => (id ? list.findIndex((r) => r.id === id) : -1);
 
-export type AudienceCtx = { nutrition: boolean; plan: string; program: boolean; staff: boolean };
+export type AudienceCtx = { nutrition: boolean; plan: string; program: boolean; staff: boolean; /** Dentro de la app nativa: sin novedades de precios, tarjetas, instalar ni el panel. */ native?: boolean };
 
 export function itemVisible(a: Audience | undefined, c: AudienceCtx): boolean {
   switch (a ?? "todos") {
@@ -283,9 +284,11 @@ export function itemVisible(a: Audience | undefined, c: AudienceCtx): boolean {
   }
 }
 
+const hiddenInApp = (i: NewsItem) => i.href.startsWith("/app/suscripcion") || i.href.startsWith("/app/temporadas") || nativeRedirect(i.href.split(/[?#]/)[0]) !== null || mentionsWebPay(i.title, i.benefit);
+
 /** El historial con solo los items que esta persona ve. Una versión sin items para ella no aparece. */
 export function releasesFor(c: AudienceCtx, list: Release[] = NOVEDADES): Release[] {
-  return list.map((r) => ({ ...r, items: r.items.filter((i) => itemVisible(i.audience, c)) })).filter((r) => r.items.length > 0);
+  return list.map((r) => ({ ...r, intro: c.native && mentionsWebPay(r.intro) ? "" : r.intro, items: r.items.filter((i) => itemVisible(i.audience, c) && !(c.native && hiddenInApp(i))) })).filter((r) => r.items.length > 0);
 }
 
 export type SeenState = {

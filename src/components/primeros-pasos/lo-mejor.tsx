@@ -1,6 +1,7 @@
 "use client";
 // "Lo mejor de Banana Burn" en Hoy: accesos a lo que hace distinta a la app (coach, aprender, temporadas, correr, retos y
 // Banana Shield). Aparece cuando "Tus primeros pasos" ya no está (completada u oculta), para no amontonar, y se puede cerrar.
+import { useIsNativeApp } from "@/components/platform-provider";
 import Link from "next/link";
 import { ArrowRight, Camera, ChatCircleText, GraduationCap, Medal, PersonSimpleRun, ShieldCheck, Users, X } from "@/components/icons";
 import { LO_MEJOR_HIDDEN, showLoMejor } from "@/lib/primeros-pasos";
@@ -21,6 +22,7 @@ const ITEMS = [
 export function LoMejor({ serverKeys }: { serverKeys: readonly string[] }) {
   const { keys, ready, mark } = useLearnKeys(serverKeys);
   const t = useT();
+  const native = useIsNativeApp();
   if (!ready) return null;
   if (!showLoMejor(keys)) return null;
   return (
@@ -35,7 +37,7 @@ export function LoMejor({ serverKeys }: { serverKeys: readonly string[] }) {
         </button>
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {ITEMS.map(({ href, icon: I, t: title, d, ...x }) => (
+        {ITEMS.filter((i) => !native || i.href !== "/app/temporadas").map(({ href, icon: I, t: title, d, ...x }) => (
           <li key={href} className={"wide" in x ? "col-span-full" : undefined}>
             <Link href={href} className="pressable flex h-full flex-col gap-2 rounded-2xl bg-white/[.07] p-3.5 ring-1 ring-white/10 hover:bg-white/[.11]">
               <span className="grid size-9 place-items-center rounded-xl bg-banana text-ink"><I weight="duotone" aria-hidden className="size-5" /></span>

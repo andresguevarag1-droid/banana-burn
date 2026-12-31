@@ -68,7 +68,7 @@ describe("Oferta del primer entreno: a quién", () => {
 
   it("sale solo en el primer entreno guardado: la página la decide con los entrenos guardados (no con el cliente)", () => {
     const page = readFileSync("src/app/(app)/app/entreno/page.tsx", "utf8");
-    expect(page).toContain("const firstOffer = !everSaved && canActivatePlan(ent) ? v.id : undefined;");
+    expect(page).toContain("const firstOffer = !native && !everSaved && canActivatePlan(ent) ? v.id : undefined;");
     const player = readFileSync("src/app/(app)/app/entreno/player.tsx", "utf8");
     // Solo si este guardado es nuevo (no un reenvío ni una repetición del día).
     expect(player).toContain("const fresh = !!saved?.ok && !saved.demo && !saved.already;");

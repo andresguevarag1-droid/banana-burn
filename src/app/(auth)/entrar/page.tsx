@@ -63,7 +63,9 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   // Dentro de Instagram o Facebook: sin Google (lo bloquea ahí) y con el enlace para abrirla en Safari o Chrome.
   const openIn = inAppOpenIn(detectInstallEnv((await headers()).get("user-agent") ?? ""));
   // Quien crea su cuenta desde el plan paga en la pantalla siguiente: stripe.js baja mientras escribe su correo.
-  if (o.payNow && !condo) warmStripe();
+  const platform = await requestPlatform();
+  const native = platform !== "web";
+  if (o.payNow && !condo && !native) warmStripe();
   return (
     <div className="min-h-dvh grid lg:grid-cols-2">
       <FunnelTracker view="page_view" props={{ screen: signup ? "registro" : "entrar" }} />
@@ -97,8 +99,8 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
             ) : (
               <>
                 {invited && <p className="mb-5 flex items-center gap-2 rounded-2xl bg-banana-soft px-4 py-3 text-sm font-semibold text-banana-ink"><Banana weight="fill" aria-hidden className="size-5 shrink-0" />{t("Llegaste con una invitación. Crea tu cuenta y entrena gratis {n} días.", { n: TRIAL_DAYS })}</p>}
-                <LocaleProvider locale={locale}><Suspense><LoginForm configured={isSupabaseConfigured} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1"} signupChecks={o.signupChecks} platform={await requestPlatform()} openIn={openIn} payNow={!condo && o.payNow} sinClave={registroSinClave()} /></Suspense></LocaleProvider>
-                {trust && <SecurePay trust={trust} className="mt-5" />}
+                <LocaleProvider locale={locale}><Suspense><LoginForm configured={isSupabaseConfigured} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1"} signupChecks={native ? [] : o.signupChecks} platform={platform} openIn={openIn} payNow={native || (!condo && o.payNow)} sinClave={registroSinClave()} /></Suspense></LocaleProvider>
+                {trust && !native && <SecurePay trust={trust} className="mt-5" />}
               </>
             )}
           </div>

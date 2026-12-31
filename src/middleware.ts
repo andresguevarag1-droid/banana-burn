@@ -5,6 +5,8 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/env
 import { safeNext } from "@/lib/security/redirect";
 import { PRIVATE_NO_STORE, WALL_PATH, gateAction, needsAccessCheck } from "@/lib/access-gate";
 import { burstLimiter, clientIpFrom } from "@/lib/security/ip";
+import { nativeAgentFrom } from "@/lib/platform-ua";
+import { NATIVE_PAY_ERROR, isWebPayApi, nativeRedirect } from "@/lib/native-pay";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "@/lib/i18n/locale";
 
 /** Estado de ejemplo de la tarjeta en modo demo (solo sin Supabase). */
@@ -61,6 +63,12 @@ async function handle(req: NextRequest) {
   if (BURST_MAX > 0 && !EXEMPT.test(p0)) {
     const r = burst(clientIpFrom(req.headers));
     if (!r.ok) return tooFast(r.retryAfter);
+  }
+  // Dentro de la app nativa no hay pagos web ni páginas de venta (App Store 3.1.1). Cada ruta de cobro lo repite adentro.
+  if (nativeAgentFrom(req.headers.get("user-agent"))) {
+    if (isWebPayApi(p0)) return noStore(NextResponse.json({ ok: false, code: "app_nativa", error: NATIVE_PAY_ERROR }, { status: 403 }));
+    const to = nativeRedirect(p0);
+    if (to) return noStore(NextResponse.redirect(new URL(to, req.nextUrl)));
   }
   // /api y /og: solo el freno de arriba (cada ruta valida su sesión y su cache; next.config pone no-store en /api).
   if (p0.startsWith("/api/") || p0 === "/og") return NextResponse.next();
@@ -155,4 +163,11 @@ async function handle(req: NextRequest) {
   return noStore(res);
 }
 
-export const config = { matcher: ["/app/:path*", "/admin/:path*", "/bienvenida", "/empezar", "/entrar", "/registro", "/pago/:path*", "/api/:path*", "/og"] };
+// Las páginas públicas pasan por aquí SOLO con el user agent de la app (`has`): en la web siguen saliendo de la caché.
+export const config = {
+  matcher: [
+    "/app/:path*", "/admin/:path*", "/bienvenida", "/empezar", "/entrar", "/registro", "/pago/:path*", "/api/:path*", "/og",
+    { source: "/", has: [{ type: "header", key: "user-agent", value: ".*BananaBurnApp/.*" }] },
+    { source: "/:seccion(precios|h2u|condominios|c|en|glp1|running|temporadas|anuncio|referidor|empezar)/:path*", has: [{ type: "header", key: "user-agent", value: ".*BananaBurnApp/.*" }] },
+  ],
+};

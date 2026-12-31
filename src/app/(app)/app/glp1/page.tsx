@@ -1,3 +1,4 @@
+import { isNativeRequest } from "@/lib/platform-server";
 import Link from "next/link";
 import { BananaFlame, Banana, Barbell, BrandIcon, CheckCircle, Egg, Leaf, ShieldCheck, Syringe, Warning, WarningCircle } from "@/components/icons";
 import { createClient, getViewer } from "@/lib/supabase/server";
@@ -26,13 +27,14 @@ export default async function Glp1Guide() {
   const v = (await getViewer())!;
   if (!(await getEntitlements(v)).nutrition) {
     const p = PLANS.find((x) => x.nutrition)!;
+    const native = await isNativeRequest();
     return (
       <div className="max-w-xl mx-auto text-center py-8 animate-enter">
         <span className="mx-auto grid place-items-center size-20 rounded-3xl bg-ink text-banana"><ShieldCheck weight="duotone" className="size-11" /></span>
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-ink text-balance">Banana Shield está incluido en {p.name}</h1>
         <p className="mt-3 text-muted text-pretty">Si estás en tratamiento con GLP-1, Banana Shield cuida que lo que bajes sea grasa y no músculo: proteína, calorías mínimas, fuerza y seguimiento de tus medidas.</p>
-        <Link href="/app/suscripcion" className="btn-banana w-full h-14 mt-6 text-base">Mejorar a {p.name} por {usd(p.price.mes)}/mes</Link>
-        <p className="mt-2 text-xs text-faint">Cancela cuando quieras.</p>
+        <Link href="/app/suscripcion" className="btn-banana w-full h-14 mt-6 text-base">{native ? "Ver mi plan" : `Mejorar a ${p.name} por ${usd(p.price.mes)}/mes`}</Link>
+        {!native && <p className="mt-2 text-xs text-faint">Cancela cuando quieras.</p>}
       </div>
     );
   }

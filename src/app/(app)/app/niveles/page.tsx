@@ -1,3 +1,4 @@
+import { isNativeRequest } from "@/lib/platform-server";
 import Link from "next/link";
 import { getViewer } from "@/lib/supabase/server";
 import { getXpSummary } from "@/lib/xp-server";
@@ -18,6 +19,7 @@ const mult = (m: number) => `x${m.toLocaleString("es-419", { minimumFractionDigi
 
 export default async function Niveles() {
   const v = (await getViewer())!;
+  const native = await isNativeRequest();
   const [s, ent, sex, learn] = await Promise.all([getXpSummary(v), getEntitlements(v), getSex(v), getLearnState(v)]);
   // 13 dic: la pantalla deja de ser solo para leer. Arriba, lo siguiente que suma XP hoy con un botón; si la racha está en
   // riesgo, se dice; a tu ritmo, cuántos días activos faltan para el próximo nivel; la escalera y los 7 días se tocan.
@@ -179,7 +181,7 @@ export default async function Niveles() {
             );
           })}
         </ol>
-        <p className="flex items-start gap-2 text-xs text-muted"><BananaMedal className="size-4 shrink-0 text-banana-ink" />Los comodines extra se aplican a los retos que empieces después de subir; el descuento se aplica al comprar retos Premium.</p>
+        <p className="flex items-start gap-2 text-xs text-muted"><BananaMedal className="size-4 shrink-0 text-banana-ink" />Los comodines extra se aplican a los retos que empieces después de subir{native ? "." : "; el descuento se aplica al comprar retos Premium."}</p>
       </section>
     </div>
   );

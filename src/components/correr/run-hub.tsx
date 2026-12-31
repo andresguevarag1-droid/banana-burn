@@ -1,5 +1,6 @@
 // Piezas del hub de Banana Run (/app/correr): la semana, tu carrera, la próxima sesión, tus marcas y lo que se
 // desbloquea con la Temporada Running. Componentes de servidor; sin estado.
+import { WebOnly } from "@/components/web-only";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, CalendarCheck, CheckCircle, Fire, Flag, FlagCheckered, Lock, Medal, Sneaker, Timer, TrendUp } from "@/components/icons";
@@ -51,7 +52,7 @@ export function Locked({ title, why, href, children }: { title: string; why: str
         <div aria-hidden inert className="pointer-events-none select-none px-5 pb-2 opacity-60 blur-[2px]">{children}</div>
         <p className="px-5 text-xs text-muted">Vista previa con datos de ejemplo.</p>
       </div>
-      <div className="p-5 pt-3"><Link href={href} className="btn-banana h-auto min-h-12 w-full py-3 text-center leading-tight">{UNLOCK}<ArrowRight className="size-4" /></Link></div>
+      <WebOnly><div className="p-5 pt-3"><Link href={href} className="btn-banana h-auto min-h-12 w-full py-3 text-center leading-tight">{UNLOCK}<ArrowRight className="size-4" /></Link></div></WebOnly>
     </section>
   );
 }

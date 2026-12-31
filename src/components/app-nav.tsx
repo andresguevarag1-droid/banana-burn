@@ -1,4 +1,6 @@
 "use client";
+
+import { useIsNativeApp } from "@/components/platform-provider";
 import { ViewSwitch } from "@/components/view-switch";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -51,9 +53,12 @@ const GROUPS: { title: string; hrefs: string[] }[] = [
 /** `program`: programa activo (0024). Se marca en el menú con un distintivo discreto. */
 /** `news`: novedades sin ver (0036). Pone un punto "Nuevo" en Novedades y en "Más". */
 /** `coachName`: la coach del programa activo (Coach Platanita) reemplaza a Coach Banana en el menú mientras dura. */
-export function AppNav({ name, staff, nutrition, program = null, news = null, coachName = null, affiliate = false }: { affiliate?: boolean; name: string; staff: boolean; nutrition: boolean; program?: { slug: string; title: string; mode?: string | null } | null; news?: { latestId: string | null; unseen: boolean; persisted: boolean } | null; coachName?: string | null }) {
+export function AppNav({ name, staff, nutrition, program = null, news = null, coachName = null, affiliate = false, sport = false }: { affiliate?: boolean; /** Ya tiene un Modo deporte: en la app el menú solo lo muestra a quien lo tiene (no se vende ahí). */ sport?: boolean; name: string; staff: boolean; nutrition: boolean; program?: { slug: string; title: string; mode?: string | null } | null; news?: { latestId: string | null; unseen: boolean; persisted: boolean } | null; coachName?: string | null }) {
   const path = usePathname();
-  const extra = affiliate ? EXTRA.map((i) => (i.href === "/app/referidos" ? AFF_ITEM : i)) : EXTRA;
+  const native = useIsNativeApp();
+  // En la app: sin panel, sin "Mis referidos" (pagos de comisiones, solo web) y sin ofrecer el Modo deporte.
+  const extra = native ? EXTRA.filter((i) => (sport || i.href !== "/app/temporadas") && !(affiliate && i.href === "/app/referidos")).map((i) => (i.href === "/app/retos" ? { ...i, hint: "Hábitos con check-in y racha" } : i))
+    : affiliate ? EXTRA.map((i) => (i.href === "/app/referidos" ? AFF_ITEM : i)) : EXTRA;
   const label = (i: Item) => (coachName && i.href === "/app/coach" ? coachName : i.label);
   const newsDot = useNewsDot(news);
   const newMark = (i: Item) => (newsDot && i.href === NEWS_HREF ? <span className="ml-auto rounded-full bg-banana px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-ink">Nuevo<span className="sr-only"> (hay novedades sin ver)</span></span> : null);
@@ -97,7 +102,7 @@ export function AppNav({ name, staff, nutrition, program = null, news = null, co
             </Link>
           ); })}
         </nav>
-        {staff && <ViewSwitch current="usuario" compact className="mt-3 shrink-0" />}
+        {staff && !native && <ViewSwitch current="usuario" compact className="mt-3 shrink-0" />}
         <div className="mt-3 shrink-0 flex items-center gap-1 rounded-2xl bg-white border border-line p-2">
           {/* Espacios justos para que el nombre se lea entero junto a los dos botones (antes quedaba en "Andr…"). */}
           <Link href="/app/perfil" title={name} className="pressable -my-1 flex min-h-11 flex-1 min-w-0 items-center gap-2.5 rounded-xl pl-1"><span className="grid place-items-center size-9 shrink-0 rounded-xl bg-banana font-bold text-ink">{name[0]?.toUpperCase()}</span>
@@ -136,7 +141,7 @@ export function AppNav({ name, staff, nutrition, program = null, news = null, co
       <Sheet id="menu-mas" open={more} onClose={() => setMore(false)} className="px-5">
         <SheetTitle className="text-xl font-extrabold text-ink">Todo Banana Burn</SheetTitle>
         {(() => {
-          const all: Item[] = [...MAIN, ...extra, AFF_ITEM, { href: "/app/perfil", label: "Perfil", icon: User, hint: "Tus datos, avisos y cuenta" }, { href: "/app/suscripcion", label: "Mi plan", icon: CreditCard, hint: "Plan, tarjeta y recibos" }];
+          const all: Item[] = [...MAIN, ...extra, AFF_ITEM, { href: "/app/perfil", label: "Perfil", icon: User, hint: "Tus datos, avisos y cuenta" }, { href: "/app/suscripcion", label: "Mi plan", icon: CreditCard, hint: native ? "Tu plan y cómo cancelarlo" : "Plan, tarjeta y recibos" }];
           const shown = new Set(extra.map((i) => i.href).concat(MAIN.map((i) => i.href), ["/app/perfil", "/app/suscripcion"]));
           const tile = (it: Item) => { const { href, icon: Icon } = it; const hint = locked(it) ? NUTRI_HINT : program && href === "/app/retos" ? `Programa activo: ${program.title}` : it.hint; return (
             <li key={href}>
@@ -170,7 +175,7 @@ export function AppNav({ name, staff, nutrition, program = null, news = null, co
             );
           });
         })()}
-        {staff && <div className="mt-4"><p className="mb-2 text-xs font-bold text-muted">Eres parte del equipo</p><ViewSwitch current="usuario" /></div>}
+        {staff && !native && <div className="mt-4"><p className="mb-2 text-xs font-bold text-muted">Eres parte del equipo</p><ViewSwitch current="usuario" /></div>}
         <form action="/auth/salir" method="post" className="mt-4"><button className="btn-ghost w-full"><SignOut className="size-5" weight="bold" />Cerrar sesión</button></form>
       </Sheet>
     </>

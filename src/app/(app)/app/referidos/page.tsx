@@ -1,3 +1,4 @@
+import { isNativeRequest } from "@/lib/platform-server";
 import Image from "next/image";
 import Link from "next/link";
 import { Gift, Info } from "@/components/icons";
@@ -29,6 +30,8 @@ const RULES: [string, string][] = [
 export default async function Referidos() {
   const v = (await getViewer())!;
   const d = await getReferralPage(v);
+  // En la app no se habla de la tarjeta de la web: la regla es la misma.
+  const rules = (await isNativeRequest()) ? RULES.map(([t, b]) => [t, b.replace(/ Dejar la tarjeta[^:]*: cuenta/, " Cuenta")] as [string, string]) : RULES;
   const prog = referralProgress(d.referrals);
   const earned = monthsEarned(d.rewards);
   const active = d.referrals.filter((r) => r.status === "calificado").length;
@@ -77,7 +80,7 @@ export default async function Referidos() {
         <section aria-labelledby="ref-reglas" className="card p-5 sm:p-6">
           <h2 id="ref-reglas" className="font-extrabold text-ink">Cómo funciona</h2>
           <ol className="mt-3 space-y-3">
-            {RULES.map(([t, b], i) => (
+            {rules.map(([t, b], i) => (
               <li key={t} className="flex gap-3">
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-banana-soft text-sm font-extrabold text-banana-ink" aria-hidden>{i + 1}</span>
                 <div className="min-w-0"><p className="font-bold text-ink">{t}</p><p className="text-sm text-muted">{b}</p></div>

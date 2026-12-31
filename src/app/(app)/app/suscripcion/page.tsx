@@ -1,3 +1,5 @@
+import { isNativeRequest } from "@/lib/platform-server";
+import { NativePlan } from "./native-plan";
 import { TrialCardNotice } from "@/components/trial-card-notice";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -55,6 +57,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
   const jar = await cookies();
   const cs = v.demo ? demoCardState(sp.demo ?? jar.get("bb_demo_tarjeta")?.value) : null;
   const ent: Entitlements = cs ? { ...real, charge: cs.charge, card: cs.card, cardStep: cs.cardStep, trial: cs.trial, locked: cs.locked, plan: "free", status: "none", access: cs.locked ? "none" : "trial", app: !cs.locked, nutrition: !cs.locked } : real;
+  if (await isNativeRequest()) return <NativePlan ent={ent} tz={v.tz} />;
   const charge = ent.charge ?? null;
   const cardStep = ent.cardStep ?? "none";
   // 0066: residente de un condominio con tarjeta sin tarjeta todavía: su oferta es la del condominio, no el 50 % del primer mes.

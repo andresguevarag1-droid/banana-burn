@@ -1,3 +1,4 @@
+import { webPayBlocked } from "@/lib/native-pay";
 import { NextResponse } from "next/server";
 import { errCode, logError } from "@/lib/log";
 import { getViewer } from "@/lib/supabase/server";
@@ -9,6 +10,8 @@ export const runtime = "nodejs";
 
 /** POST { paymentIntent } -> { paid }. Después de pagar un reto o una temporada: se consulta en Stripe y se otorga. */
 export async function POST(req: Request) {
+  const native = webPayBlocked(req);
+  if (native) return native;
   if (!isSameOrigin(req)) return NextResponse.json({ ok: false, error: "Origen no permitido." }, { status: 403 });
   const v = await getViewer();
   if (!v) return NextResponse.json({ ok: false, error: "Inicia sesión para continuar." }, { status: 401 });

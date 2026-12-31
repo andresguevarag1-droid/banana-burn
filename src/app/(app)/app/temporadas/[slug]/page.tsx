@@ -1,3 +1,4 @@
+import { isNativeRequest } from "@/lib/platform-server";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, CalendarCheck, CheckCircle, PencilSimple, ShieldWarning, Timer } from "@/components/icons";
@@ -52,12 +53,15 @@ export default async function Temporada({ params, searchParams }: P) {
   // 19 dic: la Temporada 2 es el Modo deporte (sin fechas, extra mensual).
   const isMode = m.number === 2;
   const live = modeLive(view.mode);
+  // En la app: solo la suya, o cambiar de deporte sin costo con el modo vigente.
+  const native = await isNativeRequest();
+  if (native && !owned && !(isMode && live)) redirect("/app/temporadas");
   const price = usd2(MODE_PRICE_MINOR / 100);
 
   return (
     <div className="space-y-6 animate-rise" style={{ ["--sport" as string]: info.accent, ["--sport-soft" as string]: info.accentSoft }}>
       <Link href="/app/temporadas" className="tap inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition-colors duration-150 hover:text-ink"><ArrowLeft weight="bold" className="size-4" />Modo deporte</Link>
-      {sp.pago && PAGO[sp.pago] && <p role="alert" className="rounded-2xl bg-ember/10 p-3 text-sm font-semibold text-ember-ink">{PAGO[sp.pago]}</p>}
+      {!native && sp.pago && PAGO[sp.pago] && <p role="alert" className="rounded-2xl bg-ember/10 p-3 text-sm font-semibold text-ember-ink">{PAGO[sp.pago]}</p>}
       {sp.listo && <p className="flex items-center gap-2 rounded-2xl bg-peel/10 p-3 text-sm font-semibold text-peel"><CheckCircle weight="duotone" className="size-5 shrink-0" />{isMode ? `Tu semana quedó lista. Tu ${info.mode} ya está en marcha.` : `Tu semana quedó lista. Tu temporada empieza el ${longDate(s.startsOn)}.`}</p>}
 
       <section className="card overflow-hidden md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">

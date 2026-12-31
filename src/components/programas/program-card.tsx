@@ -1,4 +1,5 @@
 // Tarjeta de un programa en la tienda (servidor): portada grande, para quién es, duración, días, minutos y precio.
+import { WebOnly } from "@/components/web-only";
 import Link from "next/link";
 import { ArrowRight, CalendarCheck, CheckCircle, Clock, Lock, Target } from "@/components/icons";
 import { ChallengeCover, coverInk } from "@/components/retos/cover";
@@ -36,7 +37,7 @@ export function ProgramCard({ c, owned, discountPct, status, days, big = false }
           <li className="chip h-7 bg-cream"><Clock weight="duotone" className="size-3.5" />{c.program.sessionMinutes} min</li>
           <li className="chip h-7 bg-cream"><Target weight="duotone" className="size-3.5" />{LEVEL_LABEL[c.program.level]}</li>
         </ul>
-        <p className="mt-3 text-xs text-muted">Pago único, aparte de tu plan.{!owned && discountPct > 0 ? ` Ahorras ${discountPct} % por tu nivel.` : " IVA incluido."}</p>
+        <WebOnly><p className="mt-3 text-xs text-muted">Pago único, aparte de tu plan.{!owned && discountPct > 0 ? ` Ahorras ${discountPct} % por tu nivel.` : " IVA incluido."}</p></WebOnly>
         <div className="mt-auto flex items-center justify-between gap-2 pt-4">
           {status === "activo" ? <span className="text-sm font-extrabold text-peel">En curso</span> : <PriceTag c={c} owned={owned} discountPct={discountPct} />}
           <span className="inline-flex items-center gap-1 text-sm font-extrabold text-ink">{status === "activo" ? "Ver avance" : owned ? "Ver programa" : "Ver qué incluye"}<ArrowRight weight="bold" className="size-4 transition-transform duration-(--dur-fast) ease-out group-hover:translate-x-0.5" /></span>

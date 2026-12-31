@@ -64,7 +64,7 @@ function AppleLogo() {
  * `openIn`: dentro de Instagram o Facebook, el navegador donde abrirla ("Safari" o "Chrome"). Ahí Google no deja entrar,
  * así que no se muestra su botón y queda un enlace para copiar la página.
  */
-export function LoginForm({ configured, googleEnabled = false, signupChecks = ["7 días gratis", "Todo incluido"], platform = "web", openIn = null, payNow = false, sinClave = false }: { configured: boolean; googleEnabled?: boolean; signupChecks?: [string, string]; platform?: AppPlatform; openIn?: "Safari" | "Chrome" | null; /** #357: desde el 1 dic se paga al registrarse (garantía de 7 días). */ payNow?: boolean;
+export function LoginForm({ configured, googleEnabled = false, signupChecks = ["7 días gratis", "Todo incluido"], platform = "web", openIn = null, payNow = false, sinClave = false }: { configured: boolean; googleEnabled?: boolean; signupChecks?: string[]; platform?: AppPlatform; openIn?: "Safari" | "Chrome" | null; /** #357: desde el 1 dic se paga al registrarse (garantía de 7 días). */ payNow?: boolean;
   /** REGISTRO_SIN_CLAVE: quien llega con su plan listo deja solo el correo; la contraseña se elige después de pagar. */ sinClave?: boolean }) {
   const params = useSearchParams();
   const router = useRouter();
@@ -270,7 +270,7 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
         <>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance">{isSignup ? (fromPlan ? t("Guarda tu plan") : payNow ? t("Crea tu cuenta") : t("Crea tu cuenta gratis")) : fromPlan ? t("Entra para guardar tu plan") : fromPay ? t("Entra para terminar tu pago") : t("Qué bueno verte")}</h1>
           <p className="mt-2 text-muted text-pretty">{isSignup ? (fromPlan ? t("Crea tu cuenta con tu correo. Tu plan ya está armado: en el siguiente paso lo activas y entrenas hoy.") : payNow ? t("Solo necesitas tu correo. Después nos cuentas de ti y armamos tu plan para entrenar hoy.") : t("Solo necesitas tu correo. Después respondes 7 preguntas rápidas y tienes {n} días gratis con todo incluido.", { n: TRIAL_DAYS })) : fromPay ? t("Usa el mismo correo de tu cuenta. Sigues justo en el pago, con tu plan guardado.") : t("Entra para ver qué te toca hoy.")}</p>
-          {isSignup && chosen && intent && (
+          {isSignup && chosen && intent && !native && (
             <p className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl bg-cream px-4 py-3 text-sm text-body">
               <span>{t("Elegiste")} <b className="text-ink">{t(chosen.name)}</b>, {intent.billing === "anual" ? t("pago anual") : t("pago mensual")}. {payNow ? t("Lo eliges de nuevo antes de pagar.") : t("Lo activas cuando termine tu prueba.")}</span>
               <Link href="/precios" className="tap font-semibold text-ink underline underline-offset-2">{t("Cambiar")}</Link>
@@ -326,7 +326,7 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
           )}
           {info && <p role="status" className="mt-4 rounded-2xl bg-peel/10 p-3 text-sm font-semibold text-peel">{t(info)}</p>}
           <p className="mt-6 text-sm text-muted text-center">
-            {isSignup ? <>{t("¿Ya tienes cuenta?")} <Link href={fromPlan ? `/entrar?next=${encodeURIComponent(next)}` : "/entrar"} className="tap font-semibold text-ink underline">{t("Entrar")}</Link></> : <>{t("¿Nuevo aquí?")} <Link href={fromPlan ? `/entrar?modo=registro&next=${encodeURIComponent(next)}` : payNow ? "/empezar" : "/entrar?modo=registro"} className="tap font-semibold text-ink underline">{payNow ? t("Crear mi cuenta") : t("Prueba gratis {n} días", { n: TRIAL_DAYS })}</Link></>}
+            {isSignup ? <>{t("¿Ya tienes cuenta?")} <Link href={fromPlan ? `/entrar?next=${encodeURIComponent(next)}` : "/entrar"} className="tap font-semibold text-ink underline">{t("Entrar")}</Link></> : <>{t("¿Nuevo aquí?")} <Link href={fromPlan ? `/entrar?modo=registro&next=${encodeURIComponent(next)}` : payNow && !native ? "/empezar" : "/entrar?modo=registro"} className="tap font-semibold text-ink underline">{payNow ? t("Crear mi cuenta") : t("Prueba gratis {n} días", { n: TRIAL_DAYS })}</Link></>}
           </p>
         </>
       )}

@@ -1,3 +1,4 @@
+import { isNativeRequest } from "@/lib/platform-server";
 import Image from "next/image";
 import { getViewer } from "@/lib/supabase/server";
 import { getEntitlements } from "@/lib/entitlements";
@@ -13,7 +14,7 @@ export const metadata = { title: "Novedades" };
 export default async function Novedades() {
   const v = (await getViewer())!;
   const [ent, prog, state] = await Promise.all([getEntitlements(v), getActiveProgram(v).catch(() => null), getNewsState(v).catch(() => ({ seenId: null, seenAt: null, createdAt: null, persisted: false }))]);
-  const { releases, unseenIds } = newsView({ nutrition: ent.nutrition, plan: ent.plan, program: Boolean(prog && ent.app), staff: NEWS_STAFF_ROLES.includes(v.role) }, state);
+  const { releases, unseenIds } = newsView({ nutrition: ent.nutrition, plan: ent.plan, program: Boolean(prog && ent.app), staff: NEWS_STAFF_ROLES.includes(v.role), native: await isNativeRequest() }, state);
   const fresh = new Set(unseenIds);
   const newCount = releases.filter((r) => fresh.has(r.id)).reduce((n, r) => n + r.items.length, 0);
   return (

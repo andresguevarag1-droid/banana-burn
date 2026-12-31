@@ -1,3 +1,5 @@
+import { WebOnly } from "@/components/web-only";
+import { ArrowLeft } from "@/components/icons";
 import type { Metadata } from "next";
 import { payNowNow } from "@/lib/card-required";
 import Link from "next/link";
@@ -35,6 +37,8 @@ const LINK = "transition-colors duration-150 hover:text-ink";
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
+      {/* En la app solo se abren Términos y Privacidad: sin menú, precios ni registro de la web. */}
+      <WebOnly app={<header className="mx-auto max-w-3xl px-4 pt-[calc(env(safe-area-inset-top)+1rem)] sm:px-6"><Link href="/app" className="tap inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft weight="bold" className="size-4" />Volver a la app</Link></header>}>
       <header className="sticky top-0 z-40 bg-paper/85 backdrop-blur-xl border-b border-line/60">
         <nav aria-label="Principal" className="mx-auto max-w-6xl h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
           <Logo compact />
@@ -49,9 +53,11 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
           </div>
         </nav>
       </header>
+      </WebOnly>
       <main>{children}</main>
       <FunnelTracker view="page_view" perPath />
       <LocaleCookie locale="es-419" />
+      <WebOnly>
       <footer className="mt-24 border-t border-line">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <Logo />
@@ -68,6 +74,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
         </div>
         <p className="mx-auto max-w-6xl px-4 sm:px-6 pb-10 text-xs text-muted text-pretty">© {new Date().getFullYear()} Atlas Solutions CR LLC, 9251 SW 13th St, Miami, FL 33174, USA. Banana Burn, hecho en Costa Rica para toda Latinoamérica. No sustituye consejo médico. LinkApp es una marca registrada en Costa Rica, usada con permiso.</p>
       </footer>
+      </WebOnly>
     </>
   );
 }

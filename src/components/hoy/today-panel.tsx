@@ -1,4 +1,5 @@
 "use client";
+import { useIsNativeApp } from "@/components/platform-provider";
 import { FotoHoy } from "./foto-hoy";
 import { FotoEjemploCorta } from "@/components/foto-ejemplo";
 import Link from "next/link";
@@ -248,6 +249,7 @@ function MealToday({ meal, coach }: { meal: HoyFood; coach: NutritionNumbers["co
 /** Plan Entreno: en vez de números de comida, qué trae Entreno + Nutrición y cómo mejorarlo. Mismo estilo de tarjeta oscura. */
 function NutritionTeaser() {
   const t = useT();
+  const native = useIsNativeApp();
   return (
     <section aria-labelledby="hoy-nutri" className="relative overflow-hidden rounded-[1.75rem] bg-ink p-5 text-white sm:p-6">
       <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-banana/15 blur-3xl" />
@@ -261,7 +263,7 @@ function NutritionTeaser() {
         {TEASER.map((f) => <li key={f} className="flex gap-2"><CheckCircle weight="fill" aria-hidden className="mt-0.5 size-4.5 shrink-0 text-banana" /><span>{t(f)}</span></li>)}
       </ul>
       <Link href="/app/suscripcion" data-cta="hoy-nutricion-mejorar" className="tap pressable relative mt-4 inline-flex h-12 w-full items-center justify-center gap-1.5 rounded-full bg-banana px-5 text-sm font-extrabold text-ink sm:w-auto">
-        {t("Ver Entreno + Nutrición")}<ArrowRight weight="bold" className="size-4" />
+        {native ? t("Ver mi plan") : t("Ver Entreno + Nutrición")}<ArrowRight weight="bold" className="size-4" />
       </Link>
       <p className="relative mt-3 text-xs text-white/70">{t("Agua, pasos y sueño siguen incluidos en tu plan.")}</p>
     </section>

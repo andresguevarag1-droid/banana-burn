@@ -1,3 +1,4 @@
+import { isNativeRequest } from "@/lib/platform-server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "@/components/icons";
@@ -33,6 +34,8 @@ export default async function Correr({ searchParams }: { searchParams: Promise<{
   const [sex, r] = await Promise.all([getSex(v), getRunningView(v)]);
   const coach = COACHES[seasonCoachId("running", sex)];
   const social = await getRunSocial(v, r.runs);
+  // El Modo deporte no se vende en la app: a quien no lo tiene no se le muestran los bloques cerrados.
+  const native = await isNativeRequest();
   const seasonHref = r.season ? `/app/temporadas/${r.season.slug}` : "/app/temporadas";
   const thisMon = mondayOf(r.today);
   const runsThisWeek = r.runs.filter((x) => x.day >= thisMon).length;
@@ -60,13 +63,13 @@ export default async function Correr({ searchParams }: { searchParams: Promise<{
             {!r.intake && r.season && <IntakeNeeded slug={r.season.slug} />}
           </>
         ) : null
-      ) : (
+      ) : native ? null : (
         <Locked title="Tu plan de carrera" why="Semana a semana hasta tu carrera: fáciles, tempo, series y la larga, con tus ritmos. Se ajusta solo con lo que corres." href={seasonHref}>
           <PlanWeekList runs={SAMPLE_RUNS} paces={SAMPLE_PACES} compact />
         </Locked>
       )}
 
-      {r.owned ? <BestsCard bests={r.bests} /> : (
+      {r.owned ? <BestsCard bests={r.bests} /> : native ? null : (
         <Locked title="Tus marcas y tus ritmos" why="Tus mejores 1, 5, 10 y 21 km medidos con tus parciales, y tus ritmos de entrenamiento." href={seasonHref}>
           <dl className="grid grid-cols-2 gap-2">
             {[["Mejor 1 km", "4:41"], ["Mejor 5 km", "25:12"], ["Mejor 10 km", "52:40"], ["La más larga", "16.20 km"]].map(([a, b]) => <div key={a} className="rounded-2xl bg-paper p-3"><dt className="text-xs font-bold text-muted">{a}</dt><dd className="text-2xl font-extrabold text-ink">{b}</dd></div>)}

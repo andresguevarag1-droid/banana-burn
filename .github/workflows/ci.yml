@@ -75,6 +75,14 @@ jobs:
         run: npx next build
       - name: Revisar bundle (sin mapas de fuente ni secretos, minificado)
         run: node scripts/check-client-bundle.mjs
+      # Recorre la app con el user agent del iPhone: ni precios, ni Stripe, ni enlaces de pago web (App Store 3.1.1).
+      - name: La app nativa no muestra pagos web
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps --only-shell chromium
+          npx next start -p 3210 > /tmp/next.log 2>&1 &
+          timeout 60 bash -c 'until curl -sf -o /dev/null localhost:3210/terminos; do sleep 1; done'
+          node scripts/app-sin-pagos.mjs http://localhost:3210 --todo
 
   sql:
     name: SQL (${{ matrix.mode }})
