@@ -1,4 +1,5 @@
 "use client";
+import { MedNote } from "@/components/med-note";
 import { FotoHoy } from "@/components/hoy/foto-hoy";
 import { useState, useTransition } from "react";
 import Link from "next/link";
@@ -54,6 +55,7 @@ export function NowOrLater({ paid = false, trial = false, clavePara = null }: { 
           <h1 className="text-3xl font-extrabold tracking-tight text-ink text-balance">{t("¿Entrenamos ahora?")}</h1>
           <p className="mt-2 text-muted text-pretty">{t("Tu primer entreno es corto. Coach Banana te dice cada paso.")}</p>
           <div className="mt-6 flex flex-col gap-3 text-left">
+            <MedNote />
             <Link href="/app/entreno?casa=1" data-cta="primer-entreno-casa" className="btn-primary flex min-h-16 h-auto w-full items-center justify-between gap-3 px-5 py-3 text-lg font-extrabold">
               <span className="flex items-center gap-3"><House weight="fill" className="size-6 shrink-0" /><span>{t("Sí, en casa")}<span className="block text-sm font-semibold">{t("Unos 12 min, sin equipo")}</span></span></span>
               <ArrowRight weight="bold" className="size-5 shrink-0" />

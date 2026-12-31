@@ -92,6 +92,7 @@ export const TODAY: Record<string, string> = {
   "Duración estimada a tu ritmo": "Estimated time at your pace",
   "Empezar en casa": "Start at home",
   "Sin equipo, unos {n} min": "No equipment, about {n} min",
+  "Ya hablé con mi médico": "I've talked to my doctor",
   "Empezar en modo suave": "Start in easy mode",
   "Empezar entrenamiento de hoy": "Start today's workout",
   ", unos {n} minutos": ", about {n} minutes",
