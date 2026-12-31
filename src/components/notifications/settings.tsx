@@ -106,7 +106,7 @@ function Form({ data }: { data: NotificationPrefsData }) {
         {pushReady && <Toggle on={p.push_reminders} onChange={(v) => set("push_reminders", v)} title="Recordatorios push" hint={hourly ? "Entreno del día y racha en peligro (8 p. m.)" : "Entreno del día"} />}
         {email && <Toggle on={p.email_reminders} onChange={(v) => set("email_reminders", v)} title="Recordatorios por correo" hint="Los mismos avisos, en tu bandeja" />}
         <Toggle on={p.weekly_summary} onChange={(v) => set("weekly_summary", v)} title="Resumen semanal" hint={`Los lunes${hourly ? " a las 7 a. m." : " en la mañana"}: entrenos, peso, récords y tu semana${email ? ", también por correo" : ""}`} />
-        {email && <Toggle on={p.marketing} onChange={(v) => set("marketing", v)} title="Novedades y promociones" hint="Funciones nuevas y ofertas, pocas veces al mes" />}
+        {(email || pushReady) && <Toggle on={p.marketing} onChange={(v) => set("marketing", v)} title="Novedades y promociones" hint={`${[pushReady && "En tu celular", email && (pushReady ? "por correo" : "Por correo")].filter(Boolean).join(" y ")}: funciones nuevas y ofertas, pocas veces al mes`} />}
         {pushReady && hourly && <Toggle on={quietOn} onChange={(v) => { set("quiet_start", v ? "22:00" : null); set("quiet_end", v ? "07:00" : null); }} title="Horas de silencio" hint="Sin pushes a estas horas" />}
       </div>
 

@@ -367,3 +367,6 @@ export function needsNudge(r: Release, p: { news_seen: string | null; news_seen_
 }
 
 export const NUDGE_COPY = (r: Release) => ({ title: "Hay novedades en Banana Burn", body: `${r.title}. Mira qué cambió y cómo te ayuda.`, url: "/app/novedades" });
+
+/** El aviso de novedades en el teléfono es promocional: exige haber aceptado "Novedades y promociones" (apagado por defecto) y no tener los push apagados. */
+export const newsPushAllowed = (p: { marketing?: boolean | null; push_reminders?: boolean | null } | undefined) => p?.marketing === true && p.push_reminders !== false;
