@@ -9,7 +9,14 @@ import { isNativeApp } from "@/lib/platform";
 type NativeDevice = typeof import("@/lib/native/device");
 let nativeDevice: Promise<NativeDevice> | null = null;
 /** Módulo nativo del reproductor, o null en la web. */
-const native = (): Promise<NativeDevice> | null => (isNativeApp() ? (nativeDevice ??= import("@/lib/native/device")) : null);
+const native = (): Promise<NativeDevice> | null => {
+  if (!isNativeApp()) return null;
+  if (!nativeDevice) {
+    nativeDevice = import("@/lib/native/device");
+    nativeDevice.catch(() => { nativeDevice = null; }); // sin señal: se vuelve a pedir la próxima vez, no queda apagado
+  }
+  return nativeDevice;
+};
 
 export const store = {
   get<T>(k: string): T | null { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : null; } catch { return null; } },

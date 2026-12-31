@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { keptSheet } from "@/components/workout/keep-sheets";
 import { SHEET_MOTION, sheetFor, type SheetPhase } from "@/lib/exercise-frames";
 
 type Kind = "ecc" | "con" | "hold" | "air";
@@ -38,7 +39,14 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3;
 export function ExerciseMotion({ anim, label = true, className = "", mus, cues, phases, priority = false }: { anim: string; label?: boolean; className?: string; mus?: string; cues?: string[]; phases?: SheetPhase[]; /** Se ve apenas abre la página: el dibujo baja de primero, sin esperar (28 dic 2026). */ priority?: boolean }) {
   const sheet = sheetFor(anim);
   const [broken, setBroken] = useState(false);
-  if (sheet && !broken) return <ExerciseSheet anim={anim} sheet={sheet} label={label} className={className} mus={mus} cues={cues} phases={phases} priority={priority} onFail={() => setBroken(true)} />;
+  // Sin señal: la copia que el reproductor guardó en memoria al empezar.
+  const [copy, setCopy] = useState<string>();
+  const fail = () => {
+    if (copy) return; // cada cuadro avisa por su cuenta: los avisos tardíos de la imagen que falló no descartan la copia
+    const c = sheet && keptSheet(sheet.url);
+    if (c) setCopy(c); else setBroken(true);
+  };
+  if (sheet && !broken) return <ExerciseSheet anim={anim} sheet={copy ? { ...sheet, url: copy } : sheet} label={label} className={className} mus={mus} cues={cues} phases={phases} priority={priority} onFail={fail} />;
   return <ExerciseMascot label={label} className={className} missing={!sheet} />;
 }
 
@@ -108,10 +116,9 @@ function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, 
     const mine = own ? { ph: own as Phase[] } : SHEET_PHASES[anim] ?? SHEET_MOTION[anim];
     if (mine) { setPhases(mine.ph as Phase[]); return; }
     let alive = true;
-    import("@/lib/motion").then(({ ANIM }) => {
-      const ph = ANIM[anim]?.ph as Phase[] | undefined;
-      if (alive) setPhases(ph?.length ? ph : [["B", 1.2, "", "con"], ["A", 1.2, "", "ecc"]]);
-    });
+    const set = (ph?: Phase[]) => { if (alive) setPhases(ph?.length ? ph : [["B", 1.2, "", "con"], ["A", 1.2, "", "ecc"]]); };
+    // Sin señal el archivo puede no llegar: el movimiento se muestra igual, con el ritmo básico.
+    import("@/lib/motion").then(({ ANIM }) => set(ANIM[anim]?.ph as Phase[] | undefined), () => set());
     return () => { alive = false; };
   }, [anim, own]);
 
