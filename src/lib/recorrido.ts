@@ -51,6 +51,8 @@ const SCREEN: [RegExp, string][] = [
 ];
 export const screenLabel = (path: string | null) => (path ? SCREEN.find(([r]) => r.test(path))?.[1] ?? path : "Sin dato");
 
+const FIELD: Record<string, string> = { numero: "número incompleto o inválido", vencimiento: "falta el vencimiento o no sirve", codigo: "falta el código de seguridad", postal: "falta el código postal", otro: "faltó un dato", config: "falla del formulario, no de la persona" };
+
 const n = (v: unknown) => (typeof v === "number" ? v : 0), s = (v: unknown) => (typeof v === "string" ? v : "");
 const QUIZ: Record<string, string> = { edad: "la edad", meta: "la meta", nombre: "su nombre", sexo: "el sexo", nacimiento: "la fecha de nacimiento", medidas: "peso y estatura", dias: "los días", minutos: "los minutos", guia: "la guía", freno: "qué lo frena" };
 const REASON: Record<string, string> = { datos: "faltaban datos de la tarjeta", conexion: "se cayó la conexión", sin_confirmar: "el banco no confirmó", error: "error de la tarjeta" };
@@ -74,7 +76,9 @@ export function eventLabel(e: Pick<Ev, "name" | "path" | "props">): string | nul
     case "card_form_start": return "Empezó a llenar la tarjeta";
     case "card_complete": return "Llenó todos los datos de la tarjeta";
     case "card_submit": return "Tocó pagar";
-    case "card_step_error": return `El pago no pasó${REASON[s(p.reason)] ? `: ${REASON[s(p.reason)]}` : ""}`;
+    case "card_stage": return p.paso === "banco" ? "Stripe aceptó la tarjeta" : "Envió su tarjeta a Stripe";
+    case "card_express": return p.paso === "tocado" ? "Tocó el pago de un toque" : "Vio el pago de un toque";
+    case "card_step_error": if (p.reason === "datos" && FIELD[s(p.campo)]) return `No pudo guardar la tarjeta: ${FIELD[s(p.campo)]}`; return `El pago no pasó${REASON[s(p.reason)] ? `: ${REASON[s(p.reason)]}` : ""}`;
     case "card_form_fail": return "El formulario de la tarjeta no cargó";
     case "checkout_view": return "Abrió la pantalla de pago";
     case "card_saved": return "Dejó su tarjeta";

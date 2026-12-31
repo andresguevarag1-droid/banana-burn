@@ -40,7 +40,7 @@ import { countryName, dayName, monthNames, planName } from "@/lib/i18n/names";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/plan-borrador";
 import { INTENT_COOKIE, INTENT_MAX_AGE, encodeIntent } from "@/lib/checkout-intent";
 import { AnonPlanReady } from "./plan-listo";
-import { FotoEjemplo } from "@/components/foto-ejemplo";
+import { FotoEjemplo, PlatoAnuncio } from "@/components/foto-ejemplo";
 import { ExerciseExample } from "./ejemplo-ejercicio";
 import { PrimerMinuto, firstMinuteDone } from "./primer-minuto";
 import { FirstWorkoutCard } from "@/components/pagos/first-workout-card";
@@ -524,7 +524,11 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
   const subMissing: Partial<Record<Micro, string>> = { nombre: t("tu nombre"), sexo: t("tu sexo biológico"), nacimiento: t("tu fecha de nacimiento"), medidas: o.country ? t("tu estatura") : t("tu país") };
   if (cur in subMissing && !canGo) missing.splice(0, missing.length, subMissing[cur]!);
   const missingLine = missing.length ? t("Te falta: {lista}.", { lista: missing.length > 1 ? `${missing.slice(0, -1).join(", ")} ${t("y")} ${missing[missing.length - 1]}` : missing[0] }) : null;
-  const tryNext = (fn: () => void) => { if (canGo) fn(); else setShowMissing(true); };
+  const tryNext = (fn: () => void) => { if (canGo) { fn(); return; }
+    setShowMissing(true);
+    // Lleva a lo que falta: en el último paso la autorización queda bajo el pliegue y alguien tocó 8 veces "Ver mi plan" (30 dic 2026).
+    window.requestAnimationFrame(() => document.querySelector("[data-falta]")?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+  };
 
   // "Crear mi plan" lleva primero a la oferta de la tarjeta (opcional). El perfil se guarda al dejarla lista o al seguir sin
   // tarjeta. #269: con la tarjeta obligatoria, el perfil se guarda antes de ese paso.
@@ -671,15 +675,15 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
         <div className="mx-auto max-w-md space-y-6">
           {step === 0 && cur === "edad" && (<>
             <h1 className="text-3xl font-extrabold tracking-tight text-ink text-balance">{promise(adPromise ?? "neutra")}</h1>
-            {/* 29 dic: con el anuncio de la comida basta el título; el plato se prueba más adelante. */}
-            {adPromise !== "comida" && <ExerciseExample t={t} />}
+            {/* 31 dic: 6 de cada 10 se iban de aquí. Con el anuncio de la comida se ve lo mismo que en el video: el plato y sus calorías. */}
+            {adPromise === "comida" ? <PlatoAnuncio t={t} /> : <ExerciseExample t={t} />}
             <div role="group" aria-labelledby="edad">
               <h2 id="edad" className="text-xl font-extrabold text-ink">{t("Empieza con tu edad")}</h2>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 {AGE_BANDS.map(([lo, hi]) => (
                   <a key={lo} href={ageHref ? ageHref.replace("__EDAD__", String(lo)) : "#"} aria-current={band === lo || undefined}
                     onClick={(e) => { e.preventDefault(); setBand(lo); window.setTimeout(adv, 180); }}
-                    className={`pressable grid h-24 place-items-center rounded-3xl border-2 text-2xl font-extrabold text-ink tabular-nums transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[.98] ${band === lo ? "border-ink bg-banana" : "border-line bg-white"}`}>
+                    className={`pressable grid ${adPromise === "comida" ? "h-16" : "h-24"} place-items-center rounded-3xl border-2 text-2xl font-extrabold text-ink tabular-nums transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[.98] ${band === lo ? "border-ink bg-banana" : "border-line bg-white"}`}>
                     {lo === 50 ? t("50 o más") : t("{a} a {b}", { a: lo, b: hi })}
                   </a>
                 ))}
@@ -879,11 +883,11 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
                 <div className="mt-4 rounded-2xl bg-ember/10 p-3 text-sm text-body">
                   <p className="font-bold text-ember-ink">{t("Habla con tu médico antes de empezar.")}</p>
                   <p className="mt-1">{t("No es un no: es para que entrenes con seguridad. Cuando te dé el visto bueno, arrancamos en nivel principiante y con modo suave.")}</p>
-                  <label className="mt-2 flex gap-3 items-start font-semibold text-ink cursor-pointer"><input type="checkbox" checked={medOk} onChange={(e) => { setMedOk(e.target.checked); if (e.target.checked) up({ level: "principiante" }); }} className="mt-0.5 size-5 shrink-0 accent-ink" />{t("Mi médico me autorizó a hacer ejercicio")}</label>
+                  <label data-falta={!medOk || undefined} className={`mt-2 flex gap-3 items-start rounded-xl font-semibold text-ink cursor-pointer ${showMissing && !medOk ? "bg-white p-2 ring-2 ring-bad" : ""}`}><input type="checkbox" checked={medOk} onChange={(e) => { setMedOk(e.target.checked); if (e.target.checked) up({ level: "principiante" }); }} className="mt-0.5 size-5 shrink-0 accent-ink" />{t("Mi médico me autorizó a hacer ejercicio")}</label>
                 </div>
               )}
             </fieldset>
-            <div className="rounded-3xl bg-white border-2 border-line p-4 has-[:checked]:border-ink">
+            <div data-falta={!o.consent || undefined} className={`rounded-3xl border-2 p-4 has-[:checked]:border-ink ${showMissing && !o.consent ? "border-bad bg-bad/5" : "border-line bg-white"}`}>
               <label className="flex gap-3 items-start cursor-pointer">
                 <input type="checkbox" checked={o.consent} onChange={(e) => up({ consent: e.target.checked })} className="mt-1 size-5 shrink-0 accent-ink" aria-describedby="consent-ley" />
                 <span className="text-sm text-body">{t("Autorizo a Banana Burn a procesar mis datos de salud para armar mi plan.")}</span>

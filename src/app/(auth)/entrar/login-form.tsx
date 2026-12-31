@@ -13,7 +13,7 @@ import { NATIVE_AUTH, socialButtonsFor } from "@/lib/native/auth-options";
 import type { AppPlatform } from "@/lib/platform";
 import { CopyLink } from "@/components/install/install-helper";
 import { afterSocialSignIn, confirmAndCheck, signUpConfirmed, signUpWithoutPassword } from "./actions";
-import { signupError, signupReason } from "./validate";
+import { emailError, signupError, signupReason } from "./validate";
 import { track } from "@/components/analytics";
 import { useT } from "@/lib/i18n/client";
 
@@ -174,6 +174,8 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
   /** Solo correo: la cuenta se crea sin contraseña y la sesión se abre en el servidor. */
   async function withEmailOnly(e: React.FormEvent) {
     e.preventDefault();
+    const wrong = emailError(email);
+    if (wrong) return fail(wrong);
     track("signup_submit", { method: "sin_clave" });
     setBusy(true); setErr(null); setInfo(null);
     const mail = email.trim().toLowerCase();
@@ -283,7 +285,7 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
             </div>
             <div className="my-6 flex items-center gap-3 text-xs font-semibold text-faint"><span className="h-px flex-1 bg-line" />{t("o con tu correo")}<span className="h-px flex-1 bg-line" /></div>
           </>) : <div className="mt-8" />}
-          <form onSubmit={soloCorreo ? withEmailOnly : method === "password" ? withPassword : sendCode} className="space-y-3">
+          <form onSubmit={soloCorreo ? withEmailOnly : method === "password" ? withPassword : sendCode} noValidate={soloCorreo} className="space-y-3">
             <label className="block text-sm font-semibold text-ink" htmlFor="email">{t("Correo electrónico")}</label>
             <input id="email" type="email" required autoComplete="email" inputMode="email" placeholder={t("tucorreo@gmail.com")} value={email} onChange={(e) => setEmail(e.target.value)} className="input h-13" />
             {method === "password" && !soloCorreo && (<>
@@ -297,7 +299,7 @@ export function LoginForm({ configured, googleEnabled = false, signupChecks = ["
               </div>
               {isSignup && <p id="pw-hint" className="text-xs text-muted">{t("Mínimo 8 caracteres. Una frase que recuerdes sirve.")}</p>}
             </>)}
-            <button disabled={busy || !email || (method === "password" && !soloCorreo && !password)} data-cta={soloCorreo ? "registro-sin-clave" : isSignup ? `registro-${method}` : `entrar-${method}`} className="btn-primary w-full h-13">{busy ? <CircleNotch weight="bold" className="size-5 animate-spin" /> : method === "password" ? <Lock weight="duotone" className="size-5" /> : <Envelope weight="duotone" className="size-5" />}{soloCorreo ? t("Guardar mi plan") : method === "password" ? (isSignup ? (fromPlan ? t("Guardar mi plan") : payNow ? t("Crear mi plan") : t("Empezar mi prueba gratis")) : t("Entrar")) : t("Enviarme un código")}</button>
+            <button disabled={busy || (!soloCorreo && !email) || (method === "password" && !soloCorreo && !password)} data-cta={soloCorreo ? "registro-sin-clave" : isSignup ? `registro-${method}` : `entrar-${method}`} className="btn-primary w-full h-13">{busy ? <CircleNotch weight="bold" className="size-5 animate-spin" /> : method === "password" ? <Lock weight="duotone" className="size-5" /> : <Envelope weight="duotone" className="size-5" />}{soloCorreo ? t("Guardar mi plan") : method === "password" ? (isSignup ? (fromPlan ? t("Guardar mi plan") : payNow ? t("Crear mi plan") : t("Empezar mi prueba gratis")) : t("Entrar")) : t("Enviarme un código")}</button>
             {isSignup && (
               <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 pt-1 text-xs font-semibold text-muted">
                 {signupChecks.map((s) => <li key={s} className="inline-flex items-center gap-1"><Check weight="bold" aria-hidden className="size-3.5 text-peel" />{s}</li>)}

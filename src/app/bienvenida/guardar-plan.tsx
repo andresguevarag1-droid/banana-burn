@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { signUpWithoutPassword } from "@/app/(auth)/entrar/actions";
-import { signupReason } from "@/app/(auth)/entrar/validate";
+import { emailError, signupReason } from "@/app/(auth)/entrar/validate";
 import { track } from "@/components/analytics";
 import { ArrowRight, Check, CircleNotch } from "@/components/icons";
 import { Sheet, SheetTitle } from "@/components/sheet";
@@ -34,6 +34,8 @@ export function SavePlanSheet({ open, onClose, t, priceLine, inapp, signupHref, 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    const wrong = emailError(email);
+    if (wrong) { fail(wrong); (e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>("#guardar-correo")?.focus(); return; }
     track("signup_submit", { method: "sin_clave" });
     setBusy(true); setErr(null);
     try {
@@ -53,13 +55,13 @@ export function SavePlanSheet({ open, onClose, t, priceLine, inapp, signupHref, 
 
   return (
     <Sheet open={open} onClose={() => { if (!busy) onClose(); }}>
-      <form onSubmit={save} data-save-plan className="mx-auto max-w-md px-5 pb-5">
+      <form onSubmit={save} noValidate data-save-plan className="mx-auto max-w-md px-5 pb-5">
         <SheetTitle className="text-2xl font-extrabold tracking-tight text-ink text-balance">{t("¿Con qué correo guardamos tu plan?")}</SheetTitle>
         <p className="mt-1.5 text-sm text-body text-pretty">{t("Así no lo pierdes. Sin contraseña: en el siguiente paso lo activas y entrenas hoy.")}</p>
         <label className="mt-4 block text-sm font-semibold text-ink" htmlFor="guardar-correo">{t("Correo electrónico")}</label>
         <input id="guardar-correo" data-autofocus type="email" required autoComplete="email" inputMode="email" placeholder={t("tucorreo@gmail.com")} value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!err || undefined} aria-describedby={err ? "guardar-error" : undefined} className="input mt-1 h-13" />
         {err && <p id="guardar-error" role="alert" className="mt-2 text-sm font-semibold text-bad">{t(err)}</p>}
-        <button disabled={busy || !email} data-cta="registro-sin-clave" className="btn-banana mt-3 h-14 w-full text-base">{busy ? <><CircleNotch weight="bold" className="size-5 animate-spin" />{t("Guardando tu plan…")}</> : <>{t("Guardar y continuar")} <ArrowRight className="size-5" /></>}</button>
+        <button disabled={busy} data-cta="registro-sin-clave" className="btn-banana mt-3 h-14 w-full text-base">{busy ? <><CircleNotch weight="bold" className="size-5 animate-spin" />{t("Guardando tu plan…")}</> : <>{t("Guardar y continuar")} <ArrowRight className="size-5" /></>}</button>
         {priceLine && <p className="mt-3 flex items-center justify-center gap-1 text-center text-xs font-semibold text-muted"><Check weight="bold" aria-hidden className="size-3.5 text-peel" />{priceLine}</p>}
         <p className="mt-3 text-center text-sm text-muted">{t("¿Ya tienes cuenta?")} <Link href={loginHref} className="tap font-semibold text-ink underline">{t("Entrar")}</Link></p>
         <p className="mt-2 text-center text-xs text-muted text-pretty">{t("Al continuar aceptas los")} <Link href="/terminos" className="tap underline underline-offset-2">{t("Términos")}</Link> {t("y la")} <Link href="/privacidad" className="tap underline underline-offset-2">{t("Política de privacidad")}</Link>.</p>

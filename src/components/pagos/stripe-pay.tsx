@@ -15,7 +15,7 @@ import type { CardSaved } from "./card-form";
 import { CardRetry } from "./card-boundary";
 import { track, trackStartTrial } from "@/components/analytics";
 import type { StartTrial } from "@/lib/meta-pixel";
-import { failKind, FAIL_MESSAGE } from "@/lib/pago-fallo";
+import { cardField, failKind, FAIL_MESSAGE } from "@/lib/pago-fallo";
 import { useT } from "@/lib/i18n/client";
 import type { CardAskWhere } from "@/app/api/track/event";
 
@@ -25,6 +25,13 @@ let stripePromise: Promise<Stripe | null> | null = null;
 const getStripe = () => (stripePromise ??= PK ? loadStripe(PK, { locale: "es-419" }).catch((e: unknown) => { stripePromise = null; throw e; }) : Promise.resolve(null));
 // 19 dic: Stripe arranca en cuanto este archivo llega al navegador (dos pasos antes de la tarjeta), no al dibujar el formulario.
 if (typeof window !== "undefined") getStripe().catch(() => { /* se reintenta al mostrar el formulario */ });
+
+/**
+ * 31 dic 2026: Link va solo como botón de arriba, nunca dentro del formulario. A quien Stripe ya conoce, el formulario le mostraba su
+ * tarjeta con un "Confirmar" pequeño, y nuestro botón seguía diciendo "Completa los datos de tu tarjeta": al tocarlo daba error
+ * con la tarjeta a la vista. A quien no conoce le ofrecía guardar sus datos y pedía un teléfono más.
+ */
+const WALLETS = { applePay: "never", googlePay: "never", link: "never" } as const;
 
 /** Colores de la marca para el formulario de Stripe (sin emojis, tipografía del sistema). */
 const appearance = {
@@ -100,7 +107,7 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
       const { error: invalid } = await elements.submit();
       // 25 dic 2026: estas salidas no dejaban motivo (un "tocó pagar" del 24 dic quedó sin explicación). Ahora sí.
       if (invalid) {
-        if (where) track("card_step_error", { where, reason: "datos" });
+        if (where) track("card_step_error", { where, reason: "datos", campo: cardField(invalid) });
         setErr(invalid.message ? `${invalid.message} ${t("Revisa el campo marcado en rojo.")}` : t("Revisa los datos de tu tarjeta."));
         slotRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
         setBusy(false); return;
@@ -117,12 +124,14 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
         return;
       }
       // 3. Confirmación aquí mismo. La verificación del banco (3DS) se abre encima; solo algunos métodos salen y vuelven.
+      if (where) track("card_stage", { where, paso: "servidor" });
       const { error, paymentIntent } = await stripe.confirmPayment({
         elements, clientSecret: j.clientSecret, redirect: "if_required",
         confirmParams: { return_url: `${window.location.origin}/api/pagos/stripe/vuelta` },
       });
       if (error) { fail(error.decline_code ?? error.code, error.message); setBusy(false); return; }
       // 4. El servidor lo consulta en Stripe y activa el plan.
+      if (where) track("card_stage", { where, paso: "banco" });
       const c = await fetch("/api/pagos/stripe/confirmar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentIntent: paymentIntent?.id }) });
       const cj = (await c.json().catch(() => ({}))) as { outcome?: string; kind?: string; error?: string };
       if (cj.outcome === "pago_ok") { onPaid({ outcome: "enviado", charge: null, ...(j.order ? { sub: `str:${j.order}` } : {}) }); return; }
@@ -142,15 +151,15 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
       <div hidden={!express}>
         <ExpressCheckoutElement
           options={{ buttonType: { applePay: "plain", googlePay: "plain" }, buttonHeight: 52, paymentMethods: { applePay: "auto", googlePay: "auto", link: "auto", amazonPay: "never", paypal: "never", klarna: "never" } }}
-          onReady={(e) => { const m = e.availablePaymentMethods; setExpress(!!m && Object.values(m).some(Boolean)); }}
-          onClick={(e) => { watch.touched(); e.resolve(); }}
+          onReady={(e) => { const m = e.availablePaymentMethods, any = !!m && Object.values(m).some(Boolean); setExpress(any); if (any) watch.express("visto"); }}
+          onClick={(e) => { watch.touched(); watch.express("tocado"); e.resolve(); }}
           onConfirm={() => { void pay(); }}
         />
         <p className="mt-2 text-xs text-muted text-pretty">{t("Con Apple Pay, Google Pay o Link pagas con un toque, sin escribir la tarjeta. Aplican las mismas condiciones de arriba.")}</p>
         <div className="mt-4 flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line" />{t("o paga con tarjeta")}<span className="h-px flex-1 bg-line" /></div>
       </div>
       <div ref={slotRef} className="scroll-mt-24"><PaymentSlot ready={ready}>
-        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={(e) => { watch.changed(e); setComplete(!!e.complete); if (e.complete) setErr(null); }} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
+        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={(e) => { watch.changed(e); setComplete(!!e.complete); if (e.complete) setErr(null); }} options={{ layout: "tabs", wallets: WALLETS, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
       </PaymentSlot></div>
       {!express && consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{t(err)}</p>}
@@ -231,13 +240,14 @@ function useLoadWatch(where: CardAskWhere | undefined, shown: boolean) {
  * por onFirstInput, el mismo contador del pedido), lo llenó completo (card_complete) y tocó el botón (card_submit). Una vez cada uno.
  */
 function useCardWatch(where: CardAskWhere | undefined, onFirstInput?: () => void) {
-  const seen = useRef({ touched: false, complete: false, submit: false });
+  const seen = useRef({ touched: false, complete: false, submit: false, visto: false, tocado: false });
   return useMemo(() => ({
     touched: () => { if (seen.current.touched) return; seen.current.touched = true; onFirstInput?.(); },
     changed: (e: { empty?: boolean; complete?: boolean }) => {
       if (!e.empty && !seen.current.touched) { seen.current.touched = true; onFirstInput?.(); }
       if (e.complete && !seen.current.complete) { seen.current.complete = true; if (where) track("card_complete", { where }); }
     },
+    express: (paso: "visto" | "tocado") => { if (seen.current[paso]) return; seen.current[paso] = true; if (where) track("card_express", { where, paso }); },
     submitted: () => { if (seen.current.submit) return; seen.current.submit = true; if (where) track("card_submit", { where }); },
   }), [where, onFirstInput]);
 }
@@ -300,7 +310,7 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
     try {
       const { error: invalid } = await elements.submit();
       // 25 dic 2026: estas salidas no dejaban motivo (un "tocó pagar" del 24 dic quedó sin explicación). Ahora sí.
-      if (invalid) { if (where) track("card_step_error", { where, reason: "datos" }); setErr(invalid.message ? `${invalid.message} ${t("Revisa el campo marcado en rojo.")}` : t("Revisa los datos de tu tarjeta.")); slotRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); setBusy(false); return; }
+      if (invalid) { if (where) track("card_step_error", { where, reason: "datos", campo: cardField(invalid) }); setErr(invalid.message ? `${invalid.message} ${t("Revisa el campo marcado en rojo.")}` : t("Revisa los datos de tu tarjeta.")); slotRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }); setBusy(false); return; }
       if (beforeStart && !(await beforeStart())) { if (where) track("card_step_error", { where, reason: "error" }); setBusy(false); return; }
       const r = await fetch(SAVE_API[use], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: choice.plan, billing: choice.billing, ...(condo ? { condo } : {}), ...accepted }) });
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; clientSecret?: string; error?: string; consent?: { promo?: boolean } };
@@ -311,11 +321,13 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
         setBusy(false);
         return;
       }
+      if (where) track("card_stage", { where, paso: "servidor" });
       const { error, setupIntent } = await stripe.confirmSetup({
         elements, clientSecret: j.clientSecret, redirect: "if_required",
         confirmParams: { return_url: `${window.location.origin}/api/pagos/stripe/vuelta` },
       });
       if (error) { fail(error.decline_code ?? error.code, error.message); setBusy(false); return; }
+      if (where) track("card_stage", { where, paso: "banco" });
       const c = await fetch(`${SAVE_API[use]}/confirmar`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ setupIntent: setupIntent?.id }) });
       const cj = (await c.json().catch(() => ({}))) as { outcome?: string; kind?: string; error?: string; result?: string; card?: CardSaved["card"]; charge?: CardSaved["charge"]; startTrial?: StartTrial | null; consent?: { promo?: boolean } };
       if (cj.outcome === "prueba_ok") { trackStartTrial(cj.startTrial); onSaved({ outcome: "prueba" }); return; }
@@ -345,18 +357,17 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
         {/* Link sí: los dos cobros reales de diciembre entraron con Link y Stripe los devuelve como tarjeta. */}
         <ExpressCheckoutElement
           options={{ buttonType: { applePay: "plain", googlePay: "plain" }, buttonHeight: 52, paymentMethods: { applePay: "auto", googlePay: "auto", link: "auto", amazonPay: "never", paypal: "never", klarna: "never" } }}
-          onReady={(e) => { const m = e.availablePaymentMethods; setExpress(!!m && Object.values(m).some(Boolean)); }}
-          onClick={(e) => { watch.touched(); e.resolve(); }}
+          onReady={(e) => { const m = e.availablePaymentMethods, any = !!m && Object.values(m).some(Boolean); setExpress(any); if (any) watch.express("visto"); }}
+          onClick={(e) => { watch.touched(); watch.express("tocado"); e.resolve(); }}
           onConfirm={() => { void save(); }}
         />
         <p className="mt-2 text-xs text-muted text-pretty">{t("Con Apple Pay, Google Pay o Link la guardas con un toque, sin escribirla. Hoy no se cobra nada y aplican las condiciones de arriba.")}</p>
         <div className="mt-4 flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line" />{t("o escribe tu tarjeta")}<span className="h-px flex-1 bg-line" /></div>
       </div>
-      <div ref={slotRef} className="scroll-mt-24"><PaymentSlot ready={ready}>
-        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={(e) => { watch.changed(e); setComplete(!!e.complete); if (e.complete) setErr(null); }} options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" }, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
+      <div ref={slotRef} className="scroll-mt-24 space-y-3">{err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-800 text-pretty">{t(err)}</p>}<PaymentSlot ready={ready}>
+        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={(e) => { watch.changed(e); setComplete(!!e.complete); if (e.complete) setErr(null); }} options={{ layout: "tabs", wallets: WALLETS, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
       </PaymentSlot></div>
       {!express && consentText}
-      {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{t(err)}</p>}
       {used && <a href={`/pago/checkout?plan=${choice.plan}&pago=${choice.billing}`} data-cta="tarjeta-usada-pagar" className="btn-ghost h-12 w-full">{t("Pagar hoy mi primer mes")}</a>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
         {busy ? <CircleNotch className="size-5 animate-spin" aria-hidden /> : null}
@@ -408,7 +419,7 @@ function OnceInner({ label, successHref }: { label: string; successHref: string 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       <PaymentSlot ready={ready}>
-        <PaymentElement onReady={() => setReady(true)} onLoadError={() => setErr("No pudimos cargar el formulario. Revisa tu conexión y vuelve a abrir esta página.")} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" } }} />
+        <PaymentElement onReady={() => setReady(true)} onLoadError={() => setErr("No pudimos cargar el formulario. Revisa tu conexión y vuelve a abrir esta página.")} options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto", link: "never" } }} />
       </PaymentSlot>
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{t(err)}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} aria-busy={busy} className="btn-primary w-full h-14 text-base">
