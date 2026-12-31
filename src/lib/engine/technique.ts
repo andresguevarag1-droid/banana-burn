@@ -636,7 +636,11 @@ export const TECH: Record<string, Technique> = {
   "anim": "carry",
   "mus": "Agarre, core",
   "how": [
-   "Camina 10 m, pausa 5 s, repite."
+   "Levanta las mancuernas del piso con la espalda plana.",
+   "Párate alto, con los hombros abajo y el abdomen firme.",
+   "Camina 10 m con pasos cortos.",
+   "Para 5 s sin soltar la postura y repite.",
+   "Al terminar, déjalas en el piso doblando las rodillas."
   ],
   "cues": [
    "Postura de rey"
@@ -644,13 +648,17 @@ export const TECH: Record<string, Technique> = {
   "err": [
    "Soltar tensión en la pausa"
   ],
-  "mono": "Pausas = <b>más tiempo bajo tensión</b>."
+  "mono": "Coach Banana se detiene sin soltar nada: <b>la pausa también trabaja</b>."
  },
  "facepullp": {
   "anim": "facepull",
   "mus": "Deltoide posterior",
   "how": [
-   "Pausa 2 s atrás en cada rep."
+   "Pon la cuerda en la polea a la altura de la cara y agárrala con los pulgares hacia ti.",
+   "Da un paso atrás hasta estirar los brazos, con el abdomen firme.",
+   "Jala hacia la cara abriendo los codos hacia los lados.",
+   "Pausa 2 s atrás, juntando los omóplatos.",
+   "Vuelve lento hasta estirar los brazos."
   ],
   "cues": [
    "Pausa real"
@@ -658,7 +666,7 @@ export const TECH: Record<string, Technique> = {
   "err": [
    "Peso alto"
   ],
-  "mono": "Pausa atrás: <b>calidad sobre ego</b>."
+  "mono": "Coach Banana hace la pausa atrás de verdad: <b>calidad sobre ego</b>."
  }
 };
 

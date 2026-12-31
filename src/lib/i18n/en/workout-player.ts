@@ -94,7 +94,7 @@ export const PLAYER: Record<string, string> = {
   "Ajustar la serie": "Adjust the set", "Ajustar pesos": "Adjust weights",
   // Hojas: técnica, cambiar ejercicio y sonido
   "Técnica": "Technique", "Movimiento controlado, rango completo y sin rebotes. Si duele (no es esfuerzo, es dolor), para y cámbialo.": "Controlled movement, full range, no bouncing. If it hurts (pain, not effort), stop and swap it.",
-  Entendido: "Got it", "Así se hace: {name}": "How to do it: {name}", "Escuchar los pasos": "Hear the steps", "Cambiar ejercicio": "Swap exercise",
+  Entendido: "Got it", "Así se hace: {name}": "How to do it: {name}", "Escuchar a {coach}": "Listen to {coach}", "Parar la explicación": "Stop", "{coach} te explica cómo se hace": "{coach} shows you how it's done", "Cambiar ejercicio": "Swap exercise",
   "¿Máquina ocupada o sin equipo? Mismo patrón, mismas series.": "Machine taken or no equipment? Same movement, same sets.",
   "¿Descartar la serie hecha?": "Discard the set you did?", "¿Descartar las {n} series hechas?": "Discard the {n} sets you did?",
   "Ya registraste series de {from}. Si cambias a {to}, se borran y empiezas de cero con el nuevo ejercicio.": "You already logged sets of {from}. If you switch to {to}, they're deleted and you start fresh with the new exercise.",

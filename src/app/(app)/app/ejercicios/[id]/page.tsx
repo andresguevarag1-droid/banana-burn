@@ -5,10 +5,12 @@ import { getViewer } from "@/lib/supabase/server";
 import { dashboard, getAthlete } from "@/lib/athlete";
 import { BODY, DS_ID, EQUIP, MUSCLE, animFor, es, getLibEx, isStrength, mediaUrl, patternOf, similar } from "@/lib/library";
 import { TECH } from "@/lib/engine/technique";
+import { explainLib } from "@/lib/coach-technique";
+import { ListenCoach } from "@/components/workout/coach-explains";
 import { ExerciseMotion } from "@/components/exercise-motion";
 import { sheetFor } from "@/lib/exercise-frames";
 import { RichTip } from "@/components/rich-tip";
-import { ArrowLeft, ArrowRight, ArrowsLeftRight, Barbell, Check, Monkey } from "@/components/icons";
+import { ArrowLeft, ArrowRight, ArrowsLeftRight, Barbell, Check, Monkey, X } from "@/components/icons";
 import { getVoice } from "@/lib/voice-server";
 import { strengthCue } from "@/lib/voice";
 import { MarkLearn } from "@/components/primeros-pasos/mark-learn";
@@ -25,9 +27,9 @@ export default async function Ejercicio({ params }: { params: Promise<{ id: stri
   const v = (await getViewer())!;
   const [a, voice] = await Promise.all([getAthlete(v), getVoice(v)]);
   const ours = Object.entries(DS_ID).find(([, d]) => d === id)?.[0];
-  const tech = ours ? TECH[ours] : null;
+  const tech = ours ? TECH[ours] : explainLib(e);
   // Animación del motor solo si es la de este movimiento (con hoja revisada); si no, la del registro o ninguna.
-  const techAnim = tech?.anim && sheetFor(tech.anim) ? tech.anim : null;
+  const techAnim = ours && tech.anim && sheetFor(tech.anim) ? tech.anim : null;
   const gif = mediaUrl(e);
   const anim = gif || techAnim ? null : animFor(e);
   const alts = similar(e, a.equipment);
@@ -72,7 +74,7 @@ export default async function Ejercicio({ params }: { params: Promise<{ id: stri
           <img src={gif} alt={`Demostración: ${e.n}`} width={180} height={180} className="mx-auto rounded-2xl bg-white" />
           <p className="mt-2 text-center text-[11px] text-ink/70">© Gym visual (gymvisual.com)</p>
         </div>
-      ) : tech && techAnim ? (
+      ) : techAnim ? (
         <div className="rounded-[1.75rem] bg-banana p-4"><div className="rounded-2xl bg-white/75 px-4 pt-6 pb-2"><ExerciseMotion anim={techAnim} mus={tech.mus} cues={tech.cues} className="mx-auto h-64 sm:h-80 max-w-[360px]" /></div></div>
       ) : anim ? (
         <div className="rounded-[1.75rem] bg-banana p-4">
@@ -82,10 +84,12 @@ export default async function Ejercicio({ params }: { params: Promise<{ id: stri
       ) : null}
 
       <section className="card p-5">
-        <h2 className="font-extrabold text-ink">Cómo hacerlo</h2>
-        <ol className="mt-3 space-y-2">{(tech?.how ?? e.s).map((s, i) => <li key={i} className="flex gap-2.5"><span className="grid place-items-center size-6 shrink-0 rounded-full bg-banana text-xs font-bold text-ink">{i + 1}</span><span>{s}</span></li>)}</ol>
-        {tech?.cues && <div className="mt-4 flex flex-wrap gap-2">{tech.cues.map((c) => <span key={c} className="chip bg-peel/10 text-peel"><Check weight="bold" className="size-3.5" />{c}</span>)}</div>}
-        {tech?.mono && <p className="mt-3 flex gap-2.5 rounded-2xl bg-cream p-3 text-sm"><Monkey className="size-6 shrink-0 text-banana-ink" /><span><RichTip text={tech.mono} /></span></p>}
+        <h2 className="flex items-center gap-2 font-extrabold text-ink"><Monkey className="size-6 shrink-0 text-banana-ink" />Coach Banana te explica cómo se hace</h2>
+        <div className="mt-3"><ListenCoach name={e.n} tech={tech} /></div>
+        <ol className="mt-3 space-y-2">{tech.how.map((s, i) => <li key={i} className="flex gap-2.5"><span className="grid place-items-center size-6 shrink-0 rounded-full bg-banana text-xs font-bold text-ink">{i + 1}</span><span>{s}</span></li>)}</ol>
+        {tech.cues.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{tech.cues.map((c) => <span key={c} className="chip bg-peel/10 text-peel"><Check weight="bold" className="size-3.5" />{c}</span>)}</div>}
+        {tech.err.length > 0 && <div className="mt-3 space-y-1"><p className="text-sm font-extrabold text-ink">Evita:</p>{tech.err.map((c) => <p key={c} className="flex gap-1.5 text-sm text-ember-ink"><X weight="bold" className="mt-0.5 size-4 shrink-0" />{c}</p>)}</div>}
+        {tech.mono && <p className="mt-3 flex gap-2.5 rounded-2xl bg-cream p-3 text-sm"><Monkey className="size-6 shrink-0 text-banana-ink" /><span><RichTip text={tech.mono} /></span></p>}
         <p className="mt-4 text-xs text-muted">{isStrength(e) ? `${strengthCue(voice)} ` : ""}Si sientes dolor (no ardor muscular), para y consulta.</p>
       </section>
       <section className="card p-5">

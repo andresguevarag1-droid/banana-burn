@@ -1,4 +1,5 @@
 "use client";
+import { CoachExplains } from "@/components/workout/coach-explains";
 import type { NutritionUpsellGoal } from "@/lib/plan-access";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
@@ -13,7 +14,6 @@ import type { Technique } from "@/lib/engine/technique";
 import { ExerciseMotion } from "@/components/exercise-motion";
 import { keepSheets } from "@/components/workout/keep-sheets";
 import { sheetFor } from "@/lib/exercise-frames";
-import { RichTip } from "@/components/rich-tip";
 import { Sheet as BottomSheet, SheetTitle } from "@/components/sheet";
 import { Toast } from "@/components/toast";
 import { usePresence, useSticky } from "@/components/use-presence";
@@ -161,6 +161,8 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
   const [levelUp, setLevelUp] = useState<{ idx: number; n: string; k: number } | null>(null);
   const restCount = useRef(0);
   const [sheet, setSheet] = useState<Sheet>(null);
+  /** Circuitos: ejercicio cuya explicación está abierta (índice), antes de empezar o en pausa. */
+  const [howOf, setHowOf] = useState<number | null>(null);
   const [swapAsk, setSwapAsk] = useState<number | null>(null);
   const [phase, setPhase] = useState<"play" | "summary" | "saved">("play");
   const [endedAt, setEndedAt] = useState<number | null>(null);
@@ -956,7 +958,20 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
           onResume={() => { tickRef.current = null; setIv((v) => ({ ...v, end: Date.now() + (v.paused ?? 0), paused: null })); }}
           onSkip={() => setIv((v) => (v.paused != null ? v : { ...v, end: Date.now() }))}
           onExit={() => { setIv((v) => (v.phase === "ready" || v.paused != null ? v : { ...v, paused: Math.max(0, v.end - Date.now()) })); setSheet("exit"); }}
-          onFinish={() => toSummary()} />
+          onFinish={() => toSummary()} onHow={setHowOf} />
+        <BottomSheet open={howOf != null} onClose={() => setHowOf(null)} className="max-h-[88dvh] overflow-y-auto">
+          {(() => {
+            const e = howOf != null ? exercises[howOf] : null;
+            return e?.tech ? (
+              <div className="space-y-4 px-5">
+                {e.tech.anim && <div className="rounded-[1.5rem] bg-banana/90 px-4 pt-6 pb-2"><ExerciseMotion anim={e.tech.anim} mus={e.tech.mus} cues={e.tech.cues.length ? e.tech.cues : undefined} className="mx-auto h-64 sm:h-80 max-w-[360px]" /></div>}
+                <SheetTitle className="text-2xl font-extrabold text-ink">{nm(e)}</SheetTitle>
+                <CoachExplains key={e.id} name={e.name} tech={e.tech} coach={coach?.name} />
+                <button type="button" onClick={() => setHowOf(null)} className="btn-primary w-full">{t("Entendido")}</button>
+              </div>
+            ) : null;
+          })()}
+        </BottomSheet>
         <p aria-live="polite" className="sr-only">{live}</p>
         <ExitSheet open={sheet === "exit"} onClose={() => setSheet(null)} doneSets={doneSets} totalSets={totalSets} unit={setWord} onFinish={() => toSummary()} goal={goal} keeps={firstSession} L={L} />
       </>
@@ -1272,11 +1287,7 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
               })()}
               <SheetTitle className="text-2xl font-extrabold text-ink">{nm(ex)}</SheetTitle>
               {ex.tech.mus && <p className="text-sm text-muted">{ex.tech.mus}</p>}
-              {ex.tech.how.length > 0 && <ol className="space-y-2">{ex.tech.how.map((h, i) => <li key={i} className="flex gap-2.5"><span className="grid place-items-center size-6 shrink-0 rounded-full bg-banana text-xs font-bold text-ink">{i + 1}</span><span>{h}</span></li>)}</ol>}
-              {ex.tech.cues.length > 0 && <div className="flex flex-wrap gap-2">{ex.tech.cues.map((c) => <span key={c} className="chip bg-peel/10 text-peel"><Check weight="bold" className="size-3.5" />{c}</span>)}</div>}
-              {ex.tech.err.length > 0 && <div className="space-y-1">{ex.tech.err.map((c) => <p key={c} className="flex gap-1.5 text-sm text-ember-ink"><X weight="bold" className="mt-0.5 size-4 shrink-0" />{c}</p>)}</div>}
-              {ex.tech.mono && <p className="flex gap-2.5 rounded-2xl bg-white p-3 text-sm"><Monkey className="size-6 shrink-0 text-banana-ink" /><span><RichTip text={coach ? ex.tech.mono.replaceAll("Coach Banana", coach.name) : ex.tech.mono} /></span></p>}
-              {canSpeak() && ex.tech.how.length > 0 && <button onClick={() => say([nm(ex), ...ex.tech!.how].join(". "), { interrupt: true })} className="btn-ghost w-full"><SpeakerHigh weight="bold" className="size-5" />{t("Escuchar los pasos")}</button>}
+              <CoachExplains key={ex.id} name={ex.name} tech={ex.tech} coach={coach?.name} />
               <button onClick={() => setSheet(null)} className="btn-primary w-full">{t("Entendido")}</button>
             </div>
           )}

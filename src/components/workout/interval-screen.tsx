@@ -16,11 +16,13 @@ type Ex = { name: string; anim?: string; setNo: number; sets: number; exNo: numb
  * TRABAJA = banana, DESCANSA = tinta, PREPÁRATE y CAMBIA DE LADO = tinta con el aro naranja. Avanza solo.
  * Por lado (`side`), el trabajo dice qué lado va: "Lado derecho", cambio de lado, "Lado izquierdo".
  */
-export function IntervalScreen({ title, phase, side, left, total, paused, cur, next, plan, done, all, elapsed, workSec, restSec, leftLine, onStart, onPause, onResume, onSkip, onExit, onFinish }: {
+export function IntervalScreen({ title, phase, side, left, total, paused, cur, next, plan, done, all, elapsed, workSec, restSec, leftLine, onStart, onPause, onResume, onSkip, onExit, onFinish, onHow }: {
   /** "Faltan unos 8 min". */
   leftLine?: string;
   title: string; phase: IvPhase; side?: 1 | 2; left: number; total: number; paused: boolean; cur: Ex | null; next: Ex | null; plan: { name: string; anim?: string; sets: number; done: number; perSide?: boolean }[]; done: number; all: number; elapsed: number; workSec: number; restSec: number;
   onStart: () => void; onPause: () => void; onResume: () => void; onSkip: () => void; onExit: () => void; onFinish: () => void;
+  /** Abre la explicación del coach de un ejercicio (índice del plan): en la lista antes de empezar y en pausa. */
+  onHow: (i: number) => void;
 }) {
   const { t } = useLang();
   const work = phase === "work";
@@ -56,11 +58,11 @@ export function IntervalScreen({ title, phase, side, left, total, paused, cur, n
             <p className="mt-1 text-muted">{t("{work} s de trabajo y {rest} s de descanso. La app avanza sola: tú solo muévete.", { work: workSec, rest: restSec })}</p>
             <ol className="mt-5 space-y-2">
               {plan.map((p, i) => (
-                <li key={i} className="flex items-center gap-3 rounded-[1.25rem] bg-white border border-line/70 p-2 pr-4">
+                <li key={i}><button type="button" onClick={() => onHow(i)} className="pressable flex w-full items-center gap-3 rounded-[1.25rem] bg-white border border-line/70 p-2 pr-4 text-left">
                   <span className="relative block size-14 shrink-0 overflow-hidden rounded-xl bg-banana">{p.anim ? <ExerciseMotion anim={p.anim} label={false} className="absolute inset-0.5" /> : null}</span>
-                  <span className="flex-1 min-w-0 font-bold text-ink leading-tight">{p.name}</span>
+                  <span className="flex-1 min-w-0 font-bold text-ink leading-tight">{p.name}<span className="mt-0.5 block text-[13px] font-bold text-banana-ink underline underline-offset-2">{t("Ver cómo se hace")}</span></span>
                   <span className="text-sm font-bold text-muted tabular-nums">{p.done ? t("{done} de {sets}", { done: p.done, sets: p.sets }) : `${p.sets} × ${workSec} s${p.perSide ? t(" por lado") : ""}`}</span>
-                </li>
+                </button></li>
               ))}
             </ol>
           </div>
@@ -90,6 +92,7 @@ export function IntervalScreen({ title, phase, side, left, total, paused, cur, n
                 </div>
               </div>
             )}
+            {paused && show && <button type="button" onClick={() => onHow(show.exNo - 1)} className={`pressable mt-3 h-12 rounded-full px-5 text-base font-extrabold ${work ? "bg-ink/10" : "bg-white/10"}`}>{t("Ver cómo se hace")}</button>}
             {work && next && <p className="mt-3 text-[15px] font-bold text-ink/75">{t("Después: {name}", { name: next.name })}{next.name === cur?.name ? t(", ronda {n}", { n: next.setNo }) : ""}</p>}
           </div>
         </div>
