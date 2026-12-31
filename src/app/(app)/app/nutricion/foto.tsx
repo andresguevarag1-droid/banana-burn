@@ -2,6 +2,7 @@
 // "Foto de tu comida": elegir la foto, esperar la lectura y la tabla de nutrición que la persona corrige antes de guardar.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Camera, Info, Plus, X } from "@/components/icons";
+import { useAiConsent } from "@/components/permiso-ia";
 import type { FotoQuestion, FotoResult } from "@/lib/foto-comida";
 import { FOTO_FAILED, FOTO_SIDE } from "@/lib/foto-comida-reglas";
 import { ingAmount, sumIngs, type RecipeIng } from "@/lib/user-recipes";
@@ -38,10 +39,12 @@ export async function readPhoto(file: File, signal: AbortSignal): Promise<FotoRe
 /** Botón que abre la cámara o la galería del teléfono. */
 export function PhotoButton({ onFile, tour, className = "" }: { onFile: (f: File) => void; tour?: string; className?: string }) {
   const input = useRef<HTMLInputElement>(null);
+  const consent = useAiConsent();
+  const open = () => (consent.missing("foto") ? consent.ask({ kind: "foto", onYes: () => input.current?.click() }) : input.current?.click());
   return (
     <>
       <input ref={input} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }} />
-      <button type="button" data-tour={tour} onClick={() => input.current?.click()} className={`pressable flex w-full items-center gap-3 rounded-2xl border border-line bg-white p-3 text-left hover:border-ink/40 ${className}`}>
+      <button type="button" data-tour={tour} onClick={open} className={`pressable flex w-full items-center gap-3 rounded-2xl border border-line bg-white p-3 text-left hover:border-ink/40 ${className}`}>
         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-banana text-ink"><Camera weight="fill" className="size-6" /></span>
         <span className="min-w-0"><span className="block font-extrabold text-ink">Foto de tu comida</span><span className="block text-xs text-muted">Te damos sus calorías y macros. No guardamos la foto.</span></span>
       </button>

@@ -13,6 +13,7 @@ import { addMeal, copyMeals, deleteRecipe, deleteSavedFood, removeMeal, saveFood
 import { NutriProgress } from "./nutri-progress";
 import { BetterHint, calcSel, CustomFoodForm, FoodRow, n0, PickPanel, PlateBuilder, type CustomOut, type Sel } from "./food-parts";
 import { applyAnswers, FOTO_EATEN, type FotoQuestion } from "@/lib/foto-comida";
+import { useAiConsent } from "@/components/permiso-ia";
 import { PhotoButton, PhotoQuestions, PhotoTable, PhotoWait, readPhoto, type Shot } from "./foto";
 import { recogerFoto } from "@/lib/foto-pendiente";
 import { Toast } from "@/components/toast";
@@ -51,6 +52,7 @@ const EMPTY_EXTRAS: Extras = { week: [], mealDays: [], xpToday: 0, saved: [], re
 const groupLabel = (k: string) => (k === "top" ? "Mejores resultados" : k === "mis-recetas" ? "Mis recetas" : k === "mis-comidas" ? "Mis comidas" : FOOD_CAT_LABEL[k as FoodCat] ?? "Otros");
 
 export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = null, quick: quick0 = { kcal: 0, protein: 0 }, extras = EMPTY_EXTRAS }: { initial: MealItem[]; yesterday: MealItem[]; targets: Targets; dateKey: string; demo: boolean; country?: string | null; quick?: { kcal: number; protein: number }; extras?: Extras }) {
+  const consent = useAiConsent();
   const key = `bb.meals.${dateKey}`;
   const [items, setItems] = useState<MealItem[]>(initial);
   const [sheet, setSheet] = useState<Slot | null>(null);
@@ -157,6 +159,8 @@ export function FoodLog({ initial, yesterday, targets, dateKey, demo, country = 
     const url = URL.createObjectURL(file);
     setShot({ url, error: null }); setQuiz(null); setPick(null); setQ(""); setView("photo");
     setSheet((s) => s ?? defaultSlot());
+    // El permiso recién dado puede estar guardándose todavía.
+    await consent.ready();
     const r = await readPhoto(file, c.signal);
     if (c.signal.aborted) return;
     if (!r.ok) { setShot({ url, error: r.error }); return; }

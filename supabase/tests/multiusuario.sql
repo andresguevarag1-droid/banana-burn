@@ -2567,6 +2567,19 @@ select bbtest.ok('0081: billing_consents acepta stripe', pg_get_constraintdef((s
 select bbtest.fails('0081: procesador desconocido sigue rechazado',
   $q$insert into public.charge_keys (user_id, periodo, procesador, origen, referencia) values (bbtest.u('A'), 'primer_cobro', 'paypal', 'primer_cobro', 'x')$q$, '23514');
 
+-- 0088: permiso de datos para el proveedor externo.
+set role authenticated; select bbtest.login('A');
+select public.set_ai_consent('coach', true);
+select bbtest.ok('0088: A acepta y queda la fecha', (select granted_at is not null and revoked_at is null from public.ai_consents where kind = 'coach'));
+select public.set_ai_consent('coach', false);
+select bbtest.ok('0088: A lo retira y se conserva cuándo aceptó', (select granted_at is not null and revoked_at is not null from public.ai_consents where kind = 'coach'));
+select bbtest.fails('0088: A no escribe directo en la tabla', $q$insert into public.ai_consents (user_id, kind, granted_at) values (bbtest.u('A'), 'foto', now())$q$, '42501');
+select bbtest.fails('0088: función desconocida', $q$select public.set_ai_consent('otra', true)$q$, '22023');
+select bbtest.login('B');
+select bbtest.ok('0088: B no ve el permiso de A', (select count(*) = 0 from public.ai_consents));
+reset role;
+select bbtest.ok('0088: anónimo no puede', not has_table_privilege('anon', 'public.ai_consents', 'select') and not has_function_privilege('anon', 'public.set_ai_consent(text, boolean)', 'execute'));
+
 -- ───────────── Resumen ─────────────
 select bbtest.ok('aislamiento: ninguna fila de B quedó modificada por A', (select count(*) = 1 from public.weights where user_id = bbtest.u('B')));
 do $$
