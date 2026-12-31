@@ -1,3 +1,4 @@
+import { WebOnly } from "@/components/web-only";
 import { PurchaseNote } from "@/components/retos/purchase-note";
 // Página de un programa en la tienda (servidor): vende la transformación con datos reales del programa.
 // Para quién es, el resultado, duración, días, minutos, equipo y nivel; la semana 1 completa; la técnica animada de un
@@ -60,7 +61,7 @@ export async function ProgramDetail({ v, c, preview = false }: { v: Viewer; c: P
   else if (!ent.app) cta = (
     <>
       <p className="rounded-2xl bg-cream p-3 text-center text-sm text-body">El programa es tuyo y queda guardado. Para entrenarlo necesitas un plan activo.</p>
-      <Link href="/app/suscripcion" className="btn-banana mt-2 h-12 w-full">Ver planes</Link>
+      <Link href="/app/suscripcion" className="btn-banana mt-2 h-12 w-full"><WebOnly app="Ver mi plan">Ver planes</WebOnly></Link>
     </>
   );
   else if (st?.status === "activo") cta = (
@@ -98,13 +99,13 @@ export async function ProgramDetail({ v, c, preview = false }: { v: Viewer; c: P
   const phases = meta.phases.map((p) => { const from = start; start += p.weeks; return { ...p, from, to: start - 1 }; });
 
   const priceCard = (
-    <section className="card p-5" aria-label="Precio">
+    <section className="card p-5" aria-label="Acceso y precio">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-sm font-semibold text-muted">Pago único</p>
+        <p className="text-sm font-semibold text-muted"><WebOnly app="Acceso">Pago único</WebOnly></p>
         {owned ? <p className="inline-flex items-center gap-1 text-lg font-extrabold text-peel"><CheckCircle weight="fill" className="size-5" />Ya es tuyo</p> : <p className="tabular-nums">{finalMinor < listMinor && <s className="mr-1.5 text-sm text-faint">{usd(listMinor)}</s>}<span className="text-2xl font-extrabold text-ink">{usd(finalMinor)}</span> <span className="text-xs font-semibold text-muted">USD</span></p>}
       </div>
       <div className="mt-3 hidden lg:block">{cta}</div>
-      <PurchaseNote nutrition={!!meta.nutrition} />
+      <WebOnly><PurchaseNote nutrition={!!meta.nutrition} /></WebOnly>
     </section>
   );
 

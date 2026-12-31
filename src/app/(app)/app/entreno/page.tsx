@@ -1,3 +1,4 @@
+import { isNativeRequest } from "@/lib/platform-server";
 import { loadDrafts } from "@/lib/entreno-en-curso-server";
 import { getEntitlements } from "@/lib/entitlements";
 import { canActivatePlan } from "@/lib/first-workout-offer";
@@ -43,16 +44,17 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
   const [a, voice, everSaved, ent, opinion] = await Promise.all([getAthlete(v), getVoice(v), v.demo && primera === "1" ? Promise.resolve(false) : hasSavedWorkout(v), getEntitlements(v), testimonialState(v)]);
   const saved = expres || dia != null ? true : everSaved;
   // Oferta al guardar el primer entreno (cualquiera, también el exprés): solo en la prueba, sin tarjeta y sin haber pagado.
-  const firstOffer = !everSaved && canActivatePlan(ent) ? v.id : undefined;
+  const native = await isNativeRequest();
+  const firstOffer = !native && !everSaved && canActivatePlan(ent) ? v.id : undefined;
   // 0066: residente de un condominio con tarjeta sin tarjeta todavía: al terminar, su regalo en vez de la oferta normal.
   const adminDb = v.demo ? null : adminClient();
-  const pend = adminDb ? await pendingCardCondo(adminDb, v.id).catch(() => null) : null;
+  const pend = adminDb && !native ? await pendingCardCondo(adminDb, v.id).catch(() => null) : null;
   // Idioma del cierre (#300): la fecha del regalo y los días sugeridos, en el idioma de la persona.
   const locale = await getLocale();
   const condoNudge = pend ? { code: pend.code, name: pend.name, freeDay: new Date(Date.parse(pend.freeUntil) - 1000).toLocaleDateString(locale, { day: "numeric", month: "long", timeZone: "America/Costa_Rica" }) } : undefined;
   // Opinión con permiso para publicarla (#238): al guardar el tercer entreno de la cuenta, una sola vez.
   const askTestimonial = asksTestimonial({ ...opinion, demo: v.demo });
-  const nutritionUpsell = canUpsellNutrition(ent, betaLive()) ? { account: v.id, goal: a.glp1.on || a.goalWeight < a.currentWeight ? "protein" as const : "strength" as const } : undefined;
+  const nutritionUpsell = !native && canUpsellNutrition(ent, betaLive()) ? { account: v.id, goal: a.glp1.on || a.goalWeight < a.currentWeight ? "protein" as const : "strength" as const } : undefined;
   const d = dashboard(a);
   const n = Number(dia);
   const prog = d.program;

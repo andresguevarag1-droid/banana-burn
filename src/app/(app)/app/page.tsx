@@ -1,3 +1,5 @@
+import { isNativeRequest } from "@/lib/platform-server";
+import { forNativeView } from "@/lib/native-pay";
 import { AnnualUpsell } from "@/components/hoy/annual-upsell";
 import { demoCardState } from "@/lib/trial-demo";
 import { TrialCardNotice } from "@/components/trial-card-notice";
@@ -84,10 +86,11 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ te
   // Demo: ?tester=demo (recién asignado), activo, pronto o fin muestran la experiencia de tester de ejemplo.
   const demoTester = v.demo ? sp.tester ?? null : null;
   // Lo independiente va en paralelo; solo el registro del día espera al atleta y los retos esperan al registro.
-  const [a, meals, ent, xs, tester, voice, learnState, prefs, { locale, units }] = await Promise.all([getAthlete(v), getMeals(v), getEntitlements(v), getXpSummary(v), getMyTester(v, demoTester).catch(() => null), getVoice(v), getLearnState(v), getNotificationPrefs().catch(() => null), getPrefs()]);
+  const native = await isNativeRequest();
+  const [a, meals, ent, xs, tester, voice, learnState, prefs, { locale, units }] = await Promise.all([getAthlete(v), getMeals(v), getEntitlements(v).then((e) => (native ? forNativeView(e) : e)), getXpSummary(v), getMyTester(v, demoTester).catch(() => null), getVoice(v), getLearnState(v), getNotificationPrefs().catch(() => null), getPrefs()]);
   // Idioma de Hoy (#299): el español es el texto fuente; tx lo traduce con src/lib/i18n/en/today.ts.
   const tx = tr(locale);
-  const noticeDemo = v.demo && sp.demo ? demoCardState(sp.demo) : null;
+  const noticeDemo = !native && v.demo && sp.demo ? demoCardState(sp.demo) : null;
   const noticeEnt = noticeDemo ? { ...ent, ...noticeDemo, access: "trial" as const } : ent;
   const d = dashboard(a);
   const [g, drafts] = await Promise.all([getDaily(v, a.startWeight, a.currentWeight), loadDrafts(v)]);

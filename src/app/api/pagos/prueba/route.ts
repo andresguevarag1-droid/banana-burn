@@ -1,3 +1,4 @@
+import { webPayBlocked } from "@/lib/native-pay";
 import { NextResponse } from "next/server";
 import { errCode, logError } from "@/lib/log";
 import { getViewer } from "@/lib/supabase/server";
@@ -22,6 +23,9 @@ export async function POST(req: Request) {
   if (!v) return NextResponse.json({ ok: false, error: "Inicia sesión para continuar." }, { status: 401 });
   const body = (await req.json().catch(() => ({}))) as { action?: unknown; keepCard?: unknown; plan?: unknown; billing?: unknown };
   if (body.action !== "cancelar" && body.action !== "plan" && body.action !== "reanudar") return NextResponse.json({ ok: false, error: "Acción inválida." }, { status: 400 });
+  // Dentro de la app solo se cancela: cambiar o reanudar un plan programa un cobro web.
+  const native = body.action === "cancelar" ? null : webPayBlocked(req);
+  if (native) return native;
   if (v.demo) return NextResponse.json({ ok: true, demo: true });
   const lim = await hitLimit("pagos:prueba", v.id);
   if (!lim.ok) return tooMany(lim);

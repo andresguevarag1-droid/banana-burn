@@ -1,3 +1,4 @@
+import { isNativeRequest } from "@/lib/platform-server";
 import { firstWorkoutSettings } from "@/lib/train-settings";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -76,10 +77,16 @@ export default async function Bienvenida({ searchParams }: { searchParams: Promi
       if (socio) { payNow = false; chargeAt = socioTrialEnd(socio, new Date()).toISOString(); }
     }
   }
+  // Dentro de la app no hay tarjeta ni cobro web: solo se arma el plan. Sin acceso, el muro de la app lleva a la compra de la tienda.
+  const native = await isNativeRequest();
+  if (native) {
+    if (!v.demo && v.onboarded) redirect("/app");
+    cardRequired = payNow = cardOffer = false; socio = null; chargeAt = null;
+  }
   // #254: la bienvenida ya no ofrece la tarjeta. Primero el primer entreno (el resumen muestra la oferta, #199) y la tarjeta
   // siempre está en Mi plan. El paso solo se abre en la demo con ?vista=tarjeta, para revisarlo.
   // Solo demo: ?vista=tarjeta abre directo el paso de la tarjeta (con datos de ejemplo) para revisarlo.
-  const vista = params.vista;
+  const vista = native ? undefined : params.vista;
   // #269: si ya guardó su plan y cerró la bienvenida en la tarjeta, al volver abre directo en ese paso.
   const resumeCard = cardRequired && !v.demo && v.onboarded;
   // Solo demo: ?vista=tarjeta-obligatoria abre el paso de la tarjeta obligatoria (desde el 23 nov), para revisarlo.
@@ -109,7 +116,7 @@ export default async function Bienvenida({ searchParams }: { searchParams: Promi
   return (
     <>
       <TzSync current={v.tz} />
-      <LocaleProvider locale={prefs.locale} units={prefs.units}><Wizard train={train} firstMinute={firstMinute} locale={prefs.locale} units={v.onboarded ? prefs.units : null} name={v.name} demo={v.demo} initialGoal={initialGoal} glp1={glp1} country={isCountry(v.country) ? v.country : null} intent={intent} trialEndsAt={trialEndsAt} trialBeta={trialBeta} nutrition={nutrition} cardOffer={startOnCard} cardRequired={cardRequired} onboarded={resumeCard} chargeAt={chargeAt} payments={stripeOfferedTo(v.role)} startOnCard={startOnCard || resumeCard} startOnVoice={startOnVoice} betaFirstPaid={betaDates().firstPaid} betaLastFree={betaDates().lastFree} emailClick={emailClick} payNow={payNow} resume={resume} socio={socio ? { id: socio.id, name: socio.name, trialDays: socio.trialDays, gift: socio.gift } : null} /></LocaleProvider>
+      <LocaleProvider locale={prefs.locale} units={prefs.units}><Wizard train={train} firstMinute={firstMinute} locale={prefs.locale} units={v.onboarded ? prefs.units : null} name={v.name} demo={v.demo} initialGoal={initialGoal} glp1={glp1} country={isCountry(v.country) ? v.country : null} intent={intent} trialEndsAt={trialEndsAt} trialBeta={trialBeta} nutrition={nutrition} cardOffer={startOnCard} cardRequired={cardRequired} onboarded={resumeCard} chargeAt={chargeAt} payments={!native && stripeOfferedTo(v.role)} startOnCard={startOnCard || resumeCard} startOnVoice={startOnVoice} betaFirstPaid={betaDates().firstPaid} betaLastFree={betaDates().lastFree} emailClick={emailClick} payNow={payNow} resume={resume} socio={socio ? { id: socio.id, name: socio.name, trialDays: socio.trialDays, gift: socio.gift } : null} /></LocaleProvider>
     </>
   );
 }

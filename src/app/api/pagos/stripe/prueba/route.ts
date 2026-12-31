@@ -1,3 +1,4 @@
+import { webPayBlocked } from "@/lib/native-pay";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { errCode, logError } from "@/lib/log";
@@ -23,6 +24,8 @@ export const runtime = "nodejs";
  * El formulario de Stripe la confirma en el navegador y /api/pagos/stripe/prueba/confirmar la verifica con Stripe.
  */
 export async function POST(req: Request) {
+  const native = webPayBlocked(req);
+  if (native) return native;
   if (!isSameOrigin(req)) return NextResponse.json({ ok: false, error: "Origen no permitido." }, { status: 403 });
   const v = await getViewer();
   if (!v) return NextResponse.json({ ok: false, error: "Inicia sesión para continuar." }, { status: 401 });

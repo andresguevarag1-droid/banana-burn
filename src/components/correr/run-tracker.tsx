@@ -253,7 +253,7 @@ export function RunTracker({ coachSrc, coachName, guide = null }: { coachSrc: st
               <li className="flex gap-2"><MapPin weight="duotone" className="mt-0.5 size-5 shrink-0 text-[var(--run)]" />Al empezar te pedimos tu ubicación. Elige permitirla mientras usas la app.</li>
               {bgGps
                 ? <li className="flex gap-2"><ShieldCheck weight="duotone" className="mt-0.5 size-5 shrink-0 text-[var(--run)]" />Puedes bloquear el teléfono o abrir otra app: seguimos midiendo hasta que termines{nativePlatform() === "android" ? " (verás un aviso fijo de Banana Burn)" : ""}. El mapa guardado no muestra los primeros ni los últimos 200 m.</li>
-                : <li className="flex gap-2"><ShieldCheck weight="duotone" className="mt-0.5 size-5 shrink-0 text-[var(--run)]" />Deja la app abierta con la pantalla encendida: el navegador no mide con el teléfono bloqueado. El mapa guardado no muestra los primeros ni los últimos 200 m.</li>}
+                : <li className="flex gap-2"><ShieldCheck weight="duotone" className="mt-0.5 size-5 shrink-0 text-[var(--run)]" />Deja la app abierta con la pantalla encendida: {nativePlatform() ? "esta versión no mide" : "el navegador no mide"} con el teléfono bloqueado. El mapa guardado no muestra los primeros ni los últimos 200 m.</li>}
             </ul>
             {phase === "denied" && bgGps && (
               <div role="alert" className="space-y-2 rounded-2xl bg-ember/10 p-4 text-sm text-ember-ink">
@@ -262,14 +262,20 @@ export function RunTracker({ coachSrc, coachName, guide = null }: { coachSrc: st
                 <button type="button" onClick={() => void import("@/lib/native/gps").then((m) => m.openLocationSettings())} className="btn-ghost h-12">Abrir ajustes</button>
               </div>
             )}
-            {phase === "denied" && !bgGps && (
+            {phase === "denied" && !bgGps && nativePlatform() && (
+              <div role="alert" className="space-y-2 rounded-2xl bg-ember/10 p-4 text-sm text-ember-ink">
+                <p className="font-bold">Banana Burn no tiene permiso de ubicación.</p>
+                <p>En Ajustes, Banana Burn, Ubicación, elige permitirla mientras usas la app y enciende la ubicación exacta.</p>
+              </div>
+            )}
+            {phase === "denied" && !bgGps && !nativePlatform() && (
               <div role="alert" className="space-y-2 rounded-2xl bg-ember/10 p-4 text-sm text-ember-ink">
                 <p className="font-bold">El permiso de ubicación está bloqueado.</p>
                 <p><b>iPhone:</b> abre Ajustes, Privacidad y seguridad, Localización. Activa la localización, entra a Safari (o a tu navegador) y elige “Al usar la app” con “Ubicación exacta” encendida. Luego recarga esta página.</p>
                 <p><b>Android:</b> en Chrome toca el candado junto a la dirección, Permisos, Ubicación, y elige Permitir. Revisa también que la ubicación del teléfono esté encendida.</p>
               </div>
             )}
-            {phase === "unsupported" && <p role="alert" className="rounded-2xl bg-ember/10 p-4 text-sm font-semibold text-ember-ink">Este navegador no tiene GPS. Abre Banana Burn en el navegador de tu teléfono.</p>}
+            {phase === "unsupported" && <p role="alert" className="rounded-2xl bg-ember/10 p-4 text-sm font-semibold text-ember-ink">{nativePlatform() ? "Este dispositivo no tiene GPS." : "Este navegador no tiene GPS. Abre Banana Burn en el navegador de tu teléfono."}</p>}
             {guide && (
               <div className="space-y-2 rounded-2xl bg-[var(--run-soft)] p-4">
                 <label className="flex items-start gap-3"><input type="checkbox" checked={guided} onChange={(e) => setGuided(e.target.checked)} className="mt-1 size-5 accent-ink" /><span><span className="block font-extrabold text-ink">{guide.race ? "Modo carrera" : `Guiarme: ${guide.title}`}</span><span className="block text-sm text-body">{guide.race ? "Tu tabla de ritmos en pantalla y en voz, km por km." : "Te decimos cada tramo y tu ritmo objetivo en voz alta."}</span></span></label>
@@ -290,7 +296,7 @@ export function RunTracker({ coachSrc, coachName, guide = null }: { coachSrc: st
       <RunMap track={segments} here={here} label="Mapa de tu carrera en vivo" />
       {phase === "waiting" && <p role="status" className="flex items-center gap-2 rounded-2xl bg-cream p-3 text-sm font-semibold text-ink"><CircleNotch weight="bold" className="size-5 animate-spin" />Buscando señal de GPS{here ? ` (precisión ${Math.round(here.acc)} m)` : ""}. Sal a un lugar abierto.</p>}
       {phase === "waiting" && bgGps && here && here.acc > 500 && <p className="rounded-2xl bg-cream p-3 text-sm text-body">Tu ubicación parece aproximada. Enciende la ubicación exacta (precisa) para Banana Burn en los ajustes del teléfono.</p>}
-      {!lockOk && <p className="rounded-2xl bg-cream p-3 text-sm text-body">Tu navegador no deja mantener la pantalla encendida: no bloquees el teléfono mientras corres.</p>}
+      {!lockOk && <p className="rounded-2xl bg-cream p-3 text-sm text-body">{nativePlatform() ? "No pudimos mantener la pantalla encendida" : "Tu navegador no deja mantener la pantalla encendida"}: no bloquees el teléfono mientras corres.</p>}
       {autoPaused && phase === "running" && <p role="status" className="rounded-2xl bg-cream p-3 text-sm font-semibold text-ink">Pausa automática: sigue cuando vuelvas a moverte.</p>}
       <section className="card grid grid-cols-2 gap-4 p-5" aria-label="Datos de tu carrera" aria-live="off">
         <div className="col-span-2"><p className="text-xs font-bold uppercase tracking-[.12em] text-muted">Distancia</p><p className="text-6xl font-extrabold tabular-nums tracking-tight text-ink">{fmtKm(stats.distanceM)}<span className="ml-1 text-xl text-muted">km</span></p></div>

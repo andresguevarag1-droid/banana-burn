@@ -1,3 +1,4 @@
+import { isNativeRequest } from "@/lib/platform-server";
 import Link from "next/link";
 import { Gift } from "@/components/icons";
 import { getViewer } from "@/lib/supabase/server";
@@ -22,6 +23,9 @@ export default async function Temporadas({ searchParams }: { searchParams: Promi
   const price = usd2(MODE_PRICE_MINOR / 100);
   const mode = view.mode;
   const live = modeLive(mode);
+  // En la app no se vende: solo la abre quien ya tiene un Modo deporte o una temporada.
+  const native = await isNativeRequest();
+  if (native && !live && !view.mine.length) redirect("/app");
   const gift = live && mode?.source === "regalo";
   const cur = live && mode?.sport ? mode : null;
   const wk = cur?.startedOn ? modeWeek(cur.startedOn, view.today) : null;
@@ -35,9 +39,9 @@ export default async function Temporadas({ searchParams }: { searchParams: Promi
       <header className="space-y-2">
         <p className="text-xs font-bold uppercase tracking-widest text-banana-ink">Modo deporte</p>
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance">Entrena para tu deporte</h1>
-        <p className="text-body text-pretty">Tu rutina gira alrededor de tu deporte en ciclos de 8 semanas que empiezan el día que tú quieras. {gift ? "Lo tienes de regalo." : `${price} USD al mes además de tu plan. Cancelas cuando quieras.`}</p>
+        <p className="text-body text-pretty">Tu rutina gira alrededor de tu deporte en ciclos de 8 semanas que empiezan el día que tú quieras. {gift ? "Lo tienes de regalo." : native ? "" : `${price} USD al mes además de tu plan. Cancelas cuando quieras.`}</p>
       </header>
-      {sp.pago === "vencido" && <p role="alert" className="rounded-2xl bg-banana-soft p-3 text-sm font-semibold text-ink">Ese enlace de pago venció. Vuelve a intentarlo desde tu deporte.</p>}
+      {!native && sp.pago === "vencido" && <p role="alert" className="rounded-2xl bg-banana-soft p-3 text-sm font-semibold text-ink">Ese enlace de pago venció. Vuelve a intentarlo desde tu deporte.</p>}
       {gift && !mode?.sport && <p className="flex items-center gap-2 rounded-2xl bg-banana-soft p-3 text-sm font-semibold text-ink"><Gift weight="duotone" className="size-5 shrink-0" aria-hidden />Por ser de los primeros en Banana Burn, tu Modo deporte es de regalo. Elige tu deporte.</p>}
 
       {cur && wk && (
@@ -50,12 +54,12 @@ export default async function Temporadas({ searchParams }: { searchParams: Promi
             : <Link href={`/app/temporadas/${modeSlug(cur.sport!)}`} className="btn-primary w-full h-12">Ver mi semana</Link>}
           <p className="text-xs text-muted text-pretty">
             {cur.source === "regalo" ? "De regalo, sin cobro."
-              : mode!.status === "past_due" ? "Tu banco rechazó el último cobro. Lo reintentamos mañana; revisa tu tarjeta en Mi plan."
+              : mode!.status === "past_due" ? `Tu banco rechazó el último cobro. Lo reintentamos mañana${native ? "." : "; revisa tu tarjeta en Mi plan."}`
               : cur.cancelAtPeriodEnd ? `Cancelado: sigue activo hasta el ${longDate(cur.periodEnd!.slice(0, 10))}.`
-              : `Se renueva el ${longDate(cur.periodEnd!.slice(0, 10))} por ${price} USD.`}
+              : `Se renueva el ${longDate(cur.periodEnd!.slice(0, 10))}${native ? "" : ` por ${price} USD`}.`}
           </p>
           {cur.source === "stripe" && (cur.cancelAtPeriodEnd
-            ? <ModeAction action="seguir" />
+            ? (native ? null : <ModeAction action="seguir" />)
             : <ModeAction action="cancelar" confirm={`Tu Modo deporte sigue activo hasta el ${longDate(cur.periodEnd!.slice(0, 10))} y después tu rutina vuelve a la de siempre. No se cobra de nuevo.`} />)}
         </section>
       )}
@@ -68,7 +72,7 @@ export default async function Temporadas({ searchParams }: { searchParams: Promi
       )}
 
       <ul data-tour="deporte-elegir" className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {view.seasons.map((s) => {
+        {view.seasons.filter((s) => !native || live || cur?.sport === s.sport).map((s) => {
           const info = SPORTS[s.sport];
           const mine = cur?.sport === s.sport;
           return (
@@ -97,7 +101,7 @@ export default async function Temporadas({ searchParams }: { searchParams: Promi
           <li>Al terminar las 8 semanas empiezas tu ciclo siguiente cuando quieras.</li>
           <li>Tu coach, consejos y comida cambian con tu deporte.</li>
         </ul>
-        <p className="text-xs text-muted">Se suma a tu plan mensual o anual por {price} USD al mes. Se cobra con la tarjeta de tu plan y lo cancelas cuando quieras: sigue activo hasta el fin del mes pagado.</p>
+        {!native && <p className="text-xs text-muted">Se suma a tu plan mensual o anual por {price} USD al mes. Se cobra con la tarjeta de tu plan y lo cancelas cuando quieras: sigue activo hasta el fin del mes pagado.</p>}
       </section>
     </div>
   );

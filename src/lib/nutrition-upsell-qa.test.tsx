@@ -55,7 +55,8 @@ describe("QA #111: marca y copia de la invitación", () => {
   });
 });
 
-const mocks = vi.hoisted(() => ({ ent: {} as Record<string, unknown>, athlete: {} as Record<string, unknown>, mealsRead: 0 }));
+const mocks = vi.hoisted(() => ({ ent: {} as Record<string, unknown>, athlete: {} as Record<string, unknown>, mealsRead: 0, native: false }));
+vi.mock("@/lib/platform-server", () => ({ isNativeRequest: async () => mocks.native }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", async (orig) => ({ ...(await orig<object>()), getViewer: async () => ({ id: "u", demo: false }) }));
 vi.mock("@/lib/entitlements", async (orig) => ({ ...(await orig<object>()), getEntitlements: async () => mocks.ent }));
@@ -73,7 +74,13 @@ async function comida() {
 }
 
 describe("QA #111: pantalla Comida bloqueada", () => {
-  beforeEach(() => { mocks.mealsRead = 0; });
+  beforeEach(() => { mocks.mealsRead = 0; mocks.native = false; });
+  it("dentro de la app nativa no se ofrece el cambio de plan ni un precio de la web", async () => {
+    mocks.native = true; mocks.ent = ENTRENO; mocks.athlete = athlete();
+    const html = await comida();
+    expect(html).not.toMatch(/\$\d|nutricion-mejorar/);
+    expect(html).toContain('href="/app/suscripcion"');
+  });
   it("Entreno que baja de peso: proteína primero, precios, aviso médico y enlace a Mi plan", async () => {
     mocks.ent = ENTRENO; mocks.athlete = athlete();
     const html = await comida();

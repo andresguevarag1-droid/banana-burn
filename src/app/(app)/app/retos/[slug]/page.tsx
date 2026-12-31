@@ -1,3 +1,4 @@
+import { isNativeRequest } from "@/lib/platform-server";
 import { PurchaseNote } from "@/components/retos/purchase-note";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -50,11 +51,15 @@ export default async function RetoDetalle({ params, searchParams }: P) {
   if (c && isProgram(c)) {
     const mineP = (await getProgramStates(v)).some((s) => s.slug === slug);
     if (c.status !== "publicado" && !mineP && !(staff && sp.previa)) notFound();
+    if (c.priceUsd > 0 && !owned.has(c.id) && !mineP && (await isNativeRequest())) redirect("/app/retos");
     return <ProgramDetail v={v} c={c} preview={staff && !!sp.previa} />;
   }
   if (!c || (c.status !== "publicado" && !myActive)) notFound();
 
   const isOwned = owned.has(c.id);
+  const native = await isNativeRequest();
+  // Un reto de pago que no es suyo no existe dentro de la app.
+  if (native && c.priceUsd > 0 && !isOwned && !myActive) redirect("/app/retos");
   const paid = c.priceUsd > 0;
   const plan = await getPlan(v, c, isOwned || !!myActive);
   const open = openState(c, today);
@@ -87,13 +92,13 @@ export default async function RetoDetalle({ params, searchParams }: P) {
   else cta = <JoinButton id={c.id} title={c.title} label={paid ? (completedBefore ? "Repetir reto" : "Empezar reto") : "Unirme gratis"} className="btn-primary h-12 w-full text-base" info={{ cover: c.cover, icon: c.icon, days: c.days, firstTask: plan.days[0]?.t }} />;
 
   const priceCard = (
-    <section className="card p-5" aria-label="Precio">
+    <section className="card p-5" aria-label={native ? "Acceso" : "Precio"}>
             <div className="flex items-baseline justify-between gap-3">
-              <p className="text-sm font-semibold text-muted">{paid ? "Pago único" : "Precio"}</p>
+              <p className="text-sm font-semibold text-muted">{native ? "Acceso" : paid ? "Pago único" : "Precio"}</p>
               {paid ? (isOwned ? <p className="inline-flex items-center gap-1 text-lg font-extrabold text-peel"><CheckCircle weight="fill" className="size-5" />Ya es tuyo</p> : <p className="tabular-nums">{finalMinor < listMinor && <s className="mr-1.5 text-sm text-faint">{usd(listMinor)}</s>}<span className="text-2xl font-extrabold text-ink">{usd(finalMinor)}</span> <span className="text-xs font-semibold text-muted">USD</span></p>) : <p className="text-2xl font-extrabold text-peel">Gratis</p>}
             </div>
             <div className="mt-3 hidden lg:block">{cta}</div>
-            {paid && <PurchaseNote nutrition={challengeNeedsNutrition(c)} />}
+            {paid && !native && <PurchaseNote nutrition={challengeNeedsNutrition(c)} />}
           </section>
   );
 

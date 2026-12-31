@@ -1,3 +1,4 @@
+import { nativePlanView } from "../suscripcion/native-plan";
 import Link from "next/link";
 import { createClient, getViewer } from "@/lib/supabase/server";
 import { CommunitySettings } from "./community-settings";
@@ -59,8 +60,10 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
   const featuredIns = power.insignias.find((i) => i.id === power.featured) ?? null;
   const featured = featuredIns ? insigniaMeta(featuredIns.id, { label: featuredIns.label, icon: featuredIns.icon, cover: featuredIns.cover, xp: power.stats.totalXp }) : null;
   const plan = PLANS.find((p) => p.id === ent.plan) ?? null;
-  const planTitle = plan ? plan.name : ent.trial ? "Prueba gratis" : "Sin plan";
-  const planText = isTester && (ent.access === "comp" || ent.access === "demo") ? `Mes de tester de la beta hasta el ${fmtDay(tester!.until ?? undefined, v.tz)}: Entreno + Nutrición, sin cobros.${ent.charge?.testerHold ? ` Tu cobro programado pasa al ${fmtDay(ent.charge.chargeAt, v.tz)}.` : ""}`
+  // En la app: el plan en una línea, sin tarjetas ni montos de la web.
+  const inApp = native ? nativePlanView(ent, (iso) => fmtDay(iso, v.tz) ?? "") : null;
+  const planTitle = inApp ? inApp.title : plan ? plan.name : ent.trial ? "Prueba gratis" : "Sin plan";
+  const planText = inApp ? inApp.line : isTester && (ent.access === "comp" || ent.access === "demo") ? `Mes de tester de la beta hasta el ${fmtDay(tester!.until ?? undefined, v.tz)}: Entreno + Nutrición, sin cobros.${ent.charge?.testerHold ? ` Tu cobro programado pasa al ${fmtDay(ent.charge.chargeAt, v.tz)}.` : ""}`
     : ent.access === "demo" ? "Modo demo: acceso completo, sin cobros." : ent.access === "comp" ? `Plan de cortesía${ent.compEndsAt ? ` hasta el ${fmtDay(ent.compEndsAt, v.tz)}` : ""}, sin cobros.`
     : ent.access === "staff" ? "Acceso completo por ser parte del equipo."
     : ent.access === "manual" ? "Plan asignado por el equipo de Banana Burn, sin cobros automáticos."
@@ -115,8 +118,8 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
       <section className="card p-5">
         <div className="flex items-center justify-between">
           <div><p className="text-sm font-semibold text-muted">Suscripción</p><p className="text-lg font-extrabold text-ink">{planTitle}</p></div>
-          {canActivatePlan(ent) ? <Link href={activateHref()} data-cta="perfil-activar-plan" className="btn-banana h-11 text-sm px-4">Activar mi plan</Link>
-            : <Link href="/app/suscripcion" className="btn-ghost h-11 text-sm px-4">{ent.fromSubscription ? "Gestionar" : "Ver planes"}</Link>}
+          {!native && canActivatePlan(ent) ? <Link href={activateHref()} data-cta="perfil-activar-plan" className="btn-banana h-11 text-sm px-4">Activar mi plan</Link>
+            : <Link href="/app/suscripcion" className="btn-ghost h-11 text-sm px-4">{native ? "Ver mi plan" : ent.fromSubscription ? "Gestionar" : "Ver planes"}</Link>}
         </div>
         <p className="mt-2 text-sm text-muted">{planText}</p>
       </section>
@@ -173,7 +176,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
         {ent.nutrition ? <Glp1Settings on={a.glp1.on} med={a.glp1.med} dow={a.glp1.injectionDow} /> : (
           <div className="rounded-2xl bg-cream p-4 text-sm">
             <p className="text-body">Si estás en tratamiento con GLP-1, Banana Shield cuida que lo que bajes sea grasa y no músculo. Está incluido en Entreno + Nutrición.</p>
-            <Link href="/app/suscripcion" className="tap mt-2 inline-flex items-center gap-1 font-bold text-banana-ink hover:text-ink">Ver planes <ArrowRight weight="bold" className="size-3.5" /></Link>
+            <Link href="/app/suscripcion" className="tap mt-2 inline-flex items-center gap-1 font-bold text-banana-ink hover:text-ink">{native ? "Ver mi plan" : "Ver planes"} <ArrowRight weight="bold" className="size-3.5" /></Link>
           </div>
         )}
       </section>
@@ -182,7 +185,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
 
       <section id="ayuda" className="card p-5 scroll-mt-6" aria-labelledby="ayuda-t">
         <h2 id="ayuda-t" className="flex items-center gap-2 font-extrabold text-ink"><span className="grid place-items-center size-8 shrink-0 rounded-lg bg-banana-soft text-banana-ink"><Lifebuoy weight="duotone" className="size-5" /></span>Ayuda y soporte</h2>
-        <p className="mt-2 text-sm text-muted text-pretty">¿Algo falla o tienes un problema con tu cuenta o un cobro? Repórtalo y sigue tu caso: te avisamos cuando lo recibimos, cuando lo trabajamos y cuando queda resuelto.</p>
+        <p className="mt-2 text-sm text-muted text-pretty">¿Algo falla o tienes un problema con tu cuenta{native ? "" : " o un cobro"}? Repórtalo y sigue tu caso: te avisamos cuando lo recibimos, cuando lo trabajamos y cuando queda resuelto.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href="/app/soporte/nuevo?origen=perfil&desde=/app/perfil" className="btn-primary h-11 px-4 text-sm">Reportar un problema</Link>
           <Link href="/app/soporte" className="btn-ghost h-11 px-4 text-sm">Mis reportes</Link>

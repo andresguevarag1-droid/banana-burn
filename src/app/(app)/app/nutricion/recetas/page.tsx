@@ -1,3 +1,4 @@
+import { isNativeRequest } from "@/lib/platform-server";
 import Link from "next/link";
 import { getViewer } from "@/lib/supabase/server";
 import { getEntitlements } from "@/lib/entitlements";
@@ -21,13 +22,14 @@ export default async function Recetas() {
   const v = (await getViewer())!;
   if (!(await getEntitlements(v)).nutrition) {
     const p = PLANS.find((x) => x.nutrition)!;
+    const native = await isNativeRequest();
     return (
       <div className="max-w-xl mx-auto text-center py-8 animate-enter">
         <span className="mx-auto grid place-items-center size-20 rounded-3xl bg-banana-soft text-banana-ink"><BananaBunch className="size-11" /></span>
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-ink text-balance">Recetas y plan de comidas</h1>
         <p className="mt-3 text-muted text-pretty">Las recetas latinas, el Menú flash y Mis recetas están incluidos en {p.name}, junto con tus calorías y macros calculados para ti.</p>
-        <Link href="/app/suscripcion" data-cta="recetas-mejorar" className="btn-banana w-full h-14 mt-6 text-base">Mejorar a {p.name} por {usd(p.price.mes)}/mes</Link>
-        <p className="mt-2 text-xs text-faint">Cancela cuando quieras.</p>
+        <Link href="/app/suscripcion" data-cta="recetas-mejorar" className="btn-banana w-full h-14 mt-6 text-base">{native ? "Ver mi plan" : `Mejorar a ${p.name} por ${usd(p.price.mes)}/mes`}</Link>
+        {!native && <p className="mt-2 text-xs text-faint">Cancela cuando quieras.</p>}
       </div>
     );
   }

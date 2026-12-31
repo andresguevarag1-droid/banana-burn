@@ -1,5 +1,7 @@
 // Banner de anuncios para la app (/app). Uso: `<AnnouncementBanner />` en un Server Component (p. ej. arriba de "Hoy").
 // Lee public.announcements vía getLiveAnnouncements(): RLS filtra vigencia y audiencia; en demo muestra ejemplos.
+import { isNativeRequest } from "@/lib/platform-server";
+import { mentionsWebPay, nativeRedirect } from "@/lib/native-pay";
 import Link from "next/link";
 import { Megaphone } from "@/components/icons";
 import { getLiveAnnouncements, type LiveAnnouncement } from "@/lib/admin-content";
@@ -37,7 +39,10 @@ export function AnnouncementCard({ a, locale = DEFAULT_LOCALE }: { a: LiveAnnoun
  * su título en el diccionario (src/lib/i18n/en/today.ts), para que nadie vea un aviso a medias en otro idioma.
  */
 export async function AnnouncementBanner({ max = 1, locale = DEFAULT_LOCALE }: { max?: number; locale?: Locale }) {
-  const list = (await getLiveAnnouncements()).filter((a) => locale === DEFAULT_LOCALE || translateContent(locale, a.title) !== a.title).slice(0, max);
+  const native = await isNativeRequest();
+  // En la app no salen los anuncios de precios, tarjetas o páginas de la web.
+  const webOnly = (a: LiveAnnouncement) => mentionsWebPay(a.title, a.body, a.cta_label) || (!!a.cta_href && (!a.cta_href.startsWith("/") || nativeRedirect(a.cta_href.split(/[?#]/)[0]) !== null));
+  const list = (await getLiveAnnouncements()).filter((a) => !native || !webOnly(a)).filter((a) => locale === DEFAULT_LOCALE || translateContent(locale, a.title) !== a.title).slice(0, max);
   if (!list.length) return null;
   return <div className="space-y-2">{list.map((a) => <AnnouncementCard key={a.id} a={a} locale={locale} />)}</div>;
 }

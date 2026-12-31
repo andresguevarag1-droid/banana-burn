@@ -42,6 +42,8 @@ export type GuideProgram = {
 
 /** Lo que la guía necesita saber de la persona. Datos planos: viajan del layout al cliente. */
 export type GuideInput = {
+  /** Dentro de la app nativa: sin precios, tarjetas ni planes de la web. */
+  native?: boolean;
   /** Ya terminó al menos un entreno (la guía corta cierra distinto). Sin dato, se asume que no. */
   trained?: boolean;
   /** Primer nombre para el saludo (puede venir vacío). */
@@ -279,8 +281,8 @@ export function guideSteps(i: GuideInput, d: GuideDates, opts: { short?: boolean
         "Recetas y Menú flash con lo que te falta hoy.",
         "Banana Shield para personas en GLP-1.",
       ],
-      note: `Cuesta ${money(COMPLETO.price.mes)} al mes (${money(extra)} más que ${ENTRENO.name}) o ${money(COMPLETO.price.anual)} al año. Puedes cambiar de plan cuando quieras.`,
-      cta: { href: "/app/suscripcion", label: "Ver planes" }, visual: { kind: "mejora" },
+      note: i.native ? undefined : `Cuesta ${money(COMPLETO.price.mes)} al mes (${money(extra)} más que ${ENTRENO.name}) o ${money(COMPLETO.price.anual)} al año. Puedes cambiar de plan cuando quieras.`,
+      cta: { href: "/app/suscripcion", label: i.native ? "Ver mi plan" : "Ver planes" }, visual: { kind: "mejora" },
     });
   }
 
@@ -312,8 +314,8 @@ export function guideSteps(i: GuideInput, d: GuideDates, opts: { short?: boolean
         "Consejos de comida para las náuseas, el estreñimiento y la diarrea.",
         "Seguimiento de cuánto de lo que bajas es grasa y de tu fuerza.",
       ],
-      note: `${COMPLETO.name} cuesta ${money(COMPLETO.price.mes)} al mes o ${money(COMPLETO.price.anual)} al año. Banana Shield no da indicaciones de dosis ni reemplaza a tu médico.`,
-      cta: { href: "/app/suscripcion", label: "Ver planes" }, visual: { kind: "shield", included: false },
+      note: `${i.native ? "" : `${COMPLETO.name} cuesta ${money(COMPLETO.price.mes)} al mes o ${money(COMPLETO.price.anual)} al año. `}Banana Shield no da indicaciones de dosis ni reemplaza a tu médico.`,
+      cta: { href: "/app/suscripcion", label: i.native ? "Ver mi plan" : "Ver planes" }, visual: { kind: "shield", included: false },
     });
   }
 
@@ -342,7 +344,7 @@ export function guideSteps(i: GuideInput, d: GuideDates, opts: { short?: boolean
     cta: { href: "/app/progreso", label: "Ver mi progreso" }, visual: { kind: "captura", src: "/landing/progreso.png", alt: "Pantalla de progreso con la curva de peso" },
   });
 
-  if (variant === "prueba") {
+  if (variant === "prueba" && !i.native) {
     const after = afterTrialLines(i, d);
     steps.push({ id: "final", chapter: "Tu prueba", title: "Qué pasa cuando termina tu prueba", body: after.body, bullets: after.bullets, cta: { href: "/app/suscripcion", label: "Ver mi plan" }, visual: { kind: "final" } });
   } else {
@@ -393,7 +395,7 @@ export function shortSteps(i: GuideInput, d: GuideDates): GuideStep[] {
       cta: { href: "/app/aprende", label: "Ver el minicurso" }, visual: { kind: "coach" },
     },
   ];
-  if (guideVariant(i) === "prueba") {
+  if (guideVariant(i) === "prueba" && !i.native) {
     const after = afterTrialLines(i, d);
     steps.push({ id: "prueba", chapter: "Tu prueba", title: "Qué pasa cuando termina tu prueba", body: after.body, bullets: after.bullets, cta: null, visual: { kind: "final" } });
   }
