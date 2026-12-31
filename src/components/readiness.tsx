@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BananaFlame, Play, Banana, Bed, House, Syringe } from "@/components/icons";
+import { MedNote } from "@/components/med-note";
 import { useDailySave } from "@/components/use-daily-save";
 import { DEFAULT_VOICE, readinessEffects, readinessTips, t, type Voice } from "@/lib/voice";
 import { useLocale, useT } from "@/lib/i18n/client";
@@ -47,7 +48,7 @@ export function Readiness({ initial, dateKey, demo, mins, suggestSoft = false, v
             : <span>Empezar mi primer entreno ({mins} min)<span className="mt-1 block text-sm font-semibold">Duración estimada a tu ritmo</span></span>}
       </Link>
     );
-    if (!home) return gym;
+    if (!home) return <><MedNote className="mb-3" />{gym}</>;
     // En casa: los mismos pasos sin equipo. Cuenta como el primer entreno y la rutina sigue en el gym desde el segundo.
     const casa = (
       <Link key="casa" href={`/app/entreno?casa=1${demo ? "&primera=1" : ""}`} className={`${home.first ? "btn-primary" : "btn-ghost"} flex w-full min-h-16 h-auto px-5 py-3 text-lg font-extrabold text-center`}>
@@ -57,7 +58,7 @@ export function Readiness({ initial, dateKey, demo, mins, suggestSoft = false, v
           : <span>{tx("Empezar en casa")}<span className="mt-1 block text-sm font-semibold">{tx("Sin equipo, unos {n} min", { n: home.mins })}</span></span>}
       </Link>
     );
-    return <div className="flex flex-col gap-2.5">{home.first ? [casa, gym] : [gym, casa]}</div>;
+    return <div className="flex flex-col gap-2.5"><MedNote />{home.first ? [casa, gym] : [gym, casa]}</div>;
   }
   const tips = readinessTips(voice, program);
   const effects = readinessEffects(voice);
@@ -65,6 +66,7 @@ export function Readiness({ initial, dateKey, demo, mins, suggestSoft = false, v
   return (
     <div className="relative">
       {daily.toast}
+      <MedNote className="mb-3" />
       {/* Lo primero: el botón grande para empezar. Cómo te sientes es opcional y ajusta el entreno. */}
       <Link href={`/app/entreno${sel?.q ?? ""}${demo && first ? `${sel?.q ? "&" : "?"}primera=1` : ""}`} className="btn-primary flex w-full min-h-16 h-auto py-3 px-5 text-lg leading-tight font-extrabold text-center shadow-lift">
         <Play weight="fill" className="size-6 shrink-0" aria-hidden />

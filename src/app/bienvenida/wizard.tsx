@@ -20,7 +20,8 @@ import { intentPath, type CheckoutIntent } from "@/lib/checkout-intent";
 
 import { PLANS } from "@/lib/plans";
 import { TRIAL_DAYS } from "@/lib/copy";
-import { GOALS, goalError, paceFor, suggestDate, type Goal } from "./goal";
+import { GOALS, goalError, goalFix, goalPicks, paceFor, suggestDate, weightHint, type Goal } from "./goal";
+import { setMedNote } from "@/components/med-note";
 import { safeAction } from "@/lib/action-client";
 import { CardForm, type CardSaved } from "@/components/pagos/card-form";
 import { ChargeSteps, PayTrustStrip, SecurePay } from "@/components/card-trust";
@@ -80,7 +81,7 @@ type Dob = { d: number | null; m: number | null; y: number | null };
  * Número grande que se puede escribir (teclado decimal) o ajustar con − y +.
  * Vacío muestra un valor de referencia atenuado; − o + parten de ese valor.
  */
-function Num({ id, label, value, onChange, step, unit, min, max, d = 1, hint, less = "Menos", more = "Más" }: { id: string; label: string; value: number | null; onChange: (n: number) => void; step: number; unit: string; min: number; max: number; d?: number; hint: number; less?: string; more?: string }) {
+function Num({ id, label, value, onChange, step, unit, min, max, d = 1, hint, less = "Menos", more = "Más", range }: { id: string; label: string; value: number | null; onChange: (n: number) => void; step: number; unit: string; min: number; max: number; d?: number; hint: number; less?: string; more?: string; /** Barra para llegar cerca de un solo gesto; fuera de este tramo se escribe el número. */ range?: [number, number] }) {
   const fmt = (n: number) => (d ? nf(n, d) : String(Math.round(n)));
   const [text, setText] = useState(value == null ? "" : fmt(value));
   const [editing, setEditing] = useState(false);
@@ -88,10 +89,27 @@ function Num({ id, label, value, onChange, step, unit, min, max, d = 1, hint, le
   useEffect(() => { if (!editing) setText(value == null ? "" : fmt(value)); }, [value, editing]); // eslint-disable-line react-hooks/exhaustive-deps
   const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n * 10) / 10));
   const parse = (s: string) => { const n = Number(s.replace(",", ".")); return s.trim() !== "" && Number.isFinite(n) ? n : null; };
-  const bump = (dir: 1 | -1) => { onChange(clamp((value ?? hint) + dir * step)); try { navigator.vibrate?.(8); } catch { /* sin vibración */ } };
-  return (
+  // 31 dic 2026: alguien tocó + y − unas 50 veces para llegar a su peso. Ahora se mantiene presionado y va cada vez más rápido.
+  const now = useRef(value ?? hint);
+  useEffect(() => { now.current = value ?? hint; }, [value, hint]);
+  const timer = useRef<number | null>(null);
+  const held = useRef(false);
+  const stop = () => { if (timer.current != null) window.clearTimeout(timer.current); timer.current = null; };
+  useEffect(() => stop, []);
+  const bump = (dir: 1 | -1) => { now.current = clamp(now.current + dir * step); onChange(now.current); try { navigator.vibrate?.(8); } catch { /* sin vibración */ } };
+  const hold = (dir: 1 | -1) => {
+    const run = (n: number) => { held.current = true; bump(dir); timer.current = window.setTimeout(() => run(n + 1), n < 6 ? 140 : 60); };
+    return {
+      onPointerDown: () => { stop(); held.current = false; timer.current = window.setTimeout(() => run(0), 400); },
+      onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop,
+      onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+      // El toque corto (y el teclado) suma uno. Si venía de mantener presionado, no suma otro.
+      onClick: () => { if (held.current) { held.current = false; return; } bump(dir); },
+    };
+  };
+  return (<>
     <div className={`flex items-center rounded-3xl border h-20 transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-ink focus-within:ring-4 focus-within:ring-banana/40 ${value == null ? "border-line bg-white/70" : "border-ink/20 bg-white shadow-soft"}`}>
-      <button type="button" onClick={() => bump(-1)} className="pressable grid place-items-center w-16 h-full rounded-l-3xl text-muted active:text-ink active:bg-cream" aria-label={`${less} ${nf(step, step % 1 ? 1 : 0)} ${unit}`}><Minus weight="bold" className="size-6" /></button>
+      <button type="button" {...hold(-1)} className="pressable select-none touch-manipulation [-webkit-touch-callout:none] grid place-items-center w-16 h-full rounded-l-3xl text-muted active:text-ink active:bg-cream" aria-label={`${less} ${nf(step, step % 1 ? 1 : 0)} ${unit}`}><Minus weight="bold" className="size-6" /></button>
       <label htmlFor={id} className="flex-1 min-w-0 h-full flex items-center justify-center gap-1 cursor-text">
         <input
           id={id} inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={label}
@@ -105,13 +123,15 @@ function Num({ id, label, value, onChange, step, unit, min, max, d = 1, hint, le
           }}
           onBlur={() => { setEditing(false); const n = parse(text); if (n != null) onChange(clamp(n)); }}
           onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-          className="w-[5ch] min-w-0 bg-transparent text-right text-4xl font-extrabold text-ink tabular-nums outline-none placeholder:text-ink/25"
+          style={{ width: `${Math.max(3, text.length)}ch` }}
+          className="min-w-0 border-b-2 border-dashed border-ink/25 bg-transparent text-right text-4xl font-extrabold text-ink tabular-nums outline-none placeholder:text-ink/25"
         />
         <span className="text-lg text-faint">{unit}</span>
       </label>
-      <button type="button" onClick={() => bump(1)} className="pressable grid place-items-center w-16 h-full rounded-r-3xl text-muted active:text-ink active:bg-cream" aria-label={`${more} ${nf(step, step % 1 ? 1 : 0)} ${unit}`}><Plus weight="bold" className="size-6" /></button>
+      <button type="button" {...hold(1)} className="pressable select-none touch-manipulation [-webkit-touch-callout:none] grid place-items-center w-16 h-full rounded-r-3xl text-muted active:text-ink active:bg-cream" aria-label={`${more} ${nf(step, step % 1 ? 1 : 0)} ${unit}`}><Plus weight="bold" className="size-6" /></button>
     </div>
-  );
+    {range && <input type="range" aria-label={label} min={range[0]} max={range[1]} step={1} value={Math.min(range[1], Math.max(range[0], Math.round(value ?? hint)))} onChange={(e) => onChange(Number(e.target.value))} className={`mt-1 block h-11 w-full cursor-pointer accent-ink ${value == null ? "opacity-60" : ""}`} />}
+  </>);
 }
 
 /** "¿Te pasa esto?" (16 dic): una frase para identificarse, con un toque. No cambia el plan; hace que el cuestionario hable de la persona. */
@@ -447,8 +467,11 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
     return n;
   });
 
-  const full: Onboard | null = o.sex && dobIso && o.heightCm != null && o.weight != null && o.goalWeight != null && o.goalDate && o.level
-    ? { ...o, sex: o.sex, dob: dobIso, heightCm: o.heightCm, weight: o.weight, goalWeight: o.goalWeight, level: o.level, voice: voiceForLevel(o.level), locale, units }
+  const parqYes = parq.some(Boolean);
+  // Con una condición de salud el plan sale en principiante, sin borrar el nivel que eligió por si desmarca la casilla.
+  const level = o.level && parqYes ? "principiante" : o.level;
+  const full: Onboard | null = o.sex && dobIso && o.heightCm != null && o.weight != null && o.goalWeight != null && o.goalDate && level
+    ? { ...o, sex: o.sex, dob: dobIso, heightCm: o.heightCm, weight: o.weight, goalWeight: o.goalWeight, level, voice: voiceForLevel(level), locale, units }
     : null;
   // Metas del resumen final (cálculo barato: no hace falta memorizarlo).
   const tg = (() => {
@@ -462,11 +485,11 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
 
   let minGoal = "";
   const goalErrRaw = o.weight != null && o.goalWeight != null && o.heightCm != null ? goalError({ goal: o.goal, weight: o.weight, goalWeight: o.goalWeight, heightCm: o.heightCm }, (kg) => { minGoal = fmtWeight(kg, units, locale, 0); return "{min}"; }) : null;
+  const fix = o.weight != null && o.goalWeight != null && o.heightCm != null ? goalFix({ goal: o.goal, weight: o.weight, goalWeight: o.goalWeight, heightCm: o.heightCm }) : null;
   const goalErr = goalErrRaw && t(goalErrRaw, { min: minGoal });
   const pace = o.weight != null && o.goalWeight != null && o.goalDate && !goalErr ? paceFor({ goal: o.goal, weight: o.weight, goalWeight: o.goalWeight, goalDate: o.goalDate }) : null;
   const sug = o.weight != null && o.goalWeight != null ? suggestDate(o.weight, o.goalWeight) : null;
-  const parqYes = parq.some(Boolean);
-  const week = planWeek(0, scheduleFor(o.days), { equipment: o.equipment, level: o.level ?? "intermedio", minutes: o.minutes });
+  const week = planWeek(0, scheduleFor(o.days), { equipment: o.equipment, level: level ?? "intermedio", minutes: o.minutes });
   // En la beta el fin llega a medianoche del día siguiente: se muestra el último día con acceso (igual que el aviso de la tarjeta).
   const trialEnd = trialBeta && betaLastFree ? betaLastFree : trialEndsAt ? new Date(trialEndsAt).toLocaleDateString(dateLocale, { day: "numeric", month: "long" }) : null;
   const intentPlan = intent ? PLANS.find((p) => p.id === intent.plan) : null;
@@ -487,14 +510,14 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
   // El formulario cuenta como visto cuando de verdad se ve, no mientras carga detrás del primer minuto.
   useEffect(() => { if (step === STEPS && cardStep && !(cardRequired && payHidden) && (payments || demo)) track("card_form_view", { where: "bienvenida" }); }, [step, cardStep, cardRequired, payHidden, payments, demo]);
   const firstDay = (() => {
-    const opts = { equipment: o.equipment, level: o.level ?? "intermedio", minutes: o.minutes };
+    const opts = { equipment: o.equipment, level: level ?? "intermedio", minutes: o.minutes };
     const base = planWeek(0, scheduleFor(o.days), opts).find((d) => d.tpl);
     return base ? firstSessionDay(base, opts) : null;
   })();
   const exercisesLeft = firstDay?.exercises.length ?? 0;
   const payLabel = minuteDone ? t("Desbloquear mi entreno por {price} USD", { price: money2(todayPrice(choice)) }) : payNowLabel(choice, t);
   // El primer entreno que se ve antes de la tarjeta: con sus respuestas de esta visita o con las de su perfil, nunca de ejemplo.
-  const firstWorkout: TrainSettings | null = fresh || demo ? { days: o.days, equipment: o.equipment, level: o.level ?? "intermedio", minutes: o.minutes } : train;
+  const firstWorkout: TrainSettings | null = fresh || demo ? { days: o.days, equipment: o.equipment, level: level ?? "intermedio", minutes: o.minutes } : train;
   const readyItems: ReadyItem[] = fresh && full ? [
     { icon: "barbell", title: t("{days} entrenos por semana de {min} min", { days: full.days, min: full.minutes }), detail: t("Tu primer entreno está listo para hoy.") },
     { icon: "target", title: t("Meta: {kg} para el {date}", { kg: wlabel(full.goalWeight, 0), date: new Date(`${full.goalDate}T12:00:00`).toLocaleDateString(dateLocale, { day: "numeric", month: "long" }) }), detail: t("Coach Banana ajusta tus pesos y tu ritmo cada semana.") },
@@ -504,13 +527,14 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
     { icon: "target", title: t("Hecho para tu meta"), detail: t("Coach Banana ajusta tus pesos y tu ritmo cada semana.") },
   ];
 
-  const canNext = [
+  const stepOk = [
     true,
     o.name.trim().length > 0 && o.sex != null && age != null && age >= 18 && age <= 90 && o.heightCm != null && Boolean(o.country),
     o.weight != null && o.goalWeight != null && Boolean(o.goalDate) && !goalErr,
     o.level != null, true, true,
-    Boolean(full) && o.consent && (!parqYes || medOk),
-  ][step];
+    Boolean(full) && !goalErr && o.consent && (!parqYes || medOk),
+  ];
+  const canNext = stepOk[step];
   const subOk: Partial<Record<Micro, boolean>> = { nombre: o.name.trim().length > 0, sexo: o.sex != null, nacimiento: age != null && age >= 18 && age <= 90, medidas: o.heightCm != null && Boolean(o.country) };
   const canGo = cur in subOk ? Boolean(subOk[cur]) : canNext;
   /** Lo que falta para seguir, en palabras (el botón ya no queda gris sin explicar por qué). */
@@ -519,12 +543,18 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
     [!o.name.trim() && t("tu nombre"), o.sex == null && t("tu sexo biológico"), age == null && t("tu fecha de nacimiento"), o.heightCm == null && t("tu estatura"), !o.country && t("tu país")],
     [o.weight == null && t("tu peso actual"), o.goalWeight == null && t("tu peso meta")],
     [o.level == null && t("tu nivel")], [], [],
-    [!o.consent && t("marcar la autorización de tus datos"), parqYes && !medOk && t("confirmar que tu médico te autorizó")],
+    [parqYes && !medOk && t("confirmar que hablarás con tu médico"), !o.consent && t("marcar la autorización de tus datos"), (!full || goalErr) && t("un dato de tu plan")],
   ][step]?.filter((x): x is string => Boolean(x)) ?? [];
   const subMissing: Partial<Record<Micro, string>> = { nombre: t("tu nombre"), sexo: t("tu sexo biológico"), nacimiento: t("tu fecha de nacimiento"), medidas: o.country ? t("tu estatura") : t("tu país") };
   if (cur in subMissing && !canGo) missing.splice(0, missing.length, subMissing[cur]!);
-  const missingLine = missing.length ? t("Te falta: {lista}.", { lista: missing.length > 1 ? `${missing.slice(0, -1).join(", ")} ${t("y")} ${missing[missing.length - 1]}` : missing[0] }) : null;
+  const missingLine = step === 2 && goalErr ? t("Revisa tu peso meta.") : missing.length ? t("Te falta: {lista}.", { lista: missing.length > 1 ? `${missing.slice(0, -1).join(", ")} ${t("y")} ${missing[missing.length - 1]}` : missing[0] }) : null;
   const tryNext = (fn: () => void) => { if (canGo) { fn(); return; }
+    // Ningún botón se queda mudo: si en el último paso falta un dato de otra pantalla, vuelve a esa pantalla.
+    const back = step === STEPS - 1 && (!full || goalErr) ? [1, 2, 3].find((s) => !stepOk[s]) : undefined;
+    if (back != null) {
+      const f = back === 1 && anon ? Math.max(0, (MICRO_FLOW[1] as readonly Micro[]).findIndex((m) => subOk[m] === false)) : 0;
+      go(back, f); setShowMissing(true); return;
+    }
     setShowMissing(true);
     // Lleva a lo que falta: en el último paso la autorización queda bajo el pliegue y alguien tocó 8 veces "Ver mi plan" (30 dic 2026).
     window.requestAnimationFrame(() => document.querySelector("[data-falta]")?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
@@ -534,6 +564,7 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
   // tarjeta. #269: con la tarjeta obligatoria, el perfil se guarda antes de ese paso.
   function next() {
     // #358: sin cuenta, el plan queda en este navegador y se muestra listo; el registro viene después.
+    setMedNote(parqYes);
     if (anon) {
       if (!full) return;
       saveDraft({ o: { ...o, consent: true }, dob, units, parq, medOk });
@@ -776,9 +807,25 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
 
           {step === 2 && (<>
             <div><h1 className="text-3xl font-extrabold tracking-tight text-ink">{t("Tu punto de partida")}</h1><p className="mt-2 text-muted">{t("Pésate en la mañana si puedes. Si no, un aproximado sirve.")}</p></div>
-            <div><label htmlFor="peso" className="text-sm font-bold text-ink">{t("Peso actual")}</label><div className="mt-1.5">{imperial ? <Num id="peso" label={t("Peso actual en libras")} value={o.weight != null ? Math.round(kgToLb(o.weight)) : null} onChange={(n) => up({ weight: Math.round(lbToKg(n) * 10) / 10 })} step={1} unit="lb" min={90} max={550} d={0} hint={165} less={t("Menos")} more={t("Más")} /> : <Num id="peso" label={t("Peso actual en kilos")} value={o.weight} onChange={(n) => up({ weight: n })} step={0.5} unit="kg" min={40} max={250} hint={75} less={t("Menos")} more={t("Más")} />}</div></div>
-            <div><label htmlFor="meta" className="text-sm font-bold text-ink">{t("Peso meta")}</label><div className="mt-1.5">{imperial ? <Num id="meta" label={t("Peso meta en libras")} value={o.goalWeight != null ? Math.round(kgToLb(o.goalWeight)) : null} onChange={(n) => up({ goalWeight: Math.round(lbToKg(n) * 10) / 10 })} step={1} unit="lb" min={90} max={550} d={0} hint={o.weight != null ? Math.round(kgToLb(o.weight)) : 165} less={t("Menos")} more={t("Más")} /> : <Num id="meta" label={t("Peso meta en kilos")} value={o.goalWeight} onChange={(n) => up({ goalWeight: n })} step={0.5} unit="kg" min={40} max={250} hint={o.weight ?? 75} less={t("Menos")} more={t("Más")} />}</div>
-              <p className="mt-1.5 text-xs text-muted">{t(o.goal === "fuerza" ? "Puede ser igual o mayor a tu peso actual." : o.goal === "recomp" ? "En recomposición suele quedar cerca de tu peso actual." : "Toca el número para escribirlo, o ajusta con − y +.")}</p></div>
+            <div data-falta={o.weight == null || undefined}><label htmlFor="peso" className="text-sm font-bold text-ink">{t("Peso actual")}</label><div className="mt-1.5">{imperial ? <Num id="peso" label={t("Peso actual en libras")} value={o.weight != null ? Math.round(kgToLb(o.weight)) : null} onChange={(n) => up({ weight: Math.round(lbToKg(n) * 10) / 10 })} step={1} unit="lb" min={90} max={550} d={0} hint={Math.round(kgToLb(weightHint(o.heightCm)))} range={[90, 350]} less={t("Menos")} more={t("Más")} /> : <Num id="peso" label={t("Peso actual en kilos")} value={o.weight} onChange={(n) => up({ weight: n })} step={1} unit="kg" min={40} max={250} hint={weightHint(o.heightCm)} range={[40, 160]} less={t("Menos")} more={t("Más")} />}</div>
+              <p className="text-xs text-muted">{t("Toca el número para escribirlo, desliza la barra o mantén presionado + o −.")}</p></div>
+            <div data-falta={o.goalWeight == null || Boolean(goalErr) || undefined}><label htmlFor="meta" className="text-sm font-bold text-ink">{t("Peso meta")}</label>
+              {o.weight != null && o.heightCm != null && (() => {
+                const w = o.weight, show = (kg: number) => (imperial ? Math.round(kgToLb(kg)) : kg), u = imperial ? "lb" : "kg";
+                const picks = goalPicks({ goal: o.goal, weight: w, heightCm: o.heightCm });
+                return picks.length > 0 && <div role="group" aria-label={t("Metas sugeridas")} className="mt-1.5 grid grid-cols-3 gap-2">{picks.map((kg) => {
+                  const diff = Math.round(Math.abs(show(kg) - show(w)) * 10) / 10;
+                  return <button key={kg} type="button" aria-pressed={o.goalWeight === kg} onClick={() => up({ goalWeight: kg })} className={`pressable min-h-16 rounded-2xl border-2 px-1 py-2 text-center transition-[background-color,border-color,transform] ${o.goalWeight === kg ? "border-ink bg-banana" : "border-line bg-white"}`}>
+                    <span className="block text-lg font-extrabold leading-tight text-ink tabular-nums">{nf(show(kg), show(kg) % 1 ? 1 : 0)} {u}</span>
+                    <span className="block text-xs font-semibold text-ink/70">{diff === 0 ? t("Mantener") : t(kg < w ? "Bajar {n}" : "Subir {n}", { n: `${nf(diff, diff % 1 ? 1 : 0)} ${u}` })}</span>
+                  </button>;
+                })}</div>;
+              })()}
+              <div className="mt-2">{imperial ? <Num id="meta" label={t("Peso meta en libras")} value={o.goalWeight != null ? Math.round(kgToLb(o.goalWeight)) : null} onChange={(n) => up({ goalWeight: Math.round(lbToKg(n) * 10) / 10 })} step={1} unit="lb" min={90} max={550} d={0} hint={o.weight != null ? Math.round(kgToLb(o.weight)) : 165} less={t("Menos")} more={t("Más")} /> : <Num id="meta" label={t("Peso meta en kilos")} value={o.goalWeight} onChange={(n) => up({ goalWeight: n })} step={1} unit="kg" min={40} max={250} hint={o.weight ?? weightHint(o.heightCm)} less={t("Menos")} more={t("Más")} />}</div>
+              {goalErr && <div role="alert" className="mt-2 rounded-3xl bg-bad/10 p-4 text-sm font-semibold text-bad"><p>{goalErr}</p>
+              {fix && <button type="button" onClick={() => up(fix)} className="pressable mt-3 min-h-11 rounded-full bg-white px-4 py-2 font-bold text-ink">{fix.goal !== o.goal ? t("Cambiar a Ganar fuerza con meta de {kg}", { kg: wlabel(fix.goalWeight, 0) }) : t("Usar {kg}", { kg: wlabel(fix.goalWeight, 0) })}</button>}
+            </div>}
+              <p className="mt-1.5 text-xs text-muted">{t(o.goal === "fuerza" ? "Puede ser igual o mayor a tu peso actual." : o.goal === "recomp" ? "En recomposición suele quedar cerca de tu peso actual." : "Elige una meta o escribe la tuya. La puedes cambiar después.")}</p></div>
             <div><span className="text-sm font-bold text-ink">{t("¿Para cuándo?")}</span>
               {o.goalDate ? (
                 <label className="relative mt-1.5 flex h-14 cursor-pointer items-center justify-between rounded-2xl border-2 border-line bg-white px-4">
@@ -788,7 +835,7 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
                 </label>
               ) : <p className="mt-1.5 rounded-2xl bg-cream px-4 py-3 text-sm text-muted">{t("Escribe tu peso actual y tu meta, y te sugerimos una fecha realista.")}</p>}
             </div>
-            {goalErr ? <p role="alert" className="rounded-3xl bg-bad/10 p-4 text-sm font-semibold text-bad">{goalErr}</p> : pace && (
+            {!goalErr && pace && (
               <div className={`rounded-3xl p-4 ${pace.tooFast ? "bg-ember/10" : "bg-peel/10"}`}>
                 <p className={`flex items-center gap-1.5 font-extrabold ${pace.tooFast ? "text-ember-ink" : "text-peel"}`}>{pace.tooFast ? <Warning weight="duotone" className="size-5 shrink-0" /> : <CheckCircle weight="duotone" className="size-5 shrink-0" />}{t(pace.title)}{pace.direction !== "mantiene" && (imperial ? t(": {n} lb por semana", { n: fmtNumber(kgToLb(pace.kgPerWeek), locale, 1, 1) }) : `: ${nf(pace.kgPerWeek, 2)} kg por semana`)}</p>
                 <p className="mt-1 text-sm text-body">{t(pace.body)}{pace.tooFast && sug ? ` ${t("Te recomiendo el {day}.", { day: new Date(sug.date + "T12:00:00").toLocaleDateString(dateLocale, { day: "numeric", month: "long" }) })}` : ""}</p>
@@ -874,22 +921,24 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
             <fieldset className="card p-5">
               <legend className="sr-only">{t("Antes de empezar")}</legend>
               <p className="text-sm font-bold text-ink">{t("Antes de empezar, ¿alguna aplica a ti?")}</p>
-              <ul className="mt-3 space-y-2">
+              <p className="mt-0.5 text-sm text-muted">{t("Si ninguna aplica, sigue.")}</p>
+              <ul className="mt-2 space-y-1">
                 {["Un médico me dijo que tengo una condición del corazón o presión alta no controlada", "Siento dolor de pecho, mareo o me desmayo al hacer ejercicio", "Tengo una lesión o dolor en articulaciones o espalda que empeora al moverme", o.sex === "f" ? "Estoy embarazada o di a luz hace menos de 6 meses" : "Tomo medicamentos para el corazón o la presión"].map((q, i) => (
-                  <li key={i}><label className="flex gap-3 items-start text-sm text-body cursor-pointer"><input type="checkbox" checked={parq[i]} onChange={(e) => setParq((p) => p.map((x, j) => (j === i ? e.target.checked : x)))} className="mt-0.5 size-5 shrink-0 accent-ink" />{t(q)}</label></li>
+                  <li key={i}><label className="flex min-h-11 gap-3 items-start rounded-xl py-2 text-sm text-body cursor-pointer has-[:checked]:font-semibold has-[:checked]:text-ink"><input type="checkbox" checked={parq[i]} onChange={(e) => setParq((p) => p.map((x, j) => (j === i ? e.target.checked : x)))} className="mt-0.5 size-5 shrink-0 accent-ink" />{t(q)}</label></li>
                 ))}
               </ul>
               {parqYes && (
                 <div className="mt-4 rounded-2xl bg-ember/10 p-3 text-sm text-body">
-                  <p className="font-bold text-ember-ink">{t("Habla con tu médico antes de empezar.")}</p>
-                  <p className="mt-1">{t("No es un no: es para que entrenes con seguridad. Cuando te dé el visto bueno, arrancamos en nivel principiante y con modo suave.")}</p>
-                  <label data-falta={!medOk || undefined} className={`mt-2 flex gap-3 items-start rounded-xl font-semibold text-ink cursor-pointer ${showMissing && !medOk ? "bg-white p-2 ring-2 ring-bad" : ""}`}><input type="checkbox" checked={medOk} onChange={(e) => { setMedOk(e.target.checked); if (e.target.checked) up({ level: "principiante" }); }} className="mt-0.5 size-5 shrink-0 accent-ink" />{t("Mi médico me autorizó a hacer ejercicio")}</label>
+                  <p className="font-bold text-ember-ink">{t("Habla con tu médico antes de entrenar.")}</p>
+                  <p className="mt-1">{t("Hoy puedes ver tu plan completo. Lo dejamos en nivel principiante para que empieces con cuidado.")}</p>
+                  <p className="mt-1">{t("Si sientes dolor de pecho, mareo o falta de aire, detente y busca atención médica.")}</p>
+                  <label data-falta={!medOk || undefined} className={`mt-3 flex min-h-14 gap-3 items-center rounded-2xl border-2 bg-white p-3 font-semibold text-ink cursor-pointer has-[:checked]:border-ink ${showMissing && !medOk ? "border-bad" : "border-line"}`}><input type="checkbox" checked={medOk} onChange={(e) => setMedOk(e.target.checked)} className="size-6 shrink-0 accent-ink" />{t("Entiendo: voy a hablar con mi médico antes de entrenar")}</label>
                 </div>
               )}
             </fieldset>
             <div data-falta={!o.consent || undefined} className={`rounded-3xl border-2 p-4 has-[:checked]:border-ink ${showMissing && !o.consent ? "border-bad bg-bad/5" : "border-line bg-white"}`}>
               <label className="flex gap-3 items-start cursor-pointer">
-                <input type="checkbox" checked={o.consent} onChange={(e) => up({ consent: e.target.checked })} className="mt-1 size-5 shrink-0 accent-ink" aria-describedby="consent-ley" />
+                <input type="checkbox" checked={o.consent} onChange={(e) => up({ consent: e.target.checked })} className="size-6 shrink-0 accent-ink" aria-describedby="consent-ley" />
                 <span className="text-sm text-body">{t("Autorizo a Banana Burn a procesar mis datos de salud para armar mi plan.")}</span>
               </label>
               <p id="consent-ley" className="mt-2 pl-8 text-xs text-muted text-pretty">

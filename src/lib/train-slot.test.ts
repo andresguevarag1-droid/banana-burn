@@ -32,7 +32,7 @@ describe("franja de entreno (#197)", () => {
     // El nivel se elige a mano: empieza vacío y el paso 3 no avanza sin él.
     expect(w).toContain('level: startOnCard ? "intermedio" : null');
     expect(w).toContain("o.level != null, true, true,");
-    expect(w).toContain("voice: voiceForLevel(o.level)");
+    expect(w).toContain("voice: voiceForLevel(level)");
     const a = readFileSync(new URL("../app/bienvenida/actions.ts", import.meta.url), "utf8");
     expect(a).not.toContain("trainSlot");
   });

@@ -29,6 +29,27 @@ export function goalError({ goal, weight, goalWeight, heightCm }: { goal: Goal; 
   return null;
 }
 
+/** Arreglo de un toque para una meta que no se puede usar: la persona nunca se queda sin salida. null si la meta sirve. */
+export function goalFix({ goal, weight, goalWeight, heightCm }: { goal: Goal; weight: number; goalWeight: number; heightCm: number }): { goal: Goal; goalWeight: number } | null {
+  if (!goalError({ goal, weight, goalWeight, heightCm })) return null;
+  const min = minHealthy(heightCm);
+  // Ya está por debajo de un peso saludable: aquí no se baja más. Con "Ganar fuerza" sube hasta el mínimo.
+  if (weight < min) return { goal: "fuerza", goalWeight: min };
+  return { goal, goalWeight: goalWeight < min ? min : weight };
+}
+
+/** Hasta 3 metas sugeridas (kg) para elegir con un toque. Las que bajan de peso dejan un IMC de 20 o más. */
+export function goalPicks({ goal, weight, heightCm }: { goal: Goal; weight: number; heightCm: number }): number[] {
+  const f = goal === "grasa" ? [0.95, 0.9, 0.85] : goal === "recomp" ? [1, 0.97, 0.94] : [1, 1.03, 1.06];
+  const h2 = (heightCm / 100) ** 2;
+  const all = f.map((x) => (x === 1 ? weight : Math.round(weight * x))).filter((g) => (g >= weight || g / h2 >= 20) && !goalError({ goal, weight, goalWeight: g, heightCm }));
+  const out = [...new Set(all)];
+  return out.length || goalError({ goal, weight, goalWeight: weight, heightCm }) ? out : [weight];
+}
+
+/** Desde dónde empieza el control del peso: cerca de lo común para su estatura, para no tocar + o − decenas de veces. */
+export const weightHint = (heightCm: number | null) => (heightCm ? Math.round(26 * (heightCm / 100) ** 2) : 75);
+
 /** Fecha sugerida (ISO) para llegar a la meta a un ritmo sano, mínimo 4 semanas. */
 export function suggestDate(weight: number, goalWeight: number, from = new Date()) {
   const delta = Math.abs(weight - goalWeight);
