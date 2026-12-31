@@ -1,6 +1,7 @@
+import { join } from "node:path";
 // El proyecto de iPhone trae lo que Apple exige (docs/ios/PROGRESO.md, B4, B5 y B12). Sin una clave de permiso, iOS
 // cierra la app al abrir la cámara; sin el manifiesto en Resources, App Store Connect rechaza la compilación.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const read = (p: string) => readFileSync(`ios/App/${p}`, "utf8");
@@ -50,4 +51,12 @@ it("AppDelegate le pasa el token de avisos a Capacitor", () => {
   const app = read("App/AppDelegate.swift");
   expect(app).toContain(".capacitorDidRegisterForRemoteNotifications");
   expect(app).toContain(".capacitorDidFailToRegisterForRemoteNotifications");
+});
+
+// Capacitor en iOS llama a exit(1) si server.appStartPath no existe dentro de la app, aunque cargue la web remota.
+it("la ruta de arranque existe dentro de la app", () => {
+  const config = readFileSync(join(process.cwd(), "capacitor.config.ts"), "utf8");
+  const start = /appStartPath: "([^"]+)"/.exec(config)?.[1];
+  expect(start).toBe("/app");
+  expect(existsSync(join(process.cwd(), "native/www", start!))).toBe(true);
 });

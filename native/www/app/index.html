@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="es-419">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Banana Burn</title>
+<!-- No borrar: Capacitor en iOS exige que server.appStartPath ("/app") exista aquí dentro aunque la app cargue la web
+     (CAPBridgeViewController.loadWebView). Sin este archivo la app de iPhone se cierra sola al abrir. -->
+<script src="/server.js"></script>
+</head>
+<body>
+<script>window.location.replace((window.BB_SERVER_URL || "https://www.bananaburn.app").replace(/\/$/, "") + "/app");</script>
+</body>
+</html>
