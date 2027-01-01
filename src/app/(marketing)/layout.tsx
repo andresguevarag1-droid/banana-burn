@@ -67,6 +67,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
             <Link className={LINK} href="/glp1">Banana Shield</Link>
             <Link className={LINK} href="/privacidad">Privacidad</Link>
             <Link className={LINK} href="/terminos">Términos</Link>
+            <Link className={LINK} href="/ayuda">Ayuda</Link>
             <a className={LINK} href="mailto:hola@bananaburn.app">hola@bananaburn.app</a>
             {/* #287: selector de idioma. */}
             <Link className={LINK} href="/en" hrefLang="en-US" lang="en-US" data-cta="idioma-en">English</Link>

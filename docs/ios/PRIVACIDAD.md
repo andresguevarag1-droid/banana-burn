@@ -20,3 +20,18 @@ Conversiones (`api/track/route.ts`).
 | Fallos y rendimiento | No | Funciones de la app |
 
 La foto del plato y los mensajes al Coach van a Anthropic para responder. La foto del plato no se guarda.
+
+## SDK por SDK
+
+| Pieza | Qué recibe | Dónde se declara |
+| --- | --- | --- |
+| Supabase | Cuenta, progreso, comidas, fotos, comunidad y soporte | Todos los datos ligados a la persona |
+| RevenueCat | Identificador de la cuenta y la compra | Identificador de usuario y Compras |
+| Sentry | Errores con la pantalla y datos técnicos, sin nombre, correo ni lo escrito (`src/lib/monitor/sentry.ts`) | Fallos y rendimiento, no ligados |
+| Anthropic | Mensajes al Coach, resumen del plan y la foto del plato, con permiso previo | Salud, actividad física, fotos y contenido de la persona |
+| Apple (avisos) | Token del teléfono y el texto del aviso | Identificador del dispositivo |
+| Inicio de sesión con Google y Apple | Nombre y correo que la persona acepta compartir | Nombre y correo |
+| Salud de Apple | Nada sale hacia Apple: solo se leen pasos, energía activa y peso | Salud y actividad física |
+| Plugins de Capacitor (cámara, GPS, archivos, vibración, compartir) | No mandan datos a terceros | No aplica |
+
+Facebook y Twitter vienen apagados en el plugin de inicio de sesión (`capacitor.config.ts`).
