@@ -14,6 +14,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "scripts/native-*.mjs"
+      - "scripts/*-revision.py"
       - ".github/workflows/native.yml"
   pull_request:
     paths:
@@ -87,6 +88,13 @@ jobs:
       - name: Compilar APK de debug
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon --stacktrace
+      # Permisos, API objetivo, Play Billing y páginas de 16 KB (docs/android/REVISION-GOOGLE.md).
+      - name: Revisar el APK contra las reglas de Google Play
+        run: python3 scripts/android-revision.py android/app/build/outputs/apk/debug/app-debug.apk
+      # Google Play pide un AAB. Sin firmar: la firma se agrega cuando exista la cuenta.
+      - name: Compilar el AAB de producción (sin firmar)
+        working-directory: android
+        run: ./gradlew bundleRelease --no-daemon --stacktrace && ls -l app/build/outputs/bundle/release
       - name: Huellas del certificado (assetlinks.json y Google Cloud)
         # Las huellas salen del certificado con openssl: el keytool de algunas versiones de Java ya no imprime la SHA-1.
         run: |
@@ -138,6 +146,9 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      # Motivos de cada permiso, privacidad de los SDK, versión mínima y cifrado (docs/ios/REVISION-APPLE.md).
+      - name: Revisar la app contra las reglas de Apple
+        run: python3 scripts/ios-revision.py build/Build/Products/Debug-iphonesimulator/App.app
       - name: Versión de Xcode
         run: xcodebuild -version && xcodebuild -showsdks | grep -i ios
       # Instala la app en un simulador, la abre y guarda capturas (artefacto "ios-capturas").

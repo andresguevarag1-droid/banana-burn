@@ -1,6 +1,7 @@
 // Recorre la app con el user agent de la app de iPhone (modo demo, sin Supabase) y falla si queda a la vista un rastro
 // de pagos web: Stripe, precios, tarjetas, enlaces a páginas de pago, "beta" o "Instala la app" (App Store 3.1.1 y 2.2).
 //   npm run build && npx next start -p 3210 &   y luego:   node scripts/app-sin-pagos.mjs http://localhost:3210
+// Con --android revisa la app de Android (Google Play pide lo mismo). En las dos, tampoco se nombra la otra tienda (2.3.10).
 // Con --todo muestra todo lo que encuentra sin cortar la lista. Con --web usa un navegador normal (control: debe encontrar pagos).
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -8,8 +9,10 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const args = process.argv.slice(2);
 const base = args.find((a) => a.startsWith("http")) ?? "http://localhost:3210";
 const web = args.includes("--web");
+const android = args.includes("--android");
+const PIXEL = "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
-const UA = web ? `${IPHONE} Version/26.0 Safari/604.1` : `${IPHONE} BananaBurnApp/3 (ios)`;
+const UA = web ? `${IPHONE} Version/26.0 Safari/604.1` : android ? `${PIXEL} BananaBurnApp/3 (android)` : `${IPHONE} BananaBurnApp/3 (ios)`;
 
 /** Texto visible prohibido dentro de la app. */
 const TEXT = [
@@ -20,6 +23,7 @@ const TEXT = [
   ["precios", /\b(ver planes|ver precios|más barato|comprar(lo|la)?)\b/i],
   ["beta", /\bbeta\b/i],
   ["navegador", /\b(safari|chrome|navegador|instala(r|la|)? (la )?app|LinkApp|pantalla de inicio)\b/i],
+  ["otra tienda", android ? /\b(app store|apple|iphone|ios)\b/i : /\b(google play|play store|android|health connect)\b/i],
 ];
 /** Textos legales (Términos y Privacidad explican los cobros de los dos lados) y frases que no hablan de un pago. */
 const LEGAL = /^\/(terminos|privacidad)$/;

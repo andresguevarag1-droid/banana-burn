@@ -107,10 +107,10 @@ const PAY_NOW_SECTIONS: Record<string, LegalSection> = {
 const SECTIONS: LegalSection[] = [
   { id: "servicio", t: "El servicio", p: [
     // TODO(dueño): agregar la cédula jurídica de Atlas Resources SRL cuando esté confirmada.
-    "Banana Burn es una aplicación web de entrenamiento y nutrición con un entrenador basado en inteligencia artificial, Es una marca de Atlas Solutions CR LLC (9251 SW 13th St, Miami, FL 33174, Estados Unidos), la empresa que cobra los planes. La aplicación la opera Atlas Resources SRL, sociedad costarricense con domicilio en San José, Costa Rica, que también responde por tus datos. Te da rutinas, cargas sugeridas, metas de calorías y proteína, recetas, retos y una comunidad. Al crear una cuenta aceptas estos términos y la Política de privacidad.",
+    "Banana Burn es una aplicación web de entrenamiento y nutrición con un entrenador basado en inteligencia artificial. Es una marca de Atlas Solutions CR LLC (9251 SW 13th St, Miami, FL 33174, Estados Unidos), la empresa que cobra los planes. La aplicación la opera Atlas Resources SRL, sociedad costarricense con domicilio en San José, Costa Rica, que también responde por tus datos. Te da rutinas, cargas sugeridas, metas de calorías y proteína, recetas, retos y una comunidad. Al crear una cuenta aceptas estos términos y la Política de privacidad.",
   ] },
   { id: "salud", t: "Salud y seguridad", p: [
-    "Banana Burn no es un servicio médico ni sustituye la consulta con un profesional de salud. La información es general y educativa.",
+    "Banana Burn no es un dispositivo médico ni un servicio médico: no diagnostica, trata, cura ni previene enfermedades, y no sustituye la consulta con un profesional de salud. La información es general y educativa.",
     ["Consulta a tu médico antes de empezar, sobre todo si tienes una condición del corazón, presión alta, lesiones, estás embarazada o tomas medicamentos.", "Si sientes dolor de pecho, mareo, falta de aire o dolor agudo, detente de inmediato y busca atención médica. En una emergencia llama al número de emergencias de tu país.", "El programa Banana Shield acompaña a personas que usan medicamentos GLP-1 recetados por su médico. No damos indicaciones sobre dosis, cambios ni suspensión del medicamento, y no recomendamos péptidos ni compuestos no aprobados.", "Tú decides las cargas y la intensidad. Entrena con técnica correcta y dentro de tus capacidades."],
   ] },
   { id: "coach", t: "El Coach Banana", p: [
@@ -151,8 +151,8 @@ const SECTIONS: LegalSection[] = [
   ] },
   { id: "comunidad", t: "Reglas de la comunidad", p: [
     "La comunidad existe para motivarnos. No se permite:",
-    ["Acoso, discriminación, contenido sexual o violento.", "Promover dietas extremas, purgas, ayunos peligrosos, esteroides o fármacos para bajar de peso.", "Vender productos, publicar enlaces de spam o hacerte pasar por otra persona.", "Publicar datos o fotos de otras personas sin su permiso."],
-    "Puedes reportar cualquier publicación o comentario. Nuestro equipo revisa los reportes y puede ocultar contenido o suspender cuentas.",
+    ["Acoso, odio, amenazas, discriminación, contenido sexual o violento.", "Promover dietas extremas, purgas, ayunos peligrosos, esteroides o fármacos para bajar de peso.", "Vender productos, publicar enlaces de spam o hacerte pasar por otra persona.", "Publicar datos o fotos de otras personas sin su permiso."],
+    "No toleramos contenido ofensivo ni a quien abusa de otras personas. Puedes reportar cualquier publicación, comentario, perfil o respuesta del Coach Banana, y bloquear a quien quieras. Nuestro equipo revisa los reportes y puede ocultar contenido o suspender cuentas.",
   ] },
   { id: "contenido", t: "Tu contenido y el nuestro", p: [
     "Lo que publicas sigue siendo tuyo; nos das permiso para mostrarlo dentro de la app según la privacidad que elijas. La marca Banana Burn, el diseño, las rutinas, recetas, ilustraciones y el software nos pertenecen y no puedes copiarlos ni revenderlos.",
@@ -167,5 +167,5 @@ const SECTIONS: LegalSection[] = [
 
 export default function Page() {
   const S = SECTIONS.map((x) => (x.id === "prueba" ? trialSection() : payNowNow() && PAY_NOW_SECTIONS[x.id] ? PAY_NOW_SECTIONS[x.id] : x));
-  return <LegalPage title="Términos y condiciones" updated={webTrialNow() ? "31 de diciembre de 2026" : payNowNow() ? "19 de diciembre de 2026" : "25 de octubre de 2026"} intro="Estas condiciones explican cómo funciona Banana Burn, qué puedes esperar de nosotros y qué esperamos de ti. Están escritas para leerse en cinco minutos." sections={S} />;
+  return <LegalPage title="Términos y condiciones" updated="1 de enero de 2027" intro="Estas condiciones explican cómo funciona Banana Burn, qué puedes esperar de nosotros y qué esperamos de ti. Están escritas para leerse en cinco minutos." sections={S} />;
 }

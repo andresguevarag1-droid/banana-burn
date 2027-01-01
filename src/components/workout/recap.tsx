@@ -19,6 +19,7 @@ import type { WeekPlan } from "./recap-next-day";
 import { FirstWorkoutOffer } from "./first-workout-offer";
 import { CondoWorkoutOffer, type CondoNudge } from "./condo-offer";
 import { CoachPrompt } from "@/components/coach-prompt";
+import { ReportAnswer } from "@/components/report-answer";
 import { TestimonialAsk } from "./testimonial-card";
 import { useLang } from "./use-lang";
 import { wUnit } from "./lang";
@@ -195,7 +196,7 @@ export function Recap({ week = null, progress = [], condoNudge, firstOffer, test
 
           <div className="mt-3 card p-4 text-left" aria-live="polite">
             <p className="flex items-center gap-1.5 text-sm font-bold text-ink">{coach ? <CoachPic src={coach.avatar} size={24} className="size-6 rounded-lg object-cover" iconClassName="size-4" /> : <Monkey className="size-5 text-banana-ink" />}{coach?.name ?? "Coach Banana"}</p>
-            {feedback ? <p className="mt-1 text-[15px] text-ink leading-relaxed animate-enter">{feedback}</p> : <p className="mt-2 flex gap-1" aria-label={t("Analizando tu entreno")}>{[0, 1, 2].map((d) => <span key={d} className="size-2 rounded-full bg-faint animate-bounce" style={{ animationDelay: `${d * 120}ms` }} />)}</p>}
+            {feedback ? <><p className="mt-1 text-[15px] text-ink leading-relaxed animate-enter">{feedback}</p><ReportAnswer source="entreno" text={feedback} /></> : <p className="mt-2 flex gap-1" aria-label={t("Analizando tu entreno")}>{[0, 1, 2].map((d) => <span key={d} className="size-2 rounded-full bg-faint animate-bounce" style={{ animationDelay: `${d * 120}ms` }} />)}</p>}
           </div>
           {coachPrompt && !repeat && <CoachPrompt where="resumen" home={coachPrompt.home} coach={coach} className="mt-4" />}
         </div>

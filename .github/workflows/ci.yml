@@ -83,6 +83,7 @@ jobs:
           npx next start -p 3210 > /tmp/next.log 2>&1 &
           timeout 60 bash -c 'until curl -sf -o /dev/null localhost:3210/terminos; do sleep 1; done'
           node scripts/app-sin-pagos.mjs http://localhost:3210 --todo
+          node scripts/app-sin-pagos.mjs http://localhost:3210 --todo --android
 
   sql:
     name: SQL (${{ matrix.mode }})

@@ -2,6 +2,7 @@
 // "Foto de tu comida": elegir la foto, esperar la lectura y la tabla de nutrición que la persona corrige antes de guardar.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Camera, Info, Plus, X } from "@/components/icons";
+import { ReportAnswer } from "@/components/report-answer";
 import { useAiConsent } from "@/components/permiso-ia";
 import type { FotoQuestion, FotoResult } from "@/lib/foto-comida";
 import { FOTO_FAILED, FOTO_SIDE } from "@/lib/foto-comida-reglas";
@@ -140,6 +141,7 @@ export function PhotoTable({ url, items, setItems, name, setName, autoName, slot
         </div>
       </div>
       <p className="flex items-start gap-2 text-xs text-muted"><Info weight="bold" aria-hidden className="mt-px size-4 shrink-0" /><span>{t("Es un estimado. El aceite, el azúcar y lo que queda debajo no se ven: corrige los gramos si sabes cuánto era.")}</span></p>
+      <ReportAnswer source="foto" text={items.map((i) => `${i.name}: ${i.grams ?? "?"} g, ${n0(i.kcal)} kcal`).join("\n")} className="-my-2" />
       {onAnswers && <button onClick={onAnswers} className="btn-ghost h-11 w-full">{t("Cambiar mis respuestas")}</button>}
       <button onClick={onAddMore} className="pressable inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line text-sm font-bold text-muted hover:border-ink/40 hover:text-ink"><Plus weight="bold" className="size-4" />{t("Agregar un alimento")}</button>
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="radiogroup" aria-label={t("Guardar en")}>
