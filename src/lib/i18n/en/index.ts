@@ -12,9 +12,10 @@ import { OFFER } from "./offer";
 import { MI_PLAN } from "./mi-plan";
 import { PLAN } from "./plan";
 import { PROFILE } from "./profile";
+import { RECIPES_EN } from "./recipes";
 import { TODAY } from "./today";
 import { WIZARD } from "./wizard";
 import { WORKOUT } from "./workout";
 
-export const EN_PARTS = { MOTION, LIBRARY, OFFER, AUTH, ENGINE, WIZARD, TODAY, CHALLENGES, FOOD, WORKOUT, PLAN, EMAIL, LANDING, PROFILE, MI_PLAN };
+export const EN_PARTS = { MOTION, LIBRARY, OFFER, AUTH, ENGINE, WIZARD, TODAY, CHALLENGES, FOOD, WORKOUT, PLAN, EMAIL, LANDING, PROFILE, MI_PLAN, RECIPES_EN };
 export const EN: Readonly<Record<string, string>> = Object.assign({}, ...Object.values(EN_PARTS));
