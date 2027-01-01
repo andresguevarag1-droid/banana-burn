@@ -1,3 +1,4 @@
+import { explainLib } from "@/lib/coach-technique";
 import { isNativeRequest } from "@/lib/platform-server";
 import { loadDrafts } from "@/lib/entreno-en-curso-server";
 import { getEntitlements } from "@/lib/entitlements";
@@ -11,7 +12,7 @@ import { getHistory } from "@/lib/history";
 import { getDaily, prefetchDaily } from "@/lib/daily";
 import { ALTS, BARBELL, EX, HOME, PER_SIDE, SLOTS, e1rm, expressDay, forEquipment, isTrainingDay, offersHomeFirst, planDay, prescribe, type ExerciseId, type PlannedDay, type Prescription, type SlotCfg } from "@/lib/engine";
 import { TECH } from "@/lib/engine/technique";
-import { MUSCLE, animFor, es as esLib, getLibEx, incFor, libraryAlternatives, similar, type LibEx } from "@/lib/library";
+import { MUSCLE, es as esLib, getLibEx, incFor, libraryAlternatives, similar, type LibEx } from "@/lib/library";
 import { plannedFromSession } from "@/lib/programs";
 import { coachArt, coachOf } from "@/lib/coaches";
 import { exInfo } from "@/lib/programs-server";
@@ -127,7 +128,7 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
     const best = Math.max(0, ...h.flat().map((r) => (r.kg ? e1rm(r.kg, r.reps) : 0)));
     return { id, name: x.n, en: x.en, muscle: s.muscle || cap(esLib(MUSCLE, x.t)), cfg: s.cfg, bw: inc === 0, barbell: x.eq === "barbell" || x.eq === "olympic barbell", load: loadKindOf(id, { inc, eq: x.eq }),
       rx: mode(withProgramNote(voiced(prescribe(id, s.cfg, h, { deload: d.deload, inc }), s.cfg, inc), s)), best, lastSets: h.at(-1) ?? null, ...(s.tempo ? { tempo: s.tempo } : {}),
-      tech: { anim: animFor(x) ?? "", mus: cap([x.t, ...x.m2].map((m) => esLib(MUSCLE, m)).join(", ")), how: x.s, cues: [], err: [], mono: "" } };
+      tech: explainLib(x) };
   };
   const options = slots.map((s, i) => {
     const main = libMain[i];
