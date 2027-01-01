@@ -4,6 +4,8 @@
 //   - Un regalo respeta su plan: Entreno o Entreno + Nutrición. Las cortesías de siempre (source 'cortesia') valen como completo.
 //   - Se apila: empieza cuando termina el acceso igual o mejor que ya tiene la persona (prueba o beta vigente,
 //     cortesías y regalos vigentes o programados, suscripción pagada vigente). Nunca reemplaza ni recorta nada.
+import { ES } from "@/lib/i18n/es";
+import type { T } from "@/lib/i18n/t";
 import { betaGraceFor, type PlanId } from "@/lib/plans";
 
 export type GiftSource = "cortesia" | "regalo" | "referido";
@@ -16,11 +18,11 @@ export const GIFT_MESSAGE_MAX = 280;
 export const GIFT_BULK_MAX = 200;
 
 export const planLabel = (p: string | null | undefined) => (p === "completo" ? "Entreno + Nutrición" : "Entreno");
-export const monthsLabel = (n: number) => `${n.toLocaleString("es-419")} ${n === 1 ? "mes" : "meses"}`;
+export const monthsLabel = (n: number, t: T = ES) => t(n === 1 ? "{n} mes" : "{n} meses", { n: n.toLocaleString("es-419") });
 
 /** "Te regalaron 3 meses de Entreno + Nutrición" o, si es por referidos, "Ganaste 1 mes de Entreno". */
-export function giftTitle(g: { months: number; plan: string; source: GiftSource | string }) {
-  return `${g.source === "referido" ? "Ganaste" : "Te regalaron"} ${monthsLabel(g.months)} de ${planLabel(g.plan)}`;
+export function giftTitle(g: { months: number; plan: string; source: GiftSource | string }, t: T = ES) {
+  return t(g.source === "referido" ? "Ganaste {time} de {plan}" : "Te regalaron {time} de {plan}", { time: monthsLabel(g.months, t), plan: t(planLabel(g.plan)) });
 }
 
 const rank = (p: string | null | undefined) => (p === "completo" ? 2 : p === "entreno" ? 1 : 0);

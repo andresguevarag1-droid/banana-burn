@@ -7,11 +7,12 @@ import { ENGINE } from "./engine";
 import { FOOD } from "./food";
 import { LANDING } from "./landing";
 import { OFFER } from "./offer";
+import { MI_PLAN } from "./mi-plan";
 import { PLAN } from "./plan";
 import { PROFILE } from "./profile";
 import { TODAY } from "./today";
 import { WIZARD } from "./wizard";
 import { WORKOUT } from "./workout";
 
-export const EN_PARTS = { OFFER, AUTH, ENGINE, WIZARD, TODAY, CHALLENGES, FOOD, WORKOUT, PLAN, EMAIL, LANDING, PROFILE };
+export const EN_PARTS = { OFFER, AUTH, ENGINE, WIZARD, TODAY, CHALLENGES, FOOD, WORKOUT, PLAN, EMAIL, LANDING, PROFILE, MI_PLAN };
 export const EN: Readonly<Record<string, string>> = Object.assign({}, ...Object.values(EN_PARTS));
