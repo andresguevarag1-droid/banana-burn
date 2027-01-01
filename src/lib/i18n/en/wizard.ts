@@ -147,8 +147,6 @@ export const WIZARD: Record<string, string> = {
   "Toca el número para escribirlo, desliza la barra o mantén presionado + o −.": "Tap the number to type it, slide the bar, or press and hold + or −.",
   "Elige una meta o escribe la tuya. La puedes cambiar después.": "Pick a goal or type your own. You can change it later.",
   "Revisa tu peso meta.": "Check your goal weight.",
-  "¿Y cuántas te tocan a ti al día?": "And how many should you eat a day?",
-  "Elige tu edad y lo calculamos contigo en unos 3 minutos.": "Pick your age and we'll work it out with you in about 3 minutes.",
   "A ti te tocan al día": "Your daily target", "y {n} g de proteína": "and {n} g of protein",
   "Se pide tarjeta. Primer cobro el día 8, con aviso.": "Card required. First charge on day 8, with a reminder.",
   "Sin contraseña. Después dejas tu tarjeta: hoy no se cobra nada y te avisamos 2 días antes del primer cobro.": "No password. Next you add your card: nothing is charged today and we remind you 2 days before the first charge.",
