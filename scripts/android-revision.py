@@ -12,13 +12,14 @@ bad = []
 
 TARGET_MIN = 36   # Google Play, desde el 31 de agosto de 2026
 BILLING_MIN = 8
-# Todo permiso nuevo se agrega aquí a propósito: cada uno se declara en Play Console.
+# Todo permiso nuevo se agrega aquí a propósito. Huella y credenciales los trae "Continuar con Google" (Credential Manager).
 ALLOWED = set("""
 android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.WAKE_LOCK android.permission.VIBRATE
 android.permission.POST_NOTIFICATIONS android.permission.RECEIVE_BOOT_COMPLETED android.permission.SCHEDULE_EXACT_ALARM
 android.permission.ACCESS_COARSE_LOCATION android.permission.ACCESS_FINE_LOCATION
 android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_LOCATION
 android.permission.health.READ_STEPS android.permission.health.READ_WEIGHT android.permission.health.READ_ACTIVE_CALORIES_BURNED
+android.permission.USE_BIOMETRIC android.permission.USE_FINGERPRINT android.permission.USE_CREDENTIALS
 com.android.vending.BILLING com.google.android.c2dm.permission.RECEIVE
 app.bananaburn.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 """.split())

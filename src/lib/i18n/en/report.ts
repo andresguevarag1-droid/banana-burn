@@ -8,6 +8,7 @@ export const REPORT: Record<string, string> = {
   "Puede hacerle daño a alguien": "It could harm someone",
   "Tiene información incorrecta": "It has incorrect information",
   "Otro motivo": "Another reason",
+  "Cancelar": "Cancel",
   "Gracias, lo revisaremos.": "Thanks, we'll review it.",
   "No se pudo enviar. Intenta de nuevo en un momento.": "It couldn't be sent. Try again in a moment.",
   "Ya enviaste varios reportes hace poco. Responde en uno de ellos si tienes algo más.": "You sent several reports recently. Reply to one of them if you have something else.",
