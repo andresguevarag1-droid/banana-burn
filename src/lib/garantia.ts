@@ -1,6 +1,6 @@
 // #357: garantía de 7 días (decisión del 29 nov 2026). Desde el 1 dic la cuenta nueva paga al dejar la tarjeta y, durante
 // los 7 días siguientes a su primer cobro, puede pedir la devolución desde Mi plan. Pura: la usan Mi plan, la ruta y las pruebas.
-import { isApplePlan } from "@/lib/store-plan";
+import { isStorePlan } from "@/lib/store-plan";
 import { PAY_NOW_FROM, payNowFor } from "@/lib/card-required";
 
 export const GUARANTEE_DAYS = 7;
@@ -30,7 +30,7 @@ export function guaranteeFor(i: { createdAt: string | null | undefined; subs: Gu
   if (done.length !== 1) return { state: "no" };
   const sub = done[0];
   // Lo que cobró Apple lo devuelve Apple (Mi plan enlaza su página).
-  if (isApplePlan(sub)) return { state: "no" };
+  if (isStorePlan(sub)) return { state: "no" };
   if (sub.status !== "active" || Date.parse(sub.created_at) < Date.parse(PAY_NOW_FROM)) return { state: "no" };
   const t = Date.parse(sub.created_at);
   const until = t + GUARANTEE_DAYS * DAY;

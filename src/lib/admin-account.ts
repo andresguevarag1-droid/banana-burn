@@ -5,7 +5,7 @@ import { cancelSubscription, detachPaymentMethod, OnvoError } from "@/lib/onvo";
 import { detachPaymentMethod as stripeDetach } from "@/lib/stripe";
 import { removeCardToken } from "@/lib/tilopay";
 import { revokeApple } from "@/lib/apple-revoke";
-import { forgetApple } from "@/lib/revenuecat";
+import { forgetStores } from "@/lib/revenuecat";
 
 const BUCKET = "progreso";
 const ID_BUCKET = "identidad";
@@ -122,7 +122,7 @@ export async function deleteAccountData(admin: SupabaseClient, userId: string, s
   if (!opts.keepApple) await revokeApple(admin, userId);
 
   // 3c) Compras de la app: RevenueCat olvida su id (no cancela nada en Apple). Si no responde, se sigue.
-  await forgetApple(userId);
+  await forgetStores(userId);
 
   // 4) Cuenta y datos en cascada.
   const { error } = await admin.auth.admin.deleteUser(userId);

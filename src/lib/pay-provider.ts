@@ -5,9 +5,9 @@ export type PayProvider = "onvo" | "tilopay" | "stripe";
 
 /**
  * Procesador de una fila. Sin dato: "onvo", el valor por defecto de la base. Un plan de Apple no es de ninguno de los tres:
- * se aparta antes con isApplePlan (store-plan.ts), y si llega aquí es un error que no debe terminar en un cobro.
+ * se aparta antes con isStorePlan (store-plan.ts), y si llega aquí es un error que no debe terminar en un cobro.
  */
 export const providerOfRow = (r: { provider?: string | null } | null | undefined): PayProvider => {
-  if (r?.provider === "apple") throw new Error("un plan de Apple no se cobra desde aquí");
+  if (r?.provider === "apple" || r?.provider === "google") throw new Error("un plan de una tienda no se cobra desde aquí");
   return r?.provider === "stripe" ? "stripe" : r?.provider === "tilopay" ? "tilopay" : "onvo";
 };

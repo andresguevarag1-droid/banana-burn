@@ -36,7 +36,7 @@ import { BillingError, INTRO_PREFIX, activateVerified, isIntroSub, SUB_COLS } fr
 import type { SubscriptionRow } from "@/lib/entitlements";
 import { chargeSavedCard, consultOrder, isTilopayConfigured, removeCardToken, tilopaySubId, trialOrderNumber } from "@/lib/tilopay";
 import { chargeSavedCard as stripeChargeSavedCard, detachPaymentMethod as stripeDetach, findIntentByOrder, firstChargeOrder, intentOutcome as stripeOutcome, isStripeConfigured, stripeSubId } from "@/lib/stripe";
-import { appleRenews } from "@/lib/store-plan";
+import { storeRenews } from "@/lib/store-plan";
 import { providerOfRow, type PayProvider } from "@/lib/pay-provider";
 import { BETA_GRACE_UNTIL, PLANS, type Billing, type PlanId } from "@/lib/plans";
 import { cardFingerprint, promoUsedByCard, recordCardFingerprint } from "@/lib/card-fingerprint";
@@ -92,7 +92,7 @@ async function loadCard(db: SupabaseClient, userId: string): Promise<CardFull | 
 /** ¿Tiene una suscripción pagada vigente? (la prueba o el cobro programado ya no aplican). */
 export async function hasLivePaidSubscription(db: SupabaseClient, userId: string): Promise<boolean> {
   const { data } = await db.from("subscriptions").select("provider,provider_subscription_id,plan,status,current_period_end,cancel_at_period_end").eq("user_id", userId).in("status", ["active", "trialing", "past_due", "canceled"]);
-  return ((data as { provider: string | null; provider_subscription_id: string | null; plan: string | null; status: string; current_period_end: string | null; cancel_at_period_end: boolean }[] | null) ?? []).some((r) => profilePlanFor(r) !== "free" || appleRenews(r));
+  return ((data as { provider: string | null; provider_subscription_id: string | null; plan: string | null; status: string; current_period_end: string | null; cancel_at_period_end: boolean }[] | null) ?? []).some((r) => profilePlanFor(r) !== "free" || storeRenews(r));
 }
 
 /** ¿Pagó un plan alguna vez? (una fila activada tiene current_period_start). Sin esto gana el 50 % del primer mes. */

@@ -70,7 +70,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
     : ent.access === "demo" ? "Modo demo: acceso completo, sin cobros." : ent.access === "comp" ? `Plan de cortesía${ent.compEndsAt ? ` hasta el ${fmtDay(ent.compEndsAt, v.tz)}` : ""}, sin cobros.`
     : ent.access === "staff" ? "Acceso completo por ser parte del equipo."
     : ent.access === "manual" ? "Plan asignado por el equipo de Banana Burn, sin cobros automáticos."
-    : ent.apple ? "Tu plan lo cobra Apple. Se administra desde tu iPhone."
+    : ent.store ? ent.store === "apple" ? "Tu plan lo cobra Apple. Se administra desde tu iPhone." : "Tu plan lo cobra Google Play. Se administra desde Google Play."
     : plan ? "Pagas con tarjeta de crédito o débito. Cancela cuando quieras."
     : ent.trial ? `Tienes todo incluido hasta el ${fmtDay(ent.trial.endsAt, v.tz)} (${ent.trial.daysLeft === 1 ? "último día" : `${ent.trial.daysLeft} días`}). ${
       ent.charge?.phase === "programado" ? `El ${fmtDay(ent.charge.chargeAt, v.tz)} se cobra tu plan de ${money(ent.charge.amount)}, salvo que canceles antes.`
@@ -223,7 +223,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
       <section className="card p-5">
         <H icon={Lock}>Mis datos</H>
         <p className="mt-1 mb-4 text-sm text-muted">Tus datos de salud son tuyos (Ley 8968). Descárgalos o bórralos cuando quieras.</p>
-        <DataControls apple={!!ent.apple && ent.status !== "canceling"} />
+        <DataControls store={ent.status !== "canceling" ? ent.store : undefined} />
       </section>
       <p className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted"><Link href="/privacidad" className="underline">Privacidad</Link><Link href="/terminos" className="underline">Términos</Link><a href="mailto:hola@bananaburn.app" className="underline">hola@bananaburn.app</a></p>
     </div>

@@ -13,7 +13,7 @@
 //   - #328: si el primer cobro se rechaza una vez, el acceso sigue hasta el segundo intento (inGrace en trial.ts).
 // La base de datos repite la regla de acceso en public.has_app_access() (0013/0021) para el coach y la comunidad,
 // y la de nutrición en public.has_nutrition_access() (0022) para comidas, Mis comidas y Mis recetas.
-import { appleRenews, isApplePlan } from "@/lib/store-plan";
+import { isStorePlan, storeOf, storeRenews, type Store } from "@/lib/store-plan";
 import "server-only";
 import { logError } from "@/lib/log";
 import { cache } from "react";
@@ -58,7 +58,7 @@ export type Entitlements = {
   /** ¿El plan viene de una suscripción de ONVO (vs. cortesía, staff o asignado a mano)? */
   fromSubscription: boolean;
   /** El plan vigente lo cobra Apple: aquí no se vende, cambia, cancela ni devuelve (store-plan.ts). */
-  apple?: boolean;
+  store?: Store;
   /** Invitación anual: solo mensual pagado con al menos 20 días desde el inicio pagado. */
   annualUpsell?: boolean;
   /** Primer cobro con la tarjeta guardada (prueba de 7 días, fin de la beta o inmediato). */
@@ -83,7 +83,7 @@ export type SubscriptionRow = {
   current_period_start: string | null;
   current_period_end: string | null;
   created_at: string;
-  /** 'onvo', 'tilopay' (0042), 'stripe' (0081) o 'apple' (0091). Puede no venir en selects viejos. */
+  /** 'onvo', 'tilopay' (0042), 'stripe' (0081) 'apple' (0091) o 'google' (0092). Puede no venir en selects viejos. */
   provider?: string | null;
 };
 
@@ -142,8 +142,8 @@ export function entitlementsFrom(i: AccessInput): Entitlements {
     subPlan = profilePlanFor(cur, now);
     billing = cur.billing ?? undefined;
     const end = cur.current_period_end ?? undefined;
-    // Apple sigue intentando cobrar aunque el acceso ya esté en pausa: decir "vencido" invitaría a comprar otro plan.
-    if (subPlan === "free") status = cur.status === "past_due" && isApplePlan(cur) ? "past_due" : cur.status === "canceled" ? "canceled" : "expired";
+    // La tienda sigue intentando cobrar aunque el acceso ya esté en pausa: decir "vencido" invitaría a comprar otro plan.
+    if (subPlan === "free") status = cur.status === "past_due" && isStorePlan(cur) ? "past_due" : cur.status === "canceled" ? "canceled" : "expired";
     else if (cur.status === "canceled" || cur.cancel_at_period_end) status = "canceling";
     else status = (["active", "trialing", "past_due"].includes(cur.status) ? cur.status : "active") as SubStatus;
     renewsAt = status === "active" || status === "trialing" ? end : undefined;
@@ -188,13 +188,13 @@ export function entitlementsFrom(i: AccessInput): Entitlements {
   // La creación de la suscripción sobrevive a las renovaciones; el inicio del periodo no.
   // Si nació durante la prueba de la cuenta, contamos desde el final de esa prueba.
   const paidSince = cur ? Math.max(Date.parse(cur.created_at), ownEnd ? Date.parse(ownEnd) : 0) : NaN;
-  const annualUpsell = !beta && !live && !comp && source === "subscription" && status === "active" && billing === "mes" && !isApplePlan(cur)
+  const annualUpsell = !beta && !live && !comp && source === "subscription" && status === "active" && billing === "mes" && !isStorePlan(cur)
     && Number.isFinite(paidSince) && paidSince <= now.getTime() - 20 * DAY
     && !i.subs.some((s) => s.status === "incomplete" || s.status === "past_due")
     && (!charge || charge.phase === "cobrado" || charge.phase === "cancelado");
   // 30 dic 2026: los 7 días gratis traen todo, también con el plan Entreno (misma regla que _has_nutrition_access, 0087).
   const freeDays = source === "subscription" && cur?.status === "trialing" && Date.parse(cur.current_period_end ?? "") > now.getTime();
-  const base = { annualUpsell, status, billing, renewsAt, endsAt, compEndsAt: comp ? compChainEnd(comps, now) : undefined, trialEndsAt: endedAt?.toISOString(), fromSubscription: source === "subscription", apple: !!cur && isApplePlan(cur) && (source === "subscription" || appleRenews(cur)), charge, card, cardStep };
+  const base = { annualUpsell, status, billing, renewsAt, endsAt, compEndsAt: comp ? compChainEnd(comps, now) : undefined, trialEndsAt: endedAt?.toISOString(), fromSubscription: source === "subscription", store: cur && (source === "subscription" || storeRenews(cur)) ? storeOf(cur) ?? undefined : undefined, charge, card, cardStep };
 
   if (plan !== "free") return { ...base, plan, access: source, app: true, nutrition: plan === "completo" || freeDays, locked: false, trial: null };
   // #328: primer cobro rechazado una vez: sigue con todo hasta el segundo intento (el banner de Hoy pide cambiar la tarjeta).

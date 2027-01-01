@@ -128,6 +128,10 @@ const SECTIONS: LegalSection[] = [
     "Cuando el plan se compra dentro de la app de iPhone, lo cobra Apple en tu Apple ID y no usamos ninguna tarjeta guardada con nosotros. El precio y la duración se muestran antes de confirmar.",
     ["Se renueva solo al final de cada periodo, salvo que lo canceles al menos 24 horas antes en tu iPhone: Ajustes, tu nombre, Suscripciones.", "Cambiar de plan, cancelar y pedir un reembolso se hace con Apple, según sus reglas. Borrar tu cuenta de Banana Burn no cancela esa suscripción.", "El plan sirve en la app y en la web con la misma cuenta."],
   ] },
+  { id: "compras-google", t: "Si compras en la app de Android", p: [
+    "Cuando el plan se compra dentro de la app de Android, lo cobra Google Play con la forma de pago de tu cuenta de Google y no usamos ninguna tarjeta guardada con nosotros. El precio y la duración se muestran antes de confirmar.",
+    ["Se renueva solo al final de cada periodo, salvo que lo canceles antes en Google Play: tu foto, Pagos y suscripciones, Suscripciones.", "Cancelar y pedir un reembolso se hace en Google Play, según sus reglas. Borrar la app o tu cuenta de Banana Burn no cancela esa suscripción.", "El plan sirve en la app y en la web con la misma cuenta."],
+  ] },
   // #329: lo mismo que dice el texto de consentimiento arriba del botón que guarda la tarjeta (src/lib/billing-consent.ts).
   { id: "cobro-recurrente", t: "Cobro recurrente y cómo cancelar", p: [
     "Antes de guardar tu tarjeta ves, justo arriba del botón, la fecha y el monto del primer cobro y el monto que se cobra después cada mes o cada año. Al tocar el botón autorizas ese cobro recurrente hasta que canceles en Mi plan. El día que guardas la tarjeta durante tu prueba no se cobra nada.",

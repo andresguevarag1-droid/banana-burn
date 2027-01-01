@@ -2644,6 +2644,15 @@ select bbtest.fails('0091: la misma compra de Apple no entra dos veces', $q$ ins
 select bbtest.fails('0091: Apple exige su prefijo', $q$ insert into public.subscriptions (user_id, provider, provider_subscription_id, status) values (bbtest.u('A'), 'apple', 'sub_x', 'active') $q$, '23514');
 select bbtest.fails('0091: el prefijo de Apple no sirve para otro procesador', $q$ insert into public.subscriptions (user_id, provider, provider_subscription_id, status) values (bbtest.u('A'), 'stripe', 'apl:x', 'active') $q$, '23514');
 select bbtest.fails('0091: sin llaves de cobro propias para Apple', $q$ insert into public.charge_keys (user_id, periodo, procesador, origen, referencia) values (bbtest.u('A'), 'primer_cobro', 'apple', 'primer_cobro', 'x') $q$, '23514');
+
+-- 0092: lo mismo para un plan de Google Play, y la misma cuenta puede tener una fila de cada tienda.
+insert into public.subscriptions (user_id, provider, provider_subscription_id, status, plan, billing, current_period_start, current_period_end)
+  values ('a991a991-0000-4000-8000-0000000000a9', 'google', 'gpl:prueba-1', 'active', 'completo', 'mes', now() - interval '1 day', now() + interval '59 days');
+select bbtest.ok('0092: un regalo empieza cuando termina el plan de Google Play', public._access_covered_until('a991a991-0000-4000-8000-0000000000a9', 'completo') > now() + interval '58 days');
+select bbtest.fails('0092: la misma compra de Google Play no entra dos veces', $q$ insert into public.subscriptions (user_id, provider, provider_subscription_id, status) values (bbtest.u('A'), 'google', 'gpl:prueba-1', 'active') $q$, '23505');
+select bbtest.fails('0092: Google Play exige su prefijo', $q$ insert into public.subscriptions (user_id, provider, provider_subscription_id, status) values (bbtest.u('A'), 'google', 'apl:x', 'active') $q$, '23514');
+select bbtest.fails('0092: el prefijo de Google Play no sirve para otro procesador', $q$ insert into public.subscriptions (user_id, provider, provider_subscription_id, status) values (bbtest.u('A'), 'stripe', 'gpl:x', 'active') $q$, '23514');
+select bbtest.fails('0092: sin llaves de cobro propias para Google Play', $q$ insert into public.charge_keys (user_id, periodo, procesador, origen, referencia) values (bbtest.u('A'), 'primer_cobro', 'google', 'primer_cobro', 'x') $q$, '23514');
 delete from auth.users where id = 'a991a991-0000-4000-8000-0000000000a9';
 
 -- ───────────── Resumen ─────────────

@@ -4,10 +4,10 @@ Estado: construidas y apagadas. Probadas con RevenueCat y Apple **simulados**. S
 
 ## Cómo funciona
 
-1. La app pregunta al servidor si a esa persona se le puede vender (`/api/pagos/apple`, `opciones`). Otra vez justo antes de comprar.
+1. La app pregunta al servidor si a esa persona se le puede vender (`/api/pagos/tienda`, `opciones`). Otra vez justo antes de comprar.
 2. Apple cobra. Los precios de la pantalla son los que da Apple para su país.
 3. La app avisa al servidor (`confirmar`). El servidor le pregunta a RevenueCat y guarda el plan en `subscriptions`.
-4. RevenueCat manda un aviso en cada cambio (`/api/pagos/apple/webhook`). Del aviso solo se usa a quién se refiere.
+4. RevenueCat manda un aviso en cada cambio (`/api/pagos/tienda/webhook`). Del aviso solo se usa a quién se refiere.
 5. El cron diario de cobros repasa los planes de Apple ya vencidos, por si se perdió un aviso.
 
 Código: `src/lib/revenuecat.ts`, `src/lib/store-products.ts`, `src/lib/native/purchases.ts` y `native-offer.tsx`.
@@ -34,7 +34,7 @@ Código: `src/lib/revenuecat.ts`, `src/lib/store-products.ts`, `src/lib/native/p
 1. Proyecto con la app `app.bananaburn` y la llave de compras de Apple.
 2. Los cuatro productos dentro de la oferta actual ("current offering").
 3. Restauración: que la compra **se quede con la cuenta original**. Así un mismo Apple ID no abre dos cuentas.
-4. Webhook a `https://www.bananaburn.app/api/pagos/apple/webhook`, con un valor largo e inventado en Authorization.
+4. Webhook a `https://www.bananaburn.app/api/pagos/tienda/webhook`, con un valor largo e inventado en Authorization.
 
 **Vercel** (si falta una, no se vende nada)
 
