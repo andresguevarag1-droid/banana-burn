@@ -25,20 +25,20 @@ export const AI_CONSENT_ERROR: Record<AiKind, string> = {
 
 export const AI_COPY: Record<AiKind, { title: string; what: string; not: string; why: string; no: string; label: string }> = {
   coach: {
-    title: "Antes de hablar con tu coach",
-    what: "Tus mensajes y un resumen de tu plan: nombre, país, sexo, estatura, peso, meta y entrenos. Si los registraste, también tu tratamiento GLP-1 y tus molestias.",
-    not: "Tu correo ni tus datos de pago.",
-    why: "Para responderte según tu plan y comentar tus entrenos al terminar.",
-    no: "Si no aceptas, el resto de la app funciona igual.",
+    title: "Un coach que conoce tu plan",
+    why: "Para darte respuestas personalizadas y comentar tus entrenos, tu coach usa los datos de tu plan. Antes de empezar, revisa cómo se manejan y danos tu autorización.",
+    what: "Tus mensajes y los datos de tu plan: nombre, país, sexo, estatura, peso, meta y entrenos. Si los registraste, también tu tratamiento GLP-1 y tus molestias.",
+    not: "Tu correo electrónico y tus datos de pago.",
+    no: "Autorizarlo es opcional y el resto de la app funciona igual sin el coach.",
     label: "Coach",
   },
   foto: {
-    title: "Antes de tu primera foto",
+    title: "Tu plato, analizado en una foto",
+    why: "Para estimar las calorías, la proteína, los carbohidratos y la grasa de tu comida, analizamos tu foto. Antes de empezar, revisa cómo se maneja y danos tu autorización.",
     what: "La foto de tu comida.",
-    not: "Tu nombre ni tu correo. No guardamos la foto.",
-    why: "Para estimar sus calorías, proteína, carbos y grasa.",
-    no: "Si no aceptas, puedes buscar tu comida y registrarla igual.",
+    not: "Tu nombre y tu correo electrónico. No guardamos la foto.",
+    no: "Autorizarlo es opcional. También puedes buscar tu comida y registrarla.",
     label: "Foto de comida",
   },
 };
-export const AI_WHO = "Anthropic, un proveedor externo de inteligencia artificial en Estados Unidos.";
+export const AI_WHO = "Anthropic, proveedor externo de inteligencia artificial en Estados Unidos.";

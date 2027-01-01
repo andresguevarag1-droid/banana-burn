@@ -52,7 +52,7 @@ describe("registro de comidas en inglés", () => {
     expect(missing([
       ...FOOD_CATS.map(([, l]) => l), ...SLOTS_MEAL.map((s) => s.n), ...CHAINS.map((c) => c.fuente), ...LIBRE.map((f) => f.size),
       "Mejores resultados", "Otros", "Porciones", "Gramos", "Mililitros", "Por porción", "Por 100 g", "porción",
-      ...Object.values(AI_COPY).flatMap((c) => Object.values(c)), ...Object.values(AI_CONSENT_ERROR), AI_WHO, "Qué enviamos", "Qué no enviamos", "A quién", "Para qué",
+      ...Object.values(AI_COPY).flatMap((c) => Object.values(c)), ...Object.values(AI_CONSENT_ERROR), AI_WHO, "Datos que compartimos", "Datos que no compartimos", "Quién los procesa", "Compartimos {what}", "Autorizar y continuar", "Ahora no",
       FOTO_FAILED, FOTO_NO_FOOD, FOTO_LIMIT, NUTRITION_LOCKED_MSG, APP_LOCKED_MSG, FOTO_EATEN.text, ...FOTO_EATEN.options.map((o) => o.label),
       ...[...readFileSync("src/app/api/comida/foto/route.ts", "utf8").matchAll(/bad\("([^"]+)"/g)].map((m) => m[1]),
       ...[...readFileSync(`${DIR}page.tsx`, "utf8").matchAll(/\{ t: "([^"]+)", icon: "[^"]+", m: "([^"]+)"/g)].flatMap((m) => [m[1], m[2]]),

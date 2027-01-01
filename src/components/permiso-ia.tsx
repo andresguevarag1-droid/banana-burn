@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { Toggle } from "@/components/notifications/toggle";
+import { Buildings, LockKey, ShareNetwork } from "@/components/icons";
 import { Sheet, SheetTitle } from "@/components/sheet";
 import { useT } from "@/lib/i18n/client";
 import { AI_COPY, AI_KINDS, AI_WHO, type AiKind } from "@/lib/permiso-ia";
@@ -49,17 +50,21 @@ export function AiConsentProvider({ need, children }: { need: AiKind[]; children
   return (
     <ConsentCtx value={ctx}>
       {children}
-      <Sheet open={open !== null} onClose={no}><div className="px-5 pb-5">
+      <Sheet open={open !== null} onClose={no}><div data-autofocus tabIndex={-1} className="px-5 pb-5 outline-none">
         <SheetTitle className="text-2xl font-extrabold text-ink text-balance">{t(c.title)}</SheetTitle>
-        <dl className="mt-4 space-y-3 text-[15px] leading-relaxed text-body">
-          {([["Qué enviamos", c.what], ["Qué no enviamos", c.not], ["A quién", AI_WHO], ["Para qué", c.why]] as const).map(([h, d]) => (
-            <div key={h}><dt className="font-extrabold text-ink">{t(h)}</dt><dd>{t(d)}</dd></div>
+        <p className="mt-2 text-[15px] leading-relaxed text-body text-pretty">{t(c.why)}</p>
+        <dl className="mt-4 divide-y divide-line rounded-2xl border border-line bg-white px-4 text-sm leading-relaxed text-body">
+          {([[ShareNetwork, "Datos que compartimos", c.what], [LockKey, "Datos que no compartimos", c.not], [Buildings, "Quién los procesa", AI_WHO]] as const).map(([Icon, h, d]) => (
+            <div key={h} className="relative py-3 pl-9">
+              <dt className="font-bold text-ink"><Icon weight="duotone" className="absolute left-0 top-3.5 size-5 text-banana-ink" aria-hidden />{t(h)}</dt>
+              <dd className="mt-0.5 text-pretty">{t(d)}</dd>
+            </div>
           ))}
         </dl>
-        <p className="mt-4 text-sm text-muted text-pretty">{t(c.no)} {t("Puedes cambiarlo cuando quieras en Perfil, Permisos de datos.")} <Link href="/privacidad" className="font-bold text-ink underline">{t("Política de privacidad")}</Link></p>
+        <p className="mt-3 text-xs leading-relaxed text-muted text-pretty">{t(c.no)} {t("Puedes cambiarlo cuando quieras en Perfil, Permisos de datos.")} <Link href="/privacidad" className="font-bold text-ink underline">{t("Política de privacidad")}</Link></p>
         <div className="mt-5 space-y-2">
-          <button type="button" onClick={yes} className="btn-primary h-12 w-full">{t("Aceptar y continuar")}</button>
-          <button type="button" onClick={no} className="btn-ghost h-12 w-full">{t("No aceptar")}</button>
+          <button type="button" onClick={yes} className="btn-primary h-12 w-full">{t("Autorizar y continuar")}</button>
+          <button type="button" onClick={no} className="btn-ghost h-12 w-full">{t("Ahora no")}</button>
         </div>
       </div></Sheet>
     </ConsentCtx>
@@ -80,7 +85,7 @@ export function AiConsentSettings({ need }: { need: AiKind[] }) {
   }
   return (
     <div className="space-y-4">
-      {AI_KINDS.map((k) => <Toggle key={k} title={t(AI_COPY[k].label)} hint={t("Enviamos {what}", { what: lower(t(AI_COPY[k].what)) })} on={on[k]} disabled={busy} onChange={(v) => void change(k, v)} />)}
+      {AI_KINDS.map((k) => <Toggle key={k} title={t(AI_COPY[k].label)} hint={t("Compartimos {what}", { what: lower(t(AI_COPY[k].what)) })} on={on[k]} disabled={busy} onChange={(v) => void change(k, v)} />)}
       {error && <p role="alert" className="text-sm font-semibold text-bad">{t("No se guardó. Intenta de nuevo.")}</p>}
     </div>
   );
