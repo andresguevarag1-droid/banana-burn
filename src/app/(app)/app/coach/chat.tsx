@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowCounterClockwise, ArrowRight, ArrowUp, ChatCircle, Moon, Monkey, Plus, WarningCircle } from "@/components/icons";
 import { COACH_LIMITS, quotaFrom, quotaLine, resetLabel, type CoachLimitBody, type CoachQuota } from "@/lib/coach-quota";
 import { errorFor, isLocalOnly, splitCut, type ChatError } from "./errors";
+import { ReportAnswer } from "@/components/report-answer";
 import { useAiConsent } from "@/components/permiso-ia";
 import { AI_CONSENT_CODE } from "@/lib/permiso-ia";
 import { autoAsk } from "@/lib/coach-prompt";
@@ -230,9 +231,12 @@ export function Chat({ initial, opener, suggest, name, configured = true, quota:
         )}
         {msgs.map((m, i) => (
           <div key={i} className={`flex items-end gap-2 animate-enter ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-            {m.role === "assistant" && <CoachAvatar persona={persona} />}
-            <div className={`max-w-[80%] rounded-3xl px-4 py-3 text-[15px] leading-relaxed space-y-1 ${m.role === "user" ? "bg-ink text-white rounded-br-lg" : "bg-white border border-line text-body rounded-bl-lg"}`}>
+            {m.role === "assistant" && <span className="self-start"><CoachAvatar persona={persona} /></span>}
+            <div className={`min-w-0 max-w-[80%] ${m.role === "user" ? "" : "flex flex-col items-start"}`}>
+            <div className={`rounded-3xl px-4 py-3 text-[15px] leading-relaxed space-y-1 ${m.role === "user" ? "bg-ink text-white rounded-br-lg" : "bg-white border border-line text-body rounded-bl-lg"}`}>
               {m.content ? (m.role === "user" ? m.content : <Rich text={m.content} />) : <span className="inline-flex gap-1 py-1" role="status" aria-label="El coach está escribiendo">{[0, 1, 2].map((d) => <span key={d} className="size-2 rounded-full bg-faint animate-bounce motion-reduce:animate-none" style={{ animationDelay: `${d * 120}ms` }} />)}</span>}
+            </div>
+            {m.role === "assistant" && m.content && !(busy && i === msgs.length - 1) && <ReportAnswer source="chat" text={m.content} className="ml-2" />}
             </div>
             {m.role === "user" && <UserAvatar name={name} />}
           </div>

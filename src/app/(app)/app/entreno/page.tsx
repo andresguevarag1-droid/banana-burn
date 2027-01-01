@@ -61,7 +61,8 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
   const explain = await explainIn(locale); // cómo se hace cada ejercicio, también en su idioma
   const condoNudge = pend ? { code: pend.code, name: pend.name, freeDay: new Date(Date.parse(pend.freeUntil) - 1000).toLocaleDateString(locale, { day: "numeric", month: "long", timeZone: "America/Costa_Rica" }) } : undefined;
   // Opinión con permiso para publicarla (#238): al guardar el tercer entreno de la cuenta, una sola vez.
-  const askTestimonial = asksTestimonial({ ...opinion, demo: v.demo });
+  // En la app no: Apple no permite pedir estrellas con una ventana propia (5.6.1). En la web sigue igual.
+  const askTestimonial = !native && asksTestimonial({ ...opinion, demo: v.demo });
   const nutritionUpsell = !native && canUpsellNutrition(ent, betaLive()) ? { account: v.id, goal: a.glp1.on || a.goalWeight < a.currentWeight ? "protein" as const : "strength" as const } : undefined;
   const n = Number(dia);
   const prog = a.program ?? null;
