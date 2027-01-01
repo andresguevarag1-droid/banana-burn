@@ -70,6 +70,26 @@ export function IntervalScreen({ title, phase, side, left, total, paused, cur, n
       ) : (
         <div className="flex-1 overflow-y-auto overflow-x-hidden">
           <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center px-5 py-4 text-center">
+            {/* 1 ene 2027: mientras trabaja, lo más grande es el movimiento que tiene que copiar (medía 96 px); el reloj va al lado del
+                nombre. En el descanso manda el reloj, como siempre. */}
+            {work && cur ? (<>
+              <div className="flex w-full items-center gap-4 text-left">
+                <CountRing left={left} total={total} size={132} stroke={11}
+                  track={work ? "rgb(27 21 5 / .14)" : "rgb(255 255 255 / .12)"} color={work ? "#1B1505" : pause ? "var(--color-ember)" : "var(--color-banana)"}
+                  tip={work ? "text-banana" : "text-ink"} text={work ? "text-ink" : "text-white"}>
+                  {paused && <span className="mt-1 block text-sm font-extrabold">{t("En pausa")}</span>}
+                </CountRing>
+                <div className="min-w-0">
+                  <p key={`${phase}-${side ?? 0}`} aria-hidden className={`${css.phase} ${word.length > 10 ? "text-[24px]" : "text-[34px]"} leading-none font-extrabold tracking-tight uppercase`}>{word}</p>
+                  <p className="mt-2 text-lg leading-tight font-extrabold tabular-nums text-ink">{t("Ronda {n} de {of}: {secs} s fuerte", { n: cur.setNo, of: cur.sets, secs: total })}</p>
+                </div>
+              </div>
+              <div key={cur.name} className={`${css.phase} relative mt-3 h-[clamp(190px,42dvh,440px)] w-full`}>
+                {cur.anim ? <ExerciseMotion anim={cur.anim} label={false} className="absolute inset-1.5" /> : null}
+              </div>
+              <p className="mt-3 text-2xl font-extrabold leading-tight line-clamp-2">{cur.name}</p>
+              <p className={`mt-0.5 text-sm font-semibold tabular-nums ${sub}`}>{t("Ejercicio {n} de {of}, ronda {set} de {sets}", { n: cur.exNo, of: cur.exTotal, set: cur.setNo, sets: cur.sets })}</p>
+            </>) : (<>
             <p key={`${phase}-${side ?? 0}`} aria-hidden className={`${css.phase} ${word.length > 10 ? "text-[36px]" : "text-[48px]"} leading-none font-extrabold tracking-tight uppercase`}>{word}</p>
             {cur && (phase === "work" || phase === "switch") && <p className={`mt-2 text-xl font-extrabold tabular-nums ${work ? "text-ink" : "text-white"}`}>{t(phase === "work" ? "Ronda {n} de {of}: {secs} s fuerte" : "Ronda {n} de {of}", { n: cur.setNo, of: cur.sets, secs: total })}</p>}
             {phase === "rest" && <p className="mt-2 text-xl font-extrabold tabular-nums text-white">{t("Respira. Recupera el aire.")}</p>}
@@ -92,6 +112,7 @@ export function IntervalScreen({ title, phase, side, left, total, paused, cur, n
                 </div>
               </div>
             )}
+            </>)}
             {paused && show && <button type="button" onClick={() => onHow(show.exNo - 1)} className={`pressable mt-3 h-12 rounded-full px-5 text-base font-extrabold ${work ? "bg-ink/10" : "bg-white/10"}`}>{t("Ver cómo se hace")}</button>}
             {work && next && <p className="mt-3 text-[15px] font-bold text-ink/75">{t("Después: {name}", { name: next.name })}{next.name === cur?.name ? t(", ronda {n}", { n: next.setNo }) : ""}</p>}
           </div>
