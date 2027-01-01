@@ -147,7 +147,7 @@ Fase 3 (7–20 dic): beta cerrada CR. Fase 4 (ene 2027): lanzamiento LATAM.
 
 `/app/ejercicios` lista 1.324 ejercicios con pasos en español, músculos y equipo, generados desde
 [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) (datos bajo licencia MIT,
-ver `src/data/EXERCISES-DATASET-LICENSE.txt`). Regenerar: `node scripts/build-exercise-library.mjs <exercises.json> <names_es.json>`.
+ver `src/data/EXERCISES-DATASET-LICENSE.txt`), tal como estaba en su commit `6f3031b` (después cambió de datos y de formato). `src/data/exercise-steps-en.json` son los pasos en inglés de esa misma versión. Regenerar: `node scripts/build-exercise-library.mjs <exercises.json> <names_es.json>`.
 
 **Medios (GIF/imágenes):** son © Gym visual y la licencia MIT **no** los cubre; el permiso del repo es para ese autor,
 no para nosotros. Por eso no están en este repo. Para mostrarlos en una app de pago hay que obtener licencia propia de
