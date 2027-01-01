@@ -56,6 +56,15 @@ export type Release = {
 // ───────────── Historial (la más nueva primero) ─────────────
 export const NOVEDADES: Release[] = [
   {
+    id: "2027-01-01-donde-entrenas",
+    date: "2027-01-01",
+    title: "Entrena donde estés",
+    intro: "Antes de empezar te preguntamos dónde entrenas hoy y cambiamos los ejercicios según lo que tengas a mano.",
+    items: [
+      { title: "Gym, casa o sin equipo", benefit: "¿De viaje o sin tiempo de ir al gym? Eliges dónde estás con un toque y haces tu sesión con lo que tengas. Cuenta para tu semana y tus pesos del gym siguen igual.", icon: "target", href: "/app/entreno", cta: "Empezar mi entreno" },
+    ],
+  },
+  {
     id: "2026-12-29-foto-desde-hoy",
     date: "2026-12-29",
     title: "La foto de tu comida, a un toque",

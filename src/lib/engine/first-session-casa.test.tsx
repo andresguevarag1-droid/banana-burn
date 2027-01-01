@@ -86,7 +86,7 @@ describe("primer entreno en casa con gym en el perfil (#194)", () => {
     expect(player).toMatch(/track\("workout_open", \{[^}]*\.\.\.\(variant \? \{ variant \} : \{\}\)/);
     expect(player).toMatch(/track\("workout_saved", \{[^}]*\.\.\.\(variant \? \{ variant \} : \{\}\)/);
     const entreno = readFileSync("src/app/(app)/app/entreno/page.tsx", "utf8");
-    expect(entreno).toContain('variant={homeFirst ? "casa-primero" : undefined}');
+    expect(entreno).toContain('variant={homeFirst ? "casa-primero" :');
     // El perfil no cambia: el equipo de la variante solo vive en esta página.
     expect(entreno).not.toMatch(/update\(\{[^}]*equipment/);
   });

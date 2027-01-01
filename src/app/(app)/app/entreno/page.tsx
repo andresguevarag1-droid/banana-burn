@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { explainIn } from "@/lib/coach-technique";
 import { isNativeRequest } from "@/lib/platform-server";
 import { loadDrafts } from "@/lib/entreno-en-curso-server";
@@ -10,7 +11,7 @@ import { getViewer } from "@/lib/supabase/server";
 import { dashboard, firstSessionPlan, getAthlete, nextSessionPlan } from "@/lib/athlete";
 import { getHistory } from "@/lib/history";
 import { getDaily, prefetchDaily } from "@/lib/daily";
-import { ALTS, BARBELL, EX, HOME, PER_SIDE, SLOTS, e1rm, expressDay, forEquipment, isTrainingDay, offersHomeFirst, planDay, prescribe, type ExerciseId, type PlannedDay, type Prescription, type SlotCfg } from "@/lib/engine";
+import { ALTS, BARBELL, EX, HOME, PER_SIDE, SLOTS, e1rm, expressDay, forEquipment, isTrainingDay, offersHomeFirst, planDay, prescribe, type Equipment, type ExerciseId, type PlannedDay, type Prescription, type SlotCfg } from "@/lib/engine";
 import { MUSCLE, es as esLib, getLibEx, incFor, libraryAlternatives, similar, type LibEx } from "@/lib/library";
 import { plannedFromSession } from "@/lib/programs";
 import { coachArt, coachOf } from "@/lib/coaches";
@@ -28,16 +29,22 @@ import { adminClient } from "@/lib/supabase/admin";
 import { getNotificationPrefs } from "@/app/actions/notifications";
 import { DEFAULT_PREFS } from "@/lib/notify";
 import { dayList, registrationDay, suggestDays, weekCount, weekMonday, weeklyGoal } from "@/lib/meta-semanal";
+import { equipmentAt, parsePlace, placeHref, placeOrder, travelDay } from "@/lib/donde";
+import { DondeEntrenas } from "@/components/workout/donde-entrenas";
 import { getLocale } from "@/lib/i18n/server";
 import { FunnelTracker } from "@/components/analytics";
 import { isComebackKind } from "@/lib/regreso-kinds";
 
 export const metadata = { title: "Entreno" };
 
+/** Ejercicio de la biblioteca que pide algo más que el cuerpo. */
+const needsGear = (id: string) => id.startsWith("ds:") && (exInfo(id)?.eq ?? "body weight") !== "body weight";
+
 const isEngine = (id: string): id is ExerciseId => Object.hasOwn(EX, id);
 
-export default async function Entreno({ searchParams }: { searchParams: Promise<{ dia?: string; modo?: string; expres?: string; repetir?: string; cambiar?: string; por?: string; sesion?: string; primera?: string; casa?: string; e?: string }> }) {
-  const { dia, modo, expres, repetir, cambiar, por, sesion, primera, casa, e } = await searchParams;
+export default async function Entreno({ searchParams }: { searchParams: Promise<{ dia?: string; modo?: string; expres?: string; repetir?: string; cambiar?: string; por?: string; sesion?: string; primera?: string; casa?: string; e?: string; donde?: string }> }) {
+  const params = await searchParams;
+  const { dia, modo, expres, repetir, cambiar, por, sesion, primera, casa, e, donde } = params;
   const v = (await getViewer())!;
   prefetchDaily(v); // el registro del día se lee en paralelo con el atleta (getDaily lo reutiliza)
   // Primer entreno corto: se decide aquí con los entrenos guardados (no con un dato del cliente). El exprés y ?dia= no cambian.
@@ -56,33 +63,59 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
   // Opinión con permiso para publicarla (#238): al guardar el tercer entreno de la cuenta, una sola vez.
   const askTestimonial = asksTestimonial({ ...opinion, demo: v.demo });
   const nutritionUpsell = !native && canUpsellNutrition(ent, betaLive()) ? { account: v.id, goal: a.glp1.on || a.goalWeight < a.currentWeight ? "protein" as const : "strength" as const } : undefined;
-  const d = dashboard(a);
   const n = Number(dia);
-  const prog = d.program;
+  const prog = a.program ?? null;
+  const base = dashboard(a);
+  const firstPlan = firstSessionPlan(base, saved ? 1 : 0, casa === "1");
+  // "¿Dónde entrenas hoy?": cambia los ejercicios de este entreno, nunca el perfil. No aplica al primer entreno (Hoy ya
+  // ofrece casa o gym), al exprés (es sin equipo) ni a un programa que no se adapta al equipo.
+  const canPlace = !firstPlan && !expres && !(prog && !prog.meta.adapt);
+  const place = canPlace ? parsePlace(donde) : null;
+  const at = equipmentAt(place, a.equipment);
+  const d = at === a.equipment ? base : dashboard({ ...a, equipment: at });
 
   // Con un programa activo, el entreno sale del programa: la sesión de hoy, otra de esta semana (?sesion=2) o, en un
   // día de descanso, la próxima (adelantarla). El exprés y ?dia= (rutina normal) siguen disponibles.
-  let plan: PlannedDay;
-  const firstPlan = firstSessionPlan(d, saved ? 1 : 0, casa === "1");
+  const planAt = (eqAt: Equipment): PlannedDay => {
+    const x = eqAt === a.equipment ? base : dashboard({ ...a, equipment: eqAt });
+    const done = (p: PlannedDay) => (eqAt === "ninguno" && a.equipment !== "ninguno" && isTrainingDay(p) ? travelDay(p, p.program ? undefined : x.opts.minutes, needsGear) : p);
+    if (expres) return expressDay(Number(expres), x.week + x.today.dow);
+    if (dia != null && n >= 0 && n <= 6) return done(planDay(n, x.week, x.engineSched, x.opts));
+    if (firstPlan) return firstPlan;
+    if (prog) {
+      const k = Number(sesion);
+      const pick = sesion ? prog.run.weekSessions.find((w) => w.day === k) : null;
+      const next = prog.run.next;
+      const cur = prog.plan.program;
+      const today = cur && eqAt !== a.equipment ? prog.run.weekSessions.find((w) => w.day === cur.day)?.session : null;
+      return done(pick ? plannedFromSession(prog, prog.icon, pick.session, prog.run.week, x.today.dow, eqAt, exInfo)
+        : cur && today ? plannedFromSession(prog, prog.icon, today, cur.week, x.today.dow, eqAt, exInfo)
+        : prog.plan.key ? prog.plan
+        : next ? plannedFromSession(prog, prog.icon, next.session, next.week, x.today.dow, eqAt, exInfo)
+        : prog.plan);
+    }
+    // Día de descanso sin programa: quien toca Empezar (el primer entreno, un recordatorio) adelanta la próxima sesión
+    // en vez de llegar a una pantalla vacía.
+    return done(isTrainingDay(x.plan) ? x.plan : nextSessionPlan(x) ?? x.plan);
+  };
+  const plan = planAt(at);
   // Primer entreno en casa con gym en el perfil (?casa=1): ejercicios y alternativas sin equipo; el perfil no cambia.
   const homeFirst = casa === "1" && !!firstPlan && offersHomeFirst(d.equipment);
   const eq = homeFirst ? "ninguno" : d.equipment;
-  if (expres) plan = expressDay(Number(expres), d.week + d.today.dow);
-  else if (dia != null && n >= 0 && n <= 6) plan = planDay(n, d.week, d.engineSched, d.opts);
-  else if (firstPlan) plan = firstPlan;
-  else if (prog) {
-    const k = Number(sesion);
-    const pick = sesion ? prog.run.weekSessions.find((w) => w.day === k) : null;
-    const next = prog.run.next;
-    plan = pick ? plannedFromSession(prog, prog.icon, pick.session, prog.run.week, d.today.dow, d.equipment, exInfo)
-      : prog.plan.key ? prog.plan
-      : next ? plannedFromSession(prog, prog.icon, next.session, next.week, d.today.dow, d.equipment, exInfo)
-      : prog.plan;
-  } else if (!isTrainingDay(d.plan)) {
-    // Día de descanso sin programa: quien toca Empezar (el primer entreno, un recordatorio) adelanta la próxima sesión
-    // en vez de llegar a una pantalla vacía.
-    plan = nextSessionPlan(d) ?? d.plan;
-  } else plan = d.plan;
+  const template = plan.key ?? plan.tpl ?? (expres ? `expres${expres}` : "descanso");
+
+  // Se pregunta una vez, antes de abrir. Si hoy ya hay un entreno de esta sesión a medias, se vuelve a ese; si ya lo hizo, o
+  // viene a cambiar un ejercicio, va directo.
+  if (canPlace && !place && !cambiar && (plan.program?.exercises ?? plan.exercises).length > 0) {
+    const draftKey = `bb.session.v2.${d.today.iso}.${template}`;
+    const [done, open] = await Promise.all([templatesDoneToday(v), loadDrafts(v)]);
+    const cur = open.find((x) => x.key === draftKey || x.key.startsWith(`${draftKey}.`));
+    if (cur && /[?&]donde=/.test(cur.url)) redirect(cur.url);
+    if (!cur && (repetir === "1" || !done.includes(template))) {
+      const options = placeOrder(a.equipment).map((p) => { const x = planAt(equipmentAt(p, a.equipment)); return { place: p, href: placeHref(params, p), exercises: (x.program?.exercises ?? x.exercises).length, mins: x.mins ?? null }; });
+      return <>{isComebackKind(e) ? <FunnelTracker view="email_click" props={{ kind: e }} /> : null}<DondeEntrenas options={options} title={plan.name} draftKey={draftKey} usualHref={options[0].href} /></>;
+    }
+  }
 
   // Ejercicios del día con su configuración, tempo y nota (los de un programa pueden ser de la biblioteca).
   const slots = (plan.program?.exercises ?? plan.exercises).map((e) => ({ id: e.id as string, cfg: e.cfg, muscle: e.muscle, slot: (e.cfg as SlotCfg).slot, tempo: e.tempo, note: e.note }));
@@ -155,7 +188,6 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
   // Coach Platanita presenta la sesión del programa antes de la primera serie (el motor no trae gancho para estas).
   const sess = plan.program && prog ? prog.run.weekSessions.find((w) => w.day === plan.program!.day)?.session : undefined;
   const intro = coach && coach.id !== "banana" && sess?.focus ? `${sess.focus.replace(/\.?$/, ".")} Son unos ${plan.mins ?? prog?.meta.sessionMinutes ?? 25} minutos, a tu ritmo.` : undefined;
-  const template = plan.key ?? plan.tpl ?? (expres ? `expres${expres}` : "descanso");
   const title = plan.name;
   const doneToday = options.length > 0 && doneTemplates.includes(template);
   const firstSession = !!firstPlan && !expres && dia == null;
@@ -173,6 +205,6 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
   const coachPrompt = firstSession && inCoachPromptWindow({ registeredAt: a.createdAt, now: new Date(), demo: v.demo }) ? { home: eq === "casa" || eq === "ninguno" } : null;
   // Entró por el botón de un correo de regreso (#320, ?e=regreso_rN): se cuenta el clic con el kind, sin datos personales.
   const emailClick = isComebackKind(e) ? <FunnelTracker view="email_click" props={{ kind: e }} /> : null;
-  return <>{emailClick}<Player drafts={drafts} week={week} firstSession={firstSession} firstOffer={firstOffer} firstSetAsk={!!firstOffer && !pend && stripeOfferedTo(v.role)} condoNudge={condoNudge} askTestimonial={askTestimonial} coachPrompt={coachPrompt} variant={homeFirst ? "casa-primero" : undefined} nutritionUpsell={nutritionUpsell} voice={voice} hook={plan.hook} intro={intro} mins={plan.mins ?? null} template={template} title={title} icon={plan.icon} cardio={plan.cardio} options={options} dateKey={d.today.iso} mode={modo === "suave" || modo === "fuerte" ? modo : "normal"}
+  return <>{emailClick}<Player drafts={drafts} week={week} firstSession={firstSession} firstOffer={firstOffer} firstSetAsk={!!firstOffer && !pend && stripeOfferedTo(v.role)} condoNudge={condoNudge} askTestimonial={askTestimonial} coachPrompt={coachPrompt} variant={homeFirst ? "casa-primero" : at !== a.equipment ? `donde-${place}` : undefined} nutritionUpsell={nutritionUpsell} voice={voice} hook={plan.hook} intro={intro} mins={plan.mins ?? null} template={template} title={title} icon={plan.icon} cardio={plan.cardio} options={options} dateKey={d.today.iso} mode={modo === "suave" || modo === "fuerte" ? modo : "normal"}
     doneToday={doneToday} repeat={repetir === "1"} preswap={preswap} ballast={!(plan.program && prog && !prog.meta.adapt)} coach={coach && coach.id !== "banana" ? { name: coach.name, avatar: coach.avatar } : null} gam={{ xp: g.xp, streak: g.streak.days, todayDone: g.streak.todayDone, sex: a.sex }} /></>;
 }

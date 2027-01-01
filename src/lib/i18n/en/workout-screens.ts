@@ -67,4 +67,11 @@ export const SCREENS: Record<string, string> = {
   "Mañana": "Morning", "Mediodía": "Midday", Tarde: "Afternoon", Noche: "Evening",
   "5 a 9 a. m.": "5 to 9 a.m.", "11 a. m. a 2 p. m.": "11 a.m. to 2 p.m.", "4 a 7 p. m.": "4 to 7 p.m.", "7 a 10 p. m.": "7 to 10 p.m.",
   "No pudimos guardar la hora. Intenta de nuevo.": "We couldn't save the time. Try again.", "Mejor entreno ahora": "Actually, I'll train now",
+  // ¿Dónde entrenas hoy? (1 ene 2027)
+  "Volver a Hoy": "Back to Today", "¿Dónde entrenas hoy?": "Where are you training today?",
+  "Adaptamos los ejercicios de hoy. Tu plan y tus pesos siguen igual.": "We adapt today's exercises. Your plan and your weights stay the same.",
+  "Lo de siempre": "Your usual", "En el gym": "At the gym", "Con barras, poleas y máquinas": "With barbells, cables and machines",
+  "De viaje, hotel o parque": "Traveling, hotel or park", "Con mancuernas o bandas": "With dumbbells or bands",
+  "{n} ejercicios, unos {m} min": "{n} exercises, about {m} min", "{n} ejercicios": "{n} exercises",
+  "Camina 10 a 15 min a paso rápido": "Walk briskly for 10 to 15 min",
 };

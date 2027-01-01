@@ -13,8 +13,8 @@ const YELLOW = ["#FFD60A", "#1B1505"], INK = ["#1B1505", "#FFD60A"], CREAM = ["#
 
 /** `tap`: botón que se toca antes de la foto. `to`: texto que queda arriba de la pantalla. */
 const SHOTS = [
-  { id: "1-tecnica", path: "/app/entreno", tap: /^Ver el movimiento/, title: "Coach Banana te explica cada ejercicio", c: YELLOW },
-  { id: "2-entreno", path: "/app/entreno", title: "Sabes qué hacer y con cuánto peso", c: INK },
+  { id: "1-tecnica", path: "/app/entreno?donde=gym", tap: /^Ver el movimiento/, title: "Coach Banana te explica cada ejercicio", c: YELLOW },
+  { id: "2-entreno", path: "/app/entreno?donde=gym", title: "Sabes qué hacer y con cuánto peso", c: INK },
   { id: "3-hoy", path: "/app", title: "Tu entreno de hoy, ya listo", c: CREAM },
   { id: "4-expres", path: "/app/entreno?expres=10", title: "¿Poco tiempo? Entrena en 10 minutos", c: YELLOW },
   { id: "5-comida", path: "/app/nutricion", title: "Tu comida, con números claros", note: "Con el plan Entreno + Nutrición", c: INK },
