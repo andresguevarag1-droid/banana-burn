@@ -47,7 +47,7 @@ export const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀
 
 // ───────────── Búsqueda ─────────────
 
-const STOP = new Set(["de", "del", "con", "y", "e", "el", "la", "los", "las", "en", "a", "al", "un", "una", "o", "para", "por", "tipo", "mi"]);
+const STOP = new Set(["de", "del", "con", "y", "e", "el", "la", "los", "las", "en", "a", "al", "un", "una", "o", "para", "por", "tipo", "mi", "and", "with", "of", "the"]);
 
 /**
  * Raíz simple para comparar singular y plural, masculino y femenino:
@@ -76,19 +76,24 @@ const SYN_GROUPS = [
   "ejote vainita chaucha", "champinon hongo seta", "maracuya parchita chinola", "papaya lechosa", "toronja pomelo", "arandano blueberry",
   "jitomate tomate", "pimiento pimenton morron chiltoma", "calabacin zucchini zapallito", "cerdo chancho puerco cochino", "ajonjoli sesamo",
   "requeson ricota ricotta", "cafe tinto", "trago shot", "res vacuno ternera", "camaron gamba langostino",
+  // En inglés: plurales que no salen de quitar la "s" y nombres que cambian entre países.
+  "tomato tomatoes", "potato potatoes", "mango mangoes", "peach peaches", "radish radishes", "berry berries", "strawberry strawberries",
+  "blueberry blueberries", "raspberry raspberries", "blackberry blackberries", "cherry cherries", "anchovy anchovies", "patty patties", "sandwich sandwiches",
+  "chickpea garbanzo", "zucchini courgette", "eggplant aubergine", "cassava yuca", "shrimp prawn", "cilantro coriander", "oat oatmeal porridge",
+  "soda pop coke", "ground minced", "omelet omelette", "donut doughnut", "jam jelly", "steak beefsteak", "fry fries",
 ].map((g) => g.split(" ").map(stem));
 const SYN = new Map<string, string[]>();
 for (const g of SYN_GROUPS) for (const w of g) SYN.set(w, [...new Set([...(SYN.get(w) ?? []), ...g])]);
 
 type Hay = { name: string; nameT: string[]; altT: string[]; chainT: string[]; portT: string[] };
-const HAY = new Map<string, Hay>();
+// Por alimento y no por id: en inglés el mismo id lleva otro nombre. "Mis comidas" y "Mis recetas" se crean de nuevo al cambiar.
+const HAY = new WeakMap<Food, Hay>();
 function hay(f: Food): Hay {
-  let h = HAY.get(f.id);
+  let h = HAY.get(f);
   if (!h) {
     const c = f.cad ? CHAIN_BY_ID[f.cad as ChainId] : null;
     h = { name: norm(f.n), nameT: toks(f.n), altT: f.al ? toks(f.al) : [], chainT: c ? toks([c.n, ...c.alias].join(" ")) : [], portT: toks(f.p) };
-    // Las búsquedas guardadas en "Mis comidas" y "Mis recetas" cambian de id: no se guardan en caché.
-    if (!f.id.startsWith("my-") && !f.id.startsWith("rc-")) HAY.set(f.id, h);
+    HAY.set(f, h);
   }
   return h;
 }

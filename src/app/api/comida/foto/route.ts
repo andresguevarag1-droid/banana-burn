@@ -9,7 +9,10 @@ import { clientIp, isSameOrigin, memoryRateLimit } from "@/lib/security";
 import { hitLimit, tooMany } from "@/lib/security/limits";
 import { AI_BUSY_MSG, addAiUsage, takeAiBudget } from "@/lib/ai-budget";
 import { FOTO_FAILED, FOTO_LIMIT, FOTO_MAX_BYTES, FOTO_NO_FOOD } from "@/lib/foto-comida-reglas";
-import { FOTO_DEMO, FOTO_SCHEMA, FOTO_SYSTEM, photoItems, type FotoResult } from "@/lib/foto-comida";
+import { FOTO_DEMO, FOTO_SCHEMA, fotoBase, fotoSystem, photoItems, type FotoResult } from "@/lib/foto-comida";
+import { foodDict } from "@/lib/i18n/food-names-server";
+import { getLocale } from "@/lib/i18n/server";
+import { tr } from "@/lib/i18n/t";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -41,9 +44,12 @@ export async function POST(req: Request) {
   const type = imageType(buf);
   if (!type) return bad("Ese archivo no es una foto que podamos leer. Prueba con otra.", 415);
 
+  const locale = await getLocale(), base = fotoBase(foodDict(locale));
   if (v.demo) {
     if (!memoryRateLimit(`foto:${clientIp(req)}`, 30, 3600_000)) return bad(FOTO_LIMIT, 429);
-    return json({ ok: true, ...photoItems(FOTO_DEMO, v.country) });
+    const t = tr(locale);
+    const demo = JSON.parse(JSON.stringify(FOTO_DEMO), (_, x) => (typeof x === "string" ? t(x) : x));
+    return json({ ok: true, ...photoItems(demo, v.country, base) });
   }
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return bad("La lectura de fotos se está configurando. Mientras tanto, busca tu comida.", 503);
@@ -58,7 +64,7 @@ export async function POST(req: Request) {
     const msg = await client.messages.create({
       model: process.env.COACH_MODEL || "claude-sonnet-5-5",
       max_tokens: 3000,
-      system: FOTO_SYSTEM,
+      system: fotoSystem(locale),
       output_config: { format: { type: "json_schema", schema: FOTO_SCHEMA } },
       messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: type, data: buf.toString("base64") } }, { type: "text", text: "Estima esta comida." }] }],
     });
@@ -71,6 +77,6 @@ export async function POST(req: Request) {
     if (e instanceof Anthropic.APIError) await addAiUsage("chat", {}, { refund: true });
     return bad(FOTO_FAILED, 502);
   }
-  const r = photoItems(raw, v.country);
+  const r = photoItems(raw, v.country, base);
   return r.items.length ? json({ ok: true, ...r }) : bad(FOTO_NO_FOOD, 422);
 }

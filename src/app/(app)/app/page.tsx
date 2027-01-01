@@ -12,6 +12,8 @@ import { getViewer } from "@/lib/supabase/server";
 import { dashboard, firstSessionPlan, getAthlete, nextSessionPlan } from "@/lib/athlete";
 import { getDaily, prefetchDaily, greetingAt } from "@/lib/daily";
 import { getMeals, sumMeals } from "@/lib/meals";
+import { foodLabel } from "@/lib/i18n/food-names";
+import { foodDict } from "@/lib/i18n/food-names-server";
 import { getEntitlements } from "@/lib/entitlements";
 import { activateHref, canActivatePlan } from "@/lib/first-workout-offer";
 import { trialCardNotice } from "@/lib/trial-card-notice";
@@ -110,7 +112,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ te
   // Con un programa de Coach Platanita, ella firma la tarjeta del coach (y el resto de Hoy).
   const coach = coachOf(px);
   // Comida de hoy: lo que comió por tiempo de comida y la recomendación para el siguiente (solo con nutrición).
-  const meal = ent.nutrition ? hoyFood({ meals: meals.today, hour: localHour(new Date(), v.tz), todayIso: d.today.iso, eaten: { kcal: eaten.kcal + g.log.kcal, protein: eaten.protein + g.log.protein }, target: { kcal: t.kcal, protein: t.protein } }) : null;
+  const meal = ent.nutrition ? hoyFood({ meals: meals.today.map((m) => ({ ...m, name: foodLabel(m.name, foodDict(locale), tx) })), hour: localHour(new Date(), v.tz), todayIso: d.today.iso, eaten: { kcal: eaten.kcal + g.log.kcal, protein: eaten.protein + g.log.protein }, target: { kcal: t.kcal, protein: t.protein } }) : null;
   const training = isTrainingDay(plan);
   // Primera vez (nunca ha entrenado): Hoy lo lleva directo a su primer entreno, también en un día de descanso (se adelanta
   // la primera sesión del calendario). Antes, quien se registraba un domingo veía "Descanso" y no tenía nada que empezar.

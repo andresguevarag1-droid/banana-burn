@@ -1,6 +1,8 @@
 // "Mis recetas" y "Armar plato": ingredientes con gramos o porciones, totales y macros por porción.
 // Seguro para cliente y servidor (solo tipos y funciones puras).
 import type { Food } from "@/lib/foods";
+import { ES } from "@/lib/i18n/es";
+import type { T } from "@/lib/i18n/t";
 import { byGrams, CATALOG_BY_ID, clampQty, portion } from "@/lib/foods-catalog";
 
 /** Un ingrediente: referencia al catálogo (si viene de ahí), gramos o cantidad de porciones y sus macros. */
@@ -37,10 +39,10 @@ export function perServing(t: Totals, servings: number): Totals {
 }
 
 /** Nombre automático del plato: "Bagel de huevo, queso crema y salchicha vegana". */
-export function plateName(items: { name: string }[]) {
+export function plateName(items: { name: string }[], t: T = ES) {
   const ns = items.map((i) => i.name.replace(/\s*\(.*?\)\s*/g, " ").trim());
   const lower = ns.map((n, i) => (i === 0 ? n : n.charAt(0).toLowerCase() + n.slice(1)));
-  const txt = lower.length > 1 ? `${lower.slice(0, -1).join(", ")} y ${lower.at(-1)}` : lower[0] ?? "Mi plato";
+  const txt = lower.length > 1 ? t("{a} y {b}", { a: lower.slice(0, -1).join(", "), b: lower.at(-1)! }) : lower[0] ?? t("Mi plato");
   return txt.length > 80 ? txt.slice(0, 77).trimEnd() + "..." : txt;
 }
 

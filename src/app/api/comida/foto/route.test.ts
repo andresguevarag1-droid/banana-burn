@@ -1,7 +1,8 @@
 // Ruta de la foto de comida: permisos, tipo de archivo, límite y errores. La IA va simulada (nunca se llama de verdad).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ viewer: null as unknown, denied: null as string | null, budget: true, limit: { ok: true } as unknown, create: vi.fn(), usage: vi.fn(), same: true, falta: false }));
+const m = vi.hoisted(() => ({ viewer: null as unknown, denied: null as string | null, budget: true, limit: { ok: true } as unknown, create: vi.fn(), usage: vi.fn(), same: true, falta: false, locale: "es-419" }));
+vi.mock("@/lib/i18n/server", () => ({ getLocale: async () => m.locale }));
 vi.mock("@/lib/permiso-ia-server", () => ({ aiConsentMissing: async () => m.falta }));
 vi.mock("@/lib/supabase/server", () => ({ getViewer: async () => m.viewer }));
 vi.mock("@/lib/entitlements", () => ({ accessError: async () => m.denied }));
