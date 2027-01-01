@@ -1,5 +1,9 @@
 // Recetas latinas fáciles y altas en proteína (macros aproximados por porción, valores de referencia tipo USDA).
 // Los ingredientes llevan cantidad y unidad para mostrarlos ya escalados a la porción de cada persona.
+import { ES } from "@/lib/i18n/es";
+import type { Locale } from "@/lib/i18n/locale";
+import type { T } from "@/lib/i18n/t";
+
 export type Unit = "g" | "ml" | "taza" | "cda" | "cdta" | "unid" | "lata" | "scoop" | "sobre" | "diente";
 /** q: cantidad para la receta completa (rinde `serves`). Sin q, el ingrediente va "al gusto". n1: singular (unid). whole: no partir (huevos). */
 export type Ing = { q?: number; u?: Unit; n: string; n1?: string; whole?: boolean };
@@ -89,21 +93,21 @@ export function roundQty(q: number, u: Unit = "unid", whole = false) {
 }
 
 /** 1.5 → "1½", 0.25 → "¼", 180 → "180". */
-export function fmtQty(n: number) {
+export function fmtQty(n: number, locale = "es-419") {
   const int = Math.floor(n + 1e-9), fr = Math.round((n - int) * 4) / 4;
   if (fr === 1) return String(int + 1);
   const f = FRAC[fr] ?? "";
-  return int ? `${int.toLocaleString("es-419")}${f}` : f || "0";
+  return int ? `${int.toLocaleString(locale)}${f}` : f || "0";
 }
 
 /** Texto del ingrediente para `portions` porciones (la receta completa rinde `serves`). */
-export function ingText(i: Ing, portions: number, serves = 1) {
-  if (i.q == null) return i.n;
+export function ingText(i: Ing, portions: number, serves = 1, t: T = ES, locale: Locale = "es-419") {
+  if (i.q == null) return t(i.n);
   const q = roundQty((i.q * portions) / serves, i.u, i.whole);
-  const n = fmtQty(q);
-  if (!i.u || i.u === "unid") return `${n} ${q <= 1 ? (i.n1 ?? i.n) : i.n}`;
+  const n = fmtQty(q, locale);
+  if (!i.u || i.u === "unid") return `${n} ${t(q <= 1 ? (i.n1 ?? i.n) : i.n)}`;
   const [one, many] = UNIT[i.u];
-  return `${n} ${q > 1 ? many : one} de ${i.n}`;
+  return t("{n} {unit} de {food}", { n, unit: t(q > 1 ? many : one), food: t(i.n) });
 }
 
 export const RECIPES: Recipe[] = DATA.map(({ ing, ...r }) => ({ ...r, ix: ing, ing: ing.map((i) => ingText(i, r.serves, r.serves)) }));
