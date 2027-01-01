@@ -14,8 +14,8 @@ import { DRAFT_NEXT } from "@/lib/plan-borrador";
 import { warmStripe } from "@/lib/stripe-warmup";
 import type { T } from "@/lib/i18n/t";
 
-export function SavePlanSheet({ open, onClose, t, priceLine, inapp, signupHref, loginHref }: {
-  open: boolean; onClose: () => void; t: T; priceLine: string; inapp: boolean; signupHref: string; loginHref: string;
+export function SavePlanSheet({ open, onClose, t, priceLine, cardNext = false, inapp, signupHref, loginHref }: {
+  open: boolean; onClose: () => void; t: T; priceLine: string; /** El paso siguiente pide la tarjeta: se dice aquí para que nadie se entere al final. */ cardNext?: boolean; inapp: boolean; signupHref: string; loginHref: string;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -57,7 +57,7 @@ export function SavePlanSheet({ open, onClose, t, priceLine, inapp, signupHref, 
     <Sheet open={open} onClose={() => { if (!busy) onClose(); }}>
       <form onSubmit={save} noValidate data-save-plan className="mx-auto max-w-md px-5 pb-5">
         <SheetTitle className="text-2xl font-extrabold tracking-tight text-ink text-balance">{t("¿Con qué correo guardamos tu plan?")}</SheetTitle>
-        <p className="mt-1.5 text-sm text-body text-pretty">{t("Así no lo pierdes. Sin contraseña: en el siguiente paso lo activas y entrenas hoy.")}</p>
+        <p className="mt-1.5 text-sm text-body text-pretty">{cardNext ? t("Sin contraseña. Después dejas tu tarjeta: hoy no se cobra nada y te avisamos 2 días antes del primer cobro.") : t("Así no lo pierdes. Sin contraseña: en el siguiente paso lo activas y entrenas hoy.")}</p>
         <label className="mt-4 block text-sm font-semibold text-ink" htmlFor="guardar-correo">{t("Correo electrónico")}</label>
         <input id="guardar-correo" data-autofocus type="email" required autoComplete="email" inputMode="email" placeholder={t("tucorreo@gmail.com")} value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!err || undefined} aria-describedby={err ? "guardar-error" : undefined} className="input mt-1 h-13" />
         {err && <p id="guardar-error" role="alert" className="mt-2 text-sm font-semibold text-bad">{t(err)}</p>}

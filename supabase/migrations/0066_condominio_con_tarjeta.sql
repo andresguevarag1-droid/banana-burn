@@ -13,8 +13,9 @@
 alter table public.condos add column if not exists card_required boolean not null default false;
 alter table public.condos add column if not exists free_until timestamptz;
 
-insert into public.condos (code, name, status, free_ends_at, card_required, free_until, notes)
-values ('soho-paradisus', 'Soho Paradisus', 'mes_gratis', '2027-01-01 06:00:00+00', true, '2027-01-01 06:00:00+00',
+-- free_starts_at fijo: con now(), una base nueva creada después del 1 ene 2027 empezaba después de terminar y fallaba.
+insert into public.condos (code, name, status, free_starts_at, free_ends_at, card_required, free_until, notes)
+values ('soho-paradisus', 'Soho Paradisus', 'mes_gratis', '2026-11-05 06:00:00+00', '2027-01-01 06:00:00+00', true, '2027-01-01 06:00:00+00',
         'Piloto: gratis hasta el 31 dic 2026 con tarjeta. Desde el 1 ene 2027 se cobra el plan elegido a precio normal.')
 on conflict (code) do update
   set card_required = true, free_until = excluded.free_until, free_ends_at = excluded.free_ends_at, status = 'mes_gratis', updated_at = now();

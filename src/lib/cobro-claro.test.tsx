@@ -95,3 +95,14 @@ describe("el cuestionario no deja a nadie sin salida", () => {
   });
   it("el peso empieza cerca de lo común para la estatura", () => { expect(weightHint(null)).toBe(75); expect(weightHint(160)).toBe(67); expect(weightHint(185)).toBe(89); });
 });
+
+// 31 dic 2026: 2 personas llegaron a la tarjeta y se fueron sin tocarla; nadie les había dicho que se pedía.
+describe("la tarjeta no llega de sorpresa", () => {
+  const plan = readFileSync("src/app/bienvenida/plan-listo.tsx", "utf8"), hoja = readFileSync("src/app/bienvenida/guardar-plan.tsx", "utf8");
+  it("el plan y la hoja del correo avisan que se pide tarjeta", () => {
+    expect(plan).toContain("Se pide tarjeta. Primer cobro el día 8, con aviso."); expect(hoja).toContain("Después dejas tu tarjeta: hoy no se cobra nada");
+  });
+  it("hoy, el aviso y el cobro van antes del formulario", () => {
+    const i = wizard.indexOf("<ChargeStrip"); expect(i).toBeGreaterThan(0); expect(wizard.indexOf("stripeTrial={!!socio}")).toBeGreaterThan(i);
+  });
+});

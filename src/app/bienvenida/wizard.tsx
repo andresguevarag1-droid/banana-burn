@@ -24,7 +24,7 @@ import { GOALS, goalError, goalFix, goalPicks, paceFor, suggestDate, weightHint,
 import { setMedNote } from "@/components/med-note";
 import { safeAction } from "@/lib/action-client";
 import { CardForm, type CardSaved } from "@/components/pagos/card-form";
-import { ChargeSteps, PayTrustStrip, SecurePay } from "@/components/card-trust";
+import { ChargeSteps, ChargeStrip, PayTrustStrip, SecurePay } from "@/components/card-trust";
 import { trustCopy } from "@/lib/card-trust";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
 import { PlanReady, type ReadyItem } from "./plan-ready";
@@ -634,7 +634,7 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
   useEffect(() => { if (resuming && step === STEPS) setResuming(false); }, [resuming, step]);
 
   if (anon && step === STEPS && full && tg) {
-    return <AnonPlanReady locale={locale} units={units} full={full} tg={tg} week={week} pace={pace} priceLine={priceLine} freeDays={freeDays} proof={proof} saveHere={saveHere} onBack={() => go(6)} />;
+    return <AnonPlanReady locale={locale} units={units} full={full} tg={tg} week={week} pace={pace} priceLine={priceLine} freeDays={freeDays} proof={proof} saveHere={saveHere} caloriesFirst={adPromise === "comida"} onBack={() => go(6)} />;
   }
 
   if (resuming) {
@@ -709,7 +709,9 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
             {/* 31 dic: 6 de cada 10 se iban de aquí. Con el anuncio de la comida se ve lo mismo que en el video: el plato y sus calorías. */}
             {adPromise === "comida" ? <PlatoAnuncio t={t} /> : <ExerciseExample t={t} />}
             <div role="group" aria-labelledby="edad">
-              <h2 id="edad" className="text-xl font-extrabold text-ink">{t("Empieza con tu edad")}</h2>
+              <h2 id="edad" className="text-xl font-extrabold text-ink text-balance">{adPromise === "comida" ? t("¿Y cuántas te tocan a ti al día?") : t("Empieza con tu edad")}</h2>
+              {/* 31 dic: 33 de 53 se quedaban aquí. Pedir la edad sin decir para qué no seguía lo que prometía el anuncio. */}
+              {adPromise === "comida" && <p className="mt-1 text-sm text-muted text-pretty">{t("Elige tu edad y lo calculamos contigo en unos 3 minutos.")}</p>}
               <div className="mt-3 grid grid-cols-2 gap-3">
                 {AGE_BANDS.map(([lo, hi]) => (
                   <a key={lo} href={ageHref ? ageHref.replace("__EDAD__", String(lo)) : "#"} aria-current={band === lo || undefined}
@@ -984,7 +986,8 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
                 nadie la tocaba. Plan elegido → tarjeta; el resumen del plan y los pasos del cobro van debajo del botón. */}
             <PlanPicker value={choice} onChange={setChoice} disabled={pending} promo compact={upTop} trialDay={socio && !payNow ? chargeDay : null} />
             {payNow && (payments || demo) && <PayTrustStrip trust={trustCopy(locale, payNow)} line={t("Garantía de {n} días y cancelas cuando quieras.", { n: GUARANTEE_DAYS })} />}
-            {upTop && !payNow && (payments || demo) && <PayTrustStrip trust={trustCopy(locale, false)} line={t("Te avisamos 2 días antes del cobro. Si cancelas antes, no pagas nada.")} />}
+            {upTop && !payNow && (payments || demo) && <ChargeStrip trust={trustCopy(locale, false)} ariaLabel={requiredLine(chargeDay, choice, t)} line={t("Cancelas en 2 toques desde Mi plan. Si lo haces antes, no pagas nada.")}
+              cols={[[t("Hoy"), t("Pagas $0")], [t("2 días antes"), t("Te avisamos por correo")], [chargeDay ?? t("Al terminar tu prueba"), money2(choice.billing === "mes" ? promoPrice(choice.plan) : PLANS.find((p) => p.id === choice.plan)!.price.anual)]]} />}
             {!upTop && <ChargeSteps ariaLabel={requiredLine(chargeDay, choice, t)} rows={chargeRows(chargeDay, choice, t)} />}
             {payments || demo ? (
               <>
@@ -1002,13 +1005,21 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
                     }
                     consent={(promo = true) => consentFor({ button: payLabel, ...choice, promo, day: null, today: true }, t)} />
                 ) : (
-                  <CardForm choice={choice} demo={demo} stripeTrial={!!socio} submitLabel={t("Empezar mis {n} días gratis", { n: TRIAL_DAYS })} onSaved={(r) => finish(r)} beforeStart={saveBeforePay} where="bienvenida" note={null}
+                  <CardForm choice={choice} demo={demo} stripeTrial={!!socio} submitLabel={t("Empezar mis {n} días gratis", { n: TRIAL_DAYS })} onSaved={(r) => finish(r)} beforeStart={saveBeforePay} where="bienvenida"
+                    note={
+                      <ul data-trial-assurance aria-label={t("Antes de dejar tu tarjeta")} className="space-y-1.5 rounded-2xl bg-banana-soft px-4 py-3 text-sm font-semibold text-ink">
+                        {[
+                          t("¿Por qué la pedimos hoy? Para que tu plan siga sin cortes si te gusta"),
+                          t("Banana Burn no ve ni guarda el número de tu tarjeta"),
+                          t("Dudas: hola@bananaburn.app, te responde una persona"),
+                        ].map((l) => <li key={l} className="flex items-start gap-2"><Check weight="bold" aria-hidden className="mt-0.5 size-4 shrink-0 text-peel" /><span className="text-pretty">{l}</span></li>)}
+                      </ul>
+                    }
                     consent={(promo = true) => consentFor({ button: t("Empezar mis {n} días gratis", { n: TRIAL_DAYS }), ...choice, promo, day: chargeDay }, t)} />
                 )}
                 {/* Con pago hoy: hoy, la garantía y el mes 2, y lo que ya armamos para esta persona, debajo del botón. */}
                 {payNow && <ChargeSteps payNow ariaLabel={payNowLine(choice, t)} rows={payNowRows(choice, t)} />}
                 {payNow && <PlanReady items={readyItems} />}
-                {upTop && !payNow && <ChargeSteps ariaLabel={requiredLine(chargeDay, choice, t)} rows={chargeRows(chargeDay, choice, t)} />}
                 {socio && !payNow && chargeDay && <PhotoUpsell value={choice} onChange={setChoice} disabled={pending} trialDay={chargeDay} />}
                 {upTop && !payNow && firstWorkout && <FirstWorkoutCard settings={firstWorkout} locale={locale} />}
                 {upTop && !payNow && <PlanReady items={readyItems} />}
