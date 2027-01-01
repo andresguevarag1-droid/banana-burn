@@ -119,6 +119,31 @@ export function PayTrustStrip({ trust, line }: { trust: CardTrust; line: string 
   );
 }
 
+/**
+ * 31 dic 2026: lo que pasa con su tarjeta, antes de pedirla. 2 personas llegaron y se fueron sin tocarla, y las fechas del
+ * cobro quedaban debajo del botón. Ocupa casi lo mismo que PayTrustStrip: hoy, el aviso y el primer cobro, en tres columnas.
+ */
+export function ChargeStrip({ cols, line, ariaLabel, trust }: { cols: [string, string][]; line: string; ariaLabel: string; trust: CardTrust }) {
+  const icons: IconT[] = [Gift, Bell, CalendarCheck];
+  return (
+    <div data-pay-trust className="rounded-2xl border border-line bg-white px-3 py-3">
+      <ol aria-label={ariaLabel} className="grid grid-cols-3 gap-2">
+        {cols.map(([when, what], i) => {
+          const Icon = icons[i];
+          return (
+            <li key={when} className="flex flex-col items-center text-center">
+              <span aria-hidden className={`grid size-9 place-items-center rounded-full ${i === 0 ? "bg-peel text-white" : "bg-banana-soft text-ink"}`}><Icon weight="duotone" className="size-5" /></span>
+              <span className="mt-1 text-xs font-semibold text-muted">{when}</span>
+              <span className="text-sm font-extrabold leading-tight text-ink text-balance tabular-nums">{what}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-2.5 flex items-start justify-center gap-1.5 border-t border-line pt-2.5 text-xs font-semibold text-body text-pretty"><Lock weight="bold" aria-hidden className="size-4 shrink-0 text-peel" /><span><span className="sr-only">{trust.secureTitle}. </span>{line}</span></p>
+    </div>
+  );
+}
+
 /** Línea chica debajo de cada botón de registro. */
 export function UnderCta({ trust, className = "" }: { trust: CardTrust; className?: string }) {
   return <p className={`text-xs font-semibold text-ink/75 text-pretty ${className}`}>{trust.underCta}</p>;
