@@ -709,9 +709,8 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
             {/* 31 dic: 6 de cada 10 se iban de aquí. Con el anuncio de la comida se ve lo mismo que en el video: el plato y sus calorías. */}
             {adPromise === "comida" ? <PlatoAnuncio t={t} /> : <ExerciseExample t={t} />}
             <div role="group" aria-labelledby="edad">
-              <h2 id="edad" className="text-xl font-extrabold text-ink text-balance">{adPromise === "comida" ? t("¿Y cuántas te tocan a ti al día?") : t("Empieza con tu edad")}</h2>
-              {/* 31 dic: 33 de 53 se quedaban aquí. Pedir la edad sin decir para qué no seguía lo que prometía el anuncio. */}
-              {adPromise === "comida" && <p className="mt-1 text-sm text-muted text-pretty">{t("Elige tu edad y lo calculamos contigo en unos 3 minutos.")}</p>}
+              {/* 1 ene: con "¿Y cuántas te tocan a ti al día?" y "unos 3 minutos" pasaba menos gente (3 de 15 contra 19 de 45). */}
+              <h2 id="edad" className="text-xl font-extrabold text-ink">{t("Empieza con tu edad")}</h2>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 {AGE_BANDS.map(([lo, hi]) => (
                   <a key={lo} href={ageHref ? ageHref.replace("__EDAD__", String(lo)) : "#"} aria-current={band === lo || undefined}
