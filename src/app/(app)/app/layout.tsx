@@ -130,8 +130,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const prefs = await getPrefs();
   const t = tr(prefs.locale);
   return (
-    <PlatformProvider value={platform}><AiConsentProvider need={aiNeed}>
-    <LocaleProvider locale={prefs.locale} units={prefs.units}>
+    <PlatformProvider value={platform}><LocaleProvider locale={prefs.locale} units={prefs.units}>
+    <AiConsentProvider need={aiNeed}>
     <div data-theme={theme ?? undefined} className={theme ? "lg:pl-64 min-h-dvh bg-paper bg-[radial-gradient(110%_420px_at_50%_0%,var(--color-plat-soft),transparent)] bg-no-repeat" : "lg:pl-64"} style={live && !theme ? ({ "--program": COVER_ACCENT[live.c.cover] } as React.CSSProperties) : undefined}>
       <ThemeRoot theme={theme} />
       {/* Programa activo: la app toma su color en una franja arriba (y en la cinta y los hábitos). */}
@@ -164,7 +164,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </main>
       </GuideProvider>
     </div>
-    </LocaleProvider>
-    </AiConsentProvider></PlatformProvider>
+    </AiConsentProvider>
+    </LocaleProvider></PlatformProvider>
   );
 }

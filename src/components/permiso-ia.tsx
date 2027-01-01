@@ -6,7 +6,10 @@ import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { Toggle } from "@/components/notifications/toggle";
 import { Sheet, SheetTitle } from "@/components/sheet";
+import { useT } from "@/lib/i18n/client";
 import { AI_COPY, AI_KINDS, AI_WHO, type AiKind } from "@/lib/permiso-ia";
+
+const lower = (s: string) => s[0].toLowerCase() + s.slice(1);
 
 async function save(kind: AiKind, ok: boolean): Promise<boolean> {
   try {
@@ -22,6 +25,7 @@ const ConsentCtx = createContext<Ctx>({ ask: (a) => a.onYes(Promise.resolve(true
 export const useAiConsent = () => useContext(ConsentCtx);
 
 export function AiConsentProvider({ need, children }: { need: AiKind[]; children: React.ReactNode }) {
+  const t = useT();
   const [given, setGiven] = useState<AiKind[]>([]);
   const [open, setOpen] = useState<Ask | null>(null);
   // La hoja conserva su texto mientras se cierra.
@@ -46,16 +50,16 @@ export function AiConsentProvider({ need, children }: { need: AiKind[]; children
     <ConsentCtx value={ctx}>
       {children}
       <Sheet open={open !== null} onClose={no}><div className="px-5 pb-5">
-        <SheetTitle className="text-2xl font-extrabold text-ink text-balance">{c.title}</SheetTitle>
+        <SheetTitle className="text-2xl font-extrabold text-ink text-balance">{t(c.title)}</SheetTitle>
         <dl className="mt-4 space-y-3 text-[15px] leading-relaxed text-body">
-          {([["Qué enviamos", c.what], ["Qué no enviamos", c.not], ["A quién", AI_WHO], ["Para qué", c.why]] as const).map(([t, d]) => (
-            <div key={t}><dt className="font-extrabold text-ink">{t}</dt><dd>{d}</dd></div>
+          {([["Qué enviamos", c.what], ["Qué no enviamos", c.not], ["A quién", AI_WHO], ["Para qué", c.why]] as const).map(([h, d]) => (
+            <div key={h}><dt className="font-extrabold text-ink">{t(h)}</dt><dd>{t(d)}</dd></div>
           ))}
         </dl>
-        <p className="mt-4 text-sm text-muted text-pretty">{c.no} Puedes cambiarlo cuando quieras en Perfil, Permisos de datos. <Link href="/privacidad" className="font-bold text-ink underline">Política de privacidad</Link></p>
+        <p className="mt-4 text-sm text-muted text-pretty">{t(c.no)} {t("Puedes cambiarlo cuando quieras en Perfil, Permisos de datos.")} <Link href="/privacidad" className="font-bold text-ink underline">{t("Política de privacidad")}</Link></p>
         <div className="mt-5 space-y-2">
-          <button type="button" onClick={yes} className="btn-primary h-12 w-full">Aceptar y continuar</button>
-          <button type="button" onClick={no} className="btn-ghost h-12 w-full">No aceptar</button>
+          <button type="button" onClick={yes} className="btn-primary h-12 w-full">{t("Aceptar y continuar")}</button>
+          <button type="button" onClick={no} className="btn-ghost h-12 w-full">{t("No aceptar")}</button>
         </div>
       </div></Sheet>
     </ConsentCtx>
@@ -63,6 +67,7 @@ export function AiConsentProvider({ need, children }: { need: AiKind[]; children
 }
 
 export function AiConsentSettings({ need }: { need: AiKind[] }) {
+  const t = useT();
   const router = useRouter();
   const [on, setOn] = useState<Record<AiKind, boolean>>({ coach: !need.includes("coach"), foto: !need.includes("foto") });
   const [busy, setBusy] = useState(false);
@@ -75,8 +80,8 @@ export function AiConsentSettings({ need }: { need: AiKind[] }) {
   }
   return (
     <div className="space-y-4">
-      {AI_KINDS.map((k) => <Toggle key={k} title={AI_COPY[k].label} hint={`Enviamos ${AI_COPY[k].what[0].toLowerCase()}${AI_COPY[k].what.slice(1)}`} on={on[k]} disabled={busy} onChange={(v) => void change(k, v)} />)}
-      {error && <p role="alert" className="text-sm font-semibold text-bad">No se guardó. Intenta de nuevo.</p>}
+      {AI_KINDS.map((k) => <Toggle key={k} title={t(AI_COPY[k].label)} hint={t("Enviamos {what}", { what: lower(t(AI_COPY[k].what)) })} on={on[k]} disabled={busy} onChange={(v) => void change(k, v)} />)}
+      {error && <p role="alert" className="text-sm font-semibold text-bad">{t("No se guardó. Intenta de nuevo.")}</p>}
     </div>
   );
 }

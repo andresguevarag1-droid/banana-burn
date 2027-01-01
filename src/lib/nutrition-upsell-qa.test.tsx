@@ -5,6 +5,8 @@ import { entitlementsFrom, type CompRow, type Entitlements, type SubscriptionRow
 import { canUpsellNutrition } from "./plan-access";
 import { NutritionUpsell } from "@/components/nutrition-upsell";
 
+vi.mock("@/lib/i18n/server", async () => { const { tr } = await import("./i18n/t"); return { getT: async () => tr("es-419"), getLocale: async () => "es-419" }; });
+
 // QA #111: la regla de exclusión se prueba con accesos reales de entitlementsFrom, y la pantalla Comida bloqueada se renderiza.
 const NOW = new Date("2026-11-20T12:00:00Z");
 const AFTER_BETA = "2026-11-01T06:00:00.000Z";

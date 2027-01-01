@@ -1,5 +1,7 @@
 // Gamificación de Nutrición sin culpa: registrar es lo que cuenta, la semana importa más que un día.
 import { streakOf } from "@/lib/gamify";
+import { ES } from "@/lib/i18n/es";
+import type { T } from "@/lib/i18n/t";
 
 const addDays = (iso: string, n: number) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const mondayOf = (iso: string) => addDays(iso, -((new Date(iso + "T12:00:00").getDay() + 6) % 7));
@@ -28,12 +30,12 @@ export function stepsFor(kcal: number) {
  * Mensaje empático cuando el día se pasa de la meta. Nunca culpa: algo concreto para mañana
  * y el recordatorio de que la semana es lo que cuenta. `weekDiff` (balance semanal) suaviza el mensaje.
  */
-export function overMessage(over: number, weekDiff?: number): string | null {
+export function overMessage(over: number, weekDiff?: number, t: T = ES): string | null {
   if (!(over > 0)) return null;
-  if (weekDiff !== undefined && weekDiff >= 0) return "Hoy comiste más, pero tu semana sigue dentro de la meta. Así se ve un plan sostenible.";
+  if (weekDiff !== undefined && weekDiff >= 0) return t("Hoy comiste más, pero tu semana sigue dentro de la meta. Así se ve un plan sostenible.");
   const steps = stepsFor(over);
-  if (steps > 6000) return "Un día alto no borra tu progreso. Mañana una cena ligera y una caminata larga lo equilibran; tu semana es lo que importa.";
-  return `Mañana compensas con +${steps.toLocaleString("es-419")} pasos o una cena ligera; tu semana es lo que importa.`;
+  if (steps > 6000) return t("Un día alto no borra tu progreso. Mañana una cena ligera y una caminata larga lo equilibran; tu semana es lo que importa.");
+  return t("Mañana compensas con +{n} pasos o una cena ligera; tu semana es lo que importa.", { n: steps.toLocaleString("es-419") });
 }
 
 /** Racha de registro de comidas (cualquier comida cuenta). */
