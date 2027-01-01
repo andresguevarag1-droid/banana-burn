@@ -964,7 +964,10 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
             const e = howOf != null ? exercises[howOf] : null;
             return e?.tech ? (
               <div className="space-y-4 px-5">
-                {e.tech.anim && <div className="rounded-[1.5rem] bg-banana/90 px-4 pt-6 pb-2"><ExerciseMotion anim={e.tech.anim} mus={e.tech.mus} cues={e.tech.cues.length ? e.tech.cues : undefined} className="mx-auto h-64 sm:h-80 max-w-[360px]" /></div>}
+                {(() => {
+                  const motion = e.tech.anim ? <div className="rounded-[1.5rem] bg-banana/90 px-4 pt-6 pb-2"><ExerciseMotion anim={e.tech.anim} mus={e.tech.mus} cues={e.tech.cues.length ? e.tech.cues : undefined} className="mx-auto h-72 sm:h-[22rem] max-w-[360px]" /></div> : null;
+                  return e.art ? <CoachArtFill src={e.art} alt={t("Así se hace: {name}", { name: nm(e) })} sizes="360px" className="object-contain" fallback={motion} wrap="mx-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-[1.5rem] bg-[#F3E8FF]" /> : motion;
+                })()}
                 <SheetTitle className="text-2xl font-extrabold text-ink">{nm(e)}</SheetTitle>
                 <CoachExplains key={e.id} name={e.name} tech={e.tech} coach={coach?.name} />
                 <button type="button" onClick={() => setHowOf(null)} className="btn-primary w-full">{t("Entendido")}</button>
@@ -1281,7 +1284,7 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
           {shownSheet === "tech" && ex.tech && (
             <div className="space-y-4">
               {(() => {
-                const motion = ex.tech.anim ? <div className="rounded-[1.5rem] bg-banana/90 px-4 pt-6 pb-2"><ExerciseMotion anim={ex.tech.anim} mus={ex.tech.mus} cues={ex.tech.cues.length ? ex.tech.cues : undefined} className="mx-auto h-64 sm:h-80 max-w-[360px]" /></div> : null;
+                const motion = ex.tech.anim ? <div className="rounded-[1.5rem] bg-banana/90 px-4 pt-6 pb-2"><ExerciseMotion anim={ex.tech.anim} mus={ex.tech.mus} cues={ex.tech.cues.length ? ex.tech.cues : undefined} className="mx-auto h-72 sm:h-[22rem] max-w-[360px]" /></div> : null;
                 return ex.art ? <CoachArtFill src={ex.art} alt={t("Así se hace: {name}", { name: nm(ex) })} sizes="360px" className="object-contain" fallback={motion} wrap="mx-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-[1.5rem] bg-[#F3E8FF]" />
                   : motion;
               })()}

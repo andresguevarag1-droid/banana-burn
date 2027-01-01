@@ -2,7 +2,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { keptSheet } from "@/components/workout/keep-sheets";
-import { SHEET_MOTION, sheetFor, type SheetPhase } from "@/lib/exercise-frames";
+import { SHEET_MOTION, sheetFor, type SheetPhase, type SheetWindow } from "@/lib/exercise-frames";
 
 type Kind = "ecc" | "con" | "hold" | "air";
 /** Fase: fotograma destino (A = 0, B = 3, o un número de 0 a 3), duración en s, texto y tipo. */
@@ -77,17 +77,17 @@ export function ExerciseStill({ anim }: { anim: string }) {
   const [broken, setBroken] = useState(false);
   if (!sheet || broken) return <Image src="/brand/mascota.webp" alt="" fill sizes="112px" className="object-contain" />;
   const cells = sheet.cells ?? Array.from({ length: sheet.grid * sheet.grid }, (_, n) => n);
-  return <Frame src={sheet.url} n={cells[cells.length - 1]} grid={sheet.grid} sizes={sheet.grid === 3 ? "336px" : "224px"} onFail={() => setBroken(true)} />;
+  return <Frame src={sheet.url} n={cells[cells.length - 1]} grid={sheet.grid} win={sheet.windows?.[cells[cells.length - 1]]} sizes={sheet.grid === 3 ? "336px" : "224px"} onFail={() => setBroken(true)} />;
 }
 
 type Live = { i: number; left: number; cycle: number };
 
 /** Un fotograma de la hoja (2x2 o 3x3): recorta su celda, con un margen para esconder las líneas divisorias. */
-function Frame({ src, n, grid = 2, sizes, priority = false, onFail, refCb, className = "" }: { src: string; n: number; grid?: 2 | 3; sizes: string; priority?: boolean; onFail: () => void; refCb?: (el: HTMLDivElement | null) => void; className?: string }) {
+function Frame({ src, n, grid = 2, win, sizes, priority = false, onFail, refCb, className = "" }: { src: string; n: number; grid?: 2 | 3; win?: SheetWindow; sizes: string; priority?: boolean; onFail: () => void; refCb?: (el: HTMLDivElement | null) => void; className?: string }) {
   const col = n % grid, row = Math.floor(n / grid), cx = ((col + 0.5) / grid) * 100, cy = ((row + 0.5) / grid) * 100;
   return (
     <div ref={refCb} className={`absolute inset-0 overflow-hidden ${className}`}>
-      <div className="absolute" style={{ width: `${grid * 100}%`, height: `${grid * 100}%`, left: `${-100 * col}%`, top: `${-100 * row}%`, transform: `scale(${grid === 3 ? 1.05 : 1.035})`, transformOrigin: `${cx}% ${cy}%` }}>
+      <div className="absolute" style={win ? { width: `${100 / win[2]}%`, height: `${100 / win[2]}%`, left: `${(-100 * win[0]) / win[2]}%`, top: `${(-100 * win[1]) / win[2]}%` } : { width: `${grid * 100}%`, height: `${grid * 100}%`, left: `${-100 * col}%`, top: `${-100 * row}%`, transform: `scale(${grid === 3 ? 1.05 : 1.035})`, transformOrigin: `${cx}% ${cy}%` }}>
         <Image src={src} alt="" fill sizes={sizes} priority={priority} onError={onFail} draggable={false} className="object-cover select-none" />
       </div>
     </div>
@@ -95,7 +95,7 @@ function Frame({ src, n, grid = 2, sizes, priority = false, onFail, refCb, class
 }
 
 function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, priority, onFail }: {
-  anim: string; sheet: { url: string; grid: 2 | 3; cells?: number[] }; label: boolean; className: string; mus?: string; cues?: string[]; phases?: SheetPhase[]; priority?: boolean; onFail: () => void;
+  anim: string; sheet: { url: string; grid: 2 | 3; cells?: number[]; windows?: readonly SheetWindow[] }; label: boolean; className: string; mus?: string; cues?: string[]; phases?: SheetPhase[]; priority?: boolean; onFail: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const layers = useRef<(HTMLDivElement | null)[]>([]);
@@ -172,8 +172,8 @@ function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, 
         <div className={`relative flex-1 min-h-0 grid gap-1 ${label ? "grid-cols-2" : "grid-cols-1"}`}>
           {/* Cada fotograma en un cuadrado centrado (lado = el menor del recuadro): en una celda más alta que ancha, el
               recorte de la hoja cuadrada se corría y cortaba cabeza o pies, o asomaba el fotograma vecino. */}
-          <div className="relative overflow-hidden rounded-xl [container-type:size]"><Frame src={src} n={cells[0]} grid={grid} sizes={sizes} priority={priority} onFail={onFail} className="m-auto size-[min(100cqw,100cqh)]" /></div>
-          {label ? <div className="relative overflow-hidden rounded-xl [container-type:size]"><Frame src={src} n={cells[last]} grid={grid} sizes={sizes} priority={priority} onFail={onFail} className="m-auto size-[min(100cqw,100cqh)]" /></div> : null}
+          <div className="relative overflow-hidden rounded-xl [container-type:size]"><Frame src={src} n={cells[0]} grid={grid} win={sheet.windows?.[cells[0]]} sizes={sizes} priority={priority} onFail={onFail} className="m-auto size-[min(100cqw,100cqh)]" /></div>
+          {label ? <div className="relative overflow-hidden rounded-xl [container-type:size]"><Frame src={src} n={cells[last]} grid={grid} win={sheet.windows?.[cells[last]]} sizes={sizes} priority={priority} onFail={onFail} className="m-auto size-[min(100cqw,100cqh)]" /></div> : null}
         </div>
       </div>
     );
@@ -184,13 +184,16 @@ function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, 
   const moving = kind === "con" || kind === "ecc";
   const dir: Dir = !ph ? "none" : kind === "con" ? conDir : kind === "ecc" ? REVERSE[conDir] : "none";
   const cue = cues?.length ? cues[live.cycle % cues.length] : null;
-  const muscles = mus?.split(/,| y /).map((s) => s.trim()).filter(Boolean).slice(0, 2).join(" y ");
+  const muscles = mus?.split(/,| y /).map((s) => s.trim()).filter(Boolean).slice(0, 2).join(" y ").replace(/^./, (c) => c.toUpperCase());
 
   return (
     <div ref={root} role="img" aria-label="Animación de la técnica" className={`motion ${className}`}>
       {label && phases ? (
         <div className="motion-hud" aria-hidden="true">
-          <p className="motion-label">{ph?.[2] ?? ""}</p>
+          <div className="flex min-h-6 items-center justify-between gap-2">
+            <p className="motion-label min-w-0">{ph?.[2] ?? ""}</p>
+            {muscles ? <span className={`max-w-[55%] shrink-0 truncate rounded-full px-2.5 py-1 text-[11px] font-bold leading-none transition-colors duration-300 ease-out ${kind === "con" ? "bg-[var(--ember)] text-ink" : "bg-white/85 text-ink"}`}>{muscles}</span> : null}
+          </div>
           <div className="motion-track">
             {phases.map(([, d, , k], j) => (
               <span key={j} className="motion-seg" style={{ flexGrow: d }}><i data-k={k} ref={(n) => { fills.current[j] = n; }} /></span>
@@ -203,7 +206,7 @@ function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, 
       <div className="relative flex-1 min-h-0 flex items-center justify-center [container-type:size]">
         <div className="relative size-[min(100cqw,100cqh)] overflow-hidden rounded-2xl bg-banana">
           {cells.map((cell, n) => (
-            <Frame key={cell} src={src} n={cell} grid={grid} sizes={sizes} priority={priority} onFail={onFail} refCb={(l) => { layers.current[n] = l; }} className={n === 0 ? "" : "opacity-0"} />
+            <Frame key={cell} src={src} n={cell} grid={grid} win={sheet.windows?.[cell]} sizes={sizes} priority={priority} onFail={onFail} refCb={(l) => { layers.current[n] = l; }} className={n === 0 ? "" : "opacity-0"} />
           ))}
           {label && ph ? (
             <div className="absolute inset-0 z-10 pointer-events-none" aria-hidden="true">
@@ -214,16 +217,16 @@ function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, 
               {kind === "hold" && ph[1] >= 0.6 && !loop && frameOf(ph[0], last) === last ? (
                 <span key={`h${live.i}`} className="mg-pop absolute left-[6%] top-[6%] rounded-full bg-ink px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-banana">Sostén</span>
               ) : null}
-              {muscles ? (
-                <span className={`absolute right-[4%] top-[4%] max-w-[60%] truncate rounded-full px-2.5 py-1 text-[11px] font-bold transition-[background-color,color,transform] duration-300 ease-out ${kind === "con" ? "bg-[var(--ember)] text-ink scale-105" : "bg-white/85 text-ink"}`}>{muscles}</span>
-              ) : null}
-              {cue ? (
-                <span key={`c${live.cycle}`} className="mg-rise absolute inset-x-[6%] bottom-[4%] mx-auto w-fit max-w-[88%] text-center rounded-xl bg-ink px-2.5 py-1 text-[11px] font-bold leading-tight text-white">{cue}</span>
-              ) : null}
             </div>
           ) : null}
         </div>
       </div>
+      {/* La clave va debajo del dibujo, nunca encima: los pies y la cara son parte de la explicación. */}
+      {label && cues?.length ? (
+        <div className="flex h-6 shrink-0 items-center justify-center" aria-hidden="true">
+          {cue && ph ? <span key={`c${live.cycle}`} className="mg-rise max-w-full truncate rounded-full bg-ink px-3 py-1 text-[11px] font-bold leading-none text-white">{cue}</span> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

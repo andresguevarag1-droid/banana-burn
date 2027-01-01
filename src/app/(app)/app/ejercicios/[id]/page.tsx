@@ -56,11 +56,11 @@ export default async function Ejercicio({ params }: { params: Promise<{ id: stri
         <Link href="/app/entreno" className="card p-4 flex flex-wrap items-center gap-3">
           <span className="grid place-items-center size-11 shrink-0 rounded-2xl bg-banana text-ink"><Barbell weight="duotone" className="size-6" /></span>
           <span className="flex-1 min-w-0"><span className="block font-extrabold text-ink">Está en tu entreno de hoy</span><span className="block text-sm text-muted">{inToday.cfg.sets} series de {inToday.cfg.lo} a {inToday.cfg.hi}{inToday.cfg.unit === "s" ? " s" : inToday.cfg.unit === "m" ? " m" : " reps"}</span></span>
-          <span className="inline-flex items-center gap-1 text-sm font-bold text-ink">Ver en mi entreno de hoy<ArrowRight weight="bold" className="size-4" /></span>
+          <span className="inline-flex basis-full items-center gap-1 pl-14 text-sm font-bold text-ink sm:basis-auto sm:pl-0">Ver en mi entreno de hoy<ArrowRight weight="bold" className="size-4" /></span>
         </Link>
       )}
       {swapFor && (
-        <Link href={`/app/entreno?cambiar=${encodeURIComponent(swapFor.id)}&por=${encodeURIComponent(`ds:${e.id}`)}`} className="card p-4 flex items-center gap-3">
+        <Link href={`/app/entreno?cambiar=${encodeURIComponent(swapFor.id)}&por=${encodeURIComponent(`ds:${e.id}`)}`} className="card p-4 flex flex-wrap items-center gap-3 sm:flex-nowrap">
           <span className="grid place-items-center size-11 shrink-0 rounded-2xl bg-banana-soft text-banana-ink"><ArrowsLeftRight weight="bold" className="size-6" /></span>
           <span className="flex-1 min-w-0"><span className="block font-extrabold text-ink">Hoy tienes {swapFor.name}</span><span className="block text-sm text-muted">Mismo patrón de movimiento: puedes usar este en su lugar.</span></span>
           {/* En móvil el enlace baja a su propia línea para que el texto no quede en una columna angosta. */}
@@ -75,10 +75,10 @@ export default async function Ejercicio({ params }: { params: Promise<{ id: stri
           <p className="mt-2 text-center text-[11px] text-ink/70">© Gym visual (gymvisual.com)</p>
         </div>
       ) : techAnim ? (
-        <div className="rounded-[1.75rem] bg-banana p-4"><div className="rounded-2xl bg-white/75 px-4 pt-6 pb-2"><ExerciseMotion anim={techAnim} mus={tech.mus} cues={tech.cues} className="mx-auto h-64 sm:h-80 max-w-[360px]" /></div></div>
+        <div className="rounded-[1.75rem] bg-banana p-4"><div className="rounded-2xl bg-white/75 px-4 pt-6 pb-2"><ExerciseMotion anim={techAnim} mus={tech.mus} cues={tech.cues} className="mx-auto h-72 sm:h-[22rem] max-w-[360px]" /></div></div>
       ) : anim ? (
         <div className="rounded-[1.75rem] bg-banana p-4">
-          <div className="rounded-2xl bg-white/75 px-4 pt-6 pb-2"><ExerciseMotion anim={anim} mus={es(MUSCLE, e.t)} className="mx-auto h-64 sm:h-80 max-w-[360px]" /></div>
+          <div className="rounded-2xl bg-white/75 px-4 pt-6 pb-2"><ExerciseMotion anim={anim} mus={es(MUSCLE, e.t)} className="mx-auto h-72 sm:h-[22rem] max-w-[360px]" /></div>
           <p className="mt-2 text-center text-xs font-semibold text-ink/75">Referencia del patrón de movimiento. Sigue los pasos para los detalles de esta variante.</p>
         </div>
       ) : null}

@@ -170,12 +170,20 @@ const SHEETS9: Record<string, string> = {
   squat_bw: "hf_20261022_194400_aa202a71-3406-48c4-834c-a5192740f675",
 };
 
+/** Recorte propio de un cuadro: [x, y, lado], en fracciones de la hoja. */
+export type SheetWindow = readonly [number, number, number];
+
+/** Hojas cuya línea divisoria no cae en la mitad: cada cuadro lleva su recorte exacto, sin la línea ni partes del vecino. */
+const WINDOWS: Record<string, readonly SheetWindow[]> = {
+  jump_bw: [[0.013, 0, 0.47], [0.517, 0, 0.47], [0.002, 0.479, 0.49], [0.506, 0.479, 0.49]], // línea horizontal en 0.472-0.477
+};
+
 /** Hoja de fotogramas de una animación (URL y lado de la cuadrícula), o null si no hay ilustración. */
-export function sheetFor(anim: string): { url: string; grid: 2 | 3; cells?: number[] } | null {
+export function sheetFor(anim: string): { url: string; grid: 2 | 3; cells?: number[]; windows?: readonly SheetWindow[] } | null {
   if (!anim) return null;
   if (SHEETS9[anim]) return { url: `${BASE}${SHEETS9[anim]}.png`, grid: 3, cells: CELLS9[anim] };
   const s = SHEETS[anim];
-  return s ? { url: `${BASE}${s}.png`, grid: 2 } : null;
+  return s ? { url: `${BASE}${s}.png`, grid: 2, windows: WINDOWS[anim] } : null;
 }
 
 /** Todas las animaciones con hoja revisada. */
