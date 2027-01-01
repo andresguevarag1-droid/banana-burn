@@ -36,8 +36,8 @@ describe("revisión de marca de noviembre (#96)", () => {
     expect(PANEL).toContain("No intentes pagar de nuevo mientras lo confirmamos.");
     expect(PANEL).not.toContain("nunca cobramos dos veces");
     expect(PANEL).not.toContain("Versión de prueba");
-    expect(PANEL).toContain('beta ? "Acceso anticipado"');
-    expect(MI_PLAN).toContain("<s>No incluidas</s>");
+    expect(PANEL).toContain('beta ? t("Acceso anticipado")');
+    expect(MI_PLAN).toContain('<s>{t("No incluidas")}</s>');
   });
 
   it("el informe cita la línea real de cada corrección y usa las gravedades del issue", () => {
@@ -51,11 +51,11 @@ describe("revisión de marca de noviembre (#96)", () => {
       "temporadas/page.tsx|50": "Puedes revisar tus entrenos",
       "temporadas/page.tsx|99": "SPORT_COPY[sport]",
       "temporadas/page.tsx|114": "bg-banana-soft",
-      "card-panel.tsx|140": "mientras lo confirmamos",
-      "card-panel.tsx|194": "Acceso anticipado",
-      "suscripcion/page.tsx|139": "<s>No incluidas</s>",
-      "pricing.tsx|121": "Conoce las condiciones de tu plan",
-      "pricing.tsx|122": "para consultar antes de elegir tu plan",
+      "card-panel.tsx|147": "mientras lo confirmamos",
+      "card-panel.tsx|202": "Acceso anticipado",
+      "suscripcion/page.tsx|152": '<s>{t("No incluidas")}</s>',
+      "pricing.tsx|131": "Conoce las condiciones de tu plan",
+      "pricing.tsx|132": "para consultar antes de elegir tu plan",
     };
     for (const row of rows) {
       const [, file, line, , , sev] = row.split("|").map((c) => c.trim());

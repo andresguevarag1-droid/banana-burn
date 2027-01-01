@@ -54,13 +54,14 @@ import { getSex } from "@/lib/athlete";
 import { RecoveryNotice } from "@/components/recovery-notice";
 import { getRecoveryNotice } from "@/lib/recuperacion-server";
 import { getPrefs } from "@/lib/i18n/server";
+import type { Locale } from "@/lib/i18n/locale";
 import { LocaleProvider } from "@/lib/i18n/provider";
 import { tr } from "@/lib/i18n/t";
 import { payNowFor } from "@/lib/card-required";
 
 export const dynamic = "force-dynamic";
 
-const fmtDay = (iso: string, tz: string) => { try { return new Date(iso).toLocaleDateString("es-419", { day: "numeric", month: "long", timeZone: tz }); } catch { return null; } };
+const fmtDay = (iso: string, tz: string, locale: Locale) => { try { return new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "long", timeZone: tz }); } catch { return null; } };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const v = await getViewer();
@@ -149,17 +150,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <NewsLauncher releases={news.releases} seenId={newsState.seenId} seenAt={newsState.seenAt} createdAt={newsState.createdAt} persisted={newsState.persisted} locked={locked} busy={unseen.gifts.length > 0 || !!testerWelcome} demo={v.demo} guideSeenVersion={guide.seenVersion} />
       <main id="contenido" tabIndex={-1} className="block text-[17px] leading-relaxed mx-auto max-w-5xl min-w-0 overflow-x-clip px-4 sm:px-8 outline-none pt-6 sm:pt-10 pb-[calc(8rem+env(safe-area-inset-bottom))] lg:pb-16">
         {live && <ProgramRibbon p={{ slug: live.c.id, title: live.c.title, mode: live.c.program.experience?.mode ?? "Programa activo", cover: live.c.cover, icon: live.c.icon, at: live.run.today === "terminado" ? "tu certificado te espera" : live.run.byDays ? `día ${Math.min(live.run.days, live.run.effectiveDay + 1)} de ${live.run.days}` : `semana ${live.run.week} de ${live.run.weeks}`, avatar: liveCoach && liveCoach.id !== "banana" ? liveCoach.avatar : null }} />}
-        {condoBanner ? <CondoCardBanner condo={condoBanner} tz={v.tz} />
-          : banner === "beta-add" ? <AddCardBanner />
-          : banner === "beta-scheduled" && charge ? <ScheduledBanner charge={charge} tz={v.tz} />
-          : banner === "failed" && charge ? <FailedBanner charge={charge} tz={v.tz} />
-          : banner === "processing" ? <ProcessingBanner />
-          : banner === "beta" ? <BetaBanner />
+        {condoBanner ? <CondoCardBanner locale={prefs.locale} condo={condoBanner} tz={v.tz} />
+          : banner === "beta-add" ? <AddCardBanner locale={prefs.locale} />
+          : banner === "beta-scheduled" && charge ? <ScheduledBanner locale={prefs.locale} charge={charge} tz={v.tz} />
+          : banner === "failed" && charge ? <FailedBanner locale={prefs.locale} charge={charge} tz={v.tz} />
+          : banner === "processing" ? <ProcessingBanner locale={prefs.locale} />
+          : banner === "beta" ? <BetaBanner locale={prefs.locale} />
           // #315: en "¿Entrenamos ahora?" nada antes del botón de empezar; la prueba se ve en Hoy y en Mi plan.
-          : banner === "trial" && trial ? <HideOnPath path={FIRST_WORKOUT_PATH}><HideOnPath path={hoyAsk ? "/app" : ""}><TrialBanner daysLeft={trial.daysLeft} charge={charge && (charge.phase === "programado" || charge.phase === "cancelado") ? { amount: charge.amount, canceled: charge.phase === "cancelado" } : null} /></HideOnPath></HideOnPath>
+          : banner === "trial" && trial ? <HideOnPath path={FIRST_WORKOUT_PATH}><HideOnPath path={hoyAsk ? "/app" : ""}><TrialBanner locale={prefs.locale} daysLeft={trial.daysLeft} charge={charge && (charge.phase === "programado" || charge.phase === "cancelado") ? { amount: charge.amount, canceled: charge.phase === "cancelado" } : null} /></HideOnPath></HideOnPath>
           : recovery ? <RecoveryNotice account={v.id} />
           : null}
-        <PlanGate native={native} apple={!!ent.apple} firstMonthHalf={halfFirst} locked={locked} pastDue={ent.status === "past_due"} noTrial={payNowFor(newsState.createdAt)} trialEndedOn={ent.locked && ent.trialEndsAt ? fmtDay(ent.trialEndsAt, v.tz) : null} cardStep={cardStep} chargePhase={charge?.phase ?? null}>{children}</PlanGate>
+        <PlanGate native={native} apple={!!ent.apple} firstMonthHalf={halfFirst} locked={locked} pastDue={ent.status === "past_due"} noTrial={payNowFor(newsState.createdAt)} trialEndedOn={ent.locked && ent.trialEndsAt ? fmtDay(ent.trialEndsAt, v.tz, prefs.locale) : null} cardStep={cardStep} chargePhase={charge?.phase ?? null}>{children}</PlanGate>
       </main>
       </GuideProvider>
     </div>

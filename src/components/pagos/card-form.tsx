@@ -7,10 +7,11 @@ import type { ChargeView } from "@/lib/trial";
 import { CONSENT_VERSION, consentBody, type ConsentShown } from "@/lib/billing-consent";
 import { track } from "@/components/analytics";
 import type { CardAskWhere } from "@/app/api/track/event";
+import { useT } from "@/lib/i18n/client";
 import { CardBoundary } from "./card-boundary";
 import { DemoCardForm } from "./demo-card-form";
 
-const Opening = () => <p className="grid h-40 place-items-center text-sm font-semibold text-muted">Abriendo el formulario seguro…</p>;
+const Opening = () => { const t = useT(); return <p className="grid h-40 place-items-center text-sm font-semibold text-muted">{t("Abriendo el formulario seguro…")}</p>; };
 // Stripe (@stripe/stripe-js + @stripe/react-stripe-js) solo se descarga cuando de verdad se va a pagar. Antes entraba
 // en la primera carga de /empezar, donde nadie paga todavía: son las 7 preguntas del cuestionario.
 // Va sin ssr: monta Elements de Stripe, que solo existe en el navegador.

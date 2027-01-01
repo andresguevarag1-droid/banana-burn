@@ -10,7 +10,7 @@ vi.mock("react", async (orig) => {
     const v = typeof init === "function" ? (init as () => unknown)() : init;
     return [v, () => {}];
   };
-  return { ...real, useState, useRef: (v: unknown) => ({ current: v }), useEffect: () => {}, useId: () => "id" };
+  return { ...real, useState, useRef: (v: unknown) => ({ current: v }), useEffect: () => {}, useId: () => "id", useMemo: (f: () => unknown) => f(), useContext: (c: { _currentValue: unknown }) => c._currentValue };
 });
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh() {} }), usePathname: () => "/app/suscripcion" }));
 

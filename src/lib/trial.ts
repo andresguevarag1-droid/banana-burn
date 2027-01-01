@@ -19,6 +19,8 @@
 import { payNowFor } from "./card-required";
 import { BETA_ENDS_AT, BETA_GRACE_UNTIL, PLANS, TRIAL_DAYS, betaGraceFor, type Billing, type PlanId } from "./plans";
 import { usd2 } from "./num";
+import { ES } from "./i18n/es";
+import type { T } from "./i18n/t";
 
 export const DAY_MS = 864e5;
 /** Aviso antes del cobro: "En 2 días se cobra tu plan". */
@@ -422,7 +424,7 @@ export function reminderLine(amount: number, kind: ChargeKind = "prueba", charge
 }
 
 /** Plan y periodo en palabras: "Entreno + Nutrición, mensual". */
-export function planLine(plan: PlanId, billing: Billing): string {
+export function planLine(plan: PlanId, billing: Billing, t: T = ES): string {
   const p = PLANS.find((x) => x.id === plan)!;
-  return `${p.name}, ${billing === "anual" ? "anual" : "mensual"}`;
+  return `${t(p.name)}, ${t(billing === "anual" ? "anual" : "mensual")}`;
 }

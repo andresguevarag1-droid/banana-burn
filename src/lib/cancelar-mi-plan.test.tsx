@@ -109,7 +109,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs();
 describe("los toques desde Mi plan", () => {
   it("en la prueba con tarjeta: Cancelar mi plan abre la confirmación, sin pasos en medio", () => {
     const src = readFileSync("src/app/(app)/app/suscripcion/card-panel.tsx", "utf8");
-    expect(src).toMatch(/onClick=\{\(\) => setView\("cancelar"\)\}[^>]*>Cancelar mi plan</);
+    expect(src).toMatch(/onClick=\{\(\) => setView\("cancelar"\)\}[^>]*>\{t\("Cancelar mi plan"\)\}</);
     // La confirmación es la última pantalla: su botón cancela de una vez.
     expect(src).toMatch(/act\(\{ action: "cancelar", keepCard: !removeCard \}, "cancelado"\)/);
     expect(src).toContain("Si cancelas hoy no se te cobra nada.");
@@ -117,7 +117,7 @@ describe("los toques desde Mi plan", () => {
 
   it("en un plan pagado: Cancelar mi plan va directo a la confirmación, sin ofertas que frenen ni un segundo ¿estás seguro?", () => {
     const src = readFileSync("src/app/(app)/app/suscripcion/manager.tsx", "utf8");
-    expect(src).toMatch(/onClick=\{\(\) => setStep\("confirm"\)\}[^>]*>Cancelar mi plan</);
+    expect(src).toMatch(/onClick=\{\(\) => setStep\("confirm"\)\}[^>]*>\{t\("Cancelar mi plan"\)\}</);
     expect(src).not.toMatch(/"offer"|Antes de irte|No, quiero cancelar/);
     expect(src).toMatch(/onClick=\{confirm\}/);
 

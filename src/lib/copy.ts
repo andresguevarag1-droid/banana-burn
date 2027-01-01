@@ -2,6 +2,8 @@
 // Precios: siempre en USD con punto decimal y dos decimales ($5.00, $7.50, $59.99),
 // para que no convivan "$5" y "$59.99" en la misma pantalla. Los montos salen de plans.ts.
 import { usd2 } from "./num";
+import { ES } from "./i18n/es";
+import type { T } from "./i18n/t";
 
 export const money = usd2;
 
@@ -28,21 +30,21 @@ export type TrialNudge = { day: number; tone: "start" | "calm" | "warn" | "last"
  * `daysLeft` viene de entitlements (redondeado hacia arriba, mínimo 1). Con `charge` (prueba con tarjeta guardada, desde el
  * fin de la beta) dice cuánto y cuándo se cobra, y que se puede cancelar sin costo hasta el día 7. Siempre honesto.
  */
-export function trialNudge(daysLeft: number, trialDays = TRIAL_DAYS, charge?: { amount: number; canceled: boolean } | null): TrialNudge {
+export function trialNudge(daysLeft: number, trialDays = TRIAL_DAYS, charge?: { amount: number; canceled: boolean } | null, t: T = ES): TrialNudge {
   const left = Math.max(1, Math.min(trialDays, Math.round(daysLeft)));
   const day = trialDays - left + 1;
-  if (charge?.canceled) return { day, tone: left === 1 ? "last" : "calm", title: left === 1 ? "Hoy termina tu prueba gratis" : `Te quedan ${left} días de prueba`, body: "Cancelaste tu plan: no se te cobrará. Tu progreso queda guardado.", cta: "Ver mi plan" };
+  if (charge?.canceled) return { day, tone: left === 1 ? "last" : "calm", title: left === 1 ? t("Hoy termina tu prueba gratis") : t("Te quedan {n} días de prueba", { n: left }), body: t("Cancelaste tu plan: no se te cobrará. Tu progreso queda guardado."), cta: t("Ver mi plan") };
   if (charge) {
     const price = money(charge.amount);
-    if (left === 1) return { day, tone: "last", title: `Hoy es tu día ${trialDays}: se cobra tu plan de ${price}`, body: "Si no quieres seguir, cancela antes del cobro desde Mi plan, sin costo.", cta: "Ver mi plan" };
-    if (day === 1) return { day, tone: "start", title: `Tu prueba gratis de ${trialDays} días empezó`, body: `Tienes todo incluido. Hoy no te cobramos. El día ${trialDays} se cobra tu plan, salvo que canceles antes.`, cta: "Ver mi plan" };
-    if (left <= 3) return { day, tone: "warn", title: `En ${left} días se cobra tu plan de ${price}`, body: `Puedes cancelar sin costo hasta el día ${trialDays}.`, cta: "Ver mi plan" };
-    return { day, tone: "calm", title: `Te quedan ${left} días de prueba`, body: `Con todo incluido. El día ${trialDays} se cobra tu plan, salvo que canceles antes.`, cta: "Ver mi plan" };
+    if (left === 1) return { day, tone: "last", title: t("Hoy es tu día {n}: se cobra tu plan de {price}", { n: trialDays, price }), body: t("Si no quieres seguir, cancela antes del cobro desde Mi plan, sin costo."), cta: t("Ver mi plan") };
+    if (day === 1) return { day, tone: "start", title: t("Tu prueba gratis de {n} días empezó", { n: trialDays }), body: t("Tienes todo incluido. Hoy no te cobramos. El día {n} se cobra tu plan, salvo que canceles antes.", { n: trialDays }), cta: t("Ver mi plan") };
+    if (left <= 3) return { day, tone: "warn", title: t("En {n} días se cobra tu plan de {price}", { n: left, price }), body: t("Puedes cancelar sin costo hasta el día {n}.", { n: trialDays }), cta: t("Ver mi plan") };
+    return { day, tone: "calm", title: t("Te quedan {n} días de prueba", { n: left }), body: t("Con todo incluido. El día {n} se cobra tu plan, salvo que canceles antes.", { n: trialDays }), cta: t("Ver mi plan") };
   }
-  if (left === 1) return { day, tone: "last", title: "Hoy termina tu prueba gratis", body: "Deja tu tarjeta lista hoy y tu primer mes cuesta 50 % menos. Tu progreso queda guardado.", cta: "Elegir plan" };
-  if (day === 1) return { day, tone: "start", title: `Tu prueba gratis de ${trialDays} días empezó`, body: "Tienes todo incluido. Haz tu primer entreno hoy.", cta: "Ver planes" };
-  if (left <= 3) return { day, tone: "warn", title: `Te quedan ${left} días de prueba`, body: "Deja tu tarjeta lista antes de que termine: tu primer mes cuesta 50 % menos y no pierdes tu racha.", cta: "Elegir plan" };
-  return { day, tone: "calm", title: `Te quedan ${left} días de prueba`, body: "Con todo incluido.", cta: "Elegir plan" };
+  if (left === 1) return { day, tone: "last", title: t("Hoy termina tu prueba gratis"), body: t("Deja tu tarjeta lista hoy y tu primer mes cuesta 50 % menos. Tu progreso queda guardado."), cta: t("Elegir plan") };
+  if (day === 1) return { day, tone: "start", title: t("Tu prueba gratis de {n} días empezó", { n: trialDays }), body: t("Tienes todo incluido. Haz tu primer entreno hoy."), cta: t("Ver planes") };
+  if (left <= 3) return { day, tone: "warn", title: t("Te quedan {n} días de prueba", { n: left }), body: t("Deja tu tarjeta lista antes de que termine: tu primer mes cuesta 50 % menos y no pierdes tu racha."), cta: t("Elegir plan") };
+  return { day, tone: "calm", title: t("Te quedan {n} días de prueba", { n: left }), body: t("Con todo incluido."), cta: t("Elegir plan") };
 }
 
 /** Uso de la prueba que se muestra en el muro de planes. */
@@ -56,11 +58,11 @@ export function recommendPlan(u: Pick<TrialUsage, "meals" | "glp1">): "entreno" 
 const kgFmt = (n: number) => n.toLocaleString("es-419", { maximumFractionDigits: 1 });
 
 /** "Llevas 5 entrenos y −1.2 kg". Solo cifras reales y solo si hay algo que contar. */
-export function progressLine(u: Pick<TrialUsage, "workouts" | "firstKg" | "lastKg">): string | null {
+export function progressLine(u: Pick<TrialUsage, "workouts" | "firstKg" | "lastKg">, t: T = ES, mass: (kg: number) => string = (kg) => `${kgFmt(kg)} kg`): string | null {
   const parts: string[] = [];
-  if (u.workouts > 0) parts.push(`${u.workouts} ${u.workouts === 1 ? "entreno" : "entrenos"}`);
+  if (u.workouts > 0) parts.push(`${u.workouts} ${t(u.workouts === 1 ? "entreno" : "entrenos")}`);
   const delta = u.firstKg != null && u.lastKg != null ? Math.round((u.lastKg - u.firstKg) * 10) / 10 : 0;
-  if (delta <= -0.1) parts.push(`−${kgFmt(-delta)} kg`);
+  if (delta <= -0.1) parts.push(`−${mass(-delta)}`);
   if (!parts.length) return null;
-  return `Llevas ${parts.join(" y ")}`;
+  return t("Llevas {what}", { what: parts.join(t(" y ")) });
 }
