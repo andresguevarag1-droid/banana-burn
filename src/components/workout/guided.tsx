@@ -55,8 +55,8 @@ export function GuidedSet({ name, cue, anim, art, line, exNo, exTotal, kg, kgMin
         <div className="mx-auto max-w-md px-4 pt-3 pb-6">
           <button type="button" onClick={onHow} className={`pressable relative block w-full h-[clamp(170px,34dvh,420px)] rounded-[2rem] overflow-hidden ${art ? "bg-[#F3E8FF]" : "bg-banana"}`}>
             <span aria-hidden className="contents">{(() => {
-              const still = anim ? <ExerciseMotion anim={anim} label={false} className="absolute inset-x-4 top-4 bottom-14" /> : <Barbell weight="duotone" className="absolute inset-0 m-auto size-24 text-ink/80" />;
-              return art ? <CoachArtFill src={art} sizes="(min-width: 640px) 448px, 100vw" className="object-contain pb-12" fallback={still} /> : still;
+              const still = anim ? <ExerciseMotion anim={anim} label={false} className="absolute inset-1.5" /> : <Barbell weight="duotone" className="absolute inset-0 m-auto size-24 text-ink/80" />;
+              return art ? <CoachArtFill src={art} sizes="(min-width: 640px) 448px, 100vw" className="object-contain p-1.5" fallback={still} /> : still;
             })()}</span>
             {running ? (
               <span className="absolute inset-x-0 bottom-0 flex items-end gap-3 p-4 pt-16 text-left bg-gradient-to-t from-ink/85 via-ink/55 to-transparent text-white">
@@ -64,7 +64,7 @@ export function GuidedSet({ name, cue, anim, art, line, exNo, exTotal, kg, kgMin
                 <span className="pb-2 text-xl font-extrabold uppercase tracking-wide">{timer.label}</span>
               </span>
             ) : (
-              <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-ink text-white text-sm font-bold"><Eye weight="bold" className="size-4" aria-hidden />{t("Ver cómo se hace")}<span className="sr-only"> {name}</span></span>
+              <span className="[@media(min-height:800px)]:sr-only absolute z-10 bottom-2.5 right-2.5 inline-flex size-11 items-center justify-center rounded-full bg-ink text-white"><Eye weight="bold" className="size-5" aria-hidden /><span className="sr-only">{t("Ver cómo se hace")} {name}</span></span>
             )}
           </button>
           <h1 className="mt-4 text-[clamp(26px,7.6vw,34px)] leading-[1.1] font-extrabold tracking-tight text-ink text-balance break-words">{name}</h1>
@@ -81,7 +81,8 @@ export function GuidedSet({ name, cue, anim, art, line, exNo, exTotal, kg, kgMin
             )}
             <p className="mt-1 text-[15px] leading-snug font-semibold text-body">{guidedHint(timed, running, t)}</p>
           </div>
-          {cue && <p className="mt-3 text-[16px] leading-snug font-semibold text-body break-words">{t("Clave: {cue}", { cue: cue.replace(/^./, (c) => c.toLowerCase()) })}</p>}
+          {!running && <button type="button" onClick={onHow} className="tap mt-1 inline-flex min-h-11 items-center text-[15px] font-bold text-ink underline decoration-banana decoration-2 underline-offset-4">{t("Ver cómo se hace")}</button>}
+          {cue && <p className="mt-1 text-[16px] leading-snug font-semibold text-body break-words">{t("Clave: {cue}", { cue: cue.replace(/^./, (c) => c.toLowerCase()) })}</p>}
           {onSwap && !running && (
             <button type="button" onClick={onSwap} className="tap pressable mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-line bg-white px-4 text-[15px] font-bold text-ink">
               <ArrowsLeftRight weight="bold" className="size-5 shrink-0" aria-hidden />{t("¿No conoces este equipo? Usa otro")}

@@ -1094,12 +1094,15 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
           {/* Lo primero que se ve: el movimiento en grande y el nombre del ejercicio. En horizontal, lado a lado. */}
           <div className="land:grid land:grid-cols-2 land:items-start land:gap-4">
           <section key={ex.id} className="animate-enter">
-            <button data-tour="tech" onClick={() => setSheet("tech")} className={`pressable relative block w-full h-[clamp(150px,26dvh,440px)] [@media(min-height:800px)]:h-[clamp(200px,36dvh,480px)] land:h-[54dvh]! rounded-[2rem] overflow-hidden ${ex.art ? "bg-[#F3E8FF]" : "bg-banana"}`}>
+            {/* 1 ene 2027: el movimiento entero y grande, como en el home. En un iPhone (664 px visibles) el dibujo medía 100 px:
+                el botón "Ver cómo se hace" le quitaba 72 px de alto. Ahora el dibujo llena el recuadro y ese botón es un ojo en la
+                esquina, con el enlace escrito debajo. Antes de empezar se ve aun más grande; en la serie deja a la vista la meta. */}
+            <button data-tour="tech" onClick={() => setSheet("tech")} className={`pressable relative block w-full ${showBrief ? "h-[clamp(220px,40dvh,440px)]" : "h-[clamp(190px,32dvh,440px)]"} [@media(min-height:800px)]:h-[clamp(300px,40dvh,480px)] land:h-[54dvh]! rounded-[2rem] overflow-hidden ${ex.art ? "bg-[#F3E8FF]" : "bg-banana"}`}>
               <span aria-hidden className="contents">{(() => {
-                const still = ex.tech?.anim ? <ExerciseMotion anim={ex.tech.anim} label={false} className="absolute inset-x-4 top-4 bottom-14" /> : <Barbell weight="duotone" className="absolute inset-0 m-auto size-24 text-ink/80" />;
-                return ex.art ? <CoachArtFill src={ex.art} sizes="(min-width: 640px) 576px, 100vw" className="object-contain pb-12" fallback={still} /> : still;
+                const still = ex.tech?.anim ? <ExerciseMotion anim={ex.tech.anim} label={false} className="absolute inset-1.5" /> : <Barbell weight="duotone" className="absolute inset-0 m-auto size-24 text-ink/80" />;
+                return ex.art ? <CoachArtFill src={ex.art} sizes="(min-width: 640px) 576px, 100vw" className="object-contain p-1.5" fallback={still} /> : still;
               })()}</span>
-              {!(timerOn && tp) && <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-ink text-white text-sm font-bold"><Eye weight="bold" className="size-4" aria-hidden />{t("Ver cómo se hace")}<span className="sr-only"> {nm(ex)}</span></span>}
+              {!(timerOn && tp) && <span className="[@media(min-height:800px)]:sr-only absolute z-10 bottom-2.5 right-2.5 grid size-11 place-items-center rounded-full bg-ink text-white"><Eye weight="bold" className="size-5" aria-hidden /><span className="sr-only">{t("Ver cómo se hace")} {nm(ex)}</span></span>}
               {timerOn && tp && <span className="sr-only">{t("Ver cómo se hace")} {nm(ex)}</span>}
               {/* Serie por tiempo en marcha: la cuenta regresiva es lo más grande de la pantalla (encima del movimiento). */}
               {timerOn && tp && (
@@ -1115,10 +1118,15 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
           </section>
 
           <div className="land:pt-1">
-            <h1 className="mt-3 land:mt-0 text-[clamp(26px,7.6vw,34px)] leading-[1.1] font-extrabold tracking-tight text-ink line-clamp-2 pb-[.12em] text-balance">{nm(ex)}</h1>
-            {!showBrief && ex.tech?.cues[0] && <p className="mt-0.5 text-[16px] leading-snug font-semibold text-body text-pretty">{t("Clave:")} {ex.tech.cues[0].replace(/^./, (c) => c.toLowerCase())}</p>}
+            <h1 className="mt-3 land:mt-0 text-[clamp(26px,7.6vw,34px)] [@media(max-height:720px)]:mt-2 [@media(max-height:720px)]:text-2xl leading-[1.1] font-extrabold tracking-tight text-ink line-clamp-2 pb-[.12em] text-balance">{nm(ex)}</h1>
+            {!showBrief && ex.tech && (
+              <div className="mt-0.5 flex items-center justify-between gap-3">
+                {ex.tech.cues[0] ? <p className="min-w-0 text-[16px] leading-snug font-semibold text-body text-pretty">{t("Clave:")} {ex.tech.cues[0].replace(/^./, (c) => c.toLowerCase())}</p> : <span />}
+                <button type="button" onClick={() => setSheet("tech")} className="tap -my-2 inline-flex min-h-11 shrink-0 items-center text-[15px] font-bold text-ink underline decoration-banana decoration-2 underline-offset-4">{t("Cómo se hace")}</button>
+              </div>
+            )}
 
-            <div data-tour="sets" className="mt-3">
+            <div data-tour="sets" className="mt-3 [@media(max-height:720px)]:mt-2">
             {showBrief ? (
               <ExerciseBrief chips={planChips({ sets: here.length, lo: ex.cfg.lo, hi: ex.cfg.hi, unit: ex.cfg.unit, reps: num(here[0]?.reps), kg: num(here[0]?.kg), bw: ex.bw, perSide: !!ex.cfg.perSide, rest: ex.cfg.rest, calibration: isCal }, L)}
                 muscles={plainMuscles(ex.tech?.mus, ex.muscle, L)} steps={briefSteps(ex.tech?.how)} mistake={ex.tech?.err[0] ?? null} tempo={tempoCue} firstTime={firstTime} onHow={() => setSheet("tech")}
