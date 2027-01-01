@@ -12,7 +12,7 @@ import { num, rirOf, type Row } from "@/components/workout/logic";
 export const SESSION_PREFIX = "bb.session.v2.";
 /** Sin tocarlo este tiempo y ya en otro día, se da por terminado con lo que hizo. */
 export const IDLE_MS = 4 * 3600_000;
-const VARIANTS = ["casa-primero"];
+const VARIANTS = ["casa-primero", "donde-gym", "donde-casa", "donde-nada"];
 const KEY = /^bb\.session\.v2\.(\d{4}-\d{2}-\d{2})\.(.{1,110})$/;
 
 /** Lo que guarda el reproductor (ver Saved en workout/logic.ts) más lo necesario para mostrarlo o terminarlo fuera de él. */
