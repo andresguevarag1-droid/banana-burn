@@ -1,12 +1,11 @@
 # Ficha del App Store
 
-Borrador para que Andrés lo apruebe. Nada de esto está publicado. Límites y reglas leídos en developer.apple.com el
-1 de enero de 2027; se vuelven a leer antes de enviar.
+Textos y capturas aprobados por Andrés el 1 de enero de 2027, en los dos idiomas. Nada de esto está publicado: el envío se
+pide aparte. Límites y reglas leídos en developer.apple.com el 1 de enero de 2027; se vuelven a leer antes de enviar.
 
-**Recomendación:** salir solo con la ficha en español. Es el idioma principal de la tienda en 6 de los 7 países y en
-EE. UU. también se muestra. En inglés, la app todavía explica los ejercicios, el Coach, la comida y el progreso en español
-(`docs/i18n.md`), así que una ficha en inglés prometería algo que la persona no va a encontrar. El texto en inglés queda
-listo y lo dice con claridad, por si se decide usarlo.
+**La ficha en inglés no se envía hasta que la app esté en inglés.** Hoy explica los ejercicios, el Coach, la comida y el
+progreso en español (`docs/i18n.md`). Se traduce por partes. Al terminar se quitan el párrafo "PLEASE NOTE", "in Spanish"
+del subtítulo y del texto promocional, y se hacen las capturas en inglés.
 
 ## Español (México), idioma principal
 
@@ -78,7 +77,7 @@ Ayuda: https://www.bananaburn.app/ayuda
 
 **Novedades:** Apple no la pide en la primera versión. Para la segunda se escribe con lo que de verdad cambió.
 
-## Inglés (EE. UU.), en reserva
+## Inglés (EE. UU.)
 
 **Name**
 ```
@@ -223,7 +222,7 @@ The app is for adults and does not diagnose or treat. It tells users to check wi
 
 ## Falta antes de enviar
 
-- El sí de Andrés a los textos y a las capturas.
+- La app en inglés y las capturas en inglés.
 - Cuenta de revisión con plan completo y datos de ejemplo. La contraseña la escribe Andrés en App Store Connect.
 - Recorrer cada ruta de las notas en un iPhone real. Las de la compra, con sandbox.
 - Llave de Sign in with Apple puesta: las notas dicen que borrar la cuenta lo revoca.

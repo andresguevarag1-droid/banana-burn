@@ -49,7 +49,7 @@ Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**
 
 **Envío**
 - [ ] Compilación firmada subida, apuntando a producción y con el SDK exigido. *Sin empezar (cuenta de Apple).*
-- [ ] Ficha, capturas, etiquetas, edad, cuenta de revisión y notas. *Borrador en `FICHA.md`, falta el sí de Andrés. La cuenta de revisión, sin empezar.*
+- [ ] Ficha, capturas, etiquetas, edad, cuenta de revisión y notas. *Textos y capturas en español aprobados por Andrés (`FICHA.md`). Falta la app en inglés con sus capturas. La cuenta de revisión, sin empezar.*
 - [ ] Android sigue compilando. *Verificado en la corrida
   [52920532264](https://github.com/andresguevarag1-droid/banana-burn/actions/runs/52920532264); se repite en cada cambio nativo.*
 - [ ] Andrés probó la app, vio la lista y dio el sí.
@@ -118,5 +118,5 @@ Tomadas al trabajar:
 
 ## Próximo paso
 
-Probar las compras en sandbox (`COMPRAS.md`) cuando exista la cuenta. Mientras tanto: la aprobación de `FICHA.md` y el resto de la fase 5
+Probar las compras en sandbox (`COMPRAS.md`) cuando exista la cuenta. Mientras tanto: la app en inglés y el resto de la fase 5
 (VoiceOver, contraste, teclado y tiempo de arranque).
