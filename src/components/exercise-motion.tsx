@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { keptSheet } from "@/components/workout/keep-sheets";
+import { useT } from "@/lib/i18n/client";
 import { SHEET_MOTION, sheetFor, type SheetPhase, type SheetWindow } from "@/lib/exercise-frames";
 
 type Kind = "ecc" | "con" | "hold" | "air";
@@ -55,15 +56,16 @@ export function ExerciseMotion({ anim, label = true, className = "", mus, cues, 
  * `missing`: el ejercicio no tiene animación propia; en grande se dice, para que se lea como decisión y no como error.
  */
 function ExerciseMascot({ label, className, missing }: { label: boolean; className: string; missing: boolean }) {
+  const t = useT();
   return (
-    <div role="img" aria-label={missing ? "Coach Banana: sigue los pasos de este ejercicio" : "Coach Banana"} className={`motion ${className}`}>
+    <div role="img" aria-label={missing ? t("Coach Banana: sigue los pasos de este ejercicio") : "Coach Banana"} className={`motion ${className}`}>
       {/* Cuadrado del lado menor del recuadro (consultas de contenedor): con h-full + aspect-square + max-w-full, en un
           recuadro más alto que ancho la caja dejaba de ser cuadrada y el recorte de la hoja se corría. */}
       <div className="relative flex-1 min-h-0 flex items-center justify-center [container-type:size]">
         <div className="relative size-[min(100cqw,100cqh)] overflow-hidden rounded-2xl bg-banana">
           <Image src="/brand/mascota.webp" alt="" fill sizes={label ? "360px" : "112px"} className="object-contain" />
           {missing && label ? (
-            <span className="absolute inset-x-[6%] bottom-[4%] mx-auto w-fit max-w-[88%] text-center rounded-xl bg-ink px-2.5 py-1 text-[11px] font-bold leading-tight text-white">Sigue los pasos: Coach Banana te guía con texto</span>
+            <span className="absolute inset-x-[6%] bottom-[4%] mx-auto w-fit max-w-[88%] text-center rounded-xl bg-ink px-2.5 py-1 text-[11px] font-bold leading-tight text-white">{t("Sigue los pasos: Coach Banana te guía con texto")}</span>
           ) : null}
         </div>
       </div>
@@ -97,6 +99,7 @@ function Frame({ src, n, grid = 2, win, sizes, priority = false, onFail, refCb, 
 function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, priority, onFail }: {
   anim: string; sheet: { url: string; grid: 2 | 3; cells?: number[]; windows?: readonly SheetWindow[] }; label: boolean; className: string; mus?: string; cues?: string[]; phases?: SheetPhase[]; priority?: boolean; onFail: () => void;
 }) {
+  const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const layers = useRef<(HTMLDivElement | null)[]>([]);
   const fills = useRef<(HTMLElement | null)[]>([]);
@@ -168,7 +171,7 @@ function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, 
 
   if (still) {
     return (
-      <div role="img" aria-label="Posición inicial y final del ejercicio" className={`motion ${className}`}>
+      <div role="img" aria-label={t("Posición inicial y final del ejercicio")} className={`motion ${className}`}>
         <div className={`relative flex-1 min-h-0 grid gap-1 ${label ? "grid-cols-2" : "grid-cols-1"}`}>
           {/* Cada fotograma en un cuadrado centrado (lado = el menor del recuadro): en una celda más alta que ancha, el
               recorte de la hoja cuadrada se corría y cortaba cabeza o pies, o asomaba el fotograma vecino. */}
@@ -184,14 +187,14 @@ function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, 
   const moving = kind === "con" || kind === "ecc";
   const dir: Dir = !ph ? "none" : kind === "con" ? conDir : kind === "ecc" ? REVERSE[conDir] : "none";
   const cue = cues?.length ? cues[live.cycle % cues.length] : null;
-  const muscles = mus?.split(/,| y /).map((s) => s.trim()).filter(Boolean).slice(0, 2).join(" y ").replace(/^./, (c) => c.toUpperCase());
+  const muscles = mus && t(mus).split(/,| y | and /).map((s) => t(s.trim())).filter(Boolean).slice(0, 2).join(t(" y ")).replace(/^./, (c) => c.toUpperCase());
 
   return (
-    <div ref={root} role="img" aria-label="Animación de la técnica" className={`motion ${className}`}>
+    <div ref={root} role="img" aria-label={t("Animación de la técnica")} className={`motion ${className}`}>
       {label && phases ? (
         <div className="motion-hud" aria-hidden="true">
           <div className="flex min-h-6 items-center justify-between gap-2">
-            <p className="motion-label min-w-0">{ph?.[2] ?? ""}</p>
+            <p className="motion-label min-w-0">{ph?.[2] ? t(ph[2]) : ""}</p>
             {muscles ? <span className={`max-w-[55%] shrink-0 truncate rounded-full px-2.5 py-1 text-[11px] font-bold leading-none transition-colors duration-300 ease-out ${kind === "con" ? "bg-[var(--ember)] text-ink" : "bg-white/85 text-ink"}`}>{muscles}</span> : null}
           </div>
           <div className="motion-track">
@@ -215,7 +218,7 @@ function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, 
                 <span key={`n${live.i}-${live.left}`} className="mg-pop absolute left-[6%] top-[5%] text-5xl font-black tabular-nums text-ink [text-shadow:0_2px_0_#fff,0_0_14px_rgb(255_255_255/.8)]">{live.left}</span>
               ) : null}
               {kind === "hold" && ph[1] >= 0.6 && !loop && frameOf(ph[0], last) === last ? (
-                <span key={`h${live.i}`} className="mg-pop absolute left-[6%] top-[6%] rounded-full bg-ink px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-banana">Sostén</span>
+                <span key={`h${live.i}`} className="mg-pop absolute left-[6%] top-[6%] rounded-full bg-ink px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-banana">{t("Sostén")}</span>
               ) : null}
             </div>
           ) : null}
@@ -224,7 +227,7 @@ function ExerciseSheet({ anim, sheet, label, className, mus, cues, phases: own, 
       {/* La clave va debajo del dibujo, nunca encima: los pies y la cara son parte de la explicación. */}
       {label && cues?.length ? (
         <div className="flex h-6 shrink-0 items-center justify-center" aria-hidden="true">
-          {cue && ph ? <span key={`c${live.cycle}`} className="mg-rise max-w-full truncate rounded-full bg-ink px-3 py-1 text-[11px] font-bold leading-none text-white">{cue}</span> : null}
+          {cue && ph ? <span key={`c${live.cycle}`} className="mg-rise max-w-full truncate rounded-full bg-ink px-3 py-1 text-[11px] font-bold leading-none text-white">{t(cue)}</span> : null}
         </div>
       ) : null}
     </div>

@@ -5,6 +5,7 @@ import { RichTip } from "@/components/rich-tip";
 import { coachScript } from "@/lib/coach-script";
 import type { Technique } from "@/lib/engine/technique";
 import { canSpeak, hush, sayAll } from "./device";
+import { isEs } from "./lang";
 import { useLang } from "./use-lang";
 
 type Explained = Pick<Technique, "how" | "cues" | "err" | "mono">;
@@ -12,7 +13,7 @@ const named = (text: string, coach?: string) => (coach ? text.replaceAll("Coach 
 
 /** Botón para que el coach explique el ejercicio en voz alta; otro toque lo calla. No aparece si el teléfono no tiene voz. */
 export function ListenCoach({ name, tech, coach }: { name: string; tech: Explained; coach?: string }) {
-  const { t } = useLang();
+  const L = useLang(), { t } = L;
   const [can, setCan] = useState(false);
   const [on, setOn] = useState(false);
   const playing = useRef(false);
@@ -21,7 +22,7 @@ export function ListenCoach({ name, tech, coach }: { name: string; tech: Explain
   const set = (v: boolean) => { playing.current = v; setOn(v); };
   return (
     <button type="button" aria-pressed={on} className="btn-ghost w-full"
-      onClick={() => { if (on) { set(false); hush(); return; } set(true); sayAll(coachScript(name, { ...tech, mono: named(tech.mono, coach) }), () => set(false)); }}>
+      onClick={() => { if (on) { set(false); hush(); return; } set(true); sayAll(coachScript(name, { ...tech, mono: named(tech.mono, coach) }, t), () => set(false), !isEs(L)); }}>
       {on ? <SpeakerSlash weight="bold" className="size-5" /> : <SpeakerHigh weight="bold" className="size-5" />}
       {on ? t("Parar la explicación") : t("Escuchar a {coach}", { coach: coach ?? "Coach Banana" })}
     </button>

@@ -1,0 +1,27 @@
+// en-US: Biblioteca de ejercicios (/app/ejercicios) y la ficha de cada uno (#295).
+export const LIBRARY: Record<string, string> = {
+  "Biblioteca de ejercicios": "Exercise library", Biblioteca: "Library", "{n} ejercicios": "{n} exercises", Ejercicio: "Exercise",
+  "Con pasos en español, músculos que trabajan y equipo necesario.": "With step-by-step instructions, muscles worked and the equipment you need.",
+  "Buscar ejercicio": "Search exercises", "Sentadilla, glúteos, banda…": "Squat, glutes, band…", Buscar: "Search",
+  "Filtrar por zona": "Filter by body part", Todo: "All", "Filtrar por equipo": "Filter by equipment", "Cualquier equipo": "Any equipment",
+  "Solo lo que puedo hacer sin equipo": "Only what I can do without equipment", "Solo lo que puedo hacer en casa": "Only what I can do at home",
+  resultado: "result", resultados: "results", "No encontramos “{q}”": "We couldn't find “{q}”",
+  "No encontramos ejercicios con ese filtro": "We couldn't find exercises with that filter",
+  "Prueba con el músculo (glúteos, pecho) o cambia de equipo.": "Try a muscle (glutes, chest) or different equipment.",
+  "Quitar filtros": "Clear filters", "Páginas": "Pages", Anterior: "Previous", Siguiente: "Next", "Página {p} de {n}": "Page {p} of {n}",
+  "Datos de ejercicios: exercises-dataset de Hasan Emir Yıldırım (licencia MIT).": "Exercise data: exercises-dataset by Hasan Emir Yıldırım (MIT license).",
+  "Está en tu entreno de hoy": "It's in your workout today", "{s} series de {a} a {b}": "{s} sets of {a} to {b}", "Ver en mi entreno de hoy": "See it in today's workout",
+  "Hoy tienes {name}": "Today you have {name}", "Mismo patrón de movimiento: puedes usar este en su lugar.": "Same movement pattern: you can do this one instead.",
+  "Cambiar por este": "Swap for this one", "Demostración: {name}": "Demonstration: {name}",
+  "Referencia del patrón de movimiento. Sigue los pasos para los detalles de esta variante.": "Reference for the movement pattern. Follow the steps for the details of this variation.",
+  "Clave:": "Key:", "Evita:": "Avoid:",
+  "Baja en 3 segundos y termina cada serie con 1 o 2 repeticiones de reserva.": "Lower in 3 seconds and finish each set with 1 or 2 reps left in the tank.",
+  "Si sientes dolor (no ardor muscular), para y consulta.": "If you feel pain (not muscle burn), stop and talk to a professional.",
+  "Músculos": "Muscles", "también": "also", "Alternativas con el mismo movimiento": "Alternatives with the same movement",
+  // Zonas del cuerpo y equipo
+  Espalda: "Back", Cardio: "Cardio", Pecho: "Chest", Antebrazos: "Forearms", Pantorrillas: "Calves", Cuello: "Neck", Hombros: "Shoulders", Brazos: "Arms", Piernas: "Legs", Abdomen: "Abs",
+  "Peso corporal": "Body weight", Mancuernas: "Dumbbells", Polea: "Cable", Barra: "Barbell", "Máquina": "Machine", Banda: "Band", "Multipower (Smith)": "Smith machine", Kettlebell: "Kettlebell",
+  Lastre: "Weighted", Fitball: "Stability ball", "Barra Z": "EZ bar", Asistido: "Assisted", "Prensa/trineo": "Sled machine", "Balón medicinal": "Medicine ball", Cuerda: "Rope", Rodillo: "Roller",
+  Bosu: "Bosu ball", "Barra olímpica": "Olympic barbell", "Rueda abdominal": "Ab wheel", "Ergómetro": "Ergometer", SkiErg: "SkiErg", Mazo: "Hammer", "Bici estática": "Stationary bike", Llanta: "Tire",
+  "Barra hexagonal": "Trap bar", "Elíptica": "Elliptical", Escaladora: "Stair climber",
+};
