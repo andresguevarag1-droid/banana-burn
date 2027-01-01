@@ -40,7 +40,7 @@ Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**
 **Cumplimiento**
 - [ ] B1 a B14 resueltos y verificados. *En curso.*
 - [ ] Permisos, privacidad, borrado y consentimiento probados en un iPhone real. *Sin empezar.*
-- [ ] Reglas de Apple punto por punto en `REVISION-APPLE.md`. *En curso.*
+- [ ] Reglas de Apple punto por punto en `REVISION-APPLE.md`. *Releídas el 1 de enero de 2027. Faltan los puntos que piden la cuenta de Apple, sandbox o un iPhone real.*
 
 **Calidad**
 - [ ] Flujos principales sin errores en 3 tamaños de iPhone y en uno real. *En curso: 320 y 390 px, letra grande ([450](https://github.com/andresguevarag1-droid/banana-burn/pull/450)) y todos los ejercicios ([451](https://github.com/andresguevarag1-droid/banana-burn/pull/451)), en navegador. Falta un iPhone real.*

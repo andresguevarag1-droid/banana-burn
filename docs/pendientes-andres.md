@@ -118,7 +118,7 @@ Tarda de 1 a 5 días hábiles (a veces hasta 2 semanas).
 
 ### [ ] 11. Google Play Console (organización) a nombre de Atlas Solutions CR LLC
 1. https://play.google.com/console/signup → **Organización**, con el D-U-N-S ($25, pago único). Las cuentas de
-   organización no tienen la regla de "20 testers por 14 días" que sí tienen las personales.
+   organización no tienen la regla de "12 testers por 14 días" que sí tienen las personales.
 2. Completa la verificación de identidad y el **perfil de pagos** (cuenta bancaria de la LLC) para cobrar compras.
 3. Inscríbete en la tarifa de servicio de 15 % (es automática para el primer millón de dólares al año, confirma que esté activa).
 
@@ -176,7 +176,7 @@ solo agregan (no cambian ni borran nada) y el código funciona sin ellas, pero s
    Domains** y **Sign In with Apple** (Xcode lo hace solo con firma automática).
 
 ### [ ] 17. Declaraciones de Google Play (antes de publicar, Fase 4)
-Google revisa a mano dos permisos de la app. Lo preparo yo con textos listos en `docs/tiendas.md`; tú los envías:
+Google revisa a mano dos permisos de la app. Lo preparo yo con textos listos en `docs/android/FICHA.md`; tú los envías:
 1. **Health Connect:** Play Console, Contenido de la app, **Permisos de salud**: pasos, peso y calorías activas
    quemadas, solo lectura, para el registro diario y el progreso.
 2. **Servicio en primer plano de ubicación:** Play Console, Contenido de la app, **Permisos de servicios en primer
