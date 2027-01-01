@@ -111,7 +111,7 @@ const MUSCLE_WORDS: [RegExp, string][] = [
   [/dorsal|espalda|lumbar|erector/i, "espalda"],
   [/b[ií]ceps|braquial/i, "bíceps"],
   [/tr[ií]ceps/i, "tríceps"],
-  [/antebrazo|mu[ñn]eca|agarre/i, "antebrazos"],
+  [/antebrazo|mu[ñn]eca|agarre|wrist/i, "antebrazos"],
   [/oblicuo/i, "cintura"],
   [/core|abdom|recto/i, "abdomen"],
   [/cadera|flexor/i, "cadera"],

@@ -1118,7 +1118,7 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
           </section>
 
           <div className="land:pt-1">
-            <h1 className="mt-3 land:mt-0 text-[clamp(26px,7.6vw,34px)] [@media(max-height:720px)]:mt-2 [@media(max-height:720px)]:text-2xl leading-[1.1] font-extrabold tracking-tight text-ink line-clamp-2 text-balance">{nm(ex)}</h1>
+            <h1 className="mt-3 land:mt-0 text-[clamp(26px,7.6vw,34px)] [@media(max-height:720px)]:mt-2 [@media(max-height:720px)]:text-2xl leading-[1.1] font-extrabold tracking-tight text-ink line-clamp-2 pb-[.12em] text-balance">{nm(ex)}</h1>
             {!showBrief && ex.tech && (
               <div className="mt-0.5 flex items-center justify-between gap-3">
                 {ex.tech.cues[0] ? <p className="min-w-0 text-[16px] leading-snug font-semibold text-body text-pretty">{t("Clave:")} {ex.tech.cues[0].replace(/^./, (c) => c.toLowerCase())}</p> : <span />}

@@ -1,4 +1,5 @@
 import "server-only";
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locale";
 import data from "@/data/exercise-library.json";
 
 // Biblioteca de 1.324 ejercicios (datos MIT de hasaneyldrm/exercises-dataset).
@@ -52,6 +53,8 @@ export const MUSCLE: Record<string, string> = {
   sternocleidomastoid: "esternocleidomastoideo", trapezius: "trapecios", "upper chest": "pecho superior", "wrist extensors": "extensores de muñeca", "wrist flexors": "flexores de muñeca", wrists: "muñecas",
 };
 export const es = (dict: Record<string, string>, k: string) => dict[k] ?? k;
+/** Músculo en el idioma de la persona: el dataset lo trae en inglés. */
+export const muscleName = (k: string, locale: Locale) => (locale === DEFAULT_LOCALE ? es(MUSCLE, k) : k);
 
 /** Ejercicios del motor → registro de la biblioteca (para pasos e info muscular). */
 export const DS_ID: Record<string, string> = {
@@ -72,14 +75,15 @@ const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,
 const HOME_EQ = new Set(["body weight", "dumbbell", "band", "resistance band", "kettlebell", "stability ball", "medicine ball", "rope", "roller", "wheel roller"]);
 const BW_EQ = new Set(["body weight"]);
 
-export function searchLibrary(o: { q?: string; bp?: string; eq?: string; mine?: "gym" | "casa" | "mixto" | "ninguno"; page?: number; per?: number }) {
+export function searchLibrary(o: { q?: string; bp?: string; eq?: string; mine?: "gym" | "casa" | "mixto" | "ninguno"; page?: number; per?: number; locale?: Locale }) {
   const q = o.q ? norm(o.q) : "";
   let list = LIST;
   if (q) {
     // Primero los ejercicios de nuestras rutinas, luego los que empiezan con la búsqueda y los nombres más simples.
     const core = new Set(Object.values(DS_ID));
-    const score = (e: LibEx) => (core.has(e.id) ? 0 : 1000) + (norm(e.n).startsWith(q) ? 0 : norm(e.n).includes(q) ? 300 : 600) + e.n.length;
-    list = list.filter((e) => norm(e.n).includes(q) || norm(e.en).includes(q) || norm(es(MUSCLE, e.t)).includes(q)).sort((a, b) => score(a) - score(b));
+    const shown = (e: LibEx) => (o.locale && o.locale !== DEFAULT_LOCALE ? e.en : e.n);
+    const score = (e: LibEx) => (core.has(e.id) ? 0 : 1000) + (norm(shown(e)).startsWith(q) ? 0 : norm(shown(e)).includes(q) ? 300 : 600) + shown(e).length;
+    list = list.filter((e) => norm(e.n).includes(q) || norm(e.en).includes(q) || norm(es(MUSCLE, e.t)).includes(q) || (!!o.locale && o.locale !== DEFAULT_LOCALE && e.t.includes(q))).sort((a, b) => score(a) - score(b));
   }
   if (o.bp) list = list.filter((e) => e.bp === o.bp);
   if (o.eq) list = list.filter((e) => e.eq === o.eq);

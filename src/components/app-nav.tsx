@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useIsNativeApp } from "@/components/platform-provider";
 import { ViewSwitch } from "@/components/view-switch";
 import { useEffect, useState } from "react";
@@ -55,19 +56,20 @@ const GROUPS: { title: string; hrefs: string[] }[] = [
 /** `coachName`: la coach del programa activo (Coach Platanita) reemplaza a Coach Banana en el menú mientras dura. */
 export function AppNav({ name, staff, nutrition, program = null, news = null, coachName = null, affiliate = false, sport = false }: { affiliate?: boolean; /** Ya tiene un Modo deporte: en la app el menú solo lo muestra a quien lo tiene (no se vende ahí). */ sport?: boolean; name: string; staff: boolean; nutrition: boolean; program?: { slug: string; title: string; mode?: string | null } | null; news?: { latestId: string | null; unseen: boolean; persisted: boolean } | null; coachName?: string | null }) {
   const path = usePathname();
+  const t = useT();
   const native = useIsNativeApp();
   // En la app: sin panel, sin "Mis referidos" (pagos de comisiones, solo web) y sin ofrecer el Modo deporte.
   const extra = native ? EXTRA.filter((i) => (sport || i.href !== "/app/temporadas") && !(affiliate && i.href === "/app/referidos")).map((i) => (i.href === "/app/retos" ? { ...i, hint: "Hábitos con check-in y racha" } : i))
     : affiliate ? EXTRA.map((i) => (i.href === "/app/referidos" ? AFF_ITEM : i)) : EXTRA;
-  const label = (i: Item) => (coachName && i.href === "/app/coach" ? coachName : i.label);
+  const label = (i: Item) => (coachName && i.href === "/app/coach" ? coachName : t(i.label));
   const newsDot = useNewsDot(news);
-  const newMark = (i: Item) => (newsDot && i.href === NEWS_HREF ? <span className="ml-auto rounded-full bg-banana px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-ink">Nuevo<span className="sr-only"> (hay novedades sin ver)</span></span> : null);
+  const newMark = (i: Item) => (newsDot && i.href === NEWS_HREF ? <span className="ml-auto rounded-full bg-banana px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-ink">{t("Nuevo")}<span className="sr-only"> ({t("hay novedades sin ver")})</span></span> : null);
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [path]);
   const active = (h: string) => (h === "/app" ? path === "/app" : path.startsWith(h));
   const inMore = ![...MOBILE].some((i) => active(i.href)) && path !== "/app";
   const locked = (i: Item) => Boolean(i.nutri) && !nutrition;
-  const lockMark = (i: Item) => (locked(i) ? <><Lock weight="bold" aria-hidden className="ml-auto size-4 shrink-0 opacity-70" /><span className="sr-only"> ({NUTRI_HINT})</span></> : null);
+  const lockMark = (i: Item) => (locked(i) ? <><Lock weight="bold" aria-hidden className="ml-auto size-4 shrink-0 opacity-70" /><span className="sr-only"> ({t(NUTRI_HINT)})</span></> : null);
   const sideLink = (on: boolean) => `pressable flex items-center gap-3 rounded-2xl px-3 h-11 font-semibold ${on ? "bg-ink text-white" : "text-muted hover:bg-white hover:text-ink"}`;
 
   return (
@@ -84,15 +86,15 @@ export function AppNav({ name, staff, nutrition, program = null, news = null, co
         {program && (
           <Link href={`/app/retos/${program.slug}/progreso`} className="pressable mt-6 flex items-center gap-2.5 rounded-2xl bg-ink px-3 py-2.5 text-white hover:bg-black">
             <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-[var(--program,var(--color-banana))]" />
-            <span className="min-w-0"><span className="block text-[10px] font-extrabold uppercase tracking-[.12em] text-banana">{program.mode ?? "Programa activo"}</span><span className="block truncate text-sm font-bold">{program.title}</span></span>
+            <span className="min-w-0"><span className="block text-[10px] font-extrabold uppercase tracking-[.12em] text-banana">{t(program.mode ?? "Programa activo")}</span><span className="block truncate text-sm font-bold">{t(program.title)}</span></span>
           </Link>
         )}
         {/* En pantallas de 768-800 px de alto el menú no cabe y se desplaza: el desvanecido al pie avisa que sigue (antes
             el último ítem quedaba cortado a la mitad, como roto). */}
-        <nav aria-label="Menú principal" className={`${program ? "mt-4" : "mt-8"} -mx-2 min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-2 pt-2 pb-6 [mask-image:linear-gradient(to_bottom,#000_calc(100%-1.5rem),transparent)]`}>
-          {MAIN.map((it) => { const { href, label, icon: Icon } = it; return (
+        <nav aria-label={t("Menú principal")} className={`${program ? "mt-4" : "mt-8"} -mx-2 min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-2 pt-2 pb-6 [mask-image:linear-gradient(to_bottom,#000_calc(100%-1.5rem),transparent)]`}>
+          {MAIN.map((it) => { const { href, icon: Icon } = it; return (
             <Link key={href} href={href} aria-current={active(href) ? "page" : undefined} className={sideLink(active(href))}>
-              <Icon className="size-5" weight={active(href) ? "fill" : "duotone"} />{label}{lockMark(it)}
+              <Icon className="size-5" weight={active(href) ? "fill" : "duotone"} />{label(it)}{lockMark(it)}
             </Link>
           ); })}
           <div className="my-3 border-t border-line" />
@@ -108,12 +110,12 @@ export function AppNav({ name, staff, nutrition, program = null, news = null, co
           <Link href="/app/perfil" title={name} className="pressable -my-1 flex min-h-11 flex-1 min-w-0 items-center gap-2.5 rounded-xl pl-1"><span className="grid place-items-center size-9 shrink-0 rounded-xl bg-banana font-bold text-ink">{name[0]?.toUpperCase()}</span>
           <span className="flex-1 truncate font-semibold text-ink">{name}</span></Link>
           {/* Guía de la app: botón compacto para no alargar el menú lateral */}
-          <button type="button" onClick={openGuide} aria-haspopup="dialog" aria-label="Guía de la app" title="Guía de la app" className="tap pressable grid place-items-center size-9 rounded-full text-muted hover:bg-cream hover:text-ink"><Compass className="size-5" weight="duotone" aria-hidden /></button>
-          <form action="/auth/salir" method="post"><button className="tap pressable grid place-items-center size-9 rounded-full text-muted hover:bg-cream hover:text-ink" aria-label="Cerrar sesión"><SignOut className="size-4" weight="bold" /></button></form>
+          <button type="button" onClick={openGuide} aria-haspopup="dialog" aria-label={t("Guía de la app")} title={t("Guía de la app")} className="tap pressable grid place-items-center size-9 rounded-full text-muted hover:bg-cream hover:text-ink"><Compass className="size-5" weight="duotone" aria-hidden /></button>
+          <form action="/auth/salir" method="post"><button className="tap pressable grid place-items-center size-9 rounded-full text-muted hover:bg-cream hover:text-ink" aria-label={t("Cerrar sesión")}><SignOut className="size-4" weight="bold" /></button></form>
         </div>
       </aside>
 
-      <nav aria-label="Secciones" className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-line bg-white/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label={t("Secciones")} className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-line bg-white/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]">
         <div className="grid grid-cols-5">
           {MOBILE.map(({ href, label, icon: Icon }, i) => {
             const on = active(href);
@@ -126,24 +128,24 @@ export function AppNav({ name, staff, nutrition, program = null, news = null, co
               <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`pressable flex flex-col items-center gap-1 py-2.5 text-xs font-bold ${on ? "text-ink" : "text-muted"}`}>
                 <span className={`relative grid place-items-center h-8 w-12 rounded-full transition ${on ? "bg-banana" : ""}`}><Icon className="size-5" weight={on ? "fill" : "duotone"} />
                   {program && href === "/app/entrenar" && <span aria-hidden className="absolute right-2 top-0.5 size-2 rounded-full bg-ember ring-2 ring-white" />}
-                </span>{label}{program && href === "/app/entrenar" && <span className="sr-only"> (programa activo: {program.title})</span>}
+                </span>{t(label)}{program && href === "/app/entrenar" && <span className="sr-only"> ({t("programa activo: {title}", { title: t(program.title) })})</span>}
               </Link>
             );
           })}
           <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" aria-expanded={more} aria-controls={more ? "menu-mas" : undefined} className={`pressable flex flex-col items-center gap-1 py-2.5 text-xs font-bold ${inMore ? "text-ink" : "text-muted"}`}>
             <span className={`relative grid place-items-center h-8 w-12 rounded-full transition ${inMore ? "bg-banana" : ""}`}><DotsThree className="size-6" weight="bold" />
               {newsDot && <span aria-hidden className="absolute right-2 top-0.5 size-2 rounded-full bg-ember ring-2 ring-white" />}
-            </span>Más{newsDot && <span className="sr-only"> (hay novedades sin ver)</span>}
+            </span>{t("Más")}{newsDot && <span className="sr-only"> ({t("hay novedades sin ver")})</span>}
           </button>
         </div>
       </nav>
 
       <Sheet id="menu-mas" open={more} onClose={() => setMore(false)} className="px-5">
-        <SheetTitle className="text-xl font-extrabold text-ink">Todo Banana Burn</SheetTitle>
+        <SheetTitle className="text-xl font-extrabold text-ink">{t("Todo Banana Burn")}</SheetTitle>
         {(() => {
           const all: Item[] = [...MAIN, ...extra, AFF_ITEM, { href: "/app/perfil", label: "Perfil", icon: User, hint: "Tus datos, avisos y cuenta" }, { href: "/app/suscripcion", label: "Mi plan", icon: CreditCard, hint: native ? "Tu plan y cómo cancelarlo" : "Plan, tarjeta y recibos" }];
           const shown = new Set(extra.map((i) => i.href).concat(MAIN.map((i) => i.href), ["/app/perfil", "/app/suscripcion"]));
-          const tile = (it: Item) => { const { href, icon: Icon } = it; const hint = locked(it) ? NUTRI_HINT : program && href === "/app/retos" ? `Programa activo: ${program.title}` : it.hint; return (
+          const tile = (it: Item) => { const { href, icon: Icon } = it; const hint = locked(it) ? t(NUTRI_HINT) : program && href === "/app/retos" ? t("Programa activo: {title}", { title: t(program.title) }) : it.hint && t(it.hint); return (
             <li key={href}>
               <Link href={href} aria-current={active(href) ? "page" : undefined} className={`pressable flex h-full min-h-[4.5rem] flex-col gap-1.5 rounded-2xl p-3.5 ${active(href) ? "bg-ink text-white" : "bg-white border border-line/70 text-ink hover:bg-banana-soft"}`}>
                 <span className="flex items-center justify-between gap-2"><Icon className={`size-6 ${active(href) ? "text-banana" : "text-banana-ink"}`} weight="duotone" />{locked(it) && <Lock weight="bold" aria-hidden className="size-4 opacity-70" />}{newMark(it)}</span>
@@ -157,7 +159,7 @@ export function AppNav({ name, staff, nutrition, program = null, news = null, co
             if (!items.length) return null;
             return (
               <section key={g.title} className="mt-4 first:mt-3" aria-labelledby={`mas-${g.title}`}>
-                <h3 id={`mas-${g.title}`} className="mb-2 text-sm font-bold text-muted">{g.title}</h3>
+                <h3 id={`mas-${g.title}`} className="mb-2 text-sm font-bold text-muted">{t(g.title)}</h3>
                 <ul className="grid grid-cols-2 gap-2">
                   {items.map(tile)}
                   {g.title === "Aprender" && (
@@ -165,8 +167,8 @@ export function AppNav({ name, staff, nutrition, program = null, news = null, co
                       {/* La hoja se cierra primero (200 ms) y luego se abre la guía: así no se pisan el bloqueo de scroll ni el foco. */}
                       <button type="button" aria-haspopup="dialog" onClick={() => { setMore(false); setTimeout(openGuide, 220); }} className="pressable flex h-full min-h-[4.5rem] w-full flex-col gap-1.5 rounded-2xl border border-line/70 bg-white p-3.5 text-left text-ink hover:bg-banana-soft">
                         <Compass className="size-6 text-banana-ink" weight="duotone" aria-hidden />
-                        <span className="font-extrabold leading-tight">Guía de la app</span>
-                        <span className="text-[13px] leading-snug text-muted">Cómo usar Banana Burn</span>
+                        <span className="font-extrabold leading-tight">{t("Guía de la app")}</span>
+                        <span className="text-[13px] leading-snug text-muted">{t("Cómo usar Banana Burn")}</span>
                       </button>
                     </li>
                   )}
@@ -176,7 +178,7 @@ export function AppNav({ name, staff, nutrition, program = null, news = null, co
           });
         })()}
         {staff && !native && <div className="mt-4"><p className="mb-2 text-xs font-bold text-muted">Eres parte del equipo</p><ViewSwitch current="usuario" /></div>}
-        <form action="/auth/salir" method="post" className="mt-4"><button className="btn-ghost w-full"><SignOut className="size-5" weight="bold" />Cerrar sesión</button></form>
+        <form action="/auth/salir" method="post" className="mt-4"><button className="btn-ghost w-full"><SignOut className="size-5" weight="bold" />{t("Cerrar sesión")}</button></form>
       </Sheet>
     </>
   );

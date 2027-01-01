@@ -2,7 +2,7 @@
 
 Una cuenta, un código y un backend. La web cobra con Stripe; la app de iPhone, con las compras de Apple.
 Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**, **listo sin probar** o **verificado**
-(con evidencia). Última vuelta: 31 de diciembre de 2026.
+(con evidencia). Última vuelta: 1 de enero de 2027.
 
 ## Bloqueos (B1 a B14)
 
@@ -17,8 +17,8 @@ Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**
 | B7 | "beta" en la interfaz | verificado en demo | 0 rastros en 104 pantallas. Quedan solo el panel y los correos, que no se tocan |
 | B8 | Bloquear personas en la comunidad | verificado en demo y en la base de pruebas | Perfil, publicación y comentario; lista en `/app/perfil/bloqueados`. 0089 corrida, según Andrés. Falta verlo con dos cuentas reales |
 | B9 | Revocar Apple al borrar la cuenta | listo sin probar | `src/lib/apple-revoke.ts` y migración 0090. Falta la llave `.p8` y probarlo con un Apple real |
-| B10 | Universal Links (AASA 404) | sin empezar | Falta `APPLE_TEAM_ID` en Vercel; sale de la cuenta de Apple |
-| B11 | La base limita `provider` | listo, unido | **Hecho** en 0091 (falta correr el SQL): `subscriptions` acepta `apple` y ningún cobro propio lo toca (`src/lib/store-plan.ts`). Falta sumar las ventas de Apple a los números del embudo en el panel. |
+| B10 | Universal Links (AASA 404) | listo sin probar | Programado. Falta `APPLE_TEAM_ID` en Vercel; sale de la cuenta de Apple |
+| B11 | La base limita `provider` | listo, unido | **Hecho** en 0091 (corrida, según Andrés): `subscriptions` acepta `apple` y ningún cobro propio lo toca (`src/lib/store-plan.ts`). Falta sumar las ventas de Apple a los números del embudo en el panel. |
 | B12 | `armv7` y orientación | listo sin probar | `arm64`. El horizontal se queda: el reproductor de entreno lo usa |
 | B13 | Los avisos push nunca se activaban en iPhone | listo sin probar | Hallazgo nuevo: `AppDelegate.swift` no pasaba el token a Capacitor. Falta la llave de APNs y un iPhone |
 | B14 | La app de iPhone se cerraba sola al abrir | verificado en simulador | Hallazgo nuevo, ya estaba en `main`: Capacitor exige que `appStartPath` (`/app`) exista en `native/www`. Abre y sigue abierta 40 s: [52924640410](https://github.com/andresguevarag1-droid/banana-burn/actions/runs/52924640410) |
@@ -43,13 +43,13 @@ Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**
 - [ ] Reglas de Apple punto por punto en `REVISION-APPLE.md`. *En curso.*
 
 **Calidad**
-- [ ] Flujos principales sin errores en 3 tamaños de iPhone y en uno real. *Sin empezar.*
-- [ ] Sin internet, reconexión y sesión vencida. *Sin empezar.*
+- [ ] Flujos principales sin errores en 3 tamaños de iPhone y en uno real. *En curso: 320 y 390 px, letra grande ([450](https://github.com/andresguevarag1-droid/banana-burn/pull/450)) y todos los ejercicios ([451](https://github.com/andresguevarag1-droid/banana-burn/pull/451)), en navegador. Falta un iPhone real.*
+- [ ] Sin internet, reconexión y sesión vencida. *Probado en navegador ([442](https://github.com/andresguevarag1-droid/banana-burn/pull/442), [448](https://github.com/andresguevarag1-droid/banana-burn/pull/448)). Falta un iPhone real.*
 - [ ] TestFlight interno sin fallos graves. *Sin empezar (cuenta de Apple).*
 
 **Envío**
 - [ ] Compilación firmada subida, apuntando a producción y con el SDK exigido. *Sin empezar (cuenta de Apple).*
-- [ ] Ficha, capturas, etiquetas, edad, cuenta de revisión y notas. *Sin empezar.*
+- [ ] Ficha, capturas, etiquetas, edad, cuenta de revisión y notas. *Textos y capturas en español aprobados por Andrés (`FICHA.md`). Falta la app en inglés con sus capturas. La cuenta de revisión, sin empezar.*
 - [ ] Android sigue compilando. *Verificado en la corrida
   [52920532264](https://github.com/andresguevarag1-droid/banana-burn/actions/runs/52920532264); se repite en cada cambio nativo.*
 - [ ] Andrés probó la app, vio la lista y dio el sí.
@@ -118,4 +118,5 @@ Tomadas al trabajar:
 
 ## Próximo paso
 
-Probar las compras en sandbox (`COMPRAS.md`) cuando exista la cuenta. Mientras tanto: Universal Links (B10) y la fase 4.
+Probar las compras en sandbox (`COMPRAS.md`) cuando exista la cuenta. Mientras tanto: la app en inglés y el resto de la fase 5
+(VoiceOver, contraste, teclado y tiempo de arranque).

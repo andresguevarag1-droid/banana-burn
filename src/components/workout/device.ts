@@ -119,13 +119,13 @@ export function say(text: string, o: { interrupt?: boolean; rate?: number } = {}
   } catch { /* */ }
 }
 /**
- * Lee varias frases seguidas (la explicación de un ejercicio, siempre en español). Una frase por vez: así ningún navegador
+ * Lee varias frases seguidas (la explicación de un ejercicio, en el idioma de la persona). Una frase por vez: así ningún navegador
  * corta un texto largo. `onEnd` corre al terminar o si algo la interrumpe (la cuenta regresiva, cerrar la hoja).
  */
-export function sayAll(parts: string[], onEnd: () => void) {
+export function sayAll(parts: string[], onEnd: () => void, en = false) {
   if (!canSpeak() || !parts.length) return onEnd();
-  const en = english;
-  setSpeechEnglish(false);
+  const before = english;
+  setSpeechEnglish(en);
   try {
     const s = window.speechSynthesis, v = pickVoice();
     let over = false;
@@ -134,12 +134,12 @@ export function sayAll(parts: string[], onEnd: () => void) {
     parts.forEach((p, i) => {
       const u = new SpeechSynthesisUtterance(p);
       if (v) u.voice = v;
-      u.lang = v?.lang ?? "es-MX";
+      u.lang = v?.lang ?? (en ? "en-US" : "es-MX");
       if (i === parts.length - 1) u.onend = end;
       u.onerror = end;
       s.speak(u);
     });
-  } catch { onEnd(); } finally { setSpeechEnglish(en); }
+  } catch { onEnd(); } finally { setSpeechEnglish(before); }
 }
 export const hush = () => { try { if (canSpeak()) window.speechSynthesis.cancel(); } catch { /* */ } };
 

@@ -14,6 +14,7 @@ const PUBLIC_PAGES: { path: string; priority: number; changeFrequency: "weekly" 
   { path: "/terminos", priority: 0.3, changeFrequency: "yearly" },
   { path: "/privacidad", priority: 0.3, changeFrequency: "yearly" },
   { path: "/eliminar-cuenta", priority: 0.2, changeFrequency: "yearly" },
+  { path: "/ayuda", priority: 0.3, changeFrequency: "yearly" },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
