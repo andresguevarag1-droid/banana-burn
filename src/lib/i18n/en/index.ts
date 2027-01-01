@@ -6,6 +6,8 @@ import { EMAIL } from "./email";
 import { ENGINE } from "./engine";
 import { FOOD } from "./food";
 import { LANDING } from "./landing";
+import { LIBRARY } from "./library";
+import { MOTION } from "./motion";
 import { OFFER } from "./offer";
 import { MI_PLAN } from "./mi-plan";
 import { PLAN } from "./plan";
@@ -14,5 +16,5 @@ import { TODAY } from "./today";
 import { WIZARD } from "./wizard";
 import { WORKOUT } from "./workout";
 
-export const EN_PARTS = { OFFER, AUTH, ENGINE, WIZARD, TODAY, CHALLENGES, FOOD, WORKOUT, PLAN, EMAIL, LANDING, PROFILE, MI_PLAN };
+export const EN_PARTS = { MOTION, LIBRARY, OFFER, AUTH, ENGINE, WIZARD, TODAY, CHALLENGES, FOOD, WORKOUT, PLAN, EMAIL, LANDING, PROFILE, MI_PLAN };
 export const EN: Readonly<Record<string, string>> = Object.assign({}, ...Object.values(EN_PARTS));

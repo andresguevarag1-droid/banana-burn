@@ -1,4 +1,5 @@
-import type { Technique } from "@/lib/engine/technique";
+import { TECH, type Technique } from "@/lib/engine/technique";
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locale";
 import { MUSCLE, animFor, es, type LibEx } from "@/lib/library";
 
 // Coach Banana explica cada ejercicio de la biblioteca: pasos, claves, errores y un consejo.
@@ -115,12 +116,37 @@ const BY_KIND: Kind[] = [
 ];
 const ANY: Kind = [/^/, ["Movimiento controlado", "Respira en cada repetición"], "Usar impulso o rebotar", "Coach Banana empieza <b>ligero y lento</b>. Cuando la técnica sale sola, sube."];
 
+/** Claves por tipo de movimiento; la última vale para cualquiera. */
+export const KINDS: readonly Kind[] = [...BY_KIND, ANY];
+const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
 /** Explicación completa de Coach Banana para un ejercicio de la biblioteca: nunca le faltan pasos, claves, error ni consejo. */
 export function explainLib(x: LibEx): Technique {
-  const mus = [x.t, ...x.m2].map((m) => es(MUSCLE, m)).join(", ");
-  const base = { anim: animFor(x) ?? "", mus: mus ? mus[0].toUpperCase() + mus.slice(1) : "" };
+  const base = { anim: animFor(x) ?? "", mus: cap([x.t, ...x.m2].map((m) => es(MUSCLE, m)).join(", ")) };
   const own = COACH[x.id];
   if (own) return { ...base, how: own[0], cues: own[1], err: own[2], mono: own[3] };
-  const [, cues, err, mono] = BY_KIND.find(([re]) => re.test(x.en.toLowerCase())) ?? ANY;
+  const [, cues, err, mono] = KINDS.find(([re]) => re.test(x.en.toLowerCase()))!;
   return { ...base, how: x.s, cues, err: [err], mono };
+}
+
+export type Explain = { engine: (id: string) => Technique | null; lib: (x: LibEx) => Technique };
+
+/** Las explicaciones en el idioma de la persona. El inglés se carga solo cuando hace falta. */
+export async function explainIn(locale: Locale): Promise<Explain> {
+  if (locale === DEFAULT_LOCALE) return { engine: (id) => TECH[id] ?? null, lib: explainLib };
+  const [{ TECH_EN, COACH_EN, KINDS_EN }, { default: data }] = await Promise.all([import("@/lib/i18n/en/technique"), import("@/data/exercise-steps-en.json")]);
+  const steps = data as Record<string, string[]>;
+  return {
+    engine: (id) => {
+      const es = TECH[id], en = TECH_EN[id];
+      return es && en ? { anim: es.anim, mus: en[0], how: en[1], cues: en[2], err: en[3], mono: en[4] } : es ?? null;
+    },
+    lib: (x) => {
+      const base = { anim: animFor(x) ?? "", mus: cap([x.t, ...x.m2].join(", ")) };
+      const own = COACH_EN[x.id];
+      if (own) return { ...base, how: own[0], cues: own[1], err: own[2], mono: own[3] };
+      const [cues, err, mono] = KINDS_EN[KINDS.findIndex(([re]) => re.test(x.en.toLowerCase()))];
+      return { ...base, how: steps[x.id] ?? x.s, cues, err: [err], mono };
+    },
+  };
 }

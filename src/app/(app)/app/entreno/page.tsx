@@ -1,4 +1,4 @@
-import { explainLib } from "@/lib/coach-technique";
+import { explainIn } from "@/lib/coach-technique";
 import { isNativeRequest } from "@/lib/platform-server";
 import { loadDrafts } from "@/lib/entreno-en-curso-server";
 import { getEntitlements } from "@/lib/entitlements";
@@ -11,7 +11,6 @@ import { dashboard, firstSessionPlan, getAthlete, nextSessionPlan } from "@/lib/
 import { getHistory } from "@/lib/history";
 import { getDaily, prefetchDaily } from "@/lib/daily";
 import { ALTS, BARBELL, EX, HOME, PER_SIDE, SLOTS, e1rm, expressDay, forEquipment, isTrainingDay, offersHomeFirst, planDay, prescribe, type ExerciseId, type PlannedDay, type Prescription, type SlotCfg } from "@/lib/engine";
-import { TECH } from "@/lib/engine/technique";
 import { MUSCLE, es as esLib, getLibEx, incFor, libraryAlternatives, similar, type LibEx } from "@/lib/library";
 import { plannedFromSession } from "@/lib/programs";
 import { coachArt, coachOf } from "@/lib/coaches";
@@ -52,6 +51,7 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
   const pend = adminDb && !native ? await pendingCardCondo(adminDb, v.id).catch(() => null) : null;
   // Idioma del cierre (#300): la fecha del regalo y los días sugeridos, en el idioma de la persona.
   const locale = await getLocale();
+  const explain = await explainIn(locale); // cómo se hace cada ejercicio, también en su idioma
   const condoNudge = pend ? { code: pend.code, name: pend.name, freeDay: new Date(Date.parse(pend.freeUntil) - 1000).toLocaleDateString(locale, { day: "numeric", month: "long", timeZone: "America/Costa_Rica" }) } : undefined;
   // Opinión con permiso para publicarla (#238): al guardar el tercer entreno de la cuenta, una sola vez.
   const askTestimonial = asksTestimonial({ ...opinion, demo: v.demo });
@@ -120,7 +120,7 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
     const h = hist[id] ?? [];
     const best = Math.max(0, ...h.flat().map((x) => (x.kg ? e1rm(x.kg, x.reps) : 0)));
     const rx = mode(withProgramNote(voiced(prescribe(id, cfg, h, { deload: d.deload }), cfg, EX[id].inc), s));
-    return { id, name: EX[id].n, muscle: EX[id].m, cfg: PER_SIDE.has(id) && cfg.perSide == null ? { ...cfg, perSide: true } : cfg, tech: TECH[id] ?? null, bw: EX[id].inc === 0, barbell: BARBELL.has(id), load: loadKindOf(id, { inc: EX[id].inc }), rx, best, lastSets: h.at(-1) ?? null, ...(s.tempo ? { tempo: s.tempo } : {}) };
+    return { id, name: EX[id].n, muscle: EX[id].m, cfg: PER_SIDE.has(id) && cfg.perSide == null ? { ...cfg, perSide: true } : cfg, tech: explain.engine(id), bw: EX[id].inc === 0, barbell: BARBELL.has(id), load: loadKindOf(id, { inc: EX[id].inc }), rx, best, lastSets: h.at(-1) ?? null, ...(s.tempo ? { tempo: s.tempo } : {}) };
   };
   // Ejercicio de la biblioteca: solo su propia animación (nunca la del ejercicio del plan: una variante es otro movimiento).
   const buildLib = (x: LibEx, s: (typeof slots)[number]): PlayerExercise => {
@@ -128,7 +128,7 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
     const best = Math.max(0, ...h.flat().map((r) => (r.kg ? e1rm(r.kg, r.reps) : 0)));
     return { id, name: x.n, en: x.en, muscle: s.muscle || cap(esLib(MUSCLE, x.t)), cfg: s.cfg, bw: inc === 0, barbell: x.eq === "barbell" || x.eq === "olympic barbell", load: loadKindOf(id, { inc, eq: x.eq }),
       rx: mode(withProgramNote(voiced(prescribe(id, s.cfg, h, { deload: d.deload, inc }), s.cfg, inc), s)), best, lastSets: h.at(-1) ?? null, ...(s.tempo ? { tempo: s.tempo } : {}),
-      tech: explainLib(x) };
+      tech: explain.lib(x) };
   };
   const options = slots.map((s, i) => {
     const main = libMain[i];

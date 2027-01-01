@@ -2,7 +2,7 @@
 // Pantalla de entreno en vivo para el inicio, igual al reproductor de la app: el movimiento en grande (la animación real
 // de técnica del mono), el nombre del ejercicio, la serie con su meta en palabras simples y el botón grande para marcarla.
 import { ExerciseMotion } from "@/components/exercise-motion";
-import { ArrowsLeftRight, Check, DotsThree, Eye, Minus, Plus, Timer, X } from "@/components/icons";
+import { ArrowsLeftRight, Check, DotsThree, Minus, Plus, Timer, X } from "@/components/icons";
 
 function Adjust({ v, u }: { v: string; u: string }) {
   return (
@@ -35,13 +35,12 @@ export function HeroPlayer({ className = "" }: { className?: string }) {
 
         {/* El movimiento: lo más grande de la pantalla */}
         <div className="relative mx-3 mt-2.5 min-h-0 flex-1 overflow-hidden rounded-[1.5rem] bg-banana">
-          <ExerciseMotion anim="squat" label={false} className="absolute inset-x-3 top-3 bottom-9" />
-          <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[10px] font-bold text-white"><Eye weight="bold" className="size-3" />Ver cómo se hace</span>
+          <ExerciseMotion anim="squat" label={false} className="absolute inset-1" />
         </div>
 
         <div className="px-3.5 pt-2">
           <p className="text-[22px] font-extrabold leading-tight tracking-tight text-ink">Sentadilla con barra</p>
-          <p className="text-[12px] font-semibold text-body">Clave: rodillas hacia afuera</p>
+          <p className="flex items-baseline justify-between gap-2 text-[12px] font-semibold text-body">Clave: rodillas hacia afuera<span className="shrink-0 font-bold text-ink underline decoration-banana decoration-2 underline-offset-2">Cómo se hace</span></p>
         </div>
 
         <div className="mx-3 mt-2 rounded-2xl border-2 border-ink bg-white p-2.5">

@@ -32,6 +32,12 @@ export function routineName(name: string, locale: Locale): string {
   return m ? translate(locale, "Exprés {m} min", { m: m[1] }) : translate(locale, name);
 }
 
+/** El nombre original sin las marcas de la fuente: "sled 45в° leg press (male) v. 2" es "Sled 45° leg press". */
+const cleanEn = (en: string) => {
+  const s = en.replace(/в°/g, "°").replace(/\s*\((?:male|female)\)/gi, "").replace(/\s+v\. ?\d+/gi, "").replace(/\s{2,}/g, " ").trim();
+  return s[0].toUpperCase() + s.slice(1);
+};
+
 /**
  * Nombre de un ejercicio para mostrar (#300). Los del motor van por slug (EXERCISE_NAMES); los de la biblioteca
  * ("ds:0001") traen su nombre original en inglés (`en`). El slug nunca cambia: solo el nombre en pantalla.
@@ -40,6 +46,6 @@ export function exerciseName(id: string, es: string, locale: Locale, en?: string
   if (locale === DEFAULT_LOCALE) return es;
   const named = (EXERCISE_NAMES as Record<string, string>)[id];
   if (named) return named;
-  if (en) return en[0].toUpperCase() + en.slice(1);
+  if (en) return cleanEn(en);
   return translate(locale, es);
 }

@@ -81,7 +81,7 @@ export const PLAYER: Record<string, string> = {
   ": puedes seguir, guardamos todo en este teléfono": ": you can keep going, we save everything on this phone", "Sonido y voz": "Sound and voice",
   "coach de voz encendido": "voice coach on", "pitidos encendidos": "beeps on", silencio: "muted", "Ejercicio {n} de {of}": "Exercise {n} of {of}",
   "Ejercicios del entreno": "Workout exercises", "{d} de {n} serie": "{d} of {n} set", "{d} de {n} series": "{d} of {n} sets", ", completo": ", complete",
-  "Ejercicio y series": "Exercise and sets", "Ver cómo se hace": "See how it's done", "Clave:": "Key:", "¿No sabes qué peso usar?": "Not sure what weight to use?",
+  "Ejercicio y series": "Exercise and sets", "Ver cómo se hace": "See how it's done", "Cómo se hace": "How it's done", "Clave:": "Key:", "¿No sabes qué peso usar?": "Not sure what weight to use?",
   "El peso es una sugerencia. Usa uno con el que puedas hacer {n} con buena técnica; si no tienes ese, usa el más cercano y ajústalo en la serie.": "The weight is a suggestion. Use one you can do {n} reps with good form; if you don't have that one, use the closest and adjust it during the set.",
   "Coach de voz activado": "Voice coach on", "Activar coach de voz": "Turn on voice coach", "Iniciar {n} s": "Start {n} s",
   "Calienta primero": "Warm up first", "No se anotan.": "They don't count.", "Ya calenté": "I'm warmed up", ejercicio: "exercise", "Más opciones": "More options",
