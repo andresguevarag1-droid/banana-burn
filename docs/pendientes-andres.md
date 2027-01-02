@@ -121,6 +121,7 @@ Tarda de 1 a 5 días hábiles (a veces hasta 2 semanas).
    organización no tienen la regla de "12 testers por 14 días" que sí tienen las personales.
 2. Completa la verificación de identidad y el **perfil de pagos** (cuenta bancaria de la LLC) para cobrar compras.
 3. Inscríbete en la tarifa de servicio de 15 % (es automática para el primer millón de dólares al año, confirma que esté activa).
+4. Los productos, las ofertas y la llave de compras se crean con `docs/android/COMPRAS.md`. Te guío paso a paso.
 
 ### [ ] 12. Licencia de marca y código entre las dos empresas
 Atlas Resources SRL (dueña de la marca y del código) debe autorizar por escrito a Atlas Solutions CR LLC a publicar

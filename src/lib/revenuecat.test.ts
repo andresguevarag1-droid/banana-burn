@@ -11,8 +11,9 @@ vi.mock("@/lib/monitor/server", () => ({ recordServerError: vi.fn(), beat: vi.fn
 vi.mock("@/lib/security/limits", () => ({ hitLimit: async () => ({ ok: true }), tooMany: () => new Response(null, { status: 429 }) }));
 
 const rc = await import("./revenuecat");
-const { POST } = await import("@/app/api/pagos/apple/webhook/route");
+const { POST } = await import("@/app/api/pagos/tienda/webhook/route");
 const { entitlementsFrom } = await import("./entitlements");
+const { canBuyInApp } = await import("./store-products");
 const { sweepTrialCharges: _s } = await import("./trial-billing");
 void _s;
 
@@ -43,86 +44,86 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals();
 const rows = (id = A) => current.tables.subscriptions.filter((r) => r.user_id === id);
 const planOf = (id = A) => current.tables.profiles.find((p) => p.id === id)!.plan;
 const access = (id = A) => entitlementsFrom({ profilePlan: "free", role: "free", createdAt: day(-90), subs: rows(id) as never, now: new Date(), betaEndsAt: "2000-01-01T00:00:00Z" });
-const hook = (event: unknown, auth: string | null = "aviso-de-prueba") => POST(new Request("https://x.test/api/pagos/apple/webhook", { method: "POST", headers: auth ? { authorization: auth } : {}, body: JSON.stringify({ event }) }));
+const hook = (event: unknown, auth: string | null = "aviso-de-prueba") => POST(new Request("https://x.test/api/pagos/tienda/webhook", { method: "POST", headers: auth ? { authorization: auth } : {}, body: JSON.stringify({ event }) }));
 const ev = (o: Record<string, unknown> = {}) => ({ id: "e1", type: "INITIAL_PURCHASE", app_user_id: A, ...o });
 
 describe("casos de una compra", () => {
   it("compra: abre la app con el plan correcto, en una sola fila", async () => {
     remote[A] = { [MES]: sub() };
-    expect(await rc.syncApple(current.db, A)).toBe("guardado");
+    expect(await rc.syncStores(current.db, A)).toBe("guardado");
     expect(rows()).toHaveLength(1);
     expect(rows()[0]).toMatchObject({ provider: "apple", provider_subscription_id: `apl:${A}`, plan: "entreno", billing: "mes", status: "active", price_id: MES });
-    expect(access()).toMatchObject({ app: true, plan: "entreno", nutrition: false, apple: true });
+    expect(access()).toMatchObject({ app: true, plan: "entreno", nutrition: false, store: "apple" });
     expect(planOf()).toBe("entreno");
   });
   it("prueba gratis: todo incluido con cualquier plan, y no cuenta como que ya pagó", async () => {
     remote[A] = { [MES]: sub({ period_type: "trial", expires_date: day(6) }) };
-    await rc.syncApple(current.db, A);
+    await rc.syncStores(current.db, A);
     expect(access()).toMatchObject({ app: true, status: "trialing", nutrition: true });
     expect(rows()[0].current_period_start).toBeNull();
   });
   it("renovación: la misma fila con la fecha nueva", async () => {
-    remote[A] = { [MES]: sub({ expires_date: day(1) }) }; await rc.syncApple(current.db, A);
-    remote[A] = { [MES]: sub({ purchase_date: day(0), expires_date: day(31) }) }; await rc.syncApple(current.db, A);
+    remote[A] = { [MES]: sub({ expires_date: day(1) }) }; await rc.syncStores(current.db, A);
+    remote[A] = { [MES]: sub({ purchase_date: day(0), expires_date: day(31) }) }; await rc.syncStores(current.db, A);
     expect(rows()).toHaveLength(1);
     expect(rows()[0]).toMatchObject({ status: "active", current_period_end: day(31) });
   });
   it("cancelación: sigue hasta su fecha y luego se cierra", async () => {
-    remote[A] = { [MES]: sub({ unsubscribe_detected_at: day(-1) }) }; await rc.syncApple(current.db, A);
+    remote[A] = { [MES]: sub({ unsubscribe_detected_at: day(-1) }) }; await rc.syncStores(current.db, A);
     expect(access()).toMatchObject({ app: true, status: "canceling" });
-    vi.setSystemTime(new Date(day(26))); at = day(26); await rc.syncApple(current.db, A);
+    vi.setSystemTime(new Date(day(26))); at = day(26); await rc.syncStores(current.db, A);
     expect(access()).toMatchObject({ app: false, status: "canceled" });
     expect(planOf()).toBe("free");
   });
   it("vencimiento sin aviso de cancelación: un día de margen y se cierra", async () => {
-    remote[A] = { [MES]: sub({ expires_date: day(-0.5) }) }; await rc.syncApple(current.db, A);
+    remote[A] = { [MES]: sub({ expires_date: day(-0.5) }) }; await rc.syncStores(current.db, A);
     expect(access().app).toBe(true);
-    vi.setSystemTime(new Date(day(1))); at = day(1); await rc.syncApple(current.db, A);
+    vi.setSystemTime(new Date(day(1))); at = day(1); await rc.syncStores(current.db, A);
     expect(rows()[0].status).toBe("expired"); expect(access().app).toBe(false);
   });
   it("reembolso: se cierra ya, aunque quedaran días", async () => {
-    remote[A] = { [ANUAL]: sub({ expires_date: day(300) }) }; await rc.syncApple(current.db, A);
-    remote[A] = { [ANUAL]: sub({ expires_date: day(300), refunded_at: day(0) }) }; await rc.syncApple(current.db, A);
+    remote[A] = { [ANUAL]: sub({ expires_date: day(300) }) }; await rc.syncStores(current.db, A);
+    remote[A] = { [ANUAL]: sub({ expires_date: day(300), refunded_at: day(0) }) }; await rc.syncStores(current.db, A);
     expect(access().app).toBe(false); expect(planOf()).toBe("free");
   });
   it("pago fallido: con gracia sigue; sin gracia se pausa y no se ofrece otro plan; a los 60 días termina", async () => {
     const fail = { expires_date: day(-1), billing_issues_detected_at: day(-1) };
-    remote[A] = { [MES]: sub({ ...fail, grace_period_expires_date: day(5) }) }; await rc.syncApple(current.db, A);
+    remote[A] = { [MES]: sub({ ...fail, grace_period_expires_date: day(5) }) }; await rc.syncStores(current.db, A);
     expect(access()).toMatchObject({ app: true, status: "past_due" });
-    remote[A] = { [MES]: sub(fail) }; await rc.syncApple(current.db, A);
-    expect(access()).toMatchObject({ app: false, status: "past_due", apple: true });
-    remote[A] = { [MES]: sub({ expires_date: day(-61), billing_issues_detected_at: day(-61) }) }; await rc.syncApple(current.db, A);
+    remote[A] = { [MES]: sub(fail) }; await rc.syncStores(current.db, A);
+    expect(access()).toMatchObject({ app: false, status: "past_due", store: "apple" });
+    remote[A] = { [MES]: sub({ expires_date: day(-61), billing_issues_detected_at: day(-61) }) }; await rc.syncStores(current.db, A);
     expect(rows()[0].status).toBe("expired");
   });
   it("cambio de plan: vale la última compra vigente", async () => {
     remote[A] = { [MES]: sub({ purchase_date: day(-20) }), [MES_C]: sub({ purchase_date: day(0) }) };
-    await rc.syncApple(current.db, A);
+    await rc.syncStores(current.db, A);
     expect(rows()).toHaveLength(1); expect(access()).toMatchObject({ plan: "completo", nutrition: true });
     remote[A] = { [MES]: sub(), [MES_C]: sub({ purchase_date: day(0), expires_date: day(-3), unsubscribe_detected_at: day(-4) }) };
-    await rc.syncApple(current.db, A);
+    await rc.syncStores(current.db, A);
     expect(access().plan).toBe("entreno");
   });
   it("la compra pasó a otra cuenta: la nueva la recibe y la anterior la pierde", async () => {
-    remote[A] = { [MES]: sub() }; await rc.syncApple(current.db, A);
+    remote[A] = { [MES]: sub() }; await rc.syncStores(current.db, A);
     remote[A] = {}; remote[B] = { [MES]: sub() };
     expect((await hook({ id: "t1", type: "TRANSFER", transferred_from: [A], transferred_to: [B] })).status).toBe(200);
     expect([access(A).app, access(B).app]).toEqual([false, true]);
   });
   it("una respuesta vacía suelta no le quita a nadie lo que pagó", async () => {
-    remote[A] = { [MES]: sub() }; await rc.syncApple(current.db, A);
+    remote[A] = { [MES]: sub() }; await rc.syncStores(current.db, A);
     remote[A] = {};
-    expect(await rc.syncApple(current.db, A)).toBe("sin_compra");
+    expect(await rc.syncStores(current.db, A)).toBe("sin_compra");
     expect(access().app).toBe(true);
   });
   it("ni la tienda de prueba, ni otra tienda, ni un producto desconocido dan acceso", async () => {
     remote[A] = { [MES]: sub({ store: "test_store" }), [ANUAL]: sub({ store: "promotional" }), otro: sub() };
-    expect(await rc.syncApple(current.db, A)).toBe("sin_compra");
+    expect(await rc.syncStores(current.db, A)).toBe("sin_compra");
     expect(rows()).toHaveLength(0);
   });
   it("con un plan de la web que se renovaba: la web deja de cobrar y conserva lo pagado", async () => {
     const web = { user_id: A, plan: "entreno", billing: "mes", status: "active", cancel_at_period_end: false, current_period_end: day(10), created_at: day(-20) };
     current.tables.subscriptions.push({ id: 1, provider: "stripe", provider_subscription_id: "str:1", ...web }, { id: 2, provider: "onvo", provider_subscription_id: "sub_2", ...web });
-    remote[A] = { [MES_C]: sub() }; await rc.syncApple(current.db, A);
+    remote[A] = { [MES_C]: sub() }; await rc.syncStores(current.db, A);
     expect(rows().filter((r) => r.provider !== "apple").map((r) => [r.status, r.cancel_at_period_end, r.current_period_end])).toEqual([["active", true, day(10)], ["active", true, day(10)]]);
     expect(cancelOnvo).toHaveBeenCalledExactlyOnceWith("sub_2");
   });
@@ -148,7 +149,7 @@ describe("avisos de RevenueCat", () => {
     expect(current.tables.payment_events).toHaveLength(2);
     expect(JSON.stringify(current.tables.payment_events)).not.toMatch(/product|price|mail/i);
     at = day(-1); remote[A] = { [MES]: sub() };
-    expect(await rc.syncApple(current.db, A)).toBe("viejo");
+    expect(await rc.syncStores(current.db, A)).toBe("viejo");
     expect(access().status).toBe("canceling");
   });
   it("si RevenueCat falla responde 500 para que lo reintente; el aviso de prueba y las cuentas ajenas responden bien", async () => {
@@ -162,28 +163,92 @@ describe("avisos de RevenueCat", () => {
 });
 
 it("repaso diario: solo vuelve a preguntar por lo de Apple que ya venció", async () => {
-  remote[A] = { [MES]: sub({ expires_date: day(1) }) }; await rc.syncApple(current.db, A);
+  remote[A] = { [MES]: sub({ expires_date: day(1) }) }; await rc.syncStores(current.db, A);
   current.tables.subscriptions.push({ id: 9, user_id: B, provider: "stripe", provider_subscription_id: "str:9", status: "active", current_period_end: day(-1) });
   vi.setSystemTime(new Date(day(3))); at = day(3); calls.length = 0;
   remote[A] = { [MES]: sub({ purchase_date: day(1), expires_date: day(32) }) };
-  expect(await rc.sweepApple(current.db, new Date())).toEqual({ seen: 1, errors: 0 });
+  expect(await rc.sweepStores(current.db, new Date())).toEqual({ seen: 1, errors: 0 });
   expect(calls).toHaveLength(1); expect(rows()[0].current_period_end).toBe(day(32));
 });
 
 it("borrar la cuenta: RevenueCat olvida el id, y si falla no frena el borrado", async () => {
-  await rc.forgetApple(A); expect(calls[0].method).toBe("DELETE");
-  remote[A] = 500; await expect(rc.forgetApple(A)).resolves.toBeUndefined();
+  await rc.forgetStores(A); expect(calls[0].method).toBe("DELETE");
+  remote[A] = 500; await expect(rc.forgetStores(A)).resolves.toBeUndefined();
 });
 
 describe("configuración: todo o nada", () => {
   const full = { REVENUECAT_IOS_PUBLIC_KEY: "appl_x", REVENUECAT_SECRET_KEY: "s", REVENUECAT_WEBHOOK_AUTH: "w", APPLE_APP_ID: "1234567890", APPLE_OFFER_CODE_ENTRENO: "PRIMERMES", APPLE_OFFER_CODE_COMPLETO: "PRIMERMESN" };
   it("completa vende; si falta cualquier pieza, no", () => {
-    expect(rc.storeConfigFrom(full)).toMatchObject({ appId: "1234567890", testStore: false });
-    for (const k of Object.keys(full)) expect(rc.storeConfigFrom({ ...full, [k]: "" }), k).toBeNull();
+    expect(rc.storeConfigFrom(full, "apple")).toMatchObject({ store: "apple", apple: { appId: "1234567890" }, testStore: false });
+    for (const k of Object.keys(full)) expect(rc.storeConfigFrom({ ...full, [k]: "" }, "apple"), k).toBeNull();
   });
   it("la llave secreta puesta por error como pública no sale al teléfono, y la tienda de prueba no funciona en producción", () => {
-    expect(rc.storeConfigFrom({ ...full, REVENUECAT_IOS_PUBLIC_KEY: "sk_x" })).toBeNull();
-    expect(rc.storeConfigFrom({ ...full, REVENUECAT_IOS_PUBLIC_KEY: "test_x", VERCEL_ENV: "production" })).toBeNull();
-    expect(rc.storeConfigFrom({ ...full, REVENUECAT_IOS_PUBLIC_KEY: "test_x", VERCEL_ENV: "preview" })?.testStore).toBe(true);
+    expect(rc.storeConfigFrom({ ...full, REVENUECAT_IOS_PUBLIC_KEY: "sk_x" }, "apple")).toBeNull();
+    expect(rc.storeConfigFrom({ ...full, REVENUECAT_IOS_PUBLIC_KEY: "test_x", VERCEL_ENV: "production" }, "apple")).toBeNull();
+    expect(rc.storeConfigFrom({ ...full, REVENUECAT_IOS_PUBLIC_KEY: "test_x", VERCEL_ENV: "preview" }, "apple")?.testStore).toBe(true);
+  });
+});
+
+// Google Play (0092): mismas reglas que Apple, con lo que cambia de esa tienda.
+describe("compras de Google Play", () => {
+  const play = (o: Partial<RcSubscription> = {}) => sub({ store: "play_store", ...o });
+  it("compra: el identificador trae el plan básico y aun así abre el plan correcto, en su propia fila", async () => {
+    for (const id of [MES_C, `${MES_C}:mes`]) {
+      current.tables.subscriptions.length = 0; remote[A] = { [id]: play() };
+      expect(await rc.syncStores(current.db, A)).toBe("guardado");
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0]).toMatchObject({ provider: "google", provider_subscription_id: `gpl:${A}`, plan: "completo", price_id: MES_C });
+      expect(access()).toMatchObject({ app: true, plan: "completo", nutrition: true, store: "google" });
+    }
+  });
+  it("en pausa: sin acceso, pero no se le vende otro plan; al reanudar vuelve solo", async () => {
+    remote[A] = { [MES]: play({ expires_date: day(-3), auto_resume_date: day(20) }) }; await rc.syncStores(current.db, A);
+    expect(access()).toMatchObject({ app: false, status: "past_due", store: "google" });
+    expect(canBuyInApp(access())).toBe(false);
+    remote[A] = { [MES]: play({ purchase_date: day(0), expires_date: day(30) }) }; await rc.syncStores(current.db, A);
+    expect(access()).toMatchObject({ app: true, status: "active" });
+  });
+  it("pidió pausa pero su mes sigue pagado: conserva el acceso", async () => {
+    remote[A] = { [MES]: play({ auto_resume_date: day(50) }) }; await rc.syncStores(current.db, A);
+    expect(access()).toMatchObject({ app: true, status: "active" });
+  });
+  it("cancelación, reembolso y pago retenido", async () => {
+    remote[A] = { [MES]: play({ unsubscribe_detected_at: day(-1) }) }; await rc.syncStores(current.db, A);
+    expect(access()).toMatchObject({ app: true, status: "canceling" });
+    remote[A] = { [MES]: play({ expires_date: day(-1), billing_issues_detected_at: day(-2) }) }; await rc.syncStores(current.db, A);
+    expect(access()).toMatchObject({ app: false, status: "past_due" });
+    remote[A] = { [MES]: play({ refunded_at: day(0) }) }; await rc.syncStores(current.db, A);
+    expect(access().app).toBe(false);
+  });
+  it("venía de Apple, ya vencido: cada tienda en su fila y vale la vigente", async () => {
+    remote[A] = { [MES]: sub({ expires_date: day(-20), unsubscribe_detected_at: day(-30) }), [`${MES_C}:mes`]: play() };
+    await rc.syncStores(current.db, A);
+    expect(rows().map((r) => r.provider).sort()).toEqual(["apple", "google"]);
+    expect(access()).toMatchObject({ app: true, plan: "completo", store: "google" });
+  });
+  it("con un plan de la web que se renovaba: la web deja de cobrar", async () => {
+    current.tables.subscriptions.push({ id: 1, user_id: A, provider: "stripe", provider_subscription_id: "str:1", plan: "entreno", billing: "mes", status: "active", cancel_at_period_end: false, current_period_end: day(10), created_at: day(-20) });
+    remote[A] = { [MES]: play() }; await rc.syncStores(current.db, A);
+    expect(rows().find((r) => r.provider === "stripe")).toMatchObject({ cancel_at_period_end: true });
+    expect(rows().find((r) => r.provider === "google")).toMatchObject({ cancel_at_period_end: false });
+  });
+  it("las dos tiendas cobrando a la vez: no toca ninguna y avisa al equipo", async () => {
+    const { recordServerError } = await import("@/lib/monitor/server");
+    remote[A] = { [MES]: sub(), [`${MES_C}:mes`]: play() }; await rc.syncStores(current.db, A);
+    expect(rows().every((r) => r.cancel_at_period_end === false)).toBe(true);
+    expect(recordServerError).toHaveBeenCalledWith("pagos/reembolso", "refund_review");
+  });
+  it("repaso diario: con las dos tiendas vencidas pregunta una sola vez por persona", async () => {
+    remote[A] = { [MES]: sub({ expires_date: day(1) }), [`${MES_C}:mes`]: play({ expires_date: day(1) }) }; await rc.syncStores(current.db, A);
+    vi.setSystemTime(new Date(day(5))); at = day(5); calls.length = 0;
+    expect(await rc.sweepStores(current.db, new Date())).toEqual({ seen: 1, errors: 0 });
+    expect(calls).toHaveLength(1);
+  });
+  it("sin su llave, o con la de iPhone, no vende en Android", () => {
+    const env = { REVENUECAT_ANDROID_PUBLIC_KEY: "goog_x", REVENUECAT_SECRET_KEY: "s", REVENUECAT_WEBHOOK_AUTH: "w" };
+    expect(rc.storeConfigFrom(env, "google")).toEqual({ store: "google", publicKey: "goog_x", apple: null, testStore: false });
+    expect(rc.storeConfigFrom(env, "apple")).toBeNull();
+    for (const k of Object.keys(env)) expect(rc.storeConfigFrom({ ...env, [k]: "" }, "google"), k).toBeNull();
+    for (const bad of ["appl_x", "sk_x", "test_x"]) expect(rc.storeConfigFrom({ ...env, REVENUECAT_ANDROID_PUBLIC_KEY: bad }, "google")).toBeNull();
   });
 });

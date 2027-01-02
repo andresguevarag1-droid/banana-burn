@@ -376,8 +376,8 @@ describe("nada nuevo puede empezar en ONVO ni en Tilopay", () => {
 });
 
 // 0091: lo que se compró con Apple lo cobra Apple. El motor propio nunca lo cobra, renueva, cancela ni reemplaza.
-describe("plan comprado con Apple", () => {
-  const apple = (over: Record<string, unknown> = {}) => sub({ provider: "apple", provider_subscription_id: "apl:2000000123", provider_customer_id: null, status: "active", current_period_start: "2026-11-16T00:00:00.000Z", current_period_end: "2026-12-16T00:00:00.000Z", renewal_attempts: 0, next_renewal_attempt_at: null, last_renewal_error: null, ...over });
+describe.each([["apple", "apl:2000000123", /Apple/], ["google", "gpl:2000000123", /Google Play/]] as const)("plan comprado en la tienda: %s", (provider, provider_subscription_id, NAME) => {
+  const apple = (over: Record<string, unknown> = {}) => sub({ provider, provider_subscription_id, provider_customer_id: null, status: "active", current_period_start: "2026-11-16T00:00:00.000Z", current_period_end: "2026-12-16T00:00:00.000Z", renewal_attempts: 0, next_renewal_attempt_at: null, last_renewal_error: null, ...over });
   const CARD_ROW = { user_id: U, provider: "stripe", provider_customer_id: "cus_1111", provider_payment_method_id: "pm_1", status: "active" };
 
   it("con el periodo vencido y una tarjeta guardada, ningún cobro propio lo toca", async () => {
@@ -409,7 +409,7 @@ describe("plan comprado con Apple", () => {
     const live = { current_period_end: at(10).toISOString() };
     for (const over of [live, { ...live, status: "trialing" }, { status: "past_due" }]) {
       setup({ subscriptions: [apple(over)] });
-      expect(await sb.quotePayToday(viewer(), "completo", "anual")).toMatchObject({ error: expect.stringContaining("lo cobra Apple") });
+      expect(await sb.quotePayToday(viewer(), "completo", "anual")).toMatchObject({ error: expect.stringMatching(NAME) });
       await expect(sb.startStripePayToday(viewer(), "completo", "anual", accept("completo", "anual", false))).rejects.toMatchObject({ status: 409 });
     }
     expect(calls).toHaveLength(0);
@@ -430,7 +430,7 @@ describe("plan comprado con Apple", () => {
   it("cancelar desde aquí no finge: explica dónde. Con uno de cada uno, solo cancela el de la web", async () => {
     const { cancelAtPeriodEndFor } = await import("./billing");
     const f = setup({ subscriptions: [apple()] });
-    await expect(cancelAtPeriodEndFor(U)).rejects.toMatchObject({ status: 409, message: expect.stringContaining("solo se cancela ahí") });
+    await expect(cancelAtPeriodEndFor(U)).rejects.toMatchObject({ status: 409, message: expect.stringMatching(new RegExp(`${NAME.source}.*solo se cancela ahí`)) });
     expect(f.tables.subscriptions[0].cancel_at_period_end).toBe(false);
     const g = setup({ subscriptions: [apple(), sub({ id: 6, provider: "stripe", provider_subscription_id: "str:x", current_period_end: at(9).toISOString() })] });
     await cancelAtPeriodEndFor(U);

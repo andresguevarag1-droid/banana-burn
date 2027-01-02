@@ -9,6 +9,7 @@ import "server-only";
 //   - Pagos: runPayouts() arma el pago del mes por referidor (saldo disponible ≥ mínimo y con método de pago) y el dueño los
 //     marca como pagados con la referencia del SINPE o la transferencia.
 // Nunca lanza hacia los pagos: un error aquí queda en el registro y no frena un cobro ni un webhook.
+import { NOT_STORES } from "@/lib/store-plan";
 import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
@@ -328,7 +329,7 @@ export async function syncPerk(db: SupabaseClient, a: { user_id: string; perk_si
 async function stopOwnCharges(db: SupabaseClient, userId: string) {
   try {
     const { cancelAtPeriodEnd } = await import("@/lib/billing");
-    const { data } = await db.from("subscriptions").select("id").eq("user_id", userId).neq("provider", "apple").in("status", ["active", "trialing", "past_due"]).eq("cancel_at_period_end", false).limit(1);
+    const { data } = await db.from("subscriptions").select("id").eq("user_id", userId).not("provider", "in", NOT_STORES).in("status", ["active", "trialing", "past_due"]).eq("cancel_at_period_end", false).limit(1);
     if (data?.length) await cancelAtPeriodEnd({ id: userId } as Parameters<typeof cancelAtPeriodEnd>[0], "referidor en el nivel máximo");
   } catch (e) {
     warn("no se pudo cancelar la renovación del referidor", { error: e instanceof Error ? e.name : "?" });

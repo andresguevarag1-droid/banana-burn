@@ -79,6 +79,7 @@ export function fakeDb(seed: Record<string, Row[]> = {}, unique: Record<string, 
       not: (c: string, o: string, v: unknown) => {
         if (o === "is" && v === null) filters.push((r) => get(r, c) != null);
         else if (o === "like") { const re = likeRe(String(v)); filters.push((r) => !(typeof get(r, c) === "string" && re.test(get(r, c) as string))); }
+        else if (o === "in") { const list = String(v).slice(1, -1).split(","); filters.push((r) => !list.includes(String(get(r, c)))); }
         else if (o === "eq") filters.push((r) => get(r, c) !== v);
         else throw new Error(`fake-db: not.${o} sin soporte`);
         return q;

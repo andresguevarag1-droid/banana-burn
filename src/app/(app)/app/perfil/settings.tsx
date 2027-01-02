@@ -1,5 +1,6 @@
 "use client";
-import { APPLE_MANAGE_URL } from "@/lib/store-plan";
+import { canNameStore, STORE_MANAGE_URL, type Store } from "@/lib/store-plan";
+import { appPlatform } from "@/lib/platform";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowsLeftRight, Banana, BananaFlame, Barbell, BrandIcon, CheckCircle, DownloadSimple, Gorilla, House, PersonSimpleRun, Scales, SignOut, Trash, WarningCircle } from "@/components/icons";
@@ -40,7 +41,7 @@ export function TrainingSettings({ days: d0, equipment: e0, mode: m0, level: l0,
   );
 }
 
-export function DataControls({ apple = false }: { /** Su plan lo cobra Apple: borrar la cuenta no lo cancela. */ apple?: boolean }) {
+export function DataControls({ store }: { /** Su plan lo cobra Apple o Google Play: borrar la cuenta no lo cancela. */ store?: Store }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -77,8 +78,13 @@ export function DataControls({ apple = false }: { /** Su plan lo cobra Apple: bo
           <p className="font-bold text-bad">¿Borrar tu cuenta para siempre?</p>
           <ul className="list-disc space-y-1 pl-5 text-sm text-body">
             <li>Se eliminan tu perfil, pesos, medidas, fotos, entrenos, comidas, publicaciones y conversaciones con el coach.</li>
-            {apple
-              ? <li><b>Apple te seguirá cobrando si no cancelas antes.</b> Nosotros no podemos cancelarlo: en tu iPhone abre Ajustes, tu nombre, Suscripciones. <a className="underline underline-offset-2" href={APPLE_MANAGE_URL} target="_blank" rel="noopener noreferrer">Cancelar en Apple</a></li>
+            {store
+              // Se ve solo después de tocar "Borrar mi cuenta", así que aquí ya se sabe la plataforma.
+              ? !canNameStore(store, appPlatform())
+                ? <li><b>Tu plan se seguirá cobrando si no lo cancelas antes.</b> Nosotros no podemos cancelarlo: hazlo en la tienda de apps donde lo compraste.</li>
+                : store === "apple"
+                  ? <li><b>Apple te seguirá cobrando si no cancelas antes.</b> Nosotros no podemos cancelarlo: en tu iPhone abre Ajustes, tu nombre, Suscripciones. <a className="underline underline-offset-2" href={STORE_MANAGE_URL.apple} target="_blank" rel="noopener noreferrer">Cancelar en Apple</a></li>
+                  : <li><b>Google Play te seguirá cobrando si no cancelas antes.</b> Nosotros no podemos cancelarlo: en Google Play toca tu foto, Pagos y suscripciones, Suscripciones. <a className="underline underline-offset-2" href={STORE_MANAGE_URL.google} target="_blank" rel="noopener noreferrer">Cancelar en Google Play</a></li>
               : <li>Si tienes una suscripción, la cancelamos automáticamente: no habrá más cobros.</li>}
             <li>No se puede deshacer. Si quieres una copia, descarga tus datos primero.</li>
           </ul>

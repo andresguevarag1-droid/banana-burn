@@ -20,12 +20,13 @@ const S: LegalSection[] = [
   { id: "plan", t: "Cambiar o cancelar mi plan", p: [
     [
       "Si lo compraste en la app de iPhone: abre Ajustes, toca tu nombre, luego Suscripciones y Banana Burn. Los reembolsos de esas compras los decide Apple, en reportaproblem.apple.com.",
+      "Si lo compraste en la app de Android: abre Google Play, toca tu foto, luego Pagos y suscripciones, Suscripciones y Banana Burn. Ahí también se piden los reembolsos.",
       "Si lo compraste en la web: entra a tu cuenta en www.bananaburn.app y ve a Mi plan.",
     ],
     "Borrar la app no cancela el plan.",
   ] },
   { id: "datos", t: "Descargar mis datos o borrar mi cuenta", p: [
-    "Las dos opciones están al final de Perfil: Descargar mis datos y Borrar mi cuenta. Si tienes un plan de Apple, cancélalo primero en Ajustes.",
+    "Las dos opciones están al final de Perfil: Descargar mis datos y Borrar mi cuenta. Si compraste tu plan en la app de iPhone o de Android, cancélalo primero en esa tienda.",
   ] },
   { id: "permisos", t: "Permisos del teléfono", p: [
     "La cámara, las fotos, la ubicación, Salud y los avisos son opcionales. Puedes cambiarlos en los ajustes de tu teléfono, en Banana Burn. Sin ellos, el resto de la app funciona igual.",

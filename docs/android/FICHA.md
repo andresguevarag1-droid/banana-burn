@@ -1,7 +1,7 @@
 # Ficha de Google Play (borrador)
 
 Sin aprobar por Andrés y sin publicar. Sale de la ficha aprobada del App Store (`docs/ios/FICHA.md`), sin nombrar iPhone ni
-Apple. No se envía hasta que la app de Android venda con Google Play (`REVISION-GOOGLE.md`).
+Apple. No se envía hasta encender y probar las compras (`COMPRAS.md`).
 
 **Nombre** (máx. 30)
 ```
@@ -15,7 +15,8 @@ Rutinas para gimnasio o casa, con un coach que te explica cada ejercicio.
 
 **Descripción completa** (máx. 4000): la de `docs/ios/FICHA.md` con estos cambios.
 - "HECHA PARA TU IPHONE" pasa a "HECHA PARA TU TELÉFONO" y "la app Salud" a "Health Connect".
-- El párrafo del pago se reescribe con las reglas de Google Play cuando exista la compra.
+- El párrafo del pago pasa a: "Los planes se compran en la app y los cobra Google Play. Se renuevan solos hasta que los canceles
+  en Google Play, en Pagos y suscripciones."
 - Se agrega al final:
 ```
 Banana Burn no es un dispositivo médico y no diagnostica, trata, cura ni previene ninguna enfermedad.

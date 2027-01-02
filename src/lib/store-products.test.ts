@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { offerTerms } from "@/app/(app)/app/suscripcion/native-offer";
-import { APPLE_PRODUCTS, appleProductId, canBuyInApp, redeemUrl } from "./store-products";
+import { offerTerms, STORE_COPY } from "@/app/(app)/app/suscripcion/native-offer";
+import { translate } from "@/lib/i18n/t";
+import { STORE_PRODUCTS, storeProductId, canBuyInApp, redeemUrl } from "./store-products";
 
 const redeem = { entreno: "https://a", completo: "https://b" };
 const p = { plan: "entreno", billing: "mes", price: "$9.99", currency: "USD", freeDays: 7, returning: false } as const;
@@ -9,6 +10,13 @@ describe("lo que se dice junto al botón (D1: la oferta de la web)", () => {
   it("mensual: 7 días, primer mes al 50 % y luego el precio de Apple", () => {
     expect(offerTerms(p, redeem)).toEqual({ half: true, line: "7 días gratis. Después, tu primer mes cuesta $4.99. Desde el segundo mes, $9.99 al mes.", cta: "Empezar 7 días gratis" });
     expect(offerTerms({ ...p, plan: "completo", price: "$14.99" }, redeem).line).toContain("$7.49");
+  });
+  it("Google Play: el primer mes con el monto que da la tienda, en cualquier moneda", () => {
+    expect(offerTerms({ ...p, price: "₡5,200", currency: "CRC", intro: "₡2,600" }, null)).toEqual({ half: true, line: "7 días gratis. Después, tu primer mes cuesta ₡2,600. Desde el segundo mes, ₡5,200 al mes.", cta: "Empezar 7 días gratis" });
+  });
+  it("cada tienda habla de sí misma, y todo está en inglés", () => {
+    for (const x of Object.values(STORE_COPY.google)) { expect(x).not.toMatch(/apple|iphone/i); expect(translate("en-US", x)).not.toBe(x); }
+    for (const x of Object.values(STORE_COPY.apple)) { expect(x).not.toMatch(/google|android/i); expect(translate("en-US", x)).not.toBe(x); }
   });
   it("en otra moneda no se inventa el monto", () => {
     const { line } = offerTerms({ ...p, price: "MXN 199", currency: "MXN" }, redeem);
@@ -32,6 +40,6 @@ describe("a quién se le vende", () => {
 });
 
 it("los cuatro productos y el enlace de canje", () => {
-  for (const [id, x] of Object.entries(APPLE_PRODUCTS)) expect(appleProductId(x.plan, x.billing)).toBe(id);
+  for (const [id, x] of Object.entries(STORE_PRODUCTS)) expect(storeProductId(x.plan, x.billing)).toBe(id);
   expect(redeemUrl("123", "PRIMERMES")).toBe("https://apps.apple.com/redeem?ctx=offercodes&id=123&code=PRIMERMES");
 });

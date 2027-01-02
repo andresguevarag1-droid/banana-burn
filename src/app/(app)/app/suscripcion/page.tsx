@@ -27,7 +27,7 @@ import { adminClient } from "@/lib/supabase/admin";
 import { askWhere } from "@/lib/card-ask";
 import { CAMPAIGN } from "@/lib/campana-50";
 import { firstMonthHalf } from "@/lib/trial-billing";
-import { ApplePlanCard } from "./apple-plan-card"; import { GuaranteePanel } from "./guarantee-panel"; import { guaranteeView } from "./guarantee-view";
+import { StorePlanCard } from "./store-plan-card"; import { GuaranteePanel } from "./guarantee-panel"; import { guaranteeView } from "./guarantee-view";
 
 export async function generateMetadata() { return { title: (await getT())("Mi plan") }; }
 
@@ -64,7 +64,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
   // Modo demo: estado de ejemplo de la tarjeta (?demo=beta|prueba|nueva|fallo|procesando|cancelado|vencida), sin llamar a Stripe.
   const jar = await cookies();
   const cs = v.demo ? demoCardState(sp.demo ?? jar.get("bb_demo_tarjeta")?.value) : null;
-  const ent: Entitlements = v.demo && sp.demo === "apple" ? { ...real, apple: true, fromSubscription: true, access: "subscription", status: "active", billing: "mes", plan: "entreno", nutrition: false, renewsAt: new Date(Date.now() + 20 * 864e5).toISOString() } : cs ? { ...real, charge: cs.charge, card: cs.card, cardStep: cs.cardStep, trial: cs.trial, locked: cs.locked, plan: "free", status: "none", access: cs.locked ? "none" : "trial", app: !cs.locked, nutrition: !cs.locked } : real;
+  const ent: Entitlements = v.demo && (sp.demo === "apple" || sp.demo === "google") ? { ...real, store: sp.demo, fromSubscription: true, access: "subscription", status: "active", billing: "mes", plan: "entreno", nutrition: false, renewsAt: new Date(Date.now() + 20 * 864e5).toISOString() } : cs ? { ...real, charge: cs.charge, card: cs.card, cardStep: cs.cardStep, trial: cs.trial, locked: cs.locked, plan: "free", status: "none", access: cs.locked ? "none" : "trial", app: !cs.locked, nutrition: !cs.locked } : real;
   if (await isNativeRequest()) return <NativePlan ent={ent} tz={v.tz} />;
   const charge = ent.charge ?? null;
   const cardStep = ent.cardStep ?? "none";
@@ -107,7 +107,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
     : ent.access === "manual" ? { label: "Asignado", cls: "bg-peel/10 text-peel" }
     : ent.access === "demo" ? STATUS.demo
     : { label: "Sin plan", cls: "bg-line text-muted" };
-  const price = plan && ent.fromSubscription && !ent.apple && ent.billing ? plan.price[ent.billing] : null;
+  const price = plan && ent.fromSubscription && !ent.store && ent.billing ? plan.price[ent.billing] : null;
 
   return (
     <div className="space-y-5 animate-enter max-w-2xl">
@@ -147,26 +147,26 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
           <span className={`chip shrink-0 ${st.cls}`}>{/* "Activa" también es la fase de calentamiento del entreno (Wake up). */}{locale === "en-US" && st.label === "Activa" ? "Active" : t(st.label)}</span>
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
-          {ent.renewsAt && (ent.status === "trialing" && ent.plan !== "free" && ent.billing && !ent.apple ? <Item k={t("Primer cobro")} v={`${fmtDate(ent.renewsAt)} · ${usd(firstChargeMinor(ent.plan, ent.billing, PROMO_ID) / 100)}`} /> : <Item k={t("Próxima renovación")} v={fmtDate(ent.renewsAt)} />)}
+          {ent.renewsAt && (ent.status === "trialing" && ent.plan !== "free" && ent.billing && !ent.store ? <Item k={t("Primer cobro")} v={`${fmtDate(ent.renewsAt)} · ${usd(firstChargeMinor(ent.plan, ent.billing, PROMO_ID) / 100)}`} /> : <Item k={t("Próxima renovación")} v={fmtDate(ent.renewsAt)} />)}
           {ent.endsAt && <Item k={ent.status === "past_due" ? t("Acceso hasta (aprox.)") : ent.status === "canceling" ? t("Acceso hasta") : t("Terminó")} v={fmtDate(ent.endsAt)} />}
           <Item k={t("Nutrición y Banana Shield")} v={ent.nutrition ? (ent.trial ? t("Incluidas en la prueba") : ent.status === "trialing" && ent.plan === "entreno" ? t("Incluidas en tus días gratis") : t("Incluidas")) : <s>{t("No incluidas")}</s>} />
           <Item k={t("Retos Premium")} v={t("Aparte, con pago único")} />
           {ent.fromSubscription && ent.billing && <Item k={t("Periodo")} v={ent.billing === "anual" ? t("Anual") : t("Mensual")} />}
         </dl>
-        {ent.status === "past_due" && !ent.apple && <p role="alert" className="mt-4 rounded-2xl bg-bad/5 border border-bad/20 p-3 text-sm text-bad font-semibold">{t("No pudimos cobrar tu renovación. Cambia tu tarjeta aquí abajo y lo intentamos de nuevo en ese momento, o revisa que tu tarjeta tenga fondos.")}</p>}
-        {ent.status === "past_due" && !ent.apple && payments && ent.plan !== "free" && ent.billing && <PastDueCard choice={{ plan: ent.plan, billing: ent.billing }} />}
+        {ent.status === "past_due" && !ent.store && <p role="alert" className="mt-4 rounded-2xl bg-bad/5 border border-bad/20 p-3 text-sm text-bad font-semibold">{t("No pudimos cobrar tu renovación. Cambia tu tarjeta aquí abajo y lo intentamos de nuevo en ese momento, o revisa que tu tarjeta tenga fondos.")}</p>}
+        {ent.status === "past_due" && !ent.store && payments && ent.plan !== "free" && ent.billing && <PastDueCard choice={{ plan: ent.plan, billing: ent.billing }} />}
         {/* 0082: prueba de un socio (H2U): hoy no se cobró nada; el primer cobro es al terminar los días gratis. */}
-        {ent.status === "trialing" && !ent.apple && ent.renewsAt && ent.plan !== "free" && ent.billing && <p className="mt-4 rounded-2xl bg-banana-soft p-3 text-sm font-semibold text-ink text-pretty">{t("Estás en tus días gratis. El {day} se cobra tu primer mes ({first}) y luego {price} {every}. Si no quieres seguir, cancela antes de esa fecha y no se cobra nada.", { day: fmtDate(ent.renewsAt), first: usd(firstChargeMinor(ent.plan, ent.billing, PROMO_ID) / 100), price: usd(PLANS.find((p) => p.id === ent.plan)!.price[ent.billing]), every: t(ent.billing === "anual" ? "al año" : "al mes") })}</p>}
+        {ent.status === "trialing" && !ent.store && ent.renewsAt && ent.plan !== "free" && ent.billing && <p className="mt-4 rounded-2xl bg-banana-soft p-3 text-sm font-semibold text-ink text-pretty">{t("Estás en tus días gratis. El {day} se cobra tu primer mes ({first}) y luego {price} {every}. Si no quieres seguir, cancela antes de esa fecha y no se cobra nada.", { day: fmtDate(ent.renewsAt), first: usd(firstChargeMinor(ent.plan, ent.billing, PROMO_ID) / 100), price: usd(PLANS.find((p) => p.id === ent.plan)!.price[ent.billing]), every: t(ent.billing === "anual" ? "al año" : "al mes") })}</p>}
         {ent.status === "canceling" && <p className="mt-4 text-sm text-muted">{t("Cancelaste tu plan. Sigues con acceso hasta el {day}.", { day: fmtDate(ent.endsAt) })} {t("No se renueva.")}</p>}
         {ent.access === "comp" && <p className="mt-4 text-sm text-muted">{ent.compEndsAt ? t("Es un plan regalado hasta el {day}; no tiene cobros automáticos.", { day: fmtDay(ent.compEndsAt)! }) : t("Es un plan regalado; no tiene cobros automáticos.")}</p>}
         {(ent.access === "manual" || ent.access === "staff") && !v.demo && <p className="mt-4 text-sm text-muted">{t("Este plan fue asignado por el equipo de Banana Burn; no tiene cobros automáticos.")}</p>}
       </section>
 
-      {ent.apple && <ApplePlanCard status={ent.status} locale={locale} />}
+      {ent.store && <StorePlanCard store={ent.store} platform="web" status={ent.status} locale={locale} />}
       {guarantee && <GuaranteePanel view={guarantee} tz={v.tz} demo={v.demo} />}
       {/* Con la prueba con tarjeta (o el cobro programado o en curso) se elige y cambia el plan arriba: aquí no se cobra hoy. */}
-      {!(ent.apple && ent.status !== "canceling" && ent.status !== "canceled" && ent.status !== "expired") && !(cardStep === "trial" || (charge && (charge.phase === "programado" || charge.phase === "procesando" || (charge.phase === "cancelado" && cardStep === "none")))) && <SubscriptionManager
-        current={{ plan: ent.plan, billing: ent.fromSubscription ? ent.billing ?? null : null, status: ent.status, endsAt: ent.endsAt ?? ent.renewsAt ?? null, renewsAt: ent.renewsAt ?? null, fromSubscription: ent.fromSubscription, cancellable: ent.fromSubscription && !ent.apple && (ent.status === "active" || ent.status === "past_due" || ent.status === "trialing") }}
+      {!(ent.store && ent.status !== "canceling" && ent.status !== "canceled" && ent.status !== "expired") && !(cardStep === "trial" || (charge && (charge.phase === "programado" || charge.phase === "procesando" || (charge.phase === "cancelado" && cardStep === "none")))) && <SubscriptionManager
+        current={{ plan: ent.plan, billing: ent.fromSubscription ? ent.billing ?? null : null, status: ent.status, endsAt: ent.endsAt ?? ent.renewsAt ?? null, renewsAt: ent.renewsAt ?? null, fromSubscription: ent.fromSubscription, cancellable: ent.fromSubscription && !ent.store && (ent.status === "active" || ent.status === "past_due" || ent.status === "trialing") }}
         intent={intent}
         firstMonthHalf={promoOffer}
         payments={payments}
@@ -212,7 +212,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: Prom
             ))}
           </ul>
         )}
-        <p className="mt-3 text-xs text-faint">{rich(t(ent.apple ? "Para dudas de tu plan escríbenos a {mail}." : "Para facturas o reembolsos escríbenos a {mail}."), { mail: MAIL })}</p>
+        <p className="mt-3 text-xs text-faint">{rich(t(ent.store ? "Para dudas de tu plan escríbenos a {mail}." : "Para facturas o reembolsos escríbenos a {mail}."), { mail: MAIL })}</p>
       </section>
     </div>
   );
