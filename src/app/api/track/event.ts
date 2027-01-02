@@ -39,7 +39,7 @@ export const FUNNEL_EVENTS = [
   "card_form_ready",
   "card_form_fail",
   // 31 dic 2026: dónde se detiene guardar la tarjeta. card_stage: "servidor" (nuestro servidor creó el intento en Stripe) y "banco"
-  // (Stripe aceptó la tarjeta). card_express: Apple Pay, Google Pay o Link "visto" o "tocado". card_step_error lleva además `campo`:
+  // (Stripe aceptó la tarjeta). card_express: Apple Pay, Google Pay o Link "visto", "tocado" (con `tipo`) o "cerrado". card_step_error lleva además `campo`:
   // qué dato faltó o no servía (CARD_FIELDS), nunca su valor.
   "card_stage",
   "card_express",
@@ -152,7 +152,7 @@ const STRICT: Partial<Record<string, Rule>> = {
   card_form_fail: { key: "where", ok: isWhere, also: { key: "reason", ok: (v) => v === "error" || v === "slow" } },
   card_step_error: { key: "where", ok: isWhere, also: { key: "reason", ok: (v) => (FAIL_KINDS as readonly unknown[]).includes(v) }, opt: { key: "campo", ok: (v) => (CARD_FIELDS as readonly unknown[]).includes(v) } },
   card_stage: { key: "where", ok: isWhere, also: { key: "paso", ok: (v) => v === "servidor" || v === "banco" } },
-  card_express: { key: "where", ok: isWhere, also: { key: "paso", ok: (v) => v === "visto" || v === "tocado" } },
+  card_express: { key: "where", ok: isWhere, also: { key: "paso", ok: (v) => v === "visto" || v === "tocado" || v === "cerrado" }, opt: { key: "tipo", ok: (v) => v === "apple_pay" || v === "google_pay" || v === "link" } },
   card_tilopay_hint: { key: "where", ok: isWhere },
   card_browser_ask: { key: "where", ok: isWhere },
   card_browser_open: { key: "where", ok: isWhere },

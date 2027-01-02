@@ -16,8 +16,9 @@ import { CardRetry } from "./card-boundary";
 import { CardBox } from "./card-box";
 import { track, trackStartTrial } from "@/components/analytics";
 import type { StartTrial } from "@/lib/meta-pixel";
-import { cardField, failKind, FAIL_MESSAGE } from "@/lib/pago-fallo";
-import { useT } from "@/lib/i18n/client";
+import { cardField, failKind, FAIL_MESSAGE, SAVE_MESSAGE } from "@/lib/pago-fallo";
+import { detectInstallEnv, inAppOpenIn } from "@/lib/install-env";
+import { useLocale, useT } from "@/lib/i18n/client";
 import type { CardAskWhere } from "@/app/api/track/event";
 
 const PK = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
@@ -33,6 +34,16 @@ if (typeof window !== "undefined") getStripe().catch(() => { /* se reintenta al 
  * con la tarjeta a la vista. A quien no conoce le ofrecía guardar sus datos y pedía un teléfono más.
  */
 const WALLETS = { applePay: "never", googlePay: "never", link: "never" } as const;
+
+/**
+ * 1 ene 2027: dentro de Facebook, Instagram o TikTok no se ofrece Link. Abre otra ventana, y una persona del anuncio lo tocó, salió a
+ * esa ventana y no volvió. Apple Pay y Google Pay se quedan, si el teléfono los tiene. El nombre que se ve ahí es el de la app.
+ */
+const expressOptions = () => {
+  const inApp = typeof navigator !== "undefined" && !!inAppOpenIn(detectInstallEnv(navigator.userAgent, { maxTouchPoints: navigator.maxTouchPoints }));
+  return { buttonType: { applePay: "plain", googlePay: "plain" }, buttonHeight: 52, paymentMethods: { applePay: "auto", googlePay: "auto", link: inApp ? "never" : "auto", amazonPay: "never", paypal: "never", klarna: "never" } } as const;
+};
+const stripeLocale = (l: string) => (l === "en-US" ? "en" : "es-419") as "en" | "es-419";
 
 /** Colores de la marca para el formulario de Stripe (sin emojis, tipografía del sistema). */
 const appearance = {
@@ -60,11 +71,11 @@ type Accepted = { consent?: { version: string; first_amount_minor: number; full_
 
 export function StripePay(props: { choice: PlanChoice; amountMinor: number; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onPaid: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; onFirstInput?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere; shown?: boolean }) {
   const { stripe, attempt, failed, retry } = useStripeLoader(loadFail(props.where));
-  const tt = useT();
+  const tt = useT(), lang = useLocale();
   if (!PK) return <p className="text-sm text-muted">{tt("Este pago no está disponible por ahora.")}</p>;
   if (failed) return <CardRetry onRetry={retry} />;
   return (
-    <Elements key={attempt} stripe={stripe} options={{ mode: "payment", amount: props.amountMinor, currency: "usd", setupFutureUsage: "off_session", allowedPaymentMethodTypes: ["card"], appearance, locale: "es-419" }}>
+    <Elements key={attempt} stripe={stripe} options={{ mode: "payment", amount: props.amountMinor, currency: "usd", setupFutureUsage: "off_session", allowedPaymentMethodTypes: ["card"], appearance, locale: stripeLocale(lang) }}>
       <Inner {...props} />
     </Elements>
   );
@@ -85,6 +96,9 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
   const slotRef = useRef<HTMLDivElement>(null);
   // 13 dic: Apple Pay / Google Pay arriba, como botón propio (Express Checkout). Solo aparece si el teléfono lo tiene.
   const [express, setExpress] = useState(false);
+  const expressOpts = useMemo(expressOptions, []);
+  const [closed, setClosed] = useState(false); // abrió Apple Pay, Google Pay o Link y lo cerró
+  const [empty, setEmpty] = useState(true);
   const fail = (code: string | null | undefined, hint?: string | null) => {
     const kind = failKind(code ?? "error", hint);
     if (where) track("card_step_error", { where, reason: kind });
@@ -109,7 +123,7 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
       // 25 dic 2026: estas salidas no dejaban motivo (un "tocó pagar" del 24 dic quedó sin explicación). Ahora sí.
       if (invalid) {
         if (where) track("card_step_error", { where, reason: "datos", campo: cardField(invalid) });
-        setErr(invalid.message ? `${invalid.message} ${t("Revisa el campo marcado en rojo.")}` : t("Revisa los datos de tu tarjeta."));
+        elements.getElement("payment")?.focus(); setErr(invalid.message ? `${invalid.message} ${t("Revisa el campo marcado en rojo.")}` : t("Revisa los datos de tu tarjeta."));
         slotRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
         setBusy(false); return;
       }
@@ -151,22 +165,24 @@ function Inner({ choice, submitLabel, accepted, consentText, onPaid, onConsentFi
       {express && consentText}
       <div hidden={!express}>
         <ExpressCheckoutElement
-          options={{ buttonType: { applePay: "plain", googlePay: "plain" }, buttonHeight: 52, paymentMethods: { applePay: "auto", googlePay: "auto", link: "auto", amazonPay: "never", paypal: "never", klarna: "never" } }}
+          options={expressOpts}
           onReady={(e) => { const m = e.availablePaymentMethods, any = !!m && Object.values(m).some(Boolean); setExpress(any); if (any) watch.express("visto"); }}
-          onClick={(e) => { watch.touched(); watch.express("tocado"); e.resolve(); }}
+          onClick={(e) => { setClosed(false); watch.touched(); watch.express("tocado", e.expressPaymentType); e.resolve({ business: { name: "Banana Burn" } }); }}
+          onCancel={() => { setClosed(true); watch.express("cerrado"); }}
           onConfirm={() => { void pay(); }}
         />
+        {closed && <p role="status" className="mt-2 rounded-2xl bg-banana-soft p-3 text-sm font-semibold text-ink text-pretty">{t("No se guardó nada. Inténtalo otra vez o escribe tu tarjeta aquí abajo.")}</p>}
         <p className="mt-2 text-xs text-muted text-pretty">{t("Con Apple Pay, Google Pay o Link pagas con un toque, sin escribir la tarjeta. Aplican las mismas condiciones de arriba.")}</p>
         <div className="mt-4 flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line" />{t("o paga con tarjeta")}<span className="h-px flex-1 bg-line" /></div>
       </div>
       <div ref={slotRef} className="scroll-mt-24"><PaymentSlot ready={ready}>
-        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={(e) => { watch.changed(e); setComplete(!!e.complete); if (e.complete) setErr(null); }} options={{ layout: "tabs", wallets: WALLETS, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
+        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={(e) => { watch.changed(e); setComplete(!!e.complete); setEmpty(!!e.empty); if (e.complete) setErr(null); }} options={{ layout: "tabs", wallets: WALLETS, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
       </PaymentSlot></div>
       {!express && consentText}
       {err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800 text-pretty">{t(err)}</p>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
         {busy ? <CircleNotch className="size-5 animate-spin" aria-hidden /> : null}
-        {busy ? t("Procesando tu pago") : ready && !complete ? t("Completa los datos de tu tarjeta") : submitLabel}
+        {busy ? t("Procesando tu pago") : ready && !complete && !empty ? t("Completa los datos de tu tarjeta") : submitLabel}
       </button>
       <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />{t("Pago seguro procesado por Stripe para Atlas Solutions CR LLC. Banana Burn nunca ve el número de tu tarjeta. En tu estado de cuenta aparece como ATLASLLC* BANANA BURN.")}</p>
     </form>
@@ -241,14 +257,14 @@ function useLoadWatch(where: CardAskWhere | undefined, shown: boolean) {
  * por onFirstInput, el mismo contador del pedido), lo llenó completo (card_complete) y tocó el botón (card_submit). Una vez cada uno.
  */
 function useCardWatch(where: CardAskWhere | undefined, onFirstInput?: () => void) {
-  const seen = useRef({ touched: false, complete: false, submit: false, visto: false, tocado: false });
+  const seen = useRef({ touched: false, complete: false, submit: false, visto: false, tocado: false, cerrado: false });
   return useMemo(() => ({
     touched: () => { if (seen.current.touched) return; seen.current.touched = true; onFirstInput?.(); },
     changed: (e: { empty?: boolean; complete?: boolean }) => {
       if (!e.empty && !seen.current.touched) { seen.current.touched = true; onFirstInput?.(); }
       if (e.complete && !seen.current.complete) { seen.current.complete = true; if (where) track("card_complete", { where }); }
     },
-    express: (paso: "visto" | "tocado") => { if (seen.current[paso]) return; seen.current[paso] = true; if (where) track("card_express", { where, paso }); },
+    express: (paso: "visto" | "tocado" | "cerrado", tipo?: string) => { if (seen.current[paso]) return; seen.current[paso] = true; if (where) track("card_express", { where, paso, ...(tipo ? { tipo } : {}) }); },
     submitted: () => { if (seen.current.submit) return; seen.current.submit = true; if (where) track("card_submit", { where }); },
   }), [where, onFirstInput]);
 }
@@ -263,11 +279,11 @@ const SAVE_API = { prueba: "/api/pagos/stripe/prueba", tarjeta: "/api/pagos/stri
 
 export function StripeCardSave(props: { boxed?: boolean; kind: keyof typeof SAVE_API; choice: PlanChoice; condo?: string; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onSaved: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; onFirstInput?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere; shown?: boolean }) {
   const { stripe, attempt, failed, retry } = useStripeLoader(loadFail(props.where));
-  const tt = useT();
+  const tt = useT(), lang = useLocale();
   if (!PK) return <p className="text-sm text-muted">{tt("No se puede guardar la tarjeta por ahora. Escríbenos a hola@bananaburn.app.")}</p>;
   if (failed) return <CardRetry onRetry={retry} />;
   return (
-    <Elements key={attempt} stripe={stripe} options={{ mode: "setup", currency: "usd", setupFutureUsage: "off_session", allowedPaymentMethodTypes: ["card"], appearance, locale: "es-419" }}>
+    <Elements key={attempt} stripe={stripe} options={{ mode: "setup", currency: "usd", setupFutureUsage: "off_session", allowedPaymentMethodTypes: ["card"], appearance, locale: stripeLocale(lang) }}>
       <SaveInner {...props} />
     </Elements>
   );
@@ -275,6 +291,7 @@ export function StripeCardSave(props: { boxed?: boolean; kind: keyof typeof SAVE
 
 function SaveInner({ boxed, kind: use, choice, condo, submitLabel, accepted, consentText, onSaved, onConsentFix, onStart, onFirstInput, beforeStart, where, shown = true }: Parameters<typeof StripeCardSave>[0]) {
   const t = useT();
+  const MSG = use === "prueba" || condo ? SAVE_MESSAGE : FAIL_MESSAGE; // cambiar la tarjeta de un plan vencido sí cobra
   const watch = useCardWatch(where, onFirstInput);
   const load = useLoadWatch(where, shown);
   const stripe = useStripe();
@@ -288,11 +305,14 @@ function SaveInner({ boxed, kind: use, choice, condo, submitLabel, accepted, con
   // qué faltaba y se fue. El botón dice qué falta, la pantalla lleva al campo y Apple Pay / Google Pay van arriba.
   const [complete, setComplete] = useState(false);
   const [express, setExpress] = useState(false);
+  const expressOpts = useMemo(expressOptions, []);
+  const [closed, setClosed] = useState(false); // abrió Apple Pay, Google Pay o Link y lo cerró
+  const [empty, setEmpty] = useState(true);
   const slotRef = useRef<HTMLDivElement>(null);
   const fail = (code: string | null | undefined, hint?: string | null) => {
     const kind = failKind(code ?? "error", hint);
     if (where) track("card_step_error", { where, reason: kind });
-    setErr(FAIL_MESSAGE[kind]);
+    setErr(MSG[kind]);
   };
 
   async function submit(e: React.FormEvent) {
@@ -311,7 +331,7 @@ function SaveInner({ boxed, kind: use, choice, condo, submitLabel, accepted, con
     try {
       const { error: invalid } = await elements.submit();
       // 25 dic 2026: estas salidas no dejaban motivo (un "tocó pagar" del 24 dic quedó sin explicación). Ahora sí.
-      if (invalid) { if (where) track("card_step_error", { where, reason: "datos", campo: cardField(invalid) }); setErr(invalid.message ? `${invalid.message} ${t("Revisa el campo marcado en rojo.")}` : t("Revisa los datos de tu tarjeta.")); slotRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }); setBusy(false); return; }
+      if (invalid) { if (where) track("card_step_error", { where, reason: "datos", campo: cardField(invalid) }); elements.getElement("payment")?.focus(); setErr(invalid.message ? `${invalid.message} ${t("Revisa el campo marcado en rojo.")}` : t("Revisa los datos de tu tarjeta.")); slotRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }); setBusy(false); return; }
       if (beforeStart && !(await beforeStart())) { if (where) track("card_step_error", { where, reason: "error" }); setBusy(false); return; }
       const r = await fetch(SAVE_API[use], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: choice.plan, billing: choice.billing, ...(condo ? { condo } : {}), ...accepted }) });
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; clientSecret?: string; error?: string; consent?: { promo?: boolean } };
@@ -340,12 +360,12 @@ function SaveInner({ boxed, kind: use, choice, condo, submitLabel, accepted, con
       }
       // No se guardó y no es un rechazo del banco: el monto cambió (#329), hay un cobro en curso o demasiados intentos.
       if (!cj.outcome && cj.error) { onConsentFix(cj); setErr(cj.error); setBusy(false); return; }
-      if (cj.outcome === "confirmando") { if (where) track("card_step_error", { where, reason: "sin_confirmar" }); setErr(FAIL_MESSAGE.sin_confirmar); setBusy(false); return; }
+      if (cj.outcome === "confirmando") { if (where) track("card_step_error", { where, reason: "sin_confirmar" }); setErr(MSG.sin_confirmar); setBusy(false); return; }
       if (cj.outcome === "tarjeta_usada" && cj.error) { if (where) track("card_step_error", { where, reason: "error" }); setErr(cj.error); setUsed(true); setBusy(false); return; }
       fail(cj.kind ?? "rechazada");
     } catch {
       if (where) track("card_step_error", { where, reason: "conexion" });
-      setErr(FAIL_MESSAGE.conexion);
+      setErr(MSG.conexion);
     }
     setBusy(false);
   }
@@ -357,24 +377,26 @@ function SaveInner({ boxed, kind: use, choice, condo, submitLabel, accepted, con
       <div hidden={!express}>
         {/* Link sí: los dos cobros reales de diciembre entraron con Link y Stripe los devuelve como tarjeta. */}
         <ExpressCheckoutElement
-          options={{ buttonType: { applePay: "plain", googlePay: "plain" }, buttonHeight: 52, paymentMethods: { applePay: "auto", googlePay: "auto", link: "auto", amazonPay: "never", paypal: "never", klarna: "never" } }}
+          options={expressOpts}
           onReady={(e) => { const m = e.availablePaymentMethods, any = !!m && Object.values(m).some(Boolean); setExpress(any); if (any) watch.express("visto"); }}
-          onClick={(e) => { watch.touched(); watch.express("tocado"); e.resolve(); }}
+          onClick={(e) => { setClosed(false); watch.touched(); watch.express("tocado", e.expressPaymentType); e.resolve({ business: { name: "Banana Burn" } }); }}
+          onCancel={() => { setClosed(true); watch.express("cerrado"); }}
           onConfirm={() => { void save(); }}
         />
+        {closed && <p role="status" className="mt-2 rounded-2xl bg-banana-soft p-3 text-sm font-semibold text-ink text-pretty">{t("No se guardó nada. Inténtalo otra vez o escribe tu tarjeta aquí abajo.")}</p>}
         <p className="mt-2 text-xs text-muted text-pretty">{t("Con Apple Pay, Google Pay o Link la guardas con un toque, sin escribirla. Hoy no se cobra nada y aplican las condiciones de arriba.")}</p>
         <div className="mt-4 flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line" />{t("o escribe tu tarjeta")}<span className="h-px flex-1 bg-line" /></div>
       </div>
       <div ref={slotRef} className="scroll-mt-24 space-y-3">{err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-800 text-pretty">{t(err)}</p>}<CardBox on={boxed}><PaymentSlot ready={ready}>
-        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={(e) => { watch.changed(e); setComplete(!!e.complete); if (e.complete) setErr(null); }} options={{ layout: "tabs", wallets: WALLETS, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
+        <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={(e) => { watch.changed(e); setComplete(!!e.complete); setEmpty(!!e.empty); if (e.complete) setErr(null); }} options={{ layout: "tabs", wallets: WALLETS, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
       </PaymentSlot></CardBox></div>
       {!express && consentText}
       {used && <a href={`/pago/checkout?plan=${choice.plan}&pago=${choice.billing}`} data-cta="tarjeta-usada-pagar" className="btn-ghost h-12 w-full">{t("Pagar hoy mi primer mes")}</a>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
         {busy ? <CircleNotch className="size-5 animate-spin" aria-hidden /> : null}
-        {busy ? t("Guardando tu tarjeta") : ready && !complete ? t("Completa los datos de tu tarjeta") : submitLabel}
+        {busy ? t("Guardando tu tarjeta") : ready && !complete && !empty ? t("Completa los datos de tu tarjeta") : submitLabel}
       </button>
-      <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />{t("Hoy no se cobra nada. Tu tarjeta la guarda Stripe para Atlas Solutions CR LLC. Banana Burn nunca ve su número.")}</p>
+      {!boxed && <p className="flex items-start gap-2 text-xs text-muted text-pretty"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />{t("Hoy no se cobra nada. Tu tarjeta la guarda Stripe para Atlas Solutions CR LLC. Banana Burn nunca ve su número.")}</p>}
     </form>
   );
 }
@@ -382,11 +404,11 @@ function SaveInner({ boxed, kind: use, choice, condo, submitLabel, accepted, con
 /** Compra de un reto o una temporada: un solo cobro, sin guardar la tarjeta. El servidor ya creó el pago (clientSecret). */
 export function StripeOncePay({ clientSecret, label, successHref }: { clientSecret: string; label: string; successHref: string }) {
   const { stripe, attempt, failed, retry } = useStripeLoader();
-  const tt = useT();
+  const tt = useT(), lang = useLocale();
   if (!PK) return <p className="text-sm text-muted">{tt("Este pago no está disponible por ahora.")}</p>;
   if (failed) return <CardRetry onRetry={retry} />;
   return (
-    <Elements key={attempt} stripe={stripe} options={{ clientSecret, appearance, locale: "es-419" }}>
+    <Elements key={attempt} stripe={stripe} options={{ clientSecret, appearance, locale: stripeLocale(lang) }}>
       <OnceInner label={label} successHref={successHref} />
     </Elements>
   );

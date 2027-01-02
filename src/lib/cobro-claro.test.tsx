@@ -21,7 +21,7 @@ describe("la tarjeta", () => {
   it("Link va arriba como botón y nunca dentro del formulario", () => {
     expect(pay).toContain('link: "never" } as const');
     expect(pay.match(/wallets: WALLETS/g)).toHaveLength(2);
-    expect(pay.match(/link: "auto"/g)).toHaveLength(2);
+    expect(pay).toContain('link: inApp ? "never" : "auto"'); expect(pay.match(/options=\{expressOpts\}/g)).toHaveLength(2);
   });
   it("dice qué dato frenó, sin su valor", () => {
     expect(["incomplete_number", "invalid_expiry_year_past", "incomplete_cvc", "incomplete_zip"].map((code) => cardField({ type: "validation_error", code }))).toEqual(["numero", "vencimiento", "codigo", "postal"]);
