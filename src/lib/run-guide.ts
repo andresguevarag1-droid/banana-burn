@@ -2,6 +2,7 @@
 // cuánto te falta, si vas en ritmo, qué decir en voz alta y la tabla de ritmos (pace band) para el día de la carrera.
 import { zonePace, type Paces } from "./run-fitness";
 import type { Step } from "./run-plan";
+import { RUN_ES, type RunLang } from "./i18n/run-lang";
 
 export type GuideStep = { kind: Step["kind"]; label: string; distM?: number; timeS?: number; paceS: number | null; zoneLabel: string };
 export type Guide = { title: string; steps: GuideStep[]; race?: { band: BandRow[]; goalS: number } };
@@ -52,27 +53,37 @@ export const PACE_TEXT: Record<PaceCheck, string> = { rapido: "Vas más rápido"
 
 /** "5:42" dicho en voz alta: "5 42". */
 export const sayPace = (s: number) => `${Math.floor(s / 60)} ${String(s % 60).padStart(2, "0")}`;
-const sayDist = (m: number) => (m >= 1000 ? `${Math.round(m / 100) / 10} kilómetros`.replace(".", " coma ") : `${m} metros`);
-const sayTime = (s: number) => (s >= 60 && (s % 60 === 0 || s >= 120) ? `${Math.round(s / 60)} ${Math.round(s / 60) === 1 ? "minuto" : "minutos"}` : `${s} segundos`);
-
-/** Lo que se dice al empezar un tramo. */
-export function stepCue(step: GuideStep | undefined): string {
-  if (!step) return "Terminaste tu sesión. Muy bien hecho. Camina un poco y luego toca Terminar.";
-  const amount = step.distM != null ? sayDist(step.distM) : step.timeS != null ? sayTime(step.timeS) : "";
-  if (step.kind === "recuperar") return `Recupera trotando suave, ${amount}.`;
-  if (step.kind === "calentar") return `Calentamiento: ${amount} a ritmo fácil.`;
-  if (step.kind === "enfriar") return `Enfriamiento: ${amount} suaves.`;
-  const pace = step.paceS ? `, ${sayPace(step.paceS)} por kilómetro` : "";
-  return `Ahora ${amount} a ${step.zoneLabel}${pace}.`;
+/** Las repeticiones cortas se dicen en metros también en millas: así se corren en la pista. */
+function sayDist(m: number, L: RunLang) {
+  if (m < (L.miles ? 1600 : 1000)) return L.t("{n} metros", { n: m });
+  const n = Math.round((m / L.unitM) * 10) / 10;
+  return n === 1 ? L.u("1 kilómetro", "1 milla") : L.u("{n} kilómetros", "{n} millas", { n: String(n).replace(".", L.t(" coma ")) });
+}
+function sayTime(s: number, L: RunLang) {
+  if (!(s >= 60 && (s % 60 === 0 || s >= 120))) return L.t("{n} segundos", { n: s });
+  const n = Math.round(s / 60);
+  return n === 1 ? L.t("1 minuto") : L.t("{n} minutos", { n });
 }
 
-/** Aviso de cada kilómetro (en cualquier carrera). En modo carrera, compara con el plan de la carrera. */
-export function kmCue(km: number, splitS: number, totalS: number, band?: BandRow[]): string {
-  let s = `Kilómetro ${km}, ritmo ${sayPace(splitS)}.`;
+/** Lo que se dice al empezar un tramo. */
+export function stepCue(step: GuideStep | undefined, L: RunLang = RUN_ES): string {
+  const { t } = L;
+  if (!step) return t("Terminaste tu sesión. Muy bien hecho. Camina un poco y luego toca Terminar.");
+  const amount = step.distM != null ? sayDist(step.distM, L) : step.timeS != null ? sayTime(step.timeS, L) : "";
+  if (step.kind === "recuperar") return t("Recupera trotando suave, {amount}.", { amount });
+  if (step.kind === "calentar") return t("Calentamiento: {amount} a ritmo fácil.", { amount });
+  if (step.kind === "enfriar") return t("Enfriamiento: {amount} suaves.", { amount });
+  const pace = step.paceS ? L.u(", {pace} por kilómetro", ", {pace} por milla", { pace: sayPace(L.paceS(step.paceS)) }) : "";
+  return t("Ahora {amount} a {zone}{pace}.", { amount, zone: t(step.zoneLabel), pace });
+}
+
+/** Aviso de cada kilómetro o milla (en cualquier carrera; `splitS` es el tiempo de esa unidad). En modo carrera, compara con el plan de la carrera. */
+export function kmCue(km: number, splitS: number, totalS: number, band?: BandRow[], L: RunLang = RUN_ES): string {
+  let s = L.u("Kilómetro {n}, ritmo {pace}.", "Milla {n}, ritmo {pace}.", { n: km, pace: sayPace(splitS) });
   const row = band?.find((r) => r.km === km);
   if (row) {
     const diff = Math.round(totalS - row.cumS);
-    s += Math.abs(diff) < 5 ? " Justo en tu plan." : diff < 0 ? ` ${-diff} segundos adelante de tu plan.` : ` ${diff} segundos atrás de tu plan.`;
+    s += ` ${Math.abs(diff) < 5 ? L.t("Justo en tu plan.") : diff < 0 ? L.t("{n} segundos adelante de tu plan.", { n: -diff }) : L.t("{n} segundos atrás de tu plan.", { n: diff })}`;
   }
   return s;
 }
@@ -92,10 +103,11 @@ export type Strategy = "pareja" | "negativa";
 /**
  * Parciales por km para hacer la meta. Pareja: el mismo ritmo todo el tiempo. Negativa: la primera mitad 2 % más lenta
  * y la segunda más rápida para cerrar en el mismo tiempo. El último tramo (si no es km entero) va con su fracción.
- * `start` "07:00" agrega la hora del reloj en cada km.
+ * `start` "07:00" agrega la hora del reloj en cada km. `unitM`: la tabla va por km o, con 1 milla, por milla (ahí `km` es
+ * el número de milla).
  */
-export function paceBand(distM: number, goalS: number, strategy: Strategy = "pareja", start: string | null = null): BandRow[] {
-  const kms = distM / 1000, n = Math.ceil(kms - 1e-9);
+export function paceBand(distM: number, goalS: number, strategy: Strategy = "pareja", start: string | null = null, unitM = 1000): BandRow[] {
+  const kms = distM / unitM, n = Math.ceil(kms - 1e-9);
   const pace = goalS / kms;
   const half = kms / 2;
   // Negativa: ritmo a en la primera mitad y b en la segunda, con a = 1.02 * pace y a + b = 2 * pace (misma media).
@@ -115,11 +127,11 @@ export function paceBand(distM: number, goalS: number, strategy: Strategy = "par
   return rows;
 }
 
-/** La carrera como sesión guiada: un tramo por km con el ritmo de la tabla. */
-export function raceGuide(title: string, band: BandRow[], goalS: number): Guide {
+/** La carrera como sesión guiada: un tramo por km (o milla) con el ritmo de la tabla, siempre en segundos por km. */
+export function raceGuide(title: string, band: BandRow[], goalS: number, unitM = 1000): Guide {
   return {
     title, race: { band, goalS },
-    steps: band.map((r, i) => ({ kind: "trabajo", label: `Km ${Number.isInteger(r.km) ? r.km : r.km.toFixed(1)}`, distM: Math.round((r.km - (band[i - 1]?.km ?? 0)) * 1000), paceS: Math.round(r.splitS / (r.km - (band[i - 1]?.km ?? 0))), zoneLabel: "ritmo de carrera" })),
+    steps: band.map((r, i) => ({ kind: "trabajo", label: `Km ${Number.isInteger(r.km) ? r.km : r.km.toFixed(1)}`, distM: Math.round((r.km - (band[i - 1]?.km ?? 0)) * unitM), paceS: Math.round(r.splitS / (((r.km - (band[i - 1]?.km ?? 0)) * unitM) / 1000)), zoneLabel: "ritmo de carrera" })),
   };
 }
 

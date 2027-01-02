@@ -1,7 +1,7 @@
 import { join } from "node:path";
 // El proyecto de iPhone trae lo que Apple exige (docs/ios/PROGRESO.md, B4, B5 y B12). Sin una clave de permiso, iOS
 // cierra la app al abrir la cámara; sin el manifiesto en Resources, App Store Connect rechaza la compilación.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const read = (p: string) => readFileSync(`ios/App/${p}`, "utf8");
@@ -25,8 +25,10 @@ describe("Info.plist", () => {
 
   it("todo permiso del Info.plist tiene su traducción", () => {
     const keys = [...plist.matchAll(/<key>(NS\w+UsageDescription)<\/key>/g)].map((m) => m[1]).sort();
-    // Xcode agrega también el nombre de la app (CFBundleDisplayName): aquí solo importan los permisos.
-    expect(Object.keys(strings).filter((k) => k.startsWith("NS")).sort()).toEqual(keys);
+    // Xcode agrega solo el nombre de la app al abrir el proyecto: se acepta eso y nada más.
+    const names = ["CFBundleDisplayName", "CFBundleName"];
+    expect(Object.keys(strings).filter((k) => !names.includes(k)).sort()).toEqual(keys);
+    if (strings.CFBundleDisplayName) expect(strings.CFBundleDisplayName.localizations.es.stringUnit.value).toBe("Banana Burn");
   });
 
   it("pide arm64, no armv7", () => {
@@ -46,6 +48,11 @@ describe("PrivacyInfo.xcprivacy", () => {
     const phase = /Begin PBXResourcesBuildPhase section([\s\S]*?)End PBXResourcesBuildPhase/.exec(project)?.[1];
     expect(phase).toContain(`${f} in Resources`);
   });
+});
+
+it("los recursos de Android no llevan espacios en el nombre (con uno, no compila)", () => {
+  const files = readdirSync("android/app/src/main/res", { recursive: true }) as string[];
+  expect(files.filter((f) => /\s/.test(f))).toEqual([]);
 });
 
 it("AppDelegate le pasa el token de avisos a Capacitor", () => {

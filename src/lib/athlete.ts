@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { bmiOf, goalEta, ageOn, firstSessionDay, offersHomeFirst, goalPace, nextTrainingDow, planDay, planWeek, scheduleFor, targets, weekIndex, isDeloadWeek, type Mode, type PlanOpts, type Sex, type Equipment, type Level } from "@/lib/engine";
 import { mondayOf, todayFor } from "@/lib/today";
+import { addDaysIso } from "@/lib/challenges";
 import { DEMO_NOW_KG, DEMO_START_KG, demoStartDate } from "@/lib/demo-story";
 import { glp1Targets, injectionPhase, type Glp1, type Glp1Med } from "@/lib/glp1";
 import { createClient, type Viewer } from "@/lib/supabase/server";
@@ -32,6 +33,9 @@ export type Athlete = {
   weekDone?: DoneSession[];
 };
 
+/** Sin meta guardada (perfil a medias) o en la demo: 10 semanas desde hoy. Una fecha fija se vence y la app pediría elegir otra. */
+export const defaultGoalDate = (today: string) => addDaysIso(today, 70);
+
 const DEMO: Athlete = { name: "Andrés", dob: "1999-01-27", heightCm: 182, startWeight: 94.9, currentWeight: 93.1, goalWeight: 85, goalDate: "2026-12-31", startDate: "2026-10-19", mode: "acelerada", complete: true, trainDays: 6, sex: "m", equipment: "gym", level: "intermedio", minutes: null, glp1: { on: false, med: "semaglutida", injectionDow: null, since: null } };
 
 /** Solo el sexo de la persona (para ordenar la tienda o el texto en femenino) sin cargar todo el atleta. */
@@ -51,7 +55,7 @@ export const getAthlete = cache(async function getAthlete(v: Viewer): Promise<At
     const days = girl.trainDays ?? DEMO.trainDays;
     // Demo: la semana hasta ayer, entrenada como dice el calendario (así Hoy muestra la semana inteligente con datos).
     const weekDone = [1, 2, 3, 4, 5, 6, 0].filter((d) => monIdx(d) < monIdx(td.dow)).flatMap((d): DoneSession[] => { const tpl = scheduleFor(days)[d]; return tpl ? [{ dow: d, tpl }] : []; });
-    return withProgram(v, { ...DEMO, ...girl, weekDone, voice: await getVoice(v), tz: v.tz, country: v.country, startWeight: DEMO_START_KG, currentWeight: DEMO_NOW_KG, startDate: demoStartDate(todayFor(v).iso) });
+    return withProgram(v, { ...DEMO, ...girl, weekDone, voice: await getVoice(v), tz: v.tz, country: v.country, startWeight: DEMO_START_KG, currentWeight: DEMO_NOW_KG, startDate: demoStartDate(todayFor(v).iso), goalDate: defaultGoalDate(todayFor(v).iso) });
   }
   const sb = await createClient();
   const monday = mondayOf(todayFor(v).iso);
@@ -68,7 +72,7 @@ export const getAthlete = cache(async function getAthlete(v: Viewer): Promise<At
     name: p?.full_name?.split(" ")[0] || v.name,
     dob: p?.dob ?? "1995-01-01", heightCm: Number(p?.height_cm ?? 170),
     startWeight: Number(g?.start_weight ?? 80), currentWeight: Number(w?.kg ?? g?.start_weight ?? 80),
-    goalWeight: Number(g?.goal_weight ?? 75), goalDate: g?.goal_date ?? "2026-12-31",
+    goalWeight: Number(g?.goal_weight ?? 75), goalDate: g?.goal_date ?? defaultGoalDate(todayFor(v).iso),
     startDate: g?.start_date ?? mondayOf(todayFor(v).iso), mode: (g?.mode as Mode) ?? "acelerada", complete, trainDays: Number(p?.train_days ?? 6), sex: (p?.sex as Sex) ?? "m", equipment: (p?.equipment as Equipment) ?? "gym", level: (p?.level as Level) ?? "intermedio", minutes: p?.session_minutes ?? null,
     tz: v.tz, country: v.country, voice, registeredAt: p?.health_consent_at ?? null, createdAt: p?.created_at ?? null,
     weekDone: weekDoneOf(wk),

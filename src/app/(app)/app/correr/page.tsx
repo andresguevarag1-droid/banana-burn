@@ -8,8 +8,9 @@ import { COACHES, seasonCoachId } from "@/lib/coaches";
 import { getRunSocial, getRunningView } from "@/lib/running-server";
 import { monthChallenge, runBadges } from "@/lib/run-badges";
 import { BoardCard, ShoeCard } from "@/components/correr/run-social";
-import { fmtDuration, fmtKm, fmtPace } from "@/lib/runs";
-import { longDate } from "@/lib/seasons";
+import { fmtDuration } from "@/lib/runs";
+import { getPrefs } from "@/lib/i18n/server";
+import { runLang } from "@/lib/i18n/run-lang";
 import { mondayOf, type MatchedRun } from "@/lib/run-plan";
 import { trainingPaces } from "@/lib/run-fitness";
 import { RunTracker } from "@/components/correr/run-tracker";
@@ -30,6 +31,8 @@ const SAMPLE_RUNS: MatchedRun[] = [
 export default async function Correr({ searchParams }: { searchParams: Promise<{ modo?: string; sesion?: string }> }) {
   const { modo, sesion } = await searchParams;
   const v = await getViewer();
+  const { locale, units } = await getPrefs();
+  const L = runLang(locale, units), { t } = L;
   if (!v) redirect("/entrar?next=/app/correr");
   const [sex, r] = await Promise.all([getSex(v), getRunningView(v)]);
   const coach = COACHES[seasonCoachId("running", sex)];
@@ -44,53 +47,53 @@ export default async function Correr({ searchParams }: { searchParams: Promise<{
   let guide: Guide | null = null;
   if (r.owned && r.goal && r.check && (modo === "carrera" || r.goal.raceDate === r.today)) {
     const goalS = r.goal.goalS && r.check.status !== "muy_ambiciosa" ? r.goal.goalS : r.check.withPlan;
-    guide = raceGuide(r.goal.name ?? "Tu carrera", paceBand(r.goal.distanceM, goalS, "pareja"), goalS);
+    guide = raceGuide(r.goal.name ?? "Tu carrera", paceBand(r.goal.distanceM, goalS, "pareja", null, L.unitM), goalS, L.unitM);
   } else if (r.owned && r.plan && r.next && (r.next.status === "hoy" || sesion === "proxima") && r.next.kind !== "carrera") guide = toGuide(r.next.title, r.next.steps, r.plan.paces);
   return (
     <div className="space-y-6 animate-rise">
       <RunTracker coachSrc={coach.hello} coachName={coach.name} guide={guide} />
-      <RunWeek km={r.weekKm} goal={r.weekGoal} runs={runsThisWeek} dayStreak={r.dayStreak} weekStreak={r.weekStreak} />
-      <RaceCard goal={r.goal} days={r.daysToRace} check={r.check} owned={r.owned} />
-      <RunTools owned={r.owned} />
+      <RunWeek km={r.weekKm} goal={r.weekGoal} runs={runsThisWeek} dayStreak={r.dayStreak} weekStreak={r.weekStreak} L={L} />
+      <RaceCard goal={r.goal} days={r.daysToRace} check={r.check} owned={r.owned} L={L} />
+      <RunTools owned={r.owned} L={L} />
 
       {r.owned ? (
-        r.goal?.ownPlan ? <OwnPlanCard goal={r.goal} runDays={r.intake?.running?.runDays ?? []} longDay={r.intake?.running?.longRunDay ?? null} />
+        r.goal?.ownPlan ? <OwnPlanCard goal={r.goal} runDays={r.intake?.running?.runDays ?? []} longDay={r.intake?.running?.longRunDay ?? null} L={L} />
         : r.plan ? (
           <>
-            {r.adjusts.length > 0 && <section className="card space-y-1 border-l-4 border-[var(--run)] p-4" aria-label="Ajustes de tu plan">{r.adjusts.map((a) => <p key={a.kind} className="text-sm text-body">{a.message}</p>)}</section>}
-            <NextRunCard run={r.next} paces={r.plan.paces} plan={r.plan} />
-            {r.thisWeek.length > 0 && <section className="card p-5" aria-labelledby="sem-plan"><h2 id="sem-plan" className="text-xl font-extrabold text-ink">Tu semana del plan</h2><PlanWeekList runs={r.thisWeek} paces={r.plan.paces} compact /></section>}
-            {!r.intake && r.season && <IntakeNeeded slug={r.season.slug} />}
+            {r.adjusts.length > 0 && <section className="card space-y-1 border-l-4 border-[var(--run)] p-4" aria-label={t("Ajustes de tu plan")}>{r.adjusts.map((a) => <p key={a.kind} className="text-sm text-body">{L.text(a.message)}</p>)}</section>}
+            <NextRunCard run={r.next} paces={r.plan.paces} plan={r.plan} L={L} />
+            {r.thisWeek.length > 0 && <section className="card p-5" aria-labelledby="sem-plan"><h2 id="sem-plan" className="text-xl font-extrabold text-ink">{t("Tu semana del plan")}</h2><PlanWeekList runs={r.thisWeek} paces={r.plan.paces} compact L={L} /></section>}
+            {!r.intake && r.season && <IntakeNeeded slug={r.season.slug} L={L} />}
           </>
         ) : null
       ) : native ? null : (
-        <Locked title="Tu plan de carrera" why="Semana a semana hasta tu carrera: fáciles, tempo, series y la larga, con tus ritmos. Se ajusta solo con lo que corres." href={seasonHref}>
-          <PlanWeekList runs={SAMPLE_RUNS} paces={SAMPLE_PACES} compact />
+        <Locked title={t("Tu plan de carrera")} why={t("Semana a semana hasta tu carrera: fáciles, tempo, series y la larga, con tus ritmos. Se ajusta solo con lo que corres.")} href={seasonHref} L={L}>
+          <PlanWeekList runs={SAMPLE_RUNS} paces={SAMPLE_PACES} compact L={L} />
         </Locked>
       )}
 
-      {r.owned ? <BestsCard bests={r.bests} /> : native ? null : (
-        <Locked title="Tus marcas y tus ritmos" why="Tus mejores 1, 5, 10 y 21 km medidos con tus parciales, y tus ritmos de entrenamiento." href={seasonHref}>
+      {r.owned ? <BestsCard bests={r.bests} L={L} /> : native ? null : (
+        <Locked title={t("Tus marcas y tus ritmos")} why={t("Tus mejores 1, 5, 10 y 21 km medidos con tus parciales, y tus ritmos de entrenamiento.")} href={seasonHref} L={L}>
           <dl className="grid grid-cols-2 gap-2">
-            {[["Mejor 1 km", "4:41"], ["Mejor 5 km", "25:12"], ["Mejor 10 km", "52:40"], ["La más larga", "16.20 km"]].map(([a, b]) => <div key={a} className="rounded-2xl bg-paper p-3"><dt className="text-xs font-bold text-muted">{a}</dt><dd className="text-2xl font-extrabold text-ink">{b}</dd></div>)}
+            {[["Mejor 1 km", "4:41"], ["Mejor 5 km", "25:12"], ["Mejor 10 km", "52:40"], ["La más larga", `${L.dist(16200)} ${L.unit}`]].map(([a, b]) => <div key={a} className="rounded-2xl bg-paper p-3"><dt className="text-xs font-bold text-muted">{t(a)}</dt><dd className="text-2xl font-extrabold text-ink">{b}</dd></div>)}
           </dl>
         </Locked>
       )}
 
-      <MonthChallengeCard c={monthChallenge(r.runs, r.today)} />
-      <BadgesCard badges={runBadges(r.runs, r.today)} />
+      <MonthChallengeCard c={monthChallenge(r.runs, r.today, L.unitM)} L={L} />
+      <BadgesCard badges={runBadges(r.runs, r.today)} L={L} />
       <div className="grid gap-6 md:grid-cols-2"><ShoeCard shoe={social.shoe} /><BoardCard joined={social.joined} board={social.board} /></div>
 
       {r.runs.length > 0 && (
         <>
           <WeeklyKm weeks={r.weeks} />
           <section className="space-y-3" aria-labelledby="hist">
-            <h2 id="hist" className="text-xl font-extrabold text-ink">Tus carreras</h2>
+            <h2 id="hist" className="text-xl font-extrabold text-ink">{t("Tus carreras")}</h2>
             <ul className="card divide-y divide-line p-0">
               {r.runs.slice(0, 30).map((x) => (
                 <li key={x.id}>
                   <Link href={`/app/correr/${x.id}`} className="flex items-center gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-paper/60">
-                    <span className="min-w-0 flex-1"><span className="block font-bold text-ink tabular-nums">{fmtKm(x.distanceM)} km</span><span className="block text-sm text-muted">{longDate(x.day)}, {fmtDuration(x.movingS)}, {fmtPace(x.paceSKm)}/km</span></span>
+                    <span className="min-w-0 flex-1"><span className="block font-bold text-ink tabular-nums">{L.dist(x.distanceM)} {L.unit}</span><span className="block text-sm text-muted">{L.date(x.day)}, {fmtDuration(x.movingS)}, {L.pace(x.paceSKm)}/{L.unit}</span></span>
                     <ArrowRight className="size-4 shrink-0 text-muted" />
                   </Link>
                 </li>
