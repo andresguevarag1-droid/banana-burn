@@ -1,6 +1,9 @@
 import { DEFAULT_WEEK, EX, EXPRESS_POOL, SLOTS, TPL, forEquipment, type Equipment, type ExerciseId, type Level, type SlotCfg, type TemplateId } from "./data";
 
+import { FAT_CARDIO, FAT_CARDIO_MIN, atLeastThree, careFor, shapeFor, type Body } from "./personal";
+
 export * from "./data";
+export * from "./personal";
 
 export type Sex = "m" | "f";
 export type Mode = "acelerada" | "recomp" | "fuerza";
@@ -13,21 +16,52 @@ export function ageOn(dob: string, on = new Date()): number {
   return a;
 }
 
-/** Mifflin-St Jeor × 1.55 (actividad moderada: 4–6 entrenos + 8–12k pasos). */
-export function energy({ kg, heightCm, age, sex = "m" }: { kg: number; heightCm: number; age: number; sex?: Sex }) {
+/** Gasto según los días que entrena de verdad. Antes era 1.55 para todos: con 3 días se sobrestimaba y el déficit casi desaparecía. */
+export const activityFor = (days?: number | null) => (days == null ? 1.55 : days <= 3 ? 1.45 : days === 4 ? 1.5 : days === 5 ? 1.55 : 1.6);
+
+/** Piso de calorías diario (kcal) que la app y el coach nunca recomiendan bajar. */
+export const KCAL_FLOOR = { f: 1300, m: 1600 } as const;
+/** Energía aproximada de un kilo de peso perdido o ganado. */
+const KCAL_PER_KG = 7700;
+
+/** Mifflin-St Jeor × actividad (sin días: 1.55, moderada). */
+export function energy({ kg, heightCm, age, sex = "m", days }: { kg: number; heightCm: number; age: number; sex?: Sex; days?: number | null }) {
   const bmr = 10 * kg + 6.25 * heightCm - 5 * age + (sex === "m" ? 5 : -161);
-  return { bmr: Math.round(bmr), tdee: Math.round(bmr * 1.55) };
+  return { bmr: Math.round(bmr), tdee: Math.round(bmr * activityFor(days)) };
 }
 
-export function targets(p: { kg: number; heightCm: number; age: number; sex?: Sex; mode?: Mode }) {
+/**
+ * Calorías y macros. El déficit sigue el ritmo que pide su meta (`needPerWeek`, kg por semana), con topes: nunca más del 25 % de su
+ * gasto ni de 1 % de su peso por semana, y nunca por debajo del piso ni de lo que su cuerpo gasta en reposo.
+ * La proteína y la grasa salen de un peso de referencia: con sobrepeso, el peso total pedía cantidades imposibles (240 g).
+ */
+export function targets(p: { kg: number; heightCm: number; age: number; sex?: Sex; mode?: Mode; days?: number | null; needPerWeek?: number | null }) {
   const { bmr, tdee } = energy(p);
-  // Bajar grasa: −500; recomposición: −200; ganar fuerza/músculo: superávit pequeño (+250) para subir ~0.25 % por semana.
-  const delta = p.mode === "fuerza" ? 250 : p.mode === "recomp" ? -200 : -500;
-  const kcal = Math.round((tdee + delta) / 50) * 50;
-  const protein = Math.round(((p.mode === "fuerza" ? 1.8 : 2.0) * p.kg) / 5) * 5; // 1.6-2.2 g/kg
-  const fat = Math.round((0.75 * p.kg) / 5) * 5;
-  const carbs = Math.round((kcal - protein * 4 - fat * 9) / 4);
-  return { kcal, protein, fat, carbs, steps: 10000, sleep: 8, bmr, tdee };
+  const need = Math.max(0, p.needPerWeek ?? 0) * (KCAL_PER_KG / 7);
+  const clamp = (n: number, a: number, b: number) => Math.min(Math.max(n, a), b);
+  const top = Math.min(tdee * 0.25, p.kg * 0.01 * (KCAL_PER_KG / 7));
+  const delta = p.mode === "fuerza" ? 250 : p.mode === "recomp" ? -(need ? clamp(need, 200, Math.min(400, tdee * 0.15)) : 200) : -(need ? clamp(need, Math.min(300, top), top) : Math.min(500, top));
+  const floor = Math.max(KCAL_FLOOR[p.sex === "f" ? "f" : "m"], Math.ceil(bmr / 50) * 50);
+  const kcal = Math.max(floor, Math.round((tdee + delta) / 50) * 50);
+  const ideal = 25 * (p.heightCm / 100) ** 2;
+  const ref = p.kg > ideal * 1.1 ? ideal * 1.1 + 0.25 * (p.kg - ideal * 1.1) : p.kg;
+  const protein = Math.round(((p.mode === "fuerza" ? 1.8 : 2.0) * ref) / 5) * 5; // 1.6-2.2 g/kg
+  const fat = Math.round((0.75 * ref) / 5) * 5;
+  const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
+  /** Kilos por semana que dan estas calorías, en promedio (negativo = baja). Es una estimación. */
+  const kgPerWeek = Math.round(((kcal - tdee) / (KCAL_PER_KG / 7)) * 100) / 100;
+  return { kcal, protein, fat, carbs, steps: 10000, sleep: 8, bmr, tdee, kgPerWeek };
+}
+
+/** Días que la fecha estimada se pasa de la fecha meta (negativo = llega antes). */
+export const goalSlack = (goalDate: string, eta: string) => Math.round((Date.parse(eta + "T12:00:00Z") - Date.parse(goalDate + "T12:00:00Z")) / 864e5);
+
+/** Fecha aproximada (AAAA-MM-DD) para recorrer `toGo` kilos a ese ritmo, o null si no hay nada que recorrer o va al revés. */
+export function goalEta(toGo: number, kgPerWeek: number, today: Date): string | null {
+  if (!(toGo > 0) || !(Math.abs(kgPerWeek) >= 0.05)) return null;
+  const weeks = Math.ceil(toGo / Math.abs(kgPerWeek));
+  if (weeks > 260) return null;
+  return new Date(today.getTime() + weeks * 7 * 864e5).toISOString().slice(0, 10);
 }
 
 export const e1rm = (kg: number, reps: number) => Math.round(kg * (1 + reps / 30) * 10) / 10;
@@ -128,7 +162,7 @@ export const isTrainingDay = (p: Pick<PlannedDay, "tpl" | "key">) => !!p.tpl || 
 
 /** Rutina de un día: las variantes rotan cada semana, así nada se repite. */
 /** `sex`: "f" usa los nombres para ella de las rutinas (Template.nf). */
-export type PlanOpts = { equipment?: Equipment; level?: Level; minutes?: number; sex?: string | null };
+export type PlanOpts = { equipment?: Equipment; level?: Level; minutes?: number; sex?: string | null } & Body;
 
 /** Minutos estimados de una sesión: ~40 s por serie + descansos + 5 min de calentamiento. */
 export function estimateMinutes(ex: { cfg: SlotCfg }[]) {
@@ -145,8 +179,9 @@ export function personalize(exs: PlannedExercise[], level: Level = "intermedio",
     return { ...e, cfg: c };
   });
   if (minutes) {
-    // 1) recorta descansos largos, 2) quita series de accesorios, 3) quita el último ejercicio (mínimo 2)
+    // 0) pasa de 4 ejercicios y no cabe: se quita desde el último, 1) recorta descansos largos, 2) quita series de accesorios, 3) quita el último ejercicio (mínimo 2)
     if (estimateMinutes(out) > minutes) out = out.map((e) => ({ ...e, cfg: { ...e.cfg, rest: Math.min(e.cfg.rest, 90) } }));
+    while (out.length > 4 && estimateMinutes(out) > minutes) out = out.slice(0, -1);
     let guard = 0;
     while (estimateMinutes(out) > minutes && guard++ < 30) {
       const j = [...out].reverse().findIndex((e) => e.cfg.sets > 2);
@@ -165,15 +200,19 @@ export function planDay(dow: number, week: number, schedule = DEFAULT_WEEK, opts
   const t = TPL[tplId];
   const raw = t.ex.map((cfg) => {
     const base = (cfg.id ?? SLOTS[cfg.slot!][week % SLOTS[cfg.slot!].length]) as ExerciseId;
-    const id = forEquipment(base, o.equipment ?? "gym", o.level ?? "intermedio");
+    const id = careFor(forEquipment(base, o.equipment ?? "gym", o.level ?? "intermedio"), o, o.level);
     return { id, name: EX[id].n, muscle: EX[id].m, cfg };
   });
   // evita repetir el mismo ejercicio dentro del día tras los reemplazos
   const seen = new Set<string>();
-  const exercises = personalize(raw.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true))), o.level, o.minutes);
-  const mins = estimateMinutes(exercises) + (t.cardio ? 10 : 0);
+  const unique = raw.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)));
+  const exercises = personalize(shapeFor(atLeastThree(unique), o, o.level), o.level, o.minutes);
+  // Bajar grasa: una caminata corta al final, solo si cabe en los minutos que eligió.
+  const walk = !t.cardio && o.goal === "acelerada" && (o.minutes == null || estimateMinutes(exercises) + FAT_CARDIO_MIN <= o.minutes);
+  const cardio = t.cardio ?? (walk ? FAT_CARDIO : undefined);
+  const mins = estimateMinutes(exercises) + (cardio ? 10 : 0);
   const her = o.sex === "f";
-  return { dow, tpl: tplId, name: her && t.nf ? t.nf : t.n, hook: her && t.hookF ? t.hookF : t.hook, tag: t.tag, icon: t.icon, exercises, cardio: t.cardio, mins };
+  return { dow, tpl: tplId, name: her && t.nf ? t.nf : t.n, hook: her && t.hookF ? t.hookF : t.hook, tag: t.tag, icon: t.icon, exercises, cardio, mins };
 }
 
 /**
@@ -255,5 +294,5 @@ export function scheduleFor(days: number): Record<number, TemplateId | null> {
   if (n === 6) return DEFAULT_WEEK;
   if (n === 5) return { 0: null, 1: "pushA", 2: "pullA", 3: "core", 4: "pushB", 5: "pullB", 6: null };
   if (n === 4) return { 0: null, 1: "pushA", 2: "pullA", 3: null, 4: "pushB", 5: "pullB", 6: null };
-  return { 0: null, 1: "pushA", 2: null, 3: "pullA", 4: null, 5: "pushB", 6: null };
+  return { 0: null, 1: "fullA", 2: null, 3: "fullB", 4: null, 5: "fullC", 6: null };
 }

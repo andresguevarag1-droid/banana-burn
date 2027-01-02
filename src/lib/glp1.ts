@@ -1,7 +1,8 @@
 // Programa "Banana Shield" para personas en tratamiento con GLP-1 (recetado y supervisado por su médico).
 // Base: Mozaffarian et al., "Nutritional priorities to support GLP-1 therapy for obesity", Obesity 2025
 // (ACLM · ASN · OMA · The Obesity Society) y Noronha et al., Obes Pillars 2025.
-import { energy, type Sex } from "@/lib/engine";
+import { energy, KCAL_FLOOR, type Sex } from "@/lib/engine";
+export { KCAL_FLOOR };
 
 export type Glp1Med = "semaglutida" | "tirzepatida" | "liraglutida" | "otro";
 export type Glp1 = { on: boolean; med: Glp1Med; injectionDow: number | null; since: string | null };
@@ -13,8 +14,6 @@ export const MEDS: { id: Glp1Med; n: string; ex: string }[] = [
   { id: "otro", n: "Otro recetado", ex: "Indicado por tu médico" },
 ];
 
-/** Piso de calorías diario (kcal) que la app y el coach nunca recomiendan bajar. Fuente única: glp1Targets y el prompt del coach. */
-export const KCAL_FLOOR = { f: 1300, m: 1600 } as const;
 /** Piso según sexo (sin dato se usa el de hombre, igual que energy()). */
 export const kcalFloor = (sex?: Sex | null) => (sex === "f" ? KCAL_FLOOR.f : KCAL_FLOOR.m);
 

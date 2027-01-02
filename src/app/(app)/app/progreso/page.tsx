@@ -5,7 +5,7 @@ import { WeeklyKm } from "@/components/correr/weekly-km";
 import { getViewer } from "@/lib/supabase/server";
 import { dashboard, getAthlete } from "@/lib/athlete";
 import { getProgress, LIFTS_WEEKS } from "@/lib/progress";
-import { kcalAdjustment, weeklyTrend } from "@/lib/engine";
+import { KCAL_FLOOR, kcalAdjustment, weeklyTrend } from "@/lib/engine";
 import { WeightChart } from "@/components/weight-chart";
 import { WeighIn } from "@/components/weigh-in";
 import { getDaily, prefetchDaily } from "@/lib/daily";
@@ -38,7 +38,8 @@ const FUN: { I: PhosphorIcon; w: "duotone" | "fill"; l: string }[] = [
   { I: SmileySad, w: "duotone", l: FUN_LABELS[0] }, { I: SmileyMeh, w: "duotone", l: FUN_LABELS[1] }, { I: Smiley, w: "duotone", l: FUN_LABELS[2] }, { I: Smiley, w: "fill", l: FUN_LABELS[3] }, { I: Smiley, w: "fill", l: FUN_LABELS[4] },
 ];
 
-export default async function Progreso() {
+export default async function Progreso({ searchParams }: { searchParams: Promise<{ editar?: string }> }) {
+  const editar = (await searchParams)?.editar;
   const v = (await getViewer())!;
   const { locale, units } = await getPrefs();
   const t = tr(locale);
@@ -56,7 +57,10 @@ export default async function Progreso() {
   const lm = measures.at(-1);
   const bf = lm ? navyBodyFat({ sex: a.sex, heightCm: a.heightCm, waist: lm.waist, neck: lm.neck, hip: lm.hip }) : null;
   const rate = weeklyTrend(weights.map((w) => ({ d: w.d, kg: w.v })));
-  const adj = kcalAdjustment(rate, d.needPerWeek);
+  // El ritmo que se pide es el de su plan, no el de una fecha demasiado justa: así nunca se le pide comer de menos.
+  const need = Math.min(d.needPerWeek, Math.abs(d.kgPerWeek) || d.needPerWeek);
+  const adj = kcalAdjustment(rate, need);
+  const atFloor = adj < 0 && d.t.kcal + adj < KCAL_FLOOR[a.sex];
   const lost = a.startWeight - a.currentWeight;
 
   let insight: { tone: string; icon: PhosphorIcon; ink: string; t: string; b: string };
@@ -65,14 +69,15 @@ export default async function Progreso() {
     ? { tone: "bg-peel/10", icon: CheckCircle, ink: "text-peel", t: t("Llegaste a tu meta"), b: t("Elige una meta nueva en tu perfil para que el plan siga ajustándose a ti.") }
     : { tone: "bg-banana-soft", icon: Target, ink: "text-banana-ink", t: t("Tu fecha meta ya pasó"), b: t("Elige una fecha nueva en tu perfil y recalculamos tu ritmo y tus calorías.") };
   else if (rate == null) insight = { tone: "bg-sky/10", icon: Ruler, ink: "text-sky", t: t("Calibrando tu ritmo"), b: t("Pésate al menos 4 mañanas esta semana (al despertar, después del baño). Con eso calculo tu tendencia real.") };
-  else if (adj <= -150) insight = { tone: "bg-ember/10", icon: Timer, ink: "text-ember-ink", t: t("Vas a {rate}/sem, necesitas {need}", { rate: kg(-rate, 2), need: num2(d.needPerWeek) }), b: t("Te bajo {kcal} kcal al día (≈ {carbs} g de carbos menos) y súmale 2,000 pasos. Proteína intacta.", { kcal: -adj, carbs: Math.round(-adj / 4) }) };
-  else if (adj < 0) insight = { tone: "bg-banana-soft", icon: Target, ink: "text-banana-ink", t: t("Casi: {rate} de {need}/sem", { rate: num2(-rate), need: kg(d.needPerWeek, 2) }), b: t("Vas bien, pero un poco por debajo del ritmo. Ajuste suave: −{kcal} kcal al día (media taza de arroz menos en la cena). Proteína intacta.", { kcal: -adj }) };
+  else if (atFloor) insight = { tone: "bg-banana-soft", icon: Target, ink: "text-banana-ink", t: t("Vas más lento que tu plan: {rate}/sem", { rate: kg(-rate, 2) }), b: t("Tus calorías ya están en el mínimo sano, así que no las bajes. Suma pasos cada día o pon una fecha meta más adelante.") };
+  else if (adj <= -150) insight = { tone: "bg-ember/10", icon: Timer, ink: "text-ember-ink", t: t("Vas a {rate}/sem, necesitas {need}", { rate: kg(-rate, 2), need: num2(need) }), b: t("Te bajo {kcal} kcal al día (≈ {carbs} g de carbos menos) y súmale 2,000 pasos. Proteína intacta.", { kcal: -adj, carbs: Math.round(-adj / 4) }) };
+  else if (adj < 0) insight = { tone: "bg-banana-soft", icon: Target, ink: "text-banana-ink", t: t("Casi: {rate} de {need}/sem", { rate: num2(-rate), need: kg(need, 2) }), b: t("Vas bien, pero un poco por debajo del ritmo. Ajuste suave: −{kcal} kcal al día (media taza de arroz menos en la cena). Proteína intacta.", { kcal: -adj }) };
   else if (adj > 0) insight = { tone: "bg-banana-soft", icon: Lightning, ink: "text-banana-ink", t: t("Vas muy rápido: {rate}/sem", { rate: kg(-rate, 2) }), b: t("Te subo {kcal} kcal para no perder músculo ni fuerza. Lo rápido no dura; lo constante sí.", { kcal: adj }) };
-  else insight = { tone: "bg-peel/10", icon: CheckCircle, ink: "text-peel", t: t("En ritmo: {rate}/sem", { rate: kg(-rate, 2) }), b: t("Necesitas {need}/sem para llegar a {goal} el {date}. No cambies nada.", { need: kg(d.needPerWeek, 2), goal: fmtWeight(a.goalWeight, units, locale), date: dayIn(a.goalDate + "T12:00:00", locale) }) };
+  else insight = { tone: "bg-peel/10", icon: CheckCircle, ink: "text-peel", t: t("En ritmo: {rate}/sem", { rate: kg(-rate, 2) }), b: t("Necesitas {need}/sem para llegar a {goal} el {date}. No cambies nada.", { need: kg(need, 2), goal: fmtWeight(a.goalWeight, units, locale), date: dayIn(a.goalDate + "T12:00:00", locale) }) };
   // El ajuste de calorías según el peso real es de Entreno + Nutrición. En Entreno se muestra el ritmo, sin cifras de comida.
   if (!ent.nutrition && rate != null && !d.goalPassed && d.toGo > 0) {
     const off = adj !== 0;
-    insight = { tone: off ? "bg-banana-soft" : "bg-peel/10", icon: off ? Target : CheckCircle, ink: off ? "text-banana-ink" : "text-peel", t: t("Tu ritmo: {rate} de {need}/sem", { rate: num2(-rate), need: kg(d.needPerWeek, 2) }), b: off ? t("Sigue con tus entrenos y súmale pasos. El ajuste semanal de calorías según tu peso real está en Entreno + Nutrición.") : t("Vas en ritmo para tu meta. Sigue igual con tus entrenos y tus pasos.") };
+    insight = { tone: off ? "bg-banana-soft" : "bg-peel/10", icon: off ? Target : CheckCircle, ink: off ? "text-banana-ink" : "text-peel", t: t("Tu ritmo: {rate} de {need}/sem", { rate: num2(-rate), need: kg(need, 2) }), b: off ? t("Sigue con tus entrenos y súmale pasos. El ajuste semanal de calorías según tu peso real está en Entreno + Nutrición.") : t("Vas en ritmo para tu meta. Sigue igual con tus entrenos y tus pasos.") };
   }
 
   return (
@@ -184,7 +189,7 @@ export default async function Progreso() {
         ) : <div className="flex items-center gap-3 text-muted"><span className="grid place-items-center size-11 shrink-0 rounded-2xl bg-banana-soft text-banana-ink"><MonkeyBanana className="size-6" /></span><p>{t("Tu primer entreno aparecerá aquí. Hoy es buen día para empezar.")}</p></div>}
       </section>
 
-      <details id="meta" className="card group scroll-mt-6" open={!a.complete}>
+      <details id="meta" className="card group scroll-mt-6" open={!a.complete || editar === "meta"}>
         <summary className="cursor-pointer list-none p-5 flex items-center justify-between"><H icon={Target}>{t("Mi perfil y meta")}</H><CaretDown weight="bold" className="size-5 text-muted transition-transform duration-(--dur-fast) ease-out group-open:rotate-180" /></summary>
         <div className="px-5 pb-5"><ProfileForm a={{ name: a.name, dob: a.dob, heightCm: a.heightCm, startWeight: a.startWeight, goalWeight: a.goalWeight, goalDate: a.goalDate, mode: a.mode, sex: a.sex }} /></div>
       </details>
