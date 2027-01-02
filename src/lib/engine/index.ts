@@ -240,9 +240,9 @@ export function firstSessionDay(base: PlannedDay, opts: PlanOpts = {}, home = fa
 }
 
 /** "Hoy construyes la fuerza base de piernas, pecho y hombros: 52 minutos." */
-export function hookLine(hook: string | undefined, mins?: number | null): string | null {
+export function hookLine(hook: string | undefined, mins?: number | null, locale: string = "es-419"): string | null {
   if (!hook) return null;
-  return mins ? `${hook}: ${mins} minutos.` : `${hook}.`;
+  return mins ? `${hook}: ${mins} ${locale === "es-419" ? "minutos" : "minutes"}.` : `${hook}.`;
 }
 
 export function planWeek(week: number, schedule = DEFAULT_WEEK, opts: PlanOpts | Equipment = {}): PlannedDay[] {

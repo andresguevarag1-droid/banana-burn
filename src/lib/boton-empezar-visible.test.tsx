@@ -84,7 +84,7 @@ describe("nada debajo de la barra de abajo (#315)", () => {
 describe("Hoy: la portada del programa no empuja el botón de empezar (#315)", () => {
   it("en el teléfono la portada lleva solo el título y la semana; la fase y el avance, desde sm", () => {
     const hero = readFileSync("src/components/programas/program-hero.tsx", "utf8");
-    expect(hero).toContain('{weekLabel(p)}<span className="hidden sm:inline">. Fase {r.phase.index}: {r.phase.phase.name}</span>');
+    expect(hero).toContain('{weekLabel(p, t)}<span className="hidden sm:inline">. {t("Fase {n}: {name}", { n: r.phase.index, name: tc(r.phase.phase.name) })}</span>');
     const progress = hero.slice(0, hero.indexOf("<ProgressBar"));
     expect(progress.slice(progress.lastIndexOf("<div")).match(/className="([^"]+)"/)?.[1].split(" ")).toEqual(expect.arrayContaining(["hidden", "sm:block"]));
     // El avance no se pierde: "Ver avance" sigue al pie del héroe.

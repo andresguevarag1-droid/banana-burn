@@ -25,6 +25,7 @@ import { TrialBanner } from "./suscripcion/trial-banner";
 import { BetaBanner } from "@/components/beta-notice";
 import { betaLive } from "@/lib/plans";
 import { getActiveProgram } from "@/lib/programs-server";
+import { translateContent } from "@/lib/i18n/content";
 import { ProgramRibbon } from "@/components/programas/program-ribbon";
 import { COVER_ACCENT } from "@/components/retos/cover";
 import { GiftCelebration } from "@/components/gift-celebration";
@@ -149,7 +150,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <GuideProvider input={guideInput} seenVersion={guide.seenVersion} tips={guide.tips} persisted={guide.persisted} locked={locked} busy={unseen.gifts.length > 0 || !!testerWelcome} demo={v.demo} tz={v.tz} firstRun={firstRun}>
       <NewsLauncher releases={news.releases} seenId={newsState.seenId} seenAt={newsState.seenAt} createdAt={newsState.createdAt} persisted={newsState.persisted} locked={locked} busy={unseen.gifts.length > 0 || !!testerWelcome} demo={v.demo} guideSeenVersion={guide.seenVersion} />
       <main id="contenido" tabIndex={-1} className="block text-[17px] leading-relaxed mx-auto max-w-5xl min-w-0 overflow-x-clip px-4 sm:px-8 outline-none pt-6 sm:pt-10 pb-[calc(8rem+env(safe-area-inset-bottom))] lg:pb-16">
-        {live && <ProgramRibbon p={{ slug: live.c.id, title: live.c.title, mode: live.c.program.experience?.mode ?? "Programa activo", cover: live.c.cover, icon: live.c.icon, at: live.run.today === "terminado" ? "tu certificado te espera" : live.run.byDays ? `día ${Math.min(live.run.days, live.run.effectiveDay + 1)} de ${live.run.days}` : `semana ${live.run.week} de ${live.run.weeks}`, avatar: liveCoach && liveCoach.id !== "banana" ? liveCoach.avatar : null }} />}
+        {live && <ProgramRibbon p={{ slug: live.c.id, title: translateContent(prefs.locale, live.c.title), mode: translateContent(prefs.locale, live.c.program.experience?.mode ?? "Programa activo"), cover: live.c.cover, icon: live.c.icon, at: live.run.today === "terminado" ? tr(prefs.locale)("tu certificado te espera") : live.run.byDays ? tr(prefs.locale)("día {day} de {days}", { day: Math.min(live.run.days, live.run.effectiveDay + 1), days: live.run.days }) : tr(prefs.locale)("semana {w} de {n}", { w: live.run.week, n: live.run.weeks }), avatar: liveCoach && liveCoach.id !== "banana" ? liveCoach.avatar : null }} />}
         {condoBanner ? <CondoCardBanner locale={prefs.locale} condo={condoBanner} tz={v.tz} />
           : banner === "beta-add" ? <AddCardBanner locale={prefs.locale} />
           : banner === "beta-scheduled" && charge ? <ScheduledBanner locale={prefs.locale} charge={charge} tz={v.tz} />

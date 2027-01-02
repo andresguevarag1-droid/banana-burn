@@ -31,11 +31,16 @@ import { DEFAULT_PREFS } from "@/lib/notify";
 import { dayList, registrationDay, suggestDays, weekCount, weekMonday, weeklyGoal } from "@/lib/meta-semanal";
 import { equipmentAt, parsePlace, placeHref, placeOrder, travelDay } from "@/lib/donde";
 import { DondeEntrenas } from "@/components/workout/donde-entrenas";
-import { getLocale } from "@/lib/i18n/server";
+import { DEFAULT_LOCALE } from "@/lib/i18n/locale";
+import { getPrefs, getT } from "@/lib/i18n/server";
+import { tr } from "@/lib/i18n/t";
+import { translateContent } from "@/lib/i18n/content";
+import { langOf, wFmt } from "@/components/workout/lang";
+import { modeNoteEn, rxNoteEn, tempoTextEn } from "@/lib/voice-en";
 import { FunnelTracker } from "@/components/analytics";
 import { isComebackKind } from "@/lib/regreso-kinds";
 
-export const metadata = { title: "Entreno" };
+export const generateMetadata = async () => ({ title: (await getT())("Entreno") });
 
 /** Ejercicio de la biblioteca que pide algo más que el cuerpo. */
 const needsGear = (id: string) => id.startsWith("ds:") && (exInfo(id)?.eq ?? "body weight") !== "body weight";
@@ -57,7 +62,8 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
   const adminDb = v.demo ? null : adminClient();
   const pend = adminDb && !native ? await pendingCardCondo(adminDb, v.id).catch(() => null) : null;
   // Idioma del cierre (#300): la fecha del regalo y los días sugeridos, en el idioma de la persona.
-  const locale = await getLocale();
+  const { locale, units } = await getPrefs();
+  const es = locale === DEFAULT_LOCALE;
   const explain = await explainIn(locale); // cómo se hace cada ejercicio, también en su idioma
   const condoNudge = pend ? { code: pend.code, name: pend.name, freeDay: new Date(Date.parse(pend.freeUntil) - 1000).toLocaleDateString(locale, { day: "numeric", month: "long", timeZone: "America/Costa_Rica" }) } : undefined;
   // Opinión con permiso para publicarla (#238): al guardar el tercer entreno de la cuenta, una sola vez.
@@ -140,16 +146,16 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
 
   /** Tempo y nota del programa delante de la indicación del motor. */
   const withProgramNote = (rx: Prescription, s: (typeof slots)[number]): Prescription => {
-    const pre = [s.tempo ? programTempoNote(voice, s.tempo) : "", s.note ?? ""].filter(Boolean).join(" ");
+    const pre = [s.tempo ? (es ? programTempoNote(voice, s.tempo) : `${cap(tempoTextEn(voice, s.tempo))}.`) : "", translateContent(locale, s.note ?? "")].filter(Boolean).join(" ");
     return pre ? { ...rx, note: `${pre} ${rx.note}` } : rx;
   };
   const mode = (rx: Prescription): Prescription => {
-    if (modo === "suave" && rx.type !== "deload") return { ...rx, sets: Math.max(2, rx.sets - 1), reps: rx.reps.slice(0, Math.max(2, rx.sets - 1)), note: `${modeNote(voice, "suave")} ${rx.note}` };
-    if (modo === "fuerte" && rx.type !== "cal") return { ...rx, note: `${modeNote(voice, "fuerte")} ${rx.note}` };
+    if (modo === "suave" && rx.type !== "deload") return { ...rx, sets: Math.max(2, rx.sets - 1), reps: rx.reps.slice(0, Math.max(2, rx.sets - 1)), note: `${(es ? modeNote : modeNoteEn)(voice, "suave")} ${rx.note}` };
+    if (modo === "fuerte" && rx.type !== "cal") return { ...rx, note: `${(es ? modeNote : modeNoteEn)(voice, "fuerte")} ${rx.note}` };
     return rx;
   };
   /** La indicación del motor dicha en el registro de la persona (mismos números). */
-  const voiced = (rx: Prescription, cfg: SlotCfg, inc: number): Prescription => ({ ...rx, note: rxNote(voice, rx, cfg, { weighted: inc > 0 }) });
+  const voiced = (rx: Prescription, cfg: SlotCfg, inc: number): Prescription => ({ ...rx, note: es ? rxNote(voice, rx, cfg, { weighted: inc > 0 }) : rxNoteEn(voice, rx, cfg, { weighted: inc > 0, weight: rx.kg == null ? null : wFmt(rx.kg, langOf(locale, units)) }) });
   const build = (id: ExerciseId, cfg: SlotCfg, s: (typeof slots)[number]): PlayerExercise => {
     const h = hist[id] ?? [];
     const best = Math.max(0, ...h.flat().map((x) => (x.kg ? e1rm(x.kg, x.reps) : 0)));
@@ -188,7 +194,7 @@ export default async function Entreno({ searchParams }: { searchParams: Promise<
   if (coach && coach.id !== "banana") for (const list of options) for (const o of list) o.art = coachArt(coach, o.id);
   // Coach Platanita presenta la sesión del programa antes de la primera serie (el motor no trae gancho para estas).
   const sess = plan.program && prog ? prog.run.weekSessions.find((w) => w.day === plan.program!.day)?.session : undefined;
-  const intro = coach && coach.id !== "banana" && sess?.focus ? `${sess.focus.replace(/\.?$/, ".")} Son unos ${plan.mins ?? prog?.meta.sessionMinutes ?? 25} minutos, a tu ritmo.` : undefined;
+  const intro = coach && coach.id !== "banana" && sess?.focus ? `${translateContent(locale, sess.focus).replace(/\.?$/, ".")} ${tr(locale)("Son unos {n} minutos, a tu ritmo.", { n: plan.mins ?? prog?.meta.sessionMinutes ?? 25 })}` : undefined;
   const title = plan.name;
   const doneToday = options.length > 0 && doneTemplates.includes(template);
   const firstSession = !!firstPlan && !expres && dia == null;
