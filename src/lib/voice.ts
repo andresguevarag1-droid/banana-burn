@@ -3,6 +3,9 @@
 // Técnico (RIR, tempo, doble progresión, volumen). Solo cambia la explicación: los números son siempre los mismos.
 // Sin dependencias de React ni del servidor: lo usan páginas, componentes de cliente, correos y notificaciones.
 
+import { DEFAULT_LOCALE, type Locale } from "./i18n/locale";
+import { tr } from "./i18n/t";
+
 export type Voice = "basico" | "intermedio" | "tecnico";
 export const DEFAULT_VOICE: Voice = "basico";
 
@@ -38,7 +41,8 @@ const PLAIN_MUSCLE: [RegExp, string][] = ([
 ] as const).map(([k, v]) => [new RegExp(`(^|[^\\p{L}])${k}(?![\\p{L}])`, "giu"), v]);
 
 /** Músculo como se muestra según el registro: en básico, "isquiotibiales" se lee "parte de atrás del muslo". */
-export function muscleText(v: Voice, muscle: string): string {
+export function muscleText(v: Voice, muscle: string, locale: Locale = DEFAULT_LOCALE): string {
+  if (locale !== DEFAULT_LOCALE) return muscle && tr(locale)(muscle);
   if (v !== "basico" || !muscle) return muscle;
   let out = muscle;
   for (const [re, plain] of PLAIN_MUSCLE) out = out.replace(re, (_m, pre: string) => pre + plain);
@@ -47,7 +51,7 @@ export function muscleText(v: Voice, muscle: string): string {
 }
 
 /** "2 min", "90 s": descansos en texto corrido. */
-export function restText(sec: number) {
+export function restText(sec: number): string {
   if (sec >= 120 || (sec >= 60 && sec % 60 === 0)) return `${(sec / 60).toLocaleString("es-419", { maximumFractionDigits: 1 })} min`;
   return `${sec} s`;
 }
@@ -117,7 +121,13 @@ export function strengthCue(v: Voice, opts: { tempo?: string; rest?: number; uni
 
 /** "4×6-10" (técnico/intermedio) o "4 series de 6 a 10" (básico). Los números no cambian. */
 /** `perSide`: por tiempo y por lado ("2×30-40 s por lado"); en reps la nota del programa ya lo dice. */
-export function setsReps(v: Voice, sets: number, lo: number, hi: number, unit?: string, perSide = false) {
+export function setsReps(v: Voice, sets: number, lo: number, hi: number, unit?: string, perSide = false, locale: Locale = DEFAULT_LOCALE) {
+  if (locale !== DEFAULT_LOCALE) {
+    // "3 sets of 8 to 12" (básico) o "3×8-12".
+    const each = perSide && unit === "s" ? " per side" : "";
+    if (v === "basico") return `${sets} ${plural(sets, "set", "sets")} of ${lo === hi ? lo : `${lo} to ${hi}`}${unit === "s" ? " seconds" : unit === "m" ? " meters" : ""}${each}`;
+    return `${sets}×${lo === hi ? lo : `${lo}-${hi}`}${unit === "s" ? " s" : unit === "m" ? " m" : ""}${each}`;
+  }
   const u = unit === "s" ? " s" : unit === "m" ? " m" : "";
   const side = perSide && unit === "s" ? " por lado" : "";
   if (v === "basico") return `${sets} ${plural(sets, "serie", "series")} de ${lo === hi ? lo : `${lo} a ${hi}`}${unit ? ` ${unitWord(v, unit, hi)}` : ""}${side}`;
@@ -138,8 +148,13 @@ export function setsLegend(v: Voice) {
  * "5 ejercicios en unos 40 min, tempo 3-1-1". `tempo`: el de la sesión (un programa de pilates usa 2-1-2); null lo
  * omite (sesión sin un tempo común); sin pasarlo, el 3-1-1 del método.
  */
-export function sessionLine(v: Voice, o: { exercises: number; mins: number; cardio?: boolean; tempo?: string | null }) {
+export function sessionLine(v: Voice, o: { exercises: number; mins: number; cardio?: boolean; tempo?: string | null }, locale: Locale = DEFAULT_LOCALE) {
   const tempo = o.tempo === undefined ? "3-1-1" : o.tempo;
+  if (locale !== DEFAULT_LOCALE) return t(v, {
+    basico: `${o.exercises} exercises, about ${o.mins} minutes${o.cardio ? ", and you walk at the end" : ""}. I'll guide you step by step.`,
+    intermedio: `${o.exercises} exercises in about ${o.mins} min${o.cardio ? ", plus cardio at the end" : ""}${tempo ? `, tempo ${tempo}` : ""}`,
+    tecnico: `${o.exercises} exercises, ~${o.mins} min${o.cardio ? " + LISS cardio" : ""}${tempo ? `, tempo ${tempo}` : ""}, RIR 1-2`,
+  });
   return t(v, {
     basico: `${o.exercises} ejercicios, unos ${o.mins} minutos${o.cardio ? ", y al final caminas" : ""}. Te guío paso a paso.`,
     intermedio: `${o.exercises} ejercicios en unos ${o.mins} min${o.cardio ? ", más cardio al final" : ""}${tempo ? `, tempo ${tempo}` : ""}`,
@@ -277,10 +292,10 @@ export function programTempoNote(v: Voice, tempo: string) {
 }
 
 /** Etiqueta corta del tempo para listas de un programa. */
-export function tempoLabel(v: Voice, tempo: string) {
+export function tempoLabel(v: Voice, tempo: string, locale: Locale = DEFAULT_LOCALE) {
   const p = parseTempo(tempo);
   if (!p) return `tempo ${tempo}`;
-  return t(v, { basico: `baja en ${p.down} s`, intermedio: `tempo ${tempo}`, tecnico: `tempo ${tempo}` });
+  return t(v, { basico: locale === DEFAULT_LOCALE ? `baja en ${p.down} s` : `lower in ${p.down} s`, intermedio: `tempo ${tempo}`, tecnico: `tempo ${tempo}` });
 }
 
 /* ───────────── Esfuerzo (¿cómo se sintió?) ───────────── */

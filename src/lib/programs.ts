@@ -221,7 +221,7 @@ export function parseExperience(x: unknown): ProgramExperience | null {
 /** Consejo de la semana (1-based); el último se repite. */
 export const tipFor = (x: Pick<ProgramExperience, "tips"> | null | undefined, week: number) => (x?.tips.length ? x.tips[clampN(week, 1, x.tips.length) - 1] : null);
 
-export type HabitView = { key: string; label: string; kind: HabitKind; done: boolean; auto: boolean; detail: string | null; pct: number };
+export type HabitView = { key: string; label: string; kind: HabitKind; done: boolean; auto: boolean; detail: string | null; /** Las partes de "4,000 de 8,000 pasos", para armarlo en otro idioma. */ count?: { have: string; goal: string; unit: string }; pct: number };
 /**
  * Estado de los hábitos de hoy. Pura. `proteinTarget` solo llega con nutrición: sin ella, el hábito de proteína se
  * marca a mano. El de entreno, en un día sin sesión, se convierte en el descanso activo (a mano).
@@ -231,7 +231,7 @@ export function habitsToday(x: ProgramExperience, log: { steps: number; water: n
   const checked = new Set(o.checks);
   return x.habits.map((h) => {
     const manual = (label = h.label): HabitView => ({ key: h.key, label, kind: h.kind, done: checked.has(h.key), auto: false, detail: null, pct: checked.has(h.key) ? 1 : 0 });
-    const auto = (have: number, goal: number, unit: string): HabitView => ({ key: h.key, label: h.label, kind: h.kind, done: have >= goal, auto: true, detail: `${fmt(have)} de ${fmt(goal)} ${unit}`, pct: goal ? Math.min(1, have / goal) : 0 });
+    const auto = (have: number, goal: number, unit: string): HabitView => ({ key: h.key, label: h.label, kind: h.kind, done: have >= goal, auto: true, detail: `${fmt(have)} de ${fmt(goal)} ${unit}`, count: { have: fmt(have), goal: fmt(goal), unit }, pct: goal ? Math.min(1, have / goal) : 0 });
     switch (h.kind) {
       case "pasos": return auto(log.steps, h.target ?? 8000, "pasos");
       case "agua": return auto(log.water, h.target ?? 8, "vasos");
@@ -334,7 +334,8 @@ export const requiredPerWeek = (meta: Pick<ProgramMeta, "daysPerWeek">, sessions
 
 export type TodayKind = "entreno" | "descanso" | "hecho" | "semana-completa" | "pausado" | "terminado";
 export type WeekSession = { day: number; session: ProgramSession; done: boolean; optional: boolean };
-export type Milestone = { label: string; week: number; left: number; final: boolean };
+/** `phase` y `name`: la fase que termina, para armar `label` en otro idioma. */
+export type Milestone = { label: string; week: number; left: number; final: boolean; phase?: number; name?: string };
 export type ProgramRun = {
   weeks: number; week: number; dayInWeek: number; effectiveDay: number;
   /** Días totales del programa; `byDays`: se cuenta en días (reto de 30 días) y no en semanas. */
@@ -411,9 +412,9 @@ export function resolveProgram(def: Pick<ProgramDef, "meta" | "sessions" | "slot
   }
 
   // Hitos: fin de cada fase y el certificado al final.
-  const marks: { label: string; week: number; final: boolean }[] = [];
+  const marks: { label: string; week: number; final: boolean; phase?: number; name?: string }[] = [];
   let acc = 0;
-  def.meta.phases.forEach((p, i) => { acc += p.weeks; if (i < def.meta.phases.length - 1) marks.push({ label: `Fin de la fase ${i + 1}: ${p.name}`, week: acc, final: false }); });
+  def.meta.phases.forEach((p, i) => { acc += p.weeks; if (i < def.meta.phases.length - 1) marks.push({ label: `Fin de la fase ${i + 1}: ${p.name}`, week: acc, final: false, phase: i + 1, name: p.name }); });
   marks.push({ label: "Certificado del programa", week: weeks, final: true });
   const m = marks.find((x) => x.week >= week);
   const milestone = m ? { ...m, left: m.week - week } : null;

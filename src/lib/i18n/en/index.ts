@@ -18,6 +18,8 @@ import { OFFER } from "./offer";
 import { MI_PLAN } from "./mi-plan";
 import { PLAN } from "./plan";
 import { PROFILE } from "./profile";
+import { PROGRAM_CONTENT } from "./program-content";
+import { PROGRAMS } from "./programs";
 import { PROGRESS } from "./progress";
 import { RECIPES_EN } from "./recipes";
 import { REPORT } from "./report";
@@ -29,5 +31,5 @@ import { WORKOUT } from "./workout";
 const EXERCISES_ES = Object.fromEntries(Object.entries(EXERCISE_NAMES).map(([id, en]) => [EX[id as keyof typeof EXERCISE_NAMES].n, en]));
 
 // Primero los ejercicios: si una frase de pantalla se escribe igual, manda la de la pantalla.
-export const EN_PARTS = { EXERCISES_ES, MOTION, LIBRARY, OFFER, AUTH, ENGINE, WIZARD, TODAY, CHALLENGES, FOOD, WORKOUT, PLAN, EMAIL, LANDING, PROFILE, MI_PLAN, RECIPES_EN, FOOD_LOG, ACCOUNT, COMMUNITY, PROGRESS, CHALLENGE_TASKS, REPORT };
+export const EN_PARTS = { EXERCISES_ES, MOTION, LIBRARY, OFFER, AUTH, ENGINE, WIZARD, TODAY, CHALLENGES, FOOD, WORKOUT, PLAN, EMAIL, LANDING, PROFILE, MI_PLAN, RECIPES_EN, FOOD_LOG, ACCOUNT, COMMUNITY, PROGRESS, CHALLENGE_TASKS, PROGRAM_CONTENT, PROGRAMS, REPORT };
 export const EN: Readonly<Record<string, string>> = Object.assign({}, ...Object.values(EN_PARTS));

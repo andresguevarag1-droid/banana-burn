@@ -50,6 +50,7 @@ import { shouldAutoSave } from "./leave";
 import { IDLE_MS, lastTouch, localDrafts, newest, type Draft } from "@/lib/entreno-en-curso";
 import { showsTestimonialCard } from "@/lib/testimonials";
 import { hookLine } from "@/lib/engine";
+import { strengthCueEn, tempoTextEn } from "@/lib/voice-en";
 import { DEFAULT_VOICE, effortHints, rxBadge, strengthCue, tempoText, type Voice } from "@/lib/voice";
 import { progressLine } from "@/lib/meta-semanal";
 import type { WeekPlan } from "@/components/workout/recap-next-day";
@@ -806,7 +807,7 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
         <div className="flex-1 grid place-items-center px-6 animate-enter">
           <div className="max-w-sm text-center">
             <span className="mx-auto grid place-items-center size-24 rounded-[2rem] bg-peel/15 text-peel"><CalendarCheck weight="duotone" className="size-14" /></span>
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-ink">{t("Ya hiciste {title} hoy", { title })}</h1>
+            <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-ink">{t("Ya hiciste {title} hoy", { title: t(title) })}</h1>
             <p className="mt-2 text-body">{t("Buen trabajo. El músculo crece mientras descansas. Si igual quieres repetirlo, queda en tu historial pero no suma XP.")}</p>
             <div className="mt-6 space-y-2">
               <Link href="/app" className="btn-primary w-full h-13">{t("Volver a Hoy")}</Link>
@@ -835,7 +836,7 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
     const cooldown = (
       <div className="mt-3 flex gap-3 rounded-[1.5rem] bg-white border border-line/70 p-4">
         <PersonSimpleWalk weight="duotone" className="size-6 shrink-0 text-banana-ink" />
-        <div><p className="font-bold text-ink">{t("Para cerrar")}</p><p className="text-sm text-body">{cardio ? `${cardio}. ${t("Luego")} ` : ""}{cardio ? cool.text[0].toLowerCase() + cool.text.slice(1) : cool.text}</p></div>
+        <div><p className="font-bold text-ink">{t("Para cerrar")}</p><p className="text-sm text-body">{cardio ? `${t(cardio)}. ${t("Luego")} ` : ""}{cardio ? cool.text[0].toLowerCase() + cool.text.slice(1) : cool.text}</p></div>
       </div>
     );
     return (
@@ -950,7 +951,7 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
     const nextShown = iv.phase === "work" ? (after ? exAt(after.ex, after.si) : null) : cur;
     return (
       <>
-        <IntervalScreen title={title} phase={iv.phase} side={iv.side} left={iv.phase === "ready" ? 0 : ivLeft} total={iv.total} paused={iv.paused != null} cur={cur} next={nextShown}
+        <IntervalScreen title={t(title)} phase={iv.phase} side={iv.side} left={iv.phase === "ready" ? 0 : ivLeft} total={iv.total} paused={iv.paused != null} cur={cur} next={nextShown}
           plan={exercises.map((e, i) => ({ name: nm(e), anim: e.tech?.anim || undefined, sets: rows[i].length, done: rows[i].filter((s) => s.done).length, perSide: !!e.cfg.perSide }))}
           done={doneSets} all={totalSets} elapsed={elapsed} workSec={exercises[0].cfg.hi} restSec={exercises[0].cfg.rest} leftLine={leftLine}
           onStart={() => { unlockAudio(); tickRef.current = null; setIv({ phase: "prep", end: Date.now() + 5000, total: 5, paused: null }); speak(t("Prepárate. Empiezas con {name}.", { name: nm(exercises[ivTarget?.ex ?? 0]) }), true); }}
@@ -984,7 +985,8 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
   /* ---------- Reproductor ---------- */
   const [, badgeCls, BadgeIcon] = RX_BADGE[ex.rx.type];
   const badge = t(rxBadge(voice, ex.rx.type, ex.cfg.unit));
-  const intro = introText ?? hookLine(hook, mins);
+  const intro = introText ?? hookLine(hook && t(hook), mins, L.locale);
+  const cue = isEs(L) ? strengthCue : strengthCueEn;
   const unit = unitLbl(ex.cfg.unit, L);
   const allDoneHere = here.every((r) => r.done);
   // Discos por lado: en lb, sobre una barra de 45 lb.
@@ -1019,7 +1021,7 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
   const isCal = ex.rx.type === "cal";
   const curRow = activeSet >= 0 ? here[activeSet] : undefined;
   const task = formatExerciseTask({ unit: ex.cfg.unit, reps: curRow?.reps ?? "", kg: curRow?.kg ?? "", lo: ex.cfg.lo, hi: ex.cfg.hi, bw: ex.bw, needsKg: missingKg, perSide: !!ex.cfg.perSide, calibration: isCal, setNo: activeSet + 1, sets: here.length, side: perSide ? 1 : undefined }, L);
-  const tempoCue = ex.tempo ? cap(tempoText(voice, ex.tempo)) : null;
+  const tempoCue = ex.tempo ? cap((isEs(L) ? tempoText : tempoTextEn)(voice, ex.tempo)) : null;
   // Tarjeta "Tu plan en este ejercicio": antes de la primera serie de cada ejercicio, una vez. Se cierra con Empezar.
   const exKey = `${idx}:${ex.id}`;
   const showBrief = focus && activeSet === 0 && !here.some((r) => r.done) && !briefDone.includes(exKey) && !timerOn;
@@ -1055,7 +1057,7 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
         <div className="mx-auto flex max-w-xl items-center gap-2">
           <button onClick={() => setSheet("exit")} className="tap pressable grid place-items-center size-12 shrink-0 rounded-full bg-white border border-line hover:bg-cream" aria-label={t("Salir del entreno")}><X weight="bold" className="size-5" /></button>
           <div className="flex-1 min-w-0 text-center">
-            <p className="flex items-center justify-center gap-1.5 text-[15px] leading-tight font-extrabold text-ink min-w-0"><BrandIcon name={icon} className="size-5 shrink-0 text-banana-ink" /><span className="truncate">{title}</span></p>
+            <p className="flex items-center justify-center gap-1.5 text-[15px] leading-tight font-extrabold text-ink min-w-0"><BrandIcon name={icon} className="size-5 shrink-0 text-banana-ink" /><span className="truncate">{t(title)}</span></p>
             <p className="flex items-center justify-center gap-3 text-sm font-semibold text-muted tabular-nums">
               <span className="inline-flex items-center gap-1"><Timer weight="bold" className="size-4" aria-hidden /><span className="sr-only">{t("Tiempo total")} </span>{clock(elapsed)}</span>
               {sessMode === "suave" && <span className="text-sky">{t("Modo suave")}</span>}
@@ -1224,9 +1226,9 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
 
           </div>
           </div>
-          {!focus && <p className="mt-3 text-center text-xs text-muted">{strengthCue(voice, { rest: ex.cfg.rest, unit: ex.cfg.unit })}</p>}
-          {focus && !ex.cfg.unit && <p className="mt-3 text-center text-xs text-muted">{strengthCue(voice)}</p>}
-          {nextEx === null && cardio && <p className="mt-3 card p-4 flex items-center gap-2.5 text-sm font-semibold text-ink"><PersonSimpleWalk weight="duotone" className="size-5 shrink-0 text-banana-ink" />{t("Al final:")} {cardio}</p>}
+          {!focus && <p className="mt-3 text-center text-xs text-muted">{cue(voice, { rest: ex.cfg.rest, unit: ex.cfg.unit })}</p>}
+          {focus && !ex.cfg.unit && <p className="mt-3 text-center text-xs text-muted">{cue(voice)}</p>}
+          {nextEx === null && cardio && <p className="mt-3 card p-4 flex items-center gap-2.5 text-sm font-semibold text-ink"><PersonSimpleWalk weight="duotone" className="size-5 shrink-0 text-banana-ink" />{t("Al final:")} {t(cardio)}</p>}
         </div>
       </div>
 

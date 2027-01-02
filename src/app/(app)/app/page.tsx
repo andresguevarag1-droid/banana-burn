@@ -1,3 +1,4 @@
+import { translateContent } from "@/lib/i18n/content";
 import { isNativeRequest } from "@/lib/platform-server";
 import { forNativeView } from "@/lib/native-pay";
 import { AnnualUpsell } from "@/components/hoy/annual-upsell";
@@ -213,7 +214,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ te
       ]} />}
 
       {/* 1. Lo que toca hoy, con el botón grande para empezar. Con un programa activo, su sesión. */}
-      {d.program ? <div data-tour="hoy-entreno"><ProgramHero p={d.program} she={a.sex === "f"} trainedToday={g.trainedToday} energy={g.log.energy ?? 0} dateKey={d.today.iso} demo={v.demo} mins={mins} voice={voice} lastTime={lastTime} /></div>
+      {d.program ? <div data-tour="hoy-entreno"><ProgramHero locale={locale} p={d.program} she={a.sex === "f"} trainedToday={g.trainedToday} energy={g.log.energy ?? 0} dateKey={d.today.iso} demo={v.demo} mins={mins} voice={voice} lastTime={lastTime} /></div>
         : hero}
 
       {/* 2. Tu semana (#316): una sola tarjeta con la meta de #288, la racha semanal, los días y el nivel. La racha diaria,
@@ -243,7 +244,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ te
         {paused && (
           <Link href={`/app/retos/${paused.slug}`} className="card flex items-center gap-3 p-4">
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-cream text-ink"><Pause weight="duotone" className="size-5" /></span>
-            <span className="min-w-0 flex-1"><span className="block font-extrabold text-ink">{tx("{title} está en pausa", { title: paused.title })}</span><span className="block text-sm text-muted">{tx("{at}. Mientras tanto entrenas tu rutina normal; reanúdalo cuando quieras.", { at: tx(paused.at.tpl, paused.at.vars) })}</span></span>
+            <span className="min-w-0 flex-1"><span className="block font-extrabold text-ink">{tx("{title} está en pausa", { title: translateContent(locale, paused.title) })}</span><span className="block text-sm text-muted">{tx("{at}. Mientras tanto entrenas tu rutina normal; reanúdalo cuando quieras.", { at: tx(paused.at.tpl, paused.at.vars) })}</span></span>
             <CaretRight weight="bold" className="size-5 shrink-0 text-faint" />
           </Link>
         )}
