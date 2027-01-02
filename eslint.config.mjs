@@ -24,6 +24,11 @@ const eslintConfig = [
       "native/www/**",
     ],
   },
+  {
+    // La tarjeta de los condominios abre la app con una carga completa (<a href="/app">), a propósito.
+    files: ["src/app/c/**"],
+    rules: { "@next/next/no-html-link-for-pages": "off" },
+  },
 ];
 
 export default eslintConfig;
