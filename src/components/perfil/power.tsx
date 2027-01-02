@@ -1,24 +1,22 @@
+"use client";
 // Perfil con poder: portada por nivel de perfil, vitrina de programas, muro de insignias y "Cómo subir tu perfil".
-// Componentes de servidor (sin hooks). Todo sale de Power (profile-power-server): nada inventado.
+// Todo sale de Power (profile-power-server): nada inventado.
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, Banana, BrandIcon, Lock, MonkeyBanana } from "@/components/icons";
 import { ChallengeCover } from "@/components/retos/cover";
-import { TIER_SKIN, VerifiedMark } from "@/components/community/flair";
+import { VerifiedMark } from "@/components/community/flair";
+import { TIER_SKIN } from "@/components/community/tier-skin";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { insigniaText, translateContent } from "@/lib/i18n/content";
+import { fmtNumber } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { rich } from "@/lib/i18n/rich";
 import { howToGrow, nextTier, TIERS, tierByIdx, type Insignia } from "@/lib/profile-power";
 import type { Power, ShowcaseItem } from "@/lib/profile-power-server";
 
-const nf = (n: number) => n.toLocaleString("es-419");
-const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("es-419", { day: "numeric", month: "short", year: "numeric" }) : null);
-
-/** Marco de la tarjeta del perfil según el nivel de perfil: más nivel, más presencia. */
-export const TIER_CARD: Record<number, string> = {
-  1: "",
-  2: "ring-1 ring-banana/60",
-  3: "ring-2 ring-ember/50",
-  4: "ring-2 ring-peel/45 shadow-[0_18px_40px_-24px_rgb(63_107_14/.55)]",
-  5: "ring-2 ring-banana shadow-[0_22px_48px_-24px_rgb(138_98_0/.7)]",
-};
+// UTC fijo: el servidor y el teléfono escriben el mismo día.
+const fmtDate = (iso: string | null, locale: Locale) => (iso ? new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : null);
 
 /** Portada del perfil: tinta con bananas en Semilla; desde Racimo, la portada de marca del nivel. */
 export function TierBanner({ tier, className = "h-32 sm:h-40", children }: { tier: number; className?: string; children?: ReactNode }) {
@@ -45,26 +43,29 @@ export function TierBanner({ tier, className = "h-32 sm:h-40", children }: { tie
 
 /** Píldora "Perfil Cosecha" sobre la portada. */
 export function TierPill({ tier, className = "" }: { tier: number; className?: string }) {
-  const t = tierByIdx(tier), s = TIER_SKIN[t.idx];
+  const t = useT();
+  const x = tierByIdx(tier), s = TIER_SKIN[x.idx];
   return (
-    <span className={`inline-flex h-8 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sm font-extrabold shadow-soft ${t.idx === 1 ? "bg-white text-ink" : s.chip} ${className}`}>
-      <span className="grid size-6 place-items-center rounded-full bg-white/90 text-ink"><BrandIcon name={t.icon} weight="fill" aria-hidden className="size-4" /></span>
-      Perfil {t.name}
+    <span className={`inline-flex h-8 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sm font-extrabold shadow-soft ${x.idx === 1 ? "bg-white text-ink" : s.chip} ${className}`}>
+      <span className="grid size-6 place-items-center rounded-full bg-white/90 text-ink"><BrandIcon name={x.icon} weight="fill" aria-hidden className="size-4" /></span>
+      {t("Perfil {name}", { name: t(x.name) })}
     </span>
   );
 }
 
 /** Avance al próximo nivel de perfil (o el máximo). */
 export function TierProgress({ points, compact = false }: { points: number; compact?: boolean }) {
+  const t = useT(), locale = useLocale();
+  const nf = (n: number) => fmtNumber(n, locale, 0);
   const nx = nextTier(points);
   const pct = nx ? Math.max(4, Math.round(nx.progress * 100)) : 100;
   return (
     <div className={compact ? "" : "rounded-2xl bg-cream p-3"}>
       <div className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="font-bold text-ink">{nx ? <>Te faltan {nf(nx.left)} puntos para <span className="whitespace-nowrap">{nx.tier.name}</span></> : "Nivel de perfil máximo"}</span>
-        <span className="shrink-0 tabular-nums text-muted">{nf(points)} pts</span>
+        <span className="font-bold text-ink">{nx ? rich(t("Te faltan {n} puntos para {tier}", { n: nf(nx.left) }), { tier: <span className="whitespace-nowrap">{t(nx.tier.name)}</span> }) : t("Nivel de perfil máximo")}</span>
+        <span className="shrink-0 tabular-nums text-muted">{t("{n} pts", { n: nf(points) })}</span>
       </div>
-      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={nx ? `Avance a ${nx.tier.name}` : "Nivel máximo"}>
+      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={nx ? t("Avance a {tier}", { tier: t(nx.tier.name) }) : t("Nivel máximo")}>
         <div className="bar-fill h-full w-full origin-left rounded-full bg-[linear-gradient(90deg,var(--color-banana),var(--color-ember))]" style={{ transform: `scaleX(${pct / 100})` }} />
       </div>
     </div>
@@ -73,18 +74,19 @@ export function TierProgress({ points, compact = false }: { points: number; comp
 
 /** Cifras del poder: lo que compró, terminó y ganó. */
 export function PowerStats({ p }: { p: Power }) {
+  const t = useT(), locale = useLocale();
   const items: [string, number][] = [
-    [p.stats.premiumOwned === 1 ? "Programa Premium" : "Programas Premium", p.stats.premiumOwned],
-    [p.stats.certs === 1 ? "Certificado" : "Certificados", p.stats.certs],
-    [p.stats.retosDone === 1 ? "Medalla" : "Medallas", p.stats.retosDone],
-    ["Insignias", p.insignias.length],
+    [t(p.stats.premiumOwned === 1 ? "Programa Premium" : "Programas Premium"), p.stats.premiumOwned],
+    [t(p.stats.certs === 1 ? "Certificado" : "Certificados"), p.stats.certs],
+    [t(p.stats.retosDone === 1 ? "Medalla" : "Medallas"), p.stats.retosDone],
+    [t("Insignias"), p.insignias.length],
   ];
   return (
     <dl className="grid grid-cols-4 gap-2">
       {items.map(([k, v]) => (
         <div key={k} className="flex flex-col-reverse justify-end rounded-2xl bg-cream px-1.5 py-2.5 text-center">
           <dt className="mt-1 text-[11px] font-semibold leading-tight text-muted">{k}</dt>
-          <dd className="text-lg font-extrabold leading-none tabular-nums text-ink">{nf(v)}</dd>
+          <dd className="text-lg font-extrabold leading-none tabular-nums text-ink">{fmtNumber(v, locale, 0)}</dd>
         </div>
       ))}
     </dl>
@@ -92,6 +94,7 @@ export function PowerStats({ p }: { p: Power }) {
 }
 
 function ShowcaseCard({ s, mine }: { s: ShowcaseItem; mine: boolean }) {
+  const t = useT(), locale = useLocale();
   const done = !!s.doneAt;
   return (
     <li className="min-w-0">
@@ -99,13 +102,13 @@ function ShowcaseCard({ s, mine }: { s: ShowcaseItem; mine: boolean }) {
         <ChallengeCover c={{ id: s.slug, cover: s.cover, icon: s.icon }} className="h-24 sm:h-28" chip={false} sizes="(min-width: 640px) 220px, 50vw">
           <span aria-hidden className="absolute left-2.5 top-2.5 grid size-9 place-items-center rounded-xl bg-white/95 text-ink shadow-soft"><BrandIcon name={s.icon} className="size-5" /></span>
           <span className={`absolute right-2.5 top-2.5 inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-extrabold ${done ? "bg-ink text-banana" : "bg-white/90 text-ink"}`}>
-            {done ? <><BrandIcon name="medal" weight="fill" aria-hidden className="size-3.5" />Completado</> : mine ? "En tu colección" : "En su colección"}
+            {done ? <><BrandIcon name="medal" weight="fill" aria-hidden className="size-3.5" />{t("Completado")}</> : t(mine ? "En tu colección" : "En su colección")}
           </span>
         </ChallengeCover>
         <span className="block p-3">
-          <span className="block text-[11px] font-bold uppercase tracking-[.1em] text-banana-ink">{s.kind === "programa" ? "Programa" : "Reto Premium"}</span>
-          <span className="block font-extrabold leading-tight text-ink line-clamp-2">{s.title}</span>
-          {done && (s.rewardTitle || s.badge) && <span className="mt-0.5 block truncate text-xs text-muted">{s.rewardTitle || s.badge}, {fmtDate(s.doneAt)}</span>}
+          <span className="block text-[11px] font-bold uppercase tracking-[.1em] text-banana-ink">{t(s.kind === "programa" ? "Programa" : "Reto Premium")}</span>
+          <span className="block font-extrabold leading-tight text-ink line-clamp-2">{translateContent(locale, s.title)}</span>
+          {done && (s.rewardTitle || s.badge) && <span className="mt-0.5 block truncate text-xs text-muted">{translateContent(locale, s.rewardTitle || s.badge)}, {fmtDate(s.doneAt, locale)}</span>}
         </span>
       </Link>
     </li>
@@ -114,13 +117,15 @@ function ShowcaseCard({ s, mine }: { s: ShowcaseItem; mine: boolean }) {
 
 /** Vitrina: programas Premium que tiene o completó, con su portada. */
 export function Showcase({ items, mine, name }: { items: ShowcaseItem[]; mine: boolean; name?: string }) {
+  const t = useT(), locale = useLocale();
+  const nf = (n: number) => fmtNumber(n, locale, 0);
   if (!items.length) {
     if (!mine) return null;
     return (
       <section className="card p-5" aria-labelledby="vitrina-t">
-        <h2 id="vitrina-t" className="font-extrabold text-ink">Mi colección</h2>
-        <p className="mt-1 text-sm text-muted">Los programas Premium que tengas aparecen aquí con su portada, y los que termines llevan su sello de completado.</p>
-        <Link href="/app/retos" className="btn-banana mt-3 h-11 px-5 text-sm">Ver programas<ArrowRight weight="bold" className="size-4" /></Link>
+        <h2 id="vitrina-t" className="font-extrabold text-ink">{t("Mi colección")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("Los programas Premium que tengas aparecen aquí con su portada, y los que termines llevan su sello de completado.")}</p>
+        <Link href="/app/retos" className="btn-banana mt-3 h-11 px-5 text-sm">{t("Ver programas")}<ArrowRight weight="bold" className="size-4" /></Link>
       </section>
     );
   }
@@ -129,10 +134,10 @@ export function Showcase({ items, mine, name }: { items: ShowcaseItem[]; mine: b
     <section className="space-y-3" aria-labelledby="vitrina-t">
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="vitrina-t" className="text-xl font-extrabold text-ink">{mine ? "Mi colección" : `Colección de ${name ?? "este perfil"}`}</h2>
-          <p className="text-sm text-muted">{nf(items.length)} {items.length === 1 ? "programa" : "programas"}{done ? `, ${nf(done)} ${done === 1 ? "completado" : "completados"}` : ""}</p>
+          <h2 id="vitrina-t" className="text-xl font-extrabold text-ink">{mine ? t("Mi colección") : name ? t("Colección de {name}", { name }) : t("Colección de este perfil")}</h2>
+          <p className="text-sm text-muted">{t(items.length === 1 ? "{n} programa" : "{n} programas", { n: nf(items.length) })}{done ? t(done === 1 ? ", {n} completado" : ", {n} completados", { n: nf(done) }) : ""}</p>
         </div>
-        {mine && <Link href="/app/retos" className="tap inline-flex h-11 shrink-0 items-center gap-1 text-sm font-bold text-banana-ink hover:text-ink">Sumar<ArrowRight weight="bold" className="size-4" /></Link>}
+        {mine && <Link href="/app/retos" className="tap inline-flex h-11 shrink-0 items-center gap-1 text-sm font-bold text-banana-ink hover:text-ink">{t("Sumar")}<ArrowRight weight="bold" className="size-4" /></Link>}
       </div>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">{items.map((s) => <ShowcaseCard key={s.slug} s={s} mine={mine} />)}</ul>
     </section>
@@ -151,18 +156,19 @@ export function InsigniaArt({ i, size = "md" }: { i: Pick<Insignia, "icon" | "co
 
 /** Muro de insignias (solo lectura: el perfil de otra persona). */
 export function InsigniasWall({ items, featured }: { items: Insignia[]; featured: string | null }) {
+  const t = useT(), locale = useLocale();
   if (!items.length) return null;
   return (
     <section className="card p-4 sm:p-5" aria-labelledby="insignias-t">
-      <h2 id="insignias-t" className="font-extrabold text-ink">Insignias</h2>
+      <h2 id="insignias-t" className="font-extrabold text-ink">{t("Insignias")}</h2>
       <ul className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3">
         {items.map((i) => (
           <li key={i.id} className={`flex items-center gap-2.5 rounded-2xl p-2.5 ${i.id === featured ? "bg-banana-soft ring-2 ring-banana" : "bg-cream"}`}>
             <InsigniaArt i={i} size="sm" />
             <span className="min-w-0">
-              <span className="block text-[11px] font-bold uppercase tracking-[.08em] text-banana-ink">{i.id === featured ? "Destacada" : KIND_LABEL[i.kind]}</span>
-              <span className="block truncate text-sm font-bold leading-tight text-ink">{i.label}</span>
-              {i.detail && <span className="block text-[11px] leading-tight text-muted">{i.detail}</span>}
+              <span className="block text-[11px] font-bold uppercase tracking-[.08em] text-banana-ink">{t(i.id === featured ? "Destacada" : KIND_LABEL[i.kind])}</span>
+              <span className="block truncate text-sm font-bold leading-tight text-ink">{insigniaText(locale, i.label)}</span>
+              {i.detail && <span className="block text-[11px] leading-tight text-muted">{insigniaText(locale, i.detail)}</span>}
             </span>
           </li>
         ))}
@@ -174,30 +180,31 @@ export { KIND_LABEL };
 
 /** Escalera de niveles de perfil y qué suma puntos. `stats.bestStreak` null en perfiles ajenos (no se muestra). */
 export function TierGuide({ p, mine }: { p: Power; mine: boolean }) {
+  const t = useT();
   const cur = tierByIdx(p.tier);
   const nx = nextTier(p.points);
   return (
     <section className="card p-5" aria-labelledby="subir-t">
-      <h2 id="subir-t" className="font-extrabold text-ink">{mine ? "Cómo subir tu perfil" : "Niveles de perfil"}</h2>
-      <p className="mt-1 text-sm text-muted">{mine ? "Tu perfil cambia con lo que haces de verdad en Banana Burn: más programas, certificados y constancia, más se nota en la tropa." : "Cada perfil sube con programas, certificados, nivel y verificación reales."}</p>
-      <ol className="mt-4 grid grid-cols-5 gap-1.5" aria-label="Niveles de perfil">
-        {TIERS.map((t) => {
-          const on = t.idx <= cur.idx, here = t.idx === cur.idx, s = TIER_SKIN[t.idx];
+      <h2 id="subir-t" className="font-extrabold text-ink">{t(mine ? "Cómo subir tu perfil" : "Niveles de perfil")}</h2>
+      <p className="mt-1 text-sm text-muted">{t(mine ? "Tu perfil cambia con lo que haces de verdad en Banana Burn: más programas, certificados y constancia, más se nota en la tropa." : "Cada perfil sube con programas, certificados, nivel y verificación reales.")}</p>
+      <ol className="mt-4 grid grid-cols-5 gap-1.5" aria-label={t("Niveles de perfil")}>
+        {TIERS.map((x) => {
+          const on = x.idx <= cur.idx, here = x.idx === cur.idx, s = TIER_SKIN[x.idx];
           return (
-            <li key={t.idx} aria-current={here ? "step" : undefined} className={`flex min-w-0 flex-col items-center gap-1 rounded-2xl px-1 py-2 text-center ${here ? "bg-banana-soft ring-2 ring-banana" : ""}`}>
-              <span className={`grid size-9 place-items-center rounded-full ${on ? (t.idx === 1 ? "bg-peel/10 text-peel" : s.chip) : "bg-cream text-faint"}`}>
-                {on ? <BrandIcon name={t.icon} weight="fill" aria-hidden className="size-5" /> : <Lock weight="duotone" aria-hidden className="size-4" />}
+            <li key={x.idx} aria-current={here ? "step" : undefined} className={`flex min-w-0 flex-col items-center gap-1 rounded-2xl px-1 py-2 text-center ${here ? "bg-banana-soft ring-2 ring-banana" : ""}`}>
+              <span className={`grid size-9 place-items-center rounded-full ${on ? (x.idx === 1 ? "bg-peel/10 text-peel" : s.chip) : "bg-cream text-faint"}`}>
+                {on ? <BrandIcon name={x.icon} weight="fill" aria-hidden className="size-5" /> : <Lock weight="duotone" aria-hidden className="size-4" />}
               </span>
-              <span className={`text-[11px] font-bold leading-tight ${on ? "text-ink" : "text-muted"}`}>{t.name}</span>
-              <span className="text-[10px] tabular-nums leading-none text-muted">{t.min} pts</span>
+              <span className={`text-[11px] font-bold leading-tight ${on ? "text-ink" : "text-muted"}`}>{t(x.name)}</span>
+              <span className="text-[10px] tabular-nums leading-none text-muted">{t("{n} pts", { n: x.min })}</span>
             </li>
           );
         })}
       </ol>
-      {mine && nx && <p className="mt-3 rounded-2xl bg-cream p-3 text-sm text-body"><b className="text-ink">Al llegar a {nx.tier.name}:</b> {nx.tier.unlock}</p>}
+      {mine && nx && <p className="mt-3 rounded-2xl bg-cream p-3 text-sm text-body"><b className="text-ink">{t("Al llegar a {tier}:", { tier: t(nx.tier.name) })}</b> {t(nx.tier.unlock)}</p>}
       {mine && (
         <ul className="mt-4 divide-y divide-line">
-          {howToGrow(p.stats).map((r) => (
+          {howToGrow(p.stats, t).map((r) => (
             <li key={r.id}>
               <Link href={r.href} className="tap flex min-h-14 items-center gap-3 py-2.5 hover:bg-cream/60 -mx-2 px-2 rounded-xl">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-banana-soft text-banana-ink"><BrandIcon name={r.icon} aria-hidden className="size-5" /></span>

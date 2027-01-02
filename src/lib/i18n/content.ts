@@ -26,5 +26,11 @@ export function translateContent(locale: Locale, es: string): string {
   return es;
 }
 
+/** Nombre o detalle de una insignia: los fijos y los del catálogo por diccionario; "Nivel 4" se arma con su número. */
+export function insigniaText(locale: Locale, es: string): string {
+  const m = /^Nivel (\d+)$/.exec(es);
+  return m ? translate(locale, "Nivel {n}", { n: m[1] }) : translateContent(locale, es);
+}
+
 /** ¿Hay traducción para este contenido? (lo usan las pruebas del catálogo). */
 export const hasContentTranslation = (locale: Locale, es: string) => locale === DEFAULT_LOCALE || translateContent(locale, es) !== es;

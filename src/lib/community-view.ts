@@ -2,26 +2,27 @@
 // formato de cifras, contador de caracteres, podio del ranking e insignias públicas. Probada en community-view.test.ts.
 import { badges, levelOf, type Badge } from "@/lib/gamify";
 import type { Flair } from "@/lib/profile-power";
-import { NUM_LOCALE } from "@/lib/num";
+import { fmtNumber, kgToLb } from "@/lib/i18n/format";
+import { DEFAULT_LOCALE, type Locale, type Units } from "@/lib/i18n/locale";
+import { translate } from "@/lib/i18n/t";
 
-/** Fechas relativas en español latino; las cifras van con NUM_LOCALE (punto decimal, es-419). */
-const LOCALE = "es-419";
-const nf = (n: number, max = 0) => n.toLocaleString(NUM_LOCALE, { maximumFractionDigits: max });
+// Todo sale en español de siempre si no se pasa el idioma; es-419 y en-US escriben igual las cifras.
+const nf = (n: number, max = 0) => fmtNumber(n, DEFAULT_LOCALE, max);
 
 /** Tiempo relativo en español latinoamericano: "hace 5 minutos", "ayer", "hace 3 días", o la fecha si pasó más de una semana. */
-export function timeAgo(iso: string, now: Date = new Date()): string {
+export function timeAgo(iso: string, now: Date = new Date(), locale: Locale = DEFAULT_LOCALE): string {
   const t = new Date(iso).getTime();
   if (!Number.isFinite(t)) return "";
   const s = Math.round((now.getTime() - t) / 1000);
-  if (s < 45) return "ahora";
-  const rtf = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
+  if (s < 45) return translate(locale, "ahora");
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
   const m = Math.round(s / 60);
   if (m < 60) return rtf.format(-m, "minute");
   const h = Math.round(m / 60);
   if (h < 24) return rtf.format(-h, "hour");
   const d = Math.round(h / 24);
   if (d < 7) return rtf.format(-d, "day");
-  return new Date(t).toLocaleDateString(LOCALE, { day: "numeric", month: "short", ...(new Date(t).getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
+  return new Date(t).toLocaleDateString(locale, { day: "numeric", month: "short", ...(new Date(t).getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
 }
 
 // ───────────── Tipos de publicación ─────────────
@@ -39,9 +40,10 @@ export const isPostTag = (x: unknown): x is PostTag => typeof x === "string" && 
 export const tagDef = (x: unknown): TagDef | null => POST_TAGS.find((t) => t.id === x) ?? null;
 
 // ───────────── Cifras ─────────────
-/** Volumen levantado: "820 kg" o "7.4 t" en es-419. */
-export function fmtVolume(kg: number | null | undefined): string | null {
+/** Volumen levantado: "820 kg" o "7.4 t"; en libras, "16,300 lb". */
+export function fmtVolume(kg: number | null | undefined, units: Units = "metric"): string | null {
   if (!kg || kg <= 0) return null;
+  if (units === "imperial") return `${nf(Math.round(kgToLb(kg)))} lb`;
   return kg < 1000 ? `${nf(Math.round(kg))} kg` : `${nf(kg / 1000, 1)} t`;
 }
 /** Duración: "52 min" o "1 h 05 min". */

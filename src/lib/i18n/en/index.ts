@@ -1,7 +1,11 @@
 // Diccionario en-US (#287): la clave es la frase en español tal como está en el código. Un archivo por zona del camino
 // de conversión; lo que no está aquí sale en español.
+import { ACCOUNT } from "./account";
 import { AUTH } from "./auth";
 import { CHALLENGES } from "./challenges";
+import { COMMUNITY } from "./community";
+import { EX } from "@/lib/engine/data";
+import { EXERCISE_NAMES } from "./exercise-names";
 import { EMAIL } from "./email";
 import { ENGINE } from "./engine";
 import { FOOD } from "./food";
@@ -19,5 +23,9 @@ import { TODAY } from "./today";
 import { WIZARD } from "./wizard";
 import { WORKOUT } from "./workout";
 
-export const EN_PARTS = { MOTION, LIBRARY, OFFER, AUTH, ENGINE, WIZARD, TODAY, CHALLENGES, FOOD, WORKOUT, PLAN, EMAIL, LANDING, PROFILE, MI_PLAN, RECIPES_EN, FOOD_LOG, REPORT };
+/** Ejercicios por su nombre en español: las publicaciones y los récords guardan el nombre, no el slug. */
+const EXERCISES_ES = Object.fromEntries(Object.entries(EXERCISE_NAMES).map(([id, en]) => [EX[id as keyof typeof EXERCISE_NAMES].n, en]));
+
+// Primero los ejercicios: si una frase de pantalla se escribe igual, manda la de la pantalla.
+export const EN_PARTS = { EXERCISES_ES, MOTION, LIBRARY, OFFER, AUTH, ENGINE, WIZARD, TODAY, CHALLENGES, FOOD, WORKOUT, PLAN, EMAIL, LANDING, PROFILE, MI_PLAN, RECIPES_EN, FOOD_LOG, ACCOUNT, COMMUNITY, REPORT };
 export const EN: Readonly<Record<string, string>> = Object.assign({}, ...Object.values(EN_PARTS));
