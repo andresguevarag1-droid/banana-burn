@@ -11,3 +11,5 @@ capacitor-cordova-ios-plugins
 # Generated Config files
 App/App/capacitor.config.json
 App/App/config.xml
+# Copias que la Mac crea sola ("config 2.xml"): con espacio en el nombre, Android no compila.
+App/App/config *.xml

@@ -42,7 +42,7 @@ export const PROFILE: Record<string, string> = {
   "Running, raquetas y cross training": "Running, racket sports and cross training",
   "Registra tu carrera con GPS": "Track your run with GPS",
   "XP, racha y recompensas": "XP, streaks and rewards",
-  "Más de 1,300 con técnica": "Over 1,300 with technique",
+  "Más de 1,200 con técnica": "Over 1,200 with technique",
   "Programa para GLP-1": "GLP-1 program",
   "1 mes gratis por cada 3 amigos": "1 free month for every 3 friends",
   "Reporta un problema y sigue tu caso": "Report a problem and track it",
