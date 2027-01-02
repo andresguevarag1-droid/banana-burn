@@ -1,6 +1,8 @@
 // Poder del perfil e insignias: lógica pura (sin servidor), probada en profile-power.test.ts.
 // La misma regla vive en la base (0030: _power_points, _power_tier, _insignias). Si cambias una, cambia la otra.
 import { levelOf, LEVELS } from "@/lib/gamify";
+import { ES } from "@/lib/i18n/es";
+import type { T } from "@/lib/i18n/t";
 
 export type CoverName = "banana" | "ember" | "sky" | "peel" | "noche" | "selva" | "fresa" | "lila";
 
@@ -64,15 +66,15 @@ export function nextTier(points: number) {
 }
 
 /** "Cómo subir tu perfil": cada fuente real de puntos, cuánto da y cuánto llevas. */
-export function howToGrow(s: PowerStats) {
+export function howToGrow(s: PowerStats, t: T = ES) {
   const streak = n(s.bestStreak);
   return [
-    { id: "owned", icon: "medal", title: "Suma programas Premium a tu colección", detail: `+${POINTS.owned} por cada uno`, have: `${n(s.premiumOwned)} en tu colección`, href: "/app/retos" },
-    { id: "cert", icon: "trophy", title: "Completa programas y retos Premium", detail: `+${POINTS.cert} por cada certificado`, have: `${n(s.certs)} ${n(s.certs) === 1 ? "certificado" : "certificados"}`, href: "/app/retos" },
-    { id: "reto", icon: "banana", title: "Termina retos gratis", detail: `+${POINTS.reto} por medalla, hasta ${POINTS.retoCap}`, have: `${Math.min(POINTS.retoCap, n(s.retosDone))} de ${POINTS.retoCap}`, href: "/app/retos" },
-    { id: "level", icon: "xp", title: "Sube de nivel con XP", detail: `+${POINTS.level} por cada nivel`, have: `Nivel ${Math.max(1, n(s.levelIdx))}`, href: "/app/niveles" },
-    ...(s.bestStreak === null ? [] : [{ id: "streak", icon: "streak", title: "Haz rachas largas", detail: `+${POINTS.streak7} con 7 días, +${POINTS.streak30} con 30`, have: `Mejor racha: ${streak} ${streak === 1 ? "día" : "días"}`, href: "/app" }]),
-    { id: "verified", icon: "shield", title: "Verifica tu identidad", detail: `+${POINTS.verified} y el sello Verificado`, have: s.verified ? "Verificado" : "Sin verificar", href: "/app/perfil/verificar" },
+    { id: "owned", icon: "medal", title: t("Suma programas Premium a tu colección"), detail: t("+{n} por cada uno", { n: POINTS.owned }), have: t("{n} en tu colección", { n: n(s.premiumOwned) }), href: "/app/retos" },
+    { id: "cert", icon: "trophy", title: t("Completa programas y retos Premium"), detail: t("+{n} por cada certificado", { n: POINTS.cert }), have: t(n(s.certs) === 1 ? "{n} certificado" : "{n} certificados", { n: n(s.certs) }), href: "/app/retos" },
+    { id: "reto", icon: "banana", title: t("Termina retos gratis"), detail: t("+{n} por medalla, hasta {max}", { n: POINTS.reto, max: POINTS.retoCap }), have: t("{n} de {max}", { n: Math.min(POINTS.retoCap, n(s.retosDone)), max: POINTS.retoCap }), href: "/app/retos" },
+    { id: "level", icon: "xp", title: t("Sube de nivel con XP"), detail: t("+{n} por cada nivel", { n: POINTS.level }), have: t("Nivel {n}", { n: Math.max(1, n(s.levelIdx)) }), href: "/app/niveles" },
+    ...(s.bestStreak === null ? [] : [{ id: "streak", icon: "streak", title: t("Haz rachas largas"), detail: t("+{a} con 7 días, +{b} con 30", { a: POINTS.streak7, b: POINTS.streak30 }), have: t(streak === 1 ? "Mejor racha: {n} día" : "Mejor racha: {n} días", { n: streak }), href: "/app" }]),
+    { id: "verified", icon: "shield", title: t("Verifica tu identidad"), detail: t("+{n} y el sello Verificado", { n: POINTS.verified }), have: t(s.verified ? "Verificado" : "Sin verificar"), href: "/app/perfil/verificar" },
   ];
 }
 

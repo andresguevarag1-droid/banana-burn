@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { Banana, BananaFlame, BananaTrophy, Barbell, MonkeyBanana } from "@/components/icons";
 import { LevelBadge } from "@/components/community/avatar";
+import { getT } from "@/lib/i18n/server";
 import { fmtNum } from "@/lib/community-view";
 import type { WeekStats } from "@/lib/community";
 
 /** Encabezado de La tropa: arte de marca (mono coach y bananas) y tu semana con datos reales. */
-export function TropaHero({ stats }: { stats: WeekStats }) {
+export async function TropaHero({ stats }: { stats: WeekStats }) {
+  const t = await getT();
   const tiles = [
-    { k: "Entrenos", sub: "esta semana", v: stats.workouts, Icon: Barbell },
-    { k: "Bananas", sub: "recibidas", v: stats.kudos, Icon: Banana },
-    { k: "Racha", sub: stats.streak === 1 ? "día" : "días", v: stats.streak, Icon: BananaFlame },
+    { k: t("Entrenos"), sub: t("esta semana"), v: stats.workouts, Icon: Barbell },
+    { k: t("Bananas"), sub: t("recibidas"), v: stats.kudos, Icon: Banana },
+    { k: t("Racha"), sub: t(stats.streak === 1 ? "día" : "días"), v: stats.streak, Icon: BananaFlame },
   ];
   return (
     <header className="relative overflow-hidden rounded-[1.75rem] bg-ink text-white shadow-lift">
@@ -24,11 +26,11 @@ export function TropaHero({ stats }: { stats: WeekStats }) {
 
       <div className="relative flex items-start gap-4 p-5 sm:p-7">
         <div className="flex-1 min-w-0">
-          <h1 className="text-[2.1rem] sm:text-5xl font-extrabold tracking-tight leading-none">La tropa</h1>
-          <p className="mt-2 max-w-sm text-[15px] text-white/75 text-pretty">Entrena acompañado. Celebra lo de los demás y deja que celebren lo tuyo.</p>
+          <h1 className="text-[2.1rem] sm:text-5xl font-extrabold tracking-tight leading-none">{t("La tropa")}</h1>
+          <p className="mt-2 max-w-sm text-[15px] text-white/75 text-pretty">{t("Entrena acompañado. Celebra lo de los demás y deja que celebren lo tuyo.")}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <LevelBadge xp={stats.xp} tone="dark" />
-            <Link href="/app/retos" className="chip pressable h-9 px-3.5 bg-banana text-ink text-[13px] font-extrabold hover:brightness-95"><BananaTrophy className="size-4" />Retos</Link>
+            <Link href="/app/retos" className="chip pressable h-9 px-3.5 bg-banana text-ink text-[13px] font-extrabold hover:brightness-95"><BananaTrophy className="size-4" />{t("Retos")}</Link>
           </div>
         </div>
         <div aria-hidden className="relative shrink-0">
