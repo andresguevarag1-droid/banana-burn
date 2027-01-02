@@ -138,14 +138,14 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - run: npm ci --no-audit --no-fund
-      - name: Sincronizar Capacitor
-        run: npm run native:sync
-      - name: Compilar para el simulador (sin firmar)
-        run: |
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: "DIAGNOSTICO sin npm ci"
+        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -30 || true
+      # El mismo archivo que se usa en una Mac (docs/app-nativa.md): piezas, paquetes y compilación para el simulador.
+      - name: Preparar y compilar para el simulador (sin firmar)
+        run: bash scripts/ios-mac.sh
+        env:
+          BB_DERIVED: build
+          BB_SIN_ABRIR: "1"
       # Motivos de cada permiso, privacidad de los SDK, versión mínima y cifrado (docs/ios/REVISION-APPLE.md).
       - name: Revisar la app contra las reglas de Apple
         run: python3 scripts/ios-revision.py build/Build/Products/Debug-iphonesimulator/App.app
