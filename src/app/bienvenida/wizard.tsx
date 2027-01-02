@@ -29,7 +29,7 @@ import { trustCopy } from "@/lib/card-trust";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
 import { PlanReady, type ReadyItem } from "./plan-ready";
 import { PlanArriba } from "./plan-arriba";
-import { AsiSeCancela } from "@/components/pagos/card-box";
+import { AsiSeCancela, PagoPreguntas } from "@/components/pagos/card-box";
 import { PhotoUpsell, PlanPicker, type PlanChoice } from "@/components/pagos/plan-picker";
 import { DAY_MS, PROMO_TERMS, PROMO_TITLE, promoApplies, promoChargeLine, promoPrice } from "@/lib/trial";
 import { money as money2 } from "@/lib/copy";
@@ -1026,7 +1026,7 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
                 {socio && !payNow && chargeDay && <PhotoUpsell value={choice} onChange={setChoice} disabled={pending} trialDay={chargeDay} />}
                 {upTop && !payNow && !firstWorkout && <PlanReady items={readyItems} />}
                 {/* #323: quién guarda la tarjeta y qué garantizamos, pegado al formulario. */}
-                <SecurePay trust={trustCopy(locale, payNow)} />
+                {payNow ? <SecurePay trust={trustCopy(locale, payNow)} /> : <PagoPreguntas trust={trustCopy(locale, false)} />}
               </>
             ) : (
               <p className="rounded-2xl bg-banana-soft p-4 text-sm font-semibold text-banana-ink">{t("Los pagos todavía no están activos. Escríbenos a hola@bananaburn.app.")}</p>

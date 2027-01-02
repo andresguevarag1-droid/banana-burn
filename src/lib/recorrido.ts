@@ -77,7 +77,7 @@ export function eventLabel(e: Pick<Ev, "name" | "path" | "props">): string | nul
     case "card_complete": return "Llenó todos los datos de la tarjeta";
     case "card_submit": return "Tocó pagar";
     case "card_stage": return p.paso === "banco" ? "Stripe aceptó la tarjeta" : "Envió su tarjeta a Stripe";
-    case "card_express": return p.paso === "tocado" ? "Tocó el pago de un toque" : "Vio el pago de un toque";
+    case "card_express": return p.paso === "cerrado" ? "Cerró el pago de un toque" : p.paso === "tocado" ? "Tocó el pago de un toque" : "Vio el pago de un toque";
     case "card_step_error": if (p.reason === "datos" && FIELD[s(p.campo)]) return `No pudo guardar la tarjeta: ${FIELD[s(p.campo)]}`; return `El pago no pasó${REASON[s(p.reason)] ? `: ${REASON[s(p.reason)]}` : ""}`;
     case "card_form_fail": return "El formulario de la tarjeta no cargó";
     case "checkout_view": return "Abrió la pantalla de pago";
