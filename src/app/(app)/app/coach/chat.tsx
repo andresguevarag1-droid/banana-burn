@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowCounterClockwise, ArrowRight, ArrowUp, ChatCircle, Moon, Monkey, Plus, WarningCircle } from "@/components/icons";
-import { COACH_LIMITS, quotaFrom, quotaLine, resetLabel, type CoachLimitBody, type CoachQuota } from "@/lib/coach-quota";
+import { COACH_LIMITS, quotaFrom, quotaLine, resetLabel, resetsToday, type CoachLimitBody, type CoachQuota } from "@/lib/coach-quota";
 import { errorFor, isLocalOnly, splitCut, type ChatError } from "./errors";
 import { ReportAnswer } from "@/components/report-answer";
 import { useAiConsent } from "@/components/permiso-ia";
 import { AI_CONSENT_CODE } from "@/lib/permiso-ia";
 import { autoAsk } from "@/lib/coach-prompt";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 type Msg = { role: "user" | "assistant"; content: string; at?: string };
 /** Un envío que falló: el mensaje del usuario queda aparte (no entra al historial que se manda al modelo). */
@@ -51,7 +52,7 @@ function bump(q: CoachQuota, delta: 1 | -1): CoachQuota {
 
 /** Contador discreto: casi invisible con cupo de sobra, más visible desde 3. */
 function QuotaLine({ q }: { q: CoachQuota }) {
-  const line = quotaLine(q);
+  const line = quotaLine(q, useT());
   if (!line || line.tone === "out") return null;
   return line.tone === "low"
     ? <p className="flex justify-center"><span className="inline-flex min-h-8 items-center rounded-full bg-banana-soft px-3 text-xs font-bold text-ink">{line.text}</span></p>
@@ -60,10 +61,11 @@ function QuotaLine({ q }: { q: CoachQuota }) {
 
 /** Sin preguntas: cuándo vuelve el coach y, solo si aplica, la diferencia real con Entreno + Nutrición. */
 function LimitCard({ q, now, coachName }: { q: CoachQuota; now: Date | null; coachName: string }) {
+  const t = useT(), locale = useLocale();
   const month = q.reason === "month";
-  const when = q.resetsAt && now ? resetLabel(q.resetsAt, q.reason === "month" ? "month" : "day", now) : null;
-  const title = month ? "Usaste tus preguntas del mes" : when?.startsWith("hoy") ? `${coachName} vuelve hoy más tarde` : `${coachName} descansa hasta mañana`;
-  const used = month ? `tus ${q.monthLimit?.toLocaleString("es-419")} preguntas de este mes` : `tus ${q.dayLimit?.toLocaleString("es-419")} preguntas de hoy`;
+  const when = q.resetsAt && now ? resetLabel(q.resetsAt, month ? "month" : "day", now, undefined, locale) : null;
+  const title = month ? t("Usaste tus preguntas del mes") : q.resetsAt && now && resetsToday(q.resetsAt, now) ? t("{coach} vuelve hoy más tarde", { coach: coachName }) : t("{coach} descansa hasta mañana", { coach: coachName });
+  const used = month ? t("Ya usaste tus {n} preguntas de este mes.", { n: q.monthLimit?.toLocaleString("es-419") ?? "" }) : t("Ya usaste tus {n} preguntas de hoy.", { n: q.dayLimit?.toLocaleString("es-419") ?? "" });
   const more = COACH_LIMITS.completo;
   const native = useIsNativeApp();
   const upsell = !native && (q.tier === "entreno" || q.tier === "prueba");
@@ -73,13 +75,13 @@ function LimitCard({ q, now, coachName }: { q: CoachQuota; now: Date | null; coa
         <span aria-hidden className="grid place-items-center size-11 shrink-0 rounded-2xl bg-ink text-banana"><Moon weight="fill" className="size-6" /></span>
         <div className="min-w-0">
           <p className="text-base font-extrabold text-ink">{title}</p>
-          <p className="mt-1 text-sm text-body text-pretty">Ya usaste {used}. {when ? <>Tus preguntas se renuevan <b className="text-ink">{when}</b>{when.endsWith(".") ? "" : "."}</> : "Tus preguntas se renuevan a medianoche, hora de Costa Rica."} Tu rutina, tus cargas y tu progreso siguen funcionando como siempre.</p>
+          <p className="mt-1 text-sm text-body text-pretty">{used} {when ? <>{t("Tus preguntas se renuevan")} <b className="text-ink">{when}</b>{when.endsWith(".") ? "" : "."}</> : t("Tus preguntas se renuevan a medianoche, hora de Costa Rica.")} {t("Tu rutina, tus cargas y tu progreso siguen funcionando como siempre.")}</p>
         </div>
       </div>
       {upsell && (
         <div className="mt-4 rounded-2xl bg-banana-soft/60 border border-banana/40 p-4">
-          <p className="text-sm text-body text-pretty"><b className="text-ink">¿Necesitas más preguntas?</b> Entreno + Nutrición incluye hasta {more.day} preguntas al día y {more.month!.toLocaleString("es-419")} al mes, y {coachName} también te ayuda con tu comida.</p>
-          <Link href="/app/suscripcion" data-cta="coach-cuota-mejorar" className="tap pressable mt-3 inline-flex h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-bold text-white hover:bg-black">Ver Entreno + Nutrición<ArrowRight weight="bold" className="size-4" /></Link>
+          <p className="text-sm text-body text-pretty"><b className="text-ink">{t("¿Necesitas más preguntas?")}</b> {t("Entreno + Nutrición incluye hasta {day} preguntas al día y {month} al mes, y {coach} también te ayuda con tu comida.", { day: more.day!, month: more.month!.toLocaleString("es-419"), coach: coachName })}</p>
+          <Link href="/app/suscripcion" data-cta="coach-cuota-mejorar" className="tap pressable mt-3 inline-flex h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-bold text-white hover:bg-black">{t("Ver Entreno + Nutrición")}<ArrowRight weight="bold" className="size-4" /></Link>
         </div>
       )}
     </div>
@@ -89,6 +91,7 @@ function LimitCard({ q, now, coachName }: { q: CoachQuota; now: Date | null; coa
 export function Chat({ initial, opener, suggest, name, configured = true, quota: quota0 = null, demo = false, persona = null, ask = null }: { initial: Msg[]; opener: string; suggest: string[]; name: string; configured?: boolean; quota?: CoachQuota | null; demo?: boolean; persona?: ChatPersona;
   /** Respuesta de un toque de la burbuja del coach (#198): se envía sola al abrir (o queda escrita si no quedan preguntas). */
   ask?: string | null }) {
+  const t = useT();
   const coachName = persona?.name ?? "Coach Banana";
   const [quota, setQuota] = useState<CoachQuota | null>(quota0);
   // La hora de renovación se muestra en la hora del navegador: solo después de montar (el servidor no la conoce).
@@ -203,10 +206,10 @@ export function Chat({ initial, opener, suggest, name, configured = true, quota:
       <header className="flex items-center gap-3 pb-4 border-b border-line">
         {persona ? <CoachPic src={persona.avatar} size={48} priority className="size-12 shrink-0 rounded-2xl object-cover" iconClassName="size-8" />
           : <span className="grid place-items-center size-12 shrink-0 rounded-2xl bg-ink text-banana"><Monkey weight="fill" className="size-8 [--bb-icon-bg:var(--color-ink)]" /></span>}
-        <div className="flex-1 min-w-0"><h1 className="text-xl font-extrabold text-ink">{coachName}</h1><p className="text-sm text-muted">Conoce tu plan, tu peso y tus entrenos</p><p className="text-xs text-muted">Puede equivocarse y no sustituye el consejo médico.</p></div>
+        <div className="flex-1 min-w-0"><h1 className="text-xl font-extrabold text-ink">{coachName}</h1><p className="text-sm text-muted">{t("Conoce tu plan, tu peso y tus entrenos")}</p><p className="text-xs text-muted">{t("Puede equivocarse y no sustituye el consejo médico.")}</p></div>
         {configured && msgs.length > 0 && (
           <button type="button" onClick={newConversation} disabled={busy} className="tap pressable inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-white px-3 h-11 text-sm font-bold text-ink hover:bg-cream disabled:opacity-40">
-            <Plus weight="bold" className="size-4" /><span className="hidden sm:inline">Nueva conversación</span><span className="sm:hidden">Nueva</span>
+            <Plus weight="bold" className="size-4" /><span className="hidden sm:inline">{t("Nueva conversación")}</span><span className="sm:hidden">{t("Nueva")}</span>
           </button>
         )}
       </header>
@@ -220,12 +223,12 @@ export function Chat({ initial, opener, suggest, name, configured = true, quota:
         ) : (
           <div className="card p-6 text-center animate-enter" role="status">
             <span className="mx-auto grid place-items-center size-14 rounded-2xl bg-banana-soft text-banana-ink" aria-hidden><Monkey className="size-9" /></span>
-            <p className="mt-3 text-lg font-extrabold text-ink">El coach se está configurando</p>
-            <p className="mt-1 text-sm text-muted text-pretty">Estamos terminando de conectar a {coachName}. Mientras tanto, tu rutina, tus cargas y tu plan siguen funcionando como siempre.</p>
+            <p className="mt-3 text-lg font-extrabold text-ink">{t("El coach se está configurando")}</p>
+            <p className="mt-1 text-sm text-muted text-pretty">{t("Estamos terminando de conectar a {coach}. Mientras tanto, tu rutina, tus cargas y tu plan siguen funcionando como siempre.", { coach: coachName })}</p>
           </div>
         )}
         {configured && fresh && !out && (
-          <div className="flex flex-wrap gap-2 pl-11 stagger" aria-label="Preguntas sugeridas">
+          <div className="flex flex-wrap gap-2 pl-11 stagger" aria-label={t("Preguntas sugeridas")}>
             {suggest.map((s) => <button key={s} onClick={() => send(s)} className="pressable min-h-11 inline-flex items-center gap-2 rounded-2xl bg-white border border-line px-3.5 py-2 text-sm font-semibold text-ink hover:border-ink text-left"><ChatCircle weight="duotone" className="size-4 shrink-0 text-banana-ink" />{s}</button>)}
           </div>
         )}
@@ -234,7 +237,7 @@ export function Chat({ initial, opener, suggest, name, configured = true, quota:
             {m.role === "assistant" && <span className="self-start"><CoachAvatar persona={persona} /></span>}
             <div className={`min-w-0 max-w-[80%] ${m.role === "user" ? "" : "flex flex-col items-start"}`}>
             <div className={`rounded-3xl px-4 py-3 text-[15px] leading-relaxed space-y-1 ${m.role === "user" ? "bg-ink text-white rounded-br-lg" : "bg-white border border-line text-body rounded-bl-lg"}`}>
-              {m.content ? (m.role === "user" ? m.content : <Rich text={m.content} />) : <span className="inline-flex gap-1 py-1" role="status" aria-label="El coach está escribiendo">{[0, 1, 2].map((d) => <span key={d} className="size-2 rounded-full bg-faint animate-bounce motion-reduce:animate-none" style={{ animationDelay: `${d * 120}ms` }} />)}</span>}
+              {m.content ? (m.role === "user" ? m.content : <Rich text={m.content} />) : <span className="inline-flex gap-1 py-1" role="status" aria-label={t("El coach está escribiendo")}>{[0, 1, 2].map((d) => <span key={d} className="size-2 rounded-full bg-faint animate-bounce motion-reduce:animate-none" style={{ animationDelay: `${d * 120}ms` }} />)}</span>}
             </div>
             {m.role === "assistant" && m.content && !(busy && i === msgs.length - 1) && <ReportAnswer source="chat" text={m.content} className="ml-2" />}
             </div>
@@ -251,8 +254,8 @@ export function Chat({ initial, opener, suggest, name, configured = true, quota:
             )}
             <div role="alert" className="ml-11 flex flex-wrap items-center gap-2 rounded-2xl border border-bad/20 bg-bad/5 px-3 py-2 text-sm text-bad">
               <WarningCircle weight="fill" className="size-5 shrink-0" />
-              <span className="flex-1 min-w-0 font-semibold">{failed.err.text}</span>
-              {failed.err.retry && <button type="button" onClick={() => send(failed.q)} disabled={busy} className="tap pressable inline-flex items-center gap-1.5 rounded-full bg-white border border-bad/30 px-3 h-11 font-bold text-bad hover:bg-bad/5"><ArrowCounterClockwise weight="bold" className="size-4" />Reintentar</button>}
+              <span className="flex-1 min-w-0 font-semibold">{t(failed.err.text)}</span>
+              {failed.err.retry && <button type="button" onClick={() => send(failed.q)} disabled={busy} className="tap pressable inline-flex items-center gap-1.5 rounded-full bg-white border border-bad/30 px-3 h-11 font-bold text-bad hover:bg-bad/5"><ArrowCounterClockwise weight="bold" className="size-4" />{t("Reintentar")}</button>}
             </div>
           </div>
         )}
@@ -262,7 +265,7 @@ export function Chat({ initial, opener, suggest, name, configured = true, quota:
               <div className="max-w-[80%] rounded-3xl rounded-br-lg px-4 py-3 text-[15px] leading-relaxed bg-ink/70 text-white">{input}</div>
               <UserAvatar name={name} />
             </div>
-            <p className="pr-11 text-right text-xs font-semibold text-muted">Sin enviar: podrás enviarla cuando se renueven tus preguntas.</p>
+            <p className="pr-11 text-right text-xs font-semibold text-muted">{t("Sin enviar: podrás enviarla cuando se renueven tus preguntas.")}</p>
           </div>
         )}
         {configured && out && quota && <LimitCard q={quota} now={now} coachName={coachName} />}
@@ -274,8 +277,8 @@ export function Chat({ initial, opener, suggest, name, configured = true, quota:
         <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-5 h-5 bg-linear-to-t from-paper to-paper/0" />
         {configured && quota && !out && <QuotaLine q={quota} />}
         <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="flex gap-2 rounded-full bg-white border border-line p-1.5 shadow-lift">
-          <input ref={field} value={input} onChange={(e) => setInput(e.target.value)} disabled={!configured} placeholder={configured ? "Escríbele a tu coach…" : "El coach se está configurando"} maxLength={2000} className="flex-1 min-w-0 bg-transparent px-4 text-[16px] text-ink outline-none placeholder:text-faint disabled:cursor-not-allowed" aria-label="Mensaje" />
-          <button disabled={!configured || busy || !input.trim()} className="pressable grid place-items-center size-11 rounded-full bg-ink text-white hover:bg-black disabled:opacity-30" aria-label="Enviar"><ArrowUp weight="bold" className="size-5" /></button>
+          <input ref={field} value={input} onChange={(e) => setInput(e.target.value)} disabled={!configured} placeholder={t(configured ? "Escríbele a tu coach…" : "El coach se está configurando")} maxLength={2000} className="flex-1 min-w-0 bg-transparent px-4 text-[16px] text-ink outline-none placeholder:text-faint disabled:cursor-not-allowed" aria-label={t("Mensaje")} />
+          <button disabled={!configured || busy || !input.trim()} className="pressable grid place-items-center size-11 rounded-full bg-ink text-white hover:bg-black disabled:opacity-30" aria-label={t("Enviar")}><ArrowUp weight="bold" className="size-5" /></button>
         </form>
       </div>}
     </div>

@@ -94,6 +94,8 @@ export function searchLibrary(o: { q?: string; bp?: string; eq?: string; mine?: 
 }
 
 export const getLibEx = (id: string) => BY_ID.get(id) ?? null;
+/** Nombre original en inglés de un ejercicio del plan ("ds:0001"); los del motor no lo necesitan. */
+export const libExEn = (id: string) => (id.startsWith("ds:") ? getLibEx(id.slice(3))?.en : null);
 
 export const LIB_COUNT = LIST.length;
 

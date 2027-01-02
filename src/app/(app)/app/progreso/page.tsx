@@ -18,7 +18,7 @@ import { FUN_LABELS } from "@/components/workout/logic";
 import { getMeasures, getPhotos } from "@/lib/measures";
 import { navyBodyFat } from "@/lib/body";
 import { BananaCoin, BananaFlame, BananaMedal, Barbell, BrandIcon, Calendar, Camera, CheckCircle, Lightning, LevelIcon, Lock, Monkey, MonkeyBanana, CaretDown, Ruler, Scales, Smiley, SmileyMeh, SmileySad, Target, TrendDown, TrendUp, Timer, type PhosphorIcon } from "@/components/icons";
-import { getLibEx } from "@/lib/library";
+import { libExEn } from "@/lib/library";
 import { getPrefs, getT } from "@/lib/i18n/server";
 import { tr } from "@/lib/i18n/t";
 import { exerciseName, workoutLabel } from "@/lib/i18n/names";
@@ -32,7 +32,6 @@ export const generateMetadata = async () => ({ title: (await getT())("Progreso")
 function H({ icon: I, children }: { icon: PhosphorIcon | typeof Monkey; children: React.ReactNode }) {
   return <h2 className="flex items-center gap-2 font-bold text-ink"><span className="grid place-items-center size-8 shrink-0 rounded-lg bg-banana-soft text-banana-ink"><I weight="duotone" className="size-5" /></span>{children}</h2>;
 }
-const getLibExEn = (id: string) => (id.startsWith("ds:") ? getLibEx(id.slice(3))?.en : null);
 // Misma escala y etiquetas que la pregunta "¿Qué tan divertido estuvo?" del reproductor
 const FUN: { I: PhosphorIcon; w: "duotone" | "fill"; l: string }[] = [
   { I: SmileySad, w: "duotone", l: FUN_LABELS[0] }, { I: SmileyMeh, w: "duotone", l: FUN_LABELS[1] }, { I: Smiley, w: "duotone", l: FUN_LABELS[2] }, { I: Smiley, w: "fill", l: FUN_LABELS[3] }, { I: Smiley, w: "fill", l: FUN_LABELS[4] },
@@ -133,7 +132,7 @@ export default async function Progreso({ searchParams }: { searchParams: Promise
               const pct = cur && first && pts.length > 1 ? ((cur - first) / first) * 100 : null;
               return (
                 <div key={l.id} className="card p-4">
-                  <p className="text-sm font-semibold text-muted line-clamp-2 leading-snug min-h-[2lh]">{exerciseName(l.id, l.name, locale, getLibExEn(l.id))}</p>
+                  <p className="text-sm font-semibold text-muted line-clamp-2 leading-snug min-h-[2lh]">{exerciseName(l.id, l.name, locale, libExEn(l.id))}</p>
                   <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">{cur ? kg(cur, 0) : <span className="text-faint">{t("Sin dato")}</span>}</p>
                   <p className={`inline-flex items-center gap-1 text-xs font-bold ${pct && pct > 0 ? "text-peel" : "text-muted"}`}>{pct != null ? <>{pct >= 0 ? <TrendUp weight="bold" className="size-3.5" /> : <TrendDown weight="bold" className="size-3.5" />}<span className="sr-only">{pct >= 0 ? t("Sube") : t("Baja")}</span>{nf(Math.abs(pct))}{locale === "en-US" ? "" : " "}%</> : t("Un solo registro")}</p>
                   {pts.length > 1 && <div className="mt-2 -mx-1"><Spark data={pts.map((p) => p.v)} /></div>}

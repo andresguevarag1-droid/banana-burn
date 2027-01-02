@@ -1,9 +1,12 @@
 // Números de emergencia y líneas de apoyo emocional por país (para mensajes de seguridad fijos del coach).
 // Solo líneas nacionales oficiales y conocidas; si no hay una, se indica el número general de emergencias.
 
+import type { T } from "@/lib/i18n/t";
+import { ES } from "@/lib/i18n/es";
+
 type Help = { emergency: string; crisis?: string };
 
-const HELP: Record<string, Help> = {
+export const HELP: Record<string, Help> = {
   MX: { emergency: "911", crisis: "la **Línea de la Vida (800 911 2000)**" },
   CR: { emergency: "911", crisis: "la **Línea Aquí Estoy (1322)**" },
   CO: { emergency: "123" },
@@ -18,13 +21,13 @@ const HELP: Record<string, Help> = {
 };
 
 /** Texto para "llama a emergencias" según el país del usuario. */
-export function emergencyLine(country?: string | null) {
+export function emergencyLine(country?: string | null, t: T = ES) {
   const h = country ? HELP[country] : undefined;
-  return h ? `al **${h.emergency}**` : "al número de emergencias de tu país (**911** en la mayoría de Latinoamérica, **112** en España)";
+  return h ? t("al **{n}**", { n: h.emergency }) : t("al número de emergencias de tu país (**911** en la mayoría de Latinoamérica, **112** en España)");
 }
 
 /** Línea de apoyo emocional del país, si la conocemos. */
-export function crisisLine(country?: string | null) {
+export function crisisLine(country?: string | null, t: T = ES) {
   const h = country ? HELP[country] : undefined;
-  return h?.crisis ?? null;
+  return h?.crisis ? t(h.crisis) : null;
 }
