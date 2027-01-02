@@ -1,7 +1,7 @@
 // Avance de un programa: cumplimiento, sesiones hechas y perdidas, fuerza en los ejercicios clave, check-in de inicio
 // y final (peso, medidas y foto, con los registros de Progreso) y el certificado al terminar.
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { NoDisponible } from "@/components/no-disponible";
 import { getViewer } from "@/lib/supabase/server";
 import { getAthlete } from "@/lib/athlete";
 import { getEntitlements } from "@/lib/entitlements";
@@ -42,9 +42,9 @@ export default async function ProgramaAvance({ params }: { params: Promise<{ slu
   const { slug } = await params;
   const v = (await getViewer())!;
   const st = (await getProgramStates(v)).find((s) => s.slug === slug);
-  if (!st) notFound();
+  if (!st) return <NoDisponible />;
   const p = await loadProgram(v, st);
-  if (!p) notFound();
+  if (!p) return <NoDisponible />;
   const [a, ent, prog, measures, photos] = await Promise.all([getAthlete(v), getEntitlements(v), getProgress(v), getMeasures(v), getPhotos(v)]);
   const { c, def, run } = p;
   const today = todayFor(v).iso;

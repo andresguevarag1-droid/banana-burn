@@ -1,7 +1,8 @@
 import { isNativeRequest } from "@/lib/platform-server";
 import { PurchaseNote } from "@/components/retos/purchase-note";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
+import { NoDisponible } from "@/components/no-disponible";
 import { createClient, getViewer, STAFF } from "@/lib/supabase/server";
 import { fromCatalogRow, isProgram, type CatalogRow } from "@/lib/challenges";
 import { ProgramDetail } from "@/components/programas/program-detail";
@@ -50,11 +51,11 @@ export default async function RetoDetalle({ params, searchParams }: P) {
   const myActive = mine.active.find((m) => m.c.id === slug);
   if (c && isProgram(c)) {
     const mineP = (await getProgramStates(v)).some((s) => s.slug === slug);
-    if (c.status !== "publicado" && !mineP && !(staff && sp.previa)) notFound();
+    if (c.status !== "publicado" && !mineP && !(staff && sp.previa)) return <NoDisponible />;
     if (c.priceUsd > 0 && !owned.has(c.id) && !mineP && (await isNativeRequest())) redirect("/app/retos");
     return <ProgramDetail v={v} c={c} preview={staff && !!sp.previa} />;
   }
-  if (!c || (c.status !== "publicado" && !myActive)) notFound();
+  if (!c || (c.status !== "publicado" && !myActive)) return <NoDisponible />;
 
   const isOwned = owned.has(c.id);
   const native = await isNativeRequest();

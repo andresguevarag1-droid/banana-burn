@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { NoDisponible } from "@/components/no-disponible";
 import { getViewer } from "@/lib/supabase/server";
 import { getAthlete } from "@/lib/athlete";
 import { getProfileStats, getPublicProfile } from "@/lib/community";
@@ -32,7 +32,7 @@ export default async function PerfilPublico({ params }: { params: Promise<{ user
   const { locale, units } = await getPrefs();
   const t = tr(locale);
   const p = await getPublicProfile(v, decodeURIComponent(username));
-  if (!p) notFound();
+  if (!p) return <NoDisponible />;
   const [a, stats] = await Promise.all([getAthlete(v), getProfileStats(v, p.id, p.me)]);
   const xp = stats?.xp ?? null;
   const pw = await getProfilePower(v, p.id, p.me, xp).catch(() => null);

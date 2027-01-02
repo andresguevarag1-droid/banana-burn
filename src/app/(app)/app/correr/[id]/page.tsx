@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
+import { NoDisponible } from "@/components/no-disponible";
 import { ArrowLeft } from "@/components/icons";
 import { getViewer } from "@/lib/supabase/server";
 import { getRun, listRuns } from "@/lib/runs-server";
@@ -37,7 +38,7 @@ export default async function Carrera({ params }: { params: Promise<{ id: string
   const v = await getViewer();
   if (!v) redirect(`/entrar?next=/app/correr/${id}`);
   const r = await getRun(v, id);
-  if (!r) notFound();
+  if (!r) return <NoDisponible />;
   // Marcas nuevas de esta carrera (Temporada Running): contra las carreras anteriores.
   const [rs, all] = await Promise.all([getRunningSeason(v), listRuns(v, 400)]);
   const before = all.filter((x) => x.id !== r.id && (x.startedAt < r.startedAt));
