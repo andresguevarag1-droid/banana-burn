@@ -11,25 +11,28 @@ const ids = (days: number, o: Parameters<typeof planWeek>[2]) => [0, 1, 2].flatM
 describe("plan según la persona", () => {
   it("todas las combinaciones dan sesiones completas, que caben en su tiempo y con lo que tiene a mano", () => {
     let n = 0;
+    const bad: string[] = [];
     for (const equipment of EQ) for (const level of LV) for (const goal of GOALS) for (const age of AGES) for (const bmi of BMIS) for (const minutes of MINS) for (const days of DAYS) {
       const w = week(days, { equipment, level, goal, age, bmi, minutes });
       expect(w).toHaveLength(days);
       for (const d of w) {
         n++;
-        const tag = `${equipment} ${level} ${goal} ${age} ${bmi} ${minutes} ${days} ${d.tpl}`;
-        expect(d.exercises.length, tag).toBeGreaterThanOrEqual(minutes && minutes <= 20 ? 2 : 3);
-        expect(new Set(d.exercises.map((e) => e.id)).size, tag).toBe(d.exercises.length);
-        if (minutes && minutes >= 20) expect(estimateMinutes(d.exercises), tag).toBeLessThanOrEqual(minutes);
+        // Se juntan las fallas y se revisan una vez: un expect por ejercicio hacía la prueba lenta en GitHub.
+        const fail = (why: string) => bad.push(`${why}: ${equipment} ${level} ${goal} ${age} ${bmi} ${minutes} ${days} ${d.tpl}`);
+        if (d.exercises.length < (minutes && minutes <= 20 ? 2 : 3)) fail("pocos ejercicios");
+        if (new Set(d.exercises.map((e) => e.id)).size !== d.exercises.length) fail("ejercicio repetido");
+        if (minutes && minutes >= 20 && estimateMinutes(d.exercises) > minutes) fail("no cabe en su tiempo");
         for (const e of d.exercises) {
-          expect(EX[e.id], tag).toBeTruthy();
-          expect(e.cfg.lo, tag).toBeLessThanOrEqual(e.cfg.hi);
-          if (equipment === "casa" || equipment === "ninguno") expect(GYM_ONLY.has(e.id), `${tag} ${e.id}`).toBe(false);
-          if (equipment === "ninguno") expect(NEEDS.has(e.id), `${tag} ${e.id}`).toBe(false);
+          if (!EX[e.id]) fail(`no existe ${e.id}`);
+          if (e.cfg.lo > e.cfg.hi) fail(`repeticiones al revés ${e.id}`);
+          if ((equipment === "casa" || equipment === "ninguno") && GYM_ONLY.has(e.id)) fail(`pide gym ${e.id}`);
+          if (equipment === "ninguno" && NEEDS.has(e.id)) fail(`pide equipo ${e.id}`);
         }
       }
     }
+    expect(bad.slice(0, 10)).toEqual([]);
     expect(n).toBeGreaterThan(10000);
-  });
+  }, 30_000);
   it("con 3 días cada sesión trabaja piernas, empuje y espalda", () => {
     const legs = ["Piernas", "Femorales", "Glúteos"], push = ["Pecho", "Hombros", "Tríceps"];
     for (const equipment of EQ) for (const d of week(3, { equipment, minutes: 30 })) {
@@ -66,7 +69,7 @@ describe("calorías según la persona", () => {
       expect(t.carbs).toBeGreaterThanOrEqual(0); expect(t.protein).toBeLessThanOrEqual(2.2 * kg + 3);
       expect(Math.abs(t.protein * 4 + t.carbs * 4 + t.fat * 9 - t.kcal)).toBeLessThan(12);
     }
-  });
+  }, 30_000);
   it("los casos que fallaban: mujer de 60 años y 55 kg, y hombre de 120 kg", () => {
     expect(targets({ kg: 55, heightCm: 155, age: 60, sex: "f", mode: "acelerada", days: 3 }).kcal).toBe(1300); // antes 1150
     const big = targets({ kg: 120, heightCm: 170, age: 40, sex: "m", mode: "acelerada", days: 3, needPerWeek: 0.9 });
