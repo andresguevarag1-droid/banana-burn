@@ -151,14 +151,14 @@ jobs:
       - name: TEMPORAL dos ventanas
         if: always()
         run: |
-          mkdir -p capturas; P=ios/App/App.xcodeproj
+          set +e; mkdir -p capturas; P=ios/App/App.xcodeproj; X="$(xcode-select -p | sed 's|/Contents/Developer$||')"; echo "X=$X"; open -F -b com.apple.dt.Xcode $P; echo "open -b: $?"; sleep 15; pkill -x Xcode; sleep 5
           V() { osascript -e 'tell application "Xcode" to get name of windows' 2>&1 | head -3; }
-          Q() { osascript -e 'tell application "Xcode" to quit'; for _ in $(seq 40); do pgrep -xq Xcode || break; sleep 1; done; pgrep -xq Xcode && echo "sigue abierto"; true; }
+          Q() { osascript -e 'tell application "Xcode" to quit'; for _ in $(seq 40); do pgrep -xq Xcode || break; sleep 1; done; pgrep -xq Xcode && { echo "sigue abierto"; pkill -x Xcode; sleep 5; }; true; }
           defaults write com.apple.dt.Xcode NSQuitAlwaysKeepsWindows -bool true
-          open -a Xcode ios/App/CapApp-SPM/Package.swift; sleep 60; echo "A1: $(V)"; open -a Xcode $P; sleep 60
+          open -a "$X" ios/App/CapApp-SPM/Package.swift; sleep 60; echo "A1: $(V)"; open -a "$X" $P; sleep 60
           echo "A dos ventanas: $(V)"; screencapture -x capturas/xcode-a.png; Q
-          open -a Xcode $P; sleep 45; echo "B sin -F: $(V)"; screencapture -x capturas/xcode-b.png; Q
-          open -F -a Xcode $P; echo "open -F: $?"; sleep 45; echo "C con -F: $(V)"; screencapture -x capturas/xcode-c.png; Q
+          open -a "$X" $P; sleep 45; echo "B sin -F: $(V)"; screencapture -x capturas/xcode-b.png; Q
+          open -F -a "$X" $P; echo "open -F: $?"; sleep 45; echo "C con -F: $(V)"; screencapture -x capturas/xcode-c.png; Q
       # Instala la app en un simulador, la abre y guarda capturas (artefacto "ios-capturas").
       - name: Abrir en el simulador
         run: bash scripts/ios-simulador.sh build/Build/Products/Debug-iphonesimulator/App.app capturas "iPhone 17"

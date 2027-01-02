@@ -76,5 +76,5 @@ xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl install "$udid" "$app" && xcrun simctl launch "$udid" "$id" >/dev/null || die "la app no se pudo abrir en el simulador."
 # -F: sin restaurar las ventanas de antes. Si Xcode abre el proyecto en dos ventanas, la segunda no puede cargar los
 # paquetes ("already opened from another project or workspace") y falta CapApp-SPM.
-open -F -a Xcode "$project"
+open -F -b com.apple.dt.Xcode "$project"
 say "Listo. La app está abierta en el simulador. En Xcode ya puedes tocar el triángulo."
