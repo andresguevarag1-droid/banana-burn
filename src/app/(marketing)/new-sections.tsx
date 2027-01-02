@@ -3,19 +3,12 @@
 // que todavía no está publicada se muestran solo cuando su captura existe en public/landing: sin captura, no se dibuja
 // nada (nunca un espacio vacío ni una promesa de algo que aún no existe).
 import fs from "node:fs";
-import { payNowNow } from "@/lib/card-required";
-import { GUARANTEE_DAYS } from "@/lib/garantia";
 import path from "node:path";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Check, GraduationCap, Medal, PersonSimpleRun } from "@/components/icons";
 import { Phone } from "@/components/phone";
 import { COACHES } from "@/lib/coaches";
-import { PROMO_PCT, promoPrice } from "@/lib/trial";
-import { PLANS } from "@/lib/plans";
-import { TRIAL_DAYS, money } from "@/lib/copy";
-import { cardRequiredNow } from "@/lib/card-required";
-import { SIGNUP } from "./content";
 import { SPORTS, SPORT_IDS } from "@/lib/seasons";
 import { Tp } from "@/components/tp";
 
@@ -150,33 +143,6 @@ export function RunSection() {
           <ul className="mt-6 space-y-2 text-ink">{["Para 5K, 10K, 21K, 42K o trail", "Se acomoda a tu club o tu entrenador", "Fuerza en casa o en el gimnasio que no choca con tus carreras"].map((x) => <li key={x} className="flex gap-2"><Check weight="bold" className="mt-1 size-4 shrink-0" />{x}</li>)}</ul>
           <Link href="/running" data-cta="running" className="tap mt-6 inline-flex items-center gap-2 font-bold text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink">Conoce Banana Run <ArrowRight weight="bold" className="size-4" /></Link>
         </div>
-      </div>
-    </section>
-  );
-}
-
-/** Oferta del primer mes: 50 % menos si dejas tu tarjeta lista. Condiciones dichas claras, sin urgencia falsa. */
-export function OfferBand() {
-  const src = shot("oferta");
-  const [entreno, completo] = PLANS;
-  return (
-    <section aria-labelledby="oferta-t" className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
-      <div className="grid items-center gap-8 rounded-[2.25rem] bg-banana p-7 sm:p-12 lg:grid-cols-[1.3fr_1fr]">
-        <div>
-          <h2 id="oferta-t" className="text-4xl sm:text-5xl font-extrabold tracking-[-0.03em] text-ink text-balance"><Tp>Tu primer mes a mitad de precio.</Tp></h2>
-          <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-ink/85 text-pretty">{payNowNow() /* #357 */ ? <>Empiezas hoy con tu primer mes del plan mensual al {PROMO_PCT} % (o el año) y entrenas ese mismo día. Garantía de {GUARANTEE_DAYS} días: si no es para ti, te devolvemos el 100 %.</> : cardRequiredNow() /* #269 */ ? <>Pruebas {TRIAL_DAYS} días gratis. Dejas tu tarjeta al registrarte y tu primer mes del plan mensual cuesta {PROMO_PCT} % menos. Hoy no se cobra nada y te avisamos 2 días antes.</> : <>Pruebas gratis, con o sin tarjeta. Si dejas tu tarjeta lista antes de tu primer cobro, tu primer mes del plan mensual cuesta {PROMO_PCT} % menos. Ese día no se cobra nada y te avisamos 2 días antes.</>}</p>
-          <dl className="mt-6 grid grid-cols-2 gap-3 max-w-md">
-            {[[entreno.name, entreno.price.mes, promoPrice("entreno")], [completo.name, completo.price.mes, promoPrice("completo")]].map(([n, full, half]) => (
-              <div key={String(n)} className="rounded-2xl bg-white/70 p-4">
-                <dt className="text-sm font-bold text-ink">{n}</dt>
-                <dd className="mt-1"><s className="text-sm text-ink/60">{money(Number(full))}</s> <span className="text-2xl font-extrabold tabular-nums text-ink">{money(Number(half))}</span><span className="block text-xs font-semibold text-ink/70">tu primer mes</span></dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-3 text-sm text-ink/75">Una vez por cuenta. El plan anual no tiene este descuento. Cancelas cuando quieras desde Mi plan.</p>
-          <Link href={SIGNUP} data-cta="oferta" className="pressable mt-6 inline-flex h-14 items-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black">{payNowNow() ? "Empezar hoy" : "Empezar gratis"} <ArrowRight weight="bold" className="size-5" /></Link>
-        </div>
-        {src && <div className="mx-auto hidden w-full max-w-[260px] lg:block"><Phone src={src} alt="Oferta del primer mes con 50 % de descuento en Mi plan" sizes="260px" /></div>}
       </div>
     </section>
   );
