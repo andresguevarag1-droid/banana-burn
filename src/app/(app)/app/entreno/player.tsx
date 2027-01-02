@@ -666,7 +666,7 @@ export function Player({ drafts, week = null, firstSession = false, firstOffer, 
   }
   function coachFeedback(res: SaveResult) {
     fetch("/api/coach/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(20_000), body: JSON.stringify({
-      title, done: doneSets, total: planTotal, prs: res.prNames ?? prNames, volume: summary.vol,
+      title: t(title), done: doneSets, total: planTotal, prs: (res.prNames ?? prNames).map(prName), volume: summary.vol,
       mins: Math.round(elapsed / 60), fun: fun ?? 0, easy: rows.flat().filter((r) => effortOf(r) === "f").length, streak: gam.todayDone ? gam.streak : gam.streak + 1,
     }) }).then((r) => r.json()).then((j) => setFeedback(j.text || null)).catch(() => setFeedback(t("Buen trabajo hoy. Cuando vuelva la conexión te dejo un análisis más fino.")));
   }
