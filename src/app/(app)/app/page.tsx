@@ -259,7 +259,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ te
         {(learnState.workouts > 0 || g.trainedToday) && <InstallCard />}
         {/* Temporada deportiva: cuenta regresiva, activar, su semana y la opinión de la última sesión. */}
         <SeasonHoy v={v} />
-        <RunHoy v={v} locale={locale} />
+        <RunHoy v={v} locale={locale} units={units} />
       </PromptQueue>
 
       {/* Números de hoy: calorías y macros (solo con nutrición; en Entreno, la invitación a sumarla), más agua, pasos y sueño.

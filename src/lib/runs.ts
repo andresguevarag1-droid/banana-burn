@@ -56,9 +56,12 @@ export const segMoving = (seg: GeoPoint[]) => (seg.length > 1 ? (seg[seg.length 
 export type Split = { km: number; seconds: number };
 export type RunStats = { distanceM: number; movingS: number; paceSKm: number | null; splits: Split[] };
 
-/** Distancia, tiempo en movimiento, ritmo promedio y parciales de 1 km (el último, parcial, va con su fracción). */
-export function runStats(track: Track): RunStats {
-  let dist = 0, moving = 0, nextKm = 1000, lastSplitAt = 0;
+/**
+ * Distancia, tiempo en movimiento, ritmo promedio y parciales de 1 km (el último, parcial, va con su fracción).
+ * `unitM`: metros de cada parcial; en vivo, 1 milla para quien usa millas (lo guardado siempre es por km).
+ */
+export function runStats(track: Track, unitM = 1000): RunStats {
+  let dist = 0, moving = 0, nextKm = unitM, lastSplitAt = 0;
   const splits: Split[] = [];
   for (const seg of track) {
     for (let i = 1; i < seg.length; i++) {
@@ -69,13 +72,13 @@ export function runStats(track: Track): RunStats {
         const at = moving + dt * f;
         splits.push({ km: splits.length + 1, seconds: Math.round(at - lastSplitAt) });
         lastSplitAt = at;
-        nextKm += 1000;
+        nextKm += unitM;
       }
       dist += d; moving += dt;
     }
   }
-  const rest = dist - (nextKm - 1000);
-  if (rest >= 100) splits.push({ km: Math.round((splits.length + rest / 1000) * 100) / 100, seconds: Math.round(moving - lastSplitAt) });
+  const rest = dist - (nextKm - unitM);
+  if (rest >= 100) splits.push({ km: Math.round((splits.length + rest / unitM) * 100) / 100, seconds: Math.round(moving - lastSplitAt) });
   return { distanceM: Math.round(dist), movingS: Math.round(moving), paceSKm: dist >= 50 ? Math.round(moving / (dist / 1000)) : null, splits };
 }
 

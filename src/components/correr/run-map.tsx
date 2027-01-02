@@ -2,15 +2,17 @@
 // Mapa de una carrera sin librerías: teselas de OpenStreetMap y el recorrido en SVG encima.
 // Cada tramo se dibuja aparte (las pausas y señales perdidas no se unen con una recta).
 import type { Track } from "@/lib/runs";
+import { useT } from "@/lib/i18n/client";
 
 const W = 512, H = 320, TILE = 256;
 const wx = (lng: number, z: number) => ((lng + 180) / 360) * TILE * 2 ** z;
 const wy = (lat: number, z: number) => { const r = (lat * Math.PI) / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * TILE * 2 ** z; };
 
-export function RunMap({ track, here, className = "", label = "Mapa del recorrido" }: { track: Track; here?: { lat: number; lng: number } | null; className?: string; label?: string }) {
+export function RunMap({ track, here, className = "", label }: { track: Track; here?: { lat: number; lng: number } | null; className?: string; label?: string }) {
+  const t = useT();
   const pts = track.flat();
   const all = here ? [...pts, here] : pts;
-  if (!all.length) return <div className={`grid place-items-center rounded-2xl bg-paper text-sm text-muted aspect-[8/5] ${className}`}>El mapa aparece cuando haya señal de GPS.</div>;
+  if (!all.length) return <div className={`grid place-items-center rounded-2xl bg-paper text-sm text-muted aspect-[8/5] ${className}`}>{t("El mapa aparece cuando haya señal de GPS.")}</div>;
   const lats = all.map((p) => p.lat), lngs = all.map((p) => p.lng);
   const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
   let z = here && pts.length < 2 ? 16 : 17;
@@ -24,7 +26,7 @@ export function RunMap({ track, here, className = "", label = "Mapa del recorrid
   const P = (p: { lat: number; lng: number }) => `${(wx(p.lng, z) - ox).toFixed(1)},${(wy(p.lat, z) - oy).toFixed(1)}`;
   const first = pts[0], last = pts[pts.length - 1];
   return (
-    <figure className={`relative overflow-hidden rounded-2xl bg-paper aspect-[8/5] ${className}`} aria-label={label} role="img">
+    <figure className={`relative overflow-hidden rounded-2xl bg-paper aspect-[8/5] ${className}`} aria-label={label ?? t("Mapa del recorrido")} role="img">
       {tiles.map(({ x, y }) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img key={`${x}-${y}`} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} decoding="async" draggable={false} src={`https://tile.openstreetmap.org/${z}/${((x % n) + n) % n}/${y}.png`}
