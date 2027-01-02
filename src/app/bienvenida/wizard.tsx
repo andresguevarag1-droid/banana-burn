@@ -29,6 +29,7 @@ import { trustCopy } from "@/lib/card-trust";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
 import { PlanReady, type ReadyItem } from "./plan-ready";
 import { PlanArriba } from "./plan-arriba";
+import { bodyOf, modeOf, needOf } from "./cuerpo";
 import { AsiSeCancela, PagoPreguntas } from "@/components/pagos/card-box";
 import { PhotoUpsell, PlanPicker, type PlanChoice } from "@/components/pagos/plan-picker";
 import { DAY_MS, PROMO_TERMS, PROMO_TITLE, promoApplies, promoChargeLine, promoPrice } from "@/lib/trial";
@@ -479,7 +480,7 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
   const tg = (() => {
     if (!full) return null;
     const a = ageOn(full.dob);
-    const base = targets({ kg: full.weight, heightCm: full.heightCm, age: a, sex: full.sex, mode: full.goal === "grasa" ? "acelerada" : full.goal === "fuerza" ? "fuerza" : "recomp" });
+    const base = targets({ kg: full.weight, heightCm: full.heightCm, age: a, sex: full.sex, mode: modeOf(full.goal), days: full.days, needPerWeek: needOf(full) });
     if (!full.glp1) return base;
     const g = glp1Targets({ kg: full.weight, goalKg: full.goalWeight, heightCm: full.heightCm, age: a, sex: full.sex });
     return { ...base, kcal: g.kcal, protein: g.protein };
@@ -491,7 +492,7 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
   const goalErr = goalErrRaw && t(goalErrRaw, { min: minGoal });
   const pace = o.weight != null && o.goalWeight != null && o.goalDate && !goalErr ? paceFor({ goal: o.goal, weight: o.weight, goalWeight: o.goalWeight, goalDate: o.goalDate }) : null;
   const sug = o.weight != null && o.goalWeight != null ? suggestDate(o.weight, o.goalWeight) : null;
-  const week = planWeek(0, scheduleFor(o.days), { equipment: o.equipment, level: level ?? "intermedio", minutes: o.minutes });
+  const week = planWeek(0, scheduleFor(o.days), { equipment: o.equipment, level: level ?? "intermedio", minutes: o.minutes, ...(full ? bodyOf(full) : {}) });
   // En la beta el fin llega a medianoche del día siguiente: se muestra el último día con acceso (igual que el aviso de la tarjeta).
   const trialEnd = trialBeta && betaLastFree ? betaLastFree : trialEndsAt ? new Date(trialEndsAt).toLocaleDateString(dateLocale, { day: "numeric", month: "long" }) : null;
   const intentPlan = intent ? PLANS.find((p) => p.id === intent.plan) : null;

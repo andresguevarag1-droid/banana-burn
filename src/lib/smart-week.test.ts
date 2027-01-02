@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterAdvance, smartWeek } from "./smart-week";
+import { afterAdvance, monIdx, smartWeek } from "./smart-week";
 import { scheduleFor } from "@/lib/engine";
 
 // 4 días: lunes pushA, martes pullA, jueves pushB, viernes pullB. Miércoles, sábado y domingo descanso.
@@ -59,7 +59,23 @@ describe("semana inteligente", () => {
 
   it("el domingo cierra la semana", () => {
     const w = smartWeek(four, 0, [{ dow: 1, tpl: "pushA" }]);
-    expect(w.kind[0]).toBe("descanso");
-    expect(w.advance).toEqual({ tpl: "pullA", freedDow: null });
+    expect(w.sched[0]).toBe("pullA"); // quedaban 3 pendientes y el sábado no entrenó: hoy le toca una
+    expect(w.kind[0]).toBe("entreno");
+    expect(w.advance).toBeNull();
+  });
+
+  // 2 ene 2027: la pantalla de Andrés. Sábado, 3 días por semana y nada entrenado: salían 7 descansos.
+  it("nunca deja la semana vacía: sin entrenar nada, hoy siempre toca algo, sea el día que sea y los días que sean", () => {
+    for (const n of [3, 4, 5, 6]) for (let dow = 0; dow <= 6; dow++) {
+      const w = smartWeek(scheduleFor(n), dow, []), left = [1, 2, 3, 4, 5, 6, 0].slice(monIdx(dow));
+      expect(left.some((d) => w.kind[d] === "entreno"), `${n} días, dow ${dow}`).toBe(true);
+    }
+    expect(smartWeek(scheduleFor(3), 6, []).sched[6]).toBe("fullA");
+    expect(smartWeek(scheduleFor(3), 6, []).sched[0]).toBeNull(); // con un día de descanso en medio
+  });
+  it("el día extra no va pegado a otro entreno", () => {
+    const w = smartWeek(scheduleFor(3), 5, []);
+    expect([5, 6, 0].map((d) => w.sched[d])).toEqual(["fullA", null, "fullB"]);
+    expect(smartWeek(scheduleFor(3), 0, [{ dow: 6, tpl: "fullA" }]).kind[0]).toBe("descanso");
   });
 });

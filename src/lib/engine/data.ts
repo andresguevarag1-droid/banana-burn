@@ -84,7 +84,7 @@ export type SlotCfg = {
 /** `n`: nombre que se ve (los ids pushA, pullA... no cambian: así se guardan en workouts.template). `hook`: una línea que da ganas de entrenar.
  * `nf` / `hookF`: versión para ella cuando el nombre de él suena masculino ("Espalda de gorila"). */
 export type Template = { n: string; hook: string; nf?: string; hookF?: string; tag: string; light?: boolean; mins?: number; cardio?: string; finisher?: boolean; icon: string; ex: SlotCfg[] };
-export type TemplateId = "pushA" | "pullA" | "pushB" | "pullB" | "core" | "pump";
+export type TemplateId = "pushA" | "pullA" | "pushB" | "pullB" | "core" | "pump" | "fullA" | "fullB" | "fullC";
 
 export const TPL: Record<TemplateId, Template> = {
   pushA: { n: "Fuerza total: piernas, pecho y hombros", hook: "Hoy construyes la fuerza base de piernas, pecho y hombros", tag: "Fuerza", icon: "barbell", ex: [{ id: "squat", sets: 4, lo: 5, hi: 8, rest: 180 }, { id: "bench", sets: 4, lo: 6, hi: 10, rest: 150 }, { id: "ohp", sets: 3, lo: 6, hi: 10, rest: 150 }, { slot: "pushA_acc", sets: 2, lo: 8, hi: 12, rest: 90 }] },
@@ -92,6 +92,11 @@ export const TPL: Record<TemplateId, Template> = {
   pushB: { n: "Piernas de acero y pecho firme", hook: "Hoy esculpes piernas firmes, pecho y hombros con más repeticiones", nf: "Piernas firmes y hombros definidos", hookF: "Hoy esculpes piernas firmes y hombros definidos con más repeticiones", tag: "Volumen", icon: "bunch", ex: [{ id: "incline", sets: 4, lo: 8, hi: 12, rest: 120 }, { slot: "pushB_leg", sets: 3, lo: 8, hi: 12, rest: 150 }, { id: "dbpress", sets: 3, lo: 8, hi: 12, rest: 120 }, { slot: "pushB_acc", sets: 3, lo: 12, hi: 20, rest: 60 }] },
   pullB: { n: "Espalda de gorila y glúteos", hook: "Hoy trabajas toda la parte de atrás, de la espalda a los glúteos", nf: "Glúteos y espalda esculpida", hookF: "Hoy trabajas toda la parte de atrás, de los glúteos a la espalda", tag: "Volumen", icon: "streak", ex: [{ id: "rdl", sets: 3, lo: 8, hi: 10, rest: 150 }, { id: "chinup", sets: 4, lo: 6, hi: 12, rest: 120 }, { id: "dbrow", sets: 3, lo: 8, hi: 12, rest: 90 }, { slot: "pullB_acc", sets: 2, lo: 12, hi: 20, rest: 60 }] },
   core: { n: "Abdomen y quema", hook: "Hoy aprietas el abdomen y quemas grasa caminando en subida", tag: "Ligero", icon: "target", light: true, mins: 40, ex: [{ slot: "core_hang", sets: 3, lo: 8, hi: 15, rest: 60 }, { slot: "core_plank", sets: 3, lo: 30, hi: 60, rest: 45, unit: "s" }, { slot: "core_carry", sets: 3, lo: 30, hi: 40, rest: 60, unit: "m" }], cardio: "20 min de caminata inclinada (10-12 %) a ritmo de conversación" },
+  // 2 ene 2027: con 3 días, cuerpo completo cada día. Con la división de 4 días la espalda solo se trabajaba una vez por semana.
+  // En orden de importancia: si no cabe en su tiempo, se quita desde el final.
+  fullA: { n: "Cuerpo completo A: piernas y pecho", hook: "Hoy trabajas todo el cuerpo, con más fuerza en piernas y pecho", tag: "Fuerza", icon: "barbell", ex: [{ id: "squat", sets: 3, lo: 6, hi: 10, rest: 150 }, { id: "bench", sets: 3, lo: 6, hi: 10, rest: 120 }, { id: "dbrow", sets: 3, lo: 8, hi: 12, rest: 90 }, { slot: "core_plank", sets: 2, lo: 30, hi: 45, rest: 45, unit: "s" }, { slot: "pushB_acc", sets: 2, lo: 12, hi: 20, rest: 60 }, { slot: "pullA_acc", sets: 2, lo: 8, hi: 12, rest: 60 }] },
+  fullB: { n: "Cuerpo completo B: glúteos y espalda", hook: "Hoy trabajas todo el cuerpo, con más fuerza en glúteos y espalda", tag: "Fuerza", icon: "streak", ex: [{ id: "rdl", sets: 3, lo: 8, hi: 10, rest: 150 }, { id: "lat", sets: 3, lo: 8, hi: 12, rest: 90 }, { id: "ohp", sets: 3, lo: 6, hi: 10, rest: 120 }, { slot: "core_hang", sets: 2, lo: 8, hi: 15, rest: 60 }, { id: "glutebridge", sets: 2, lo: 12, hi: 20, rest: 60 }, { slot: "pullB_acc", sets: 2, lo: 12, hi: 20, rest: 60 }] },
+  fullC: { n: "Cuerpo completo C: piernas y hombros", hook: "Hoy trabajas todo el cuerpo con más repeticiones", tag: "Volumen", icon: "bunch", ex: [{ slot: "pushB_leg", sets: 3, lo: 8, hi: 12, rest: 120 }, { id: "incline", sets: 3, lo: 8, hi: 12, rest: 90 }, { id: "row", sets: 3, lo: 8, hi: 12, rest: 90 }, { id: "dbpress", sets: 2, lo: 10, hi: 15, rest: 75 }, { slot: "core_carry", sets: 2, lo: 30, hi: 40, rest: 60, unit: "m" }, { slot: "pushA_acc", sets: 2, lo: 8, hi: 12, rest: 75 }] },
   pump: { n: "Bombeo Banana: brazos y hombros", hook: "Hoy llenas brazos y hombros con descansos cortos y un reto final", nf: "Bombeo Banana: brazos tonificados", hookF: "Hoy tonificas brazos y hombros con descansos cortos y un reto final", tag: "Ligero", icon: "bolt", light: true, mins: 35, finisher: true, ex: [{ slot: "pump_push", sets: 3, lo: 10, hi: 20, rest: 60 }, { slot: "pump_arm", sets: 3, lo: 10, hi: 15, rest: 60 }, { slot: "pump_sh", sets: 3, lo: 12, hi: 20, rest: 45 }] },
 };
 
@@ -143,7 +148,7 @@ export const NOEQUIP: Partial<Record<ExerciseId, ExerciseId>> = {
   carry: "bearcrawl", suitcase: "bearcrawl", carryp: "bearcrawl", kneeraise: "legraisef", legraise: "legraisef", twistraise: "bicycle",
 };
 /** Principiante: variantes más fáciles de aprender en las primeras semanas. */
-export const BEGINNER: Partial<Record<ExerciseId, ExerciseId>> = { pullup: "lat", chinup: "lat", dipsw: "dips", deadlift: "rdl", plankrkc: "plank", legraise: "kneeraise", pushupe: "pushup" };
+export const BEGINNER: Partial<Record<ExerciseId, ExerciseId>> = { squat: "goblet", ohp: "dbpress", dips: "closebench", pullup: "lat", chinup: "lat", dipsw: "closebench", deadlift: "rdl", plankrkc: "plank", legraise: "kneeraise", pushupe: "pushup" };
 
 export function forEquipment(id: ExerciseId, eq: Equipment = "gym", level: Level = "intermedio"): ExerciseId {
   let x = level === "principiante" ? BEGINNER[id] ?? id : id;

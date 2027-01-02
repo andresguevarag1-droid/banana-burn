@@ -25,7 +25,8 @@ describe("Info.plist", () => {
 
   it("todo permiso del Info.plist tiene su traducción", () => {
     const keys = [...plist.matchAll(/<key>(NS\w+UsageDescription)<\/key>/g)].map((m) => m[1]).sort();
-    expect(Object.keys(strings).sort()).toEqual(keys);
+    // Xcode agrega también el nombre de la app (CFBundleDisplayName): aquí solo importan los permisos.
+    expect(Object.keys(strings).filter((k) => k.startsWith("NS")).sort()).toEqual(keys);
   });
 
   it("pide arm64, no armv7", () => {
