@@ -57,6 +57,20 @@ export function ChargeSteps({ rows, ariaLabel, className = "", payNow = false }:
   );
 }
 
+/** Marcas que se aceptan, a todo color y del mismo peso a la vista. Los archivos están en /public/pagos; el alt dice cuál es. */
+export function CardBrands({ label }: { label: string }) {
+  return (
+    <ul aria-label={label} className="flex shrink-0 gap-1.5">
+      {([["Visa", "w-9"], ["Mastercard", "w-8"]] as const).map(([b, size]) => (
+        <li key={b} className="grid h-8 w-13 place-items-center rounded-lg border border-line bg-white shadow-sm">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/pagos/${b.toLowerCase()}.svg`} alt={b} width={b === "Visa" ? 36 : 32} height={b === "Visa" ? 12 : 20} className={`h-auto ${size}`} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * "Pago seguro" (#350): las 3 garantías que la gente busca antes de dejar la tarjeta (hoy no se cobra, no vemos tu tarjeta,
  * avisamos antes), las marcas aceptadas con su logo y la empresa detrás.
@@ -69,15 +83,7 @@ export function SecurePay({ trust, className = "" }: { trust: CardTrust; classNa
           <span aria-hidden className="grid size-9 place-items-center rounded-full bg-peel/10"><ShieldCheck weight="fill" className="size-5 text-peel" /></span>
           {trust.secureTitle}
         </p>
-        <ul aria-label={trust.brands} className="flex gap-1.5">
-          {trust.brandList.map((b) => (
-            <li key={b} className="grid h-8 w-12 place-items-center rounded-md border border-line bg-white">
-              {/* Marcas de aceptación (simple-icons, CC0) en /public/pagos; el alt dice cuál es. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/pagos/${b.toLowerCase()}.svg`} alt={b} width={32} height={32} className="size-8" />
-            </li>
-          ))}
-        </ul>
+        <CardBrands label={trust.brands} />
       </div>
       <ul className="mt-4 space-y-3.5">
         {trust.securePoints.map(([title, detail], i) => {
@@ -106,14 +112,7 @@ export function PayTrustStrip({ trust, line }: { trust: CardTrust; line: string 
   return (
     <div data-pay-trust className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-line bg-white px-4 py-2.5">
       <p className="flex items-center gap-1.5 text-sm font-extrabold text-ink"><Lock weight="bold" aria-hidden className="size-4 text-peel" />{trust.secureTitle}</p>
-      <ul aria-label={trust.brands} className="flex items-center gap-1.5">
-        {trust.brandList.map((b) => (
-          <li key={b} className="grid h-7 w-10 place-items-center rounded-md border border-line bg-white">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/pagos/${b.toLowerCase()}.svg`} alt={b} width={24} height={24} className="size-6" />
-          </li>
-        ))}
-      </ul>
+      <CardBrands label={trust.brands} />
       <p className="w-full text-xs font-semibold text-muted">{line}</p>
     </div>
   );
