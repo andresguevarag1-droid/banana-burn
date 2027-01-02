@@ -56,7 +56,7 @@ describe("el coach se presenta el primer día (#198)", () => {
       expect(autoAsk({ ask, configured: true, out: false })).toBe("send");
     }
     // La pantalla del coach pasa el mensaje al chat, y el chat lo envía al abrir.
-    expect(readFileSync("src/app/(app)/app/coach/page.tsx", "utf8")).toContain("ask={coachPromptMessage(pregunta)}");
+    expect(readFileSync("src/app/(app)/app/coach/page.tsx", "utf8")).toContain("ask={coachPromptMessage(pregunta, t)}");
     expect(readFileSync("src/app/(app)/app/coach/chat.tsx", "utf8")).toMatch(/void send\(pending\)/);
   });
 

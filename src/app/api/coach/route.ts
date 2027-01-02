@@ -10,6 +10,7 @@ import { coachSystemBlocks, demoReply, safetyCheck, sanitizeMessages, stripEmoji
 import { COACH_MAX_TOKENS, parseQuota, quotaFrom, tierFromAccess, type CoachLimitBody, type CoachQuota } from "@/lib/coach-quota";
 import { clientIp, isSameOrigin, memoryRateLimit } from "@/lib/security";
 import { hitLimit, tooManyText } from "@/lib/security/limits";
+import { getPrefs } from "@/lib/i18n/server";
 import { AI_BUSY_MSG, addAiUsage, takeAiBudget } from "@/lib/ai-budget";
 
 export const runtime = "nodejs";
@@ -64,7 +65,8 @@ export async function POST(req: Request) {
 
   const headers = { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" };
   // Las respuestas de seguridad (urgencias) nunca se bloquean ni gastan cupo.
-  const urgent = safetyCheck(last.content, v.country);
+  const lang = await getPrefs();
+  const urgent = safetyCheck(last.content, v.country, lang.locale);
   if (urgent) return new Response(textStream(fake(urgent)), { headers });
   // El coach es parte del plan (las respuestas de urgencia de arriba nunca se bloquean): sin plan ni prueba vigente no
   // responde ni gasta cupo. coach_take_quota (0032) lo repite en la base.
@@ -128,7 +130,7 @@ export async function POST(req: Request) {
 
   if (!key) {
     const a0 = await getAthlete(v);
-    return new Response(textStream(fake(demoReply(last.content, a0.name?.split(" ")[0] ?? "", v.country))), { headers: out });
+    return new Response(textStream(fake(demoReply(last.content, a0.name?.split(" ")[0] ?? "", v.country, lang.locale))), { headers: out });
   }
 
   const [a, p] = await Promise.all([getAthlete(v), getProgress(v)]);
@@ -140,7 +142,7 @@ export async function POST(req: Request) {
       model: process.env.COACH_MODEL || "claude-sonnet-5-5",
       max_tokens: COACH_MAX_TOKENS,
       // Las reglas (fijas por plan) van en caché; los datos del atleta, aparte.
-      system: coachSystemBlocks(a, p.weights, p.workouts, { nutrition: ent.nutrition }),
+      system: coachSystemBlocks(a, p.weights, p.workouts, { nutrition: ent.nutrition }, lang),
       messages,
     });
   } catch (e) {

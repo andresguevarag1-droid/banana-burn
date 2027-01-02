@@ -2,6 +2,9 @@
 // al día siguiente, en Hoy si todavía no entrena. Tocar una respuesta abre /app/coach con esa pregunta ya enviada.
 // Puro (sin datos): lo usan la burbuja, Hoy, el entreno y la pantalla del coach.
 
+import type { T } from "@/lib/i18n/t";
+import { ES } from "@/lib/i18n/es";
+
 /** La burbuja deja de salir pasados estos días desde que se creó la cuenta (profiles.created_at, que no se reinicia al editar el perfil). */
 export const COACH_PROMPT_DAYS = 3;
 
@@ -26,8 +29,8 @@ export function coachPromptAnswers(home: boolean): CoachPromptId[] {
 export const coachPromptHref = (id: CoachPromptId, where: CoachPromptWhere) => `/app/coach?pregunta=${id}&desde=${where}`;
 
 /** El mensaje de un id de /app/coach?pregunta=. Cualquier otro valor se ignora: un enlace no puede mandar texto libre. */
-export function coachPromptMessage(id: unknown): string | null {
-  return typeof id === "string" && Object.hasOwn(COACH_PROMPTS, id) ? COACH_PROMPTS[id as CoachPromptId].message : null;
+export function coachPromptMessage(id: unknown, t: T = ES): string | null {
+  return typeof id === "string" && Object.hasOwn(COACH_PROMPTS, id) ? t(COACH_PROMPTS[id as CoachPromptId].message) : null;
 }
 
 /** ¿Sigue dentro de los primeros días? Sin fecha de registro no se muestra (en demo, siempre). */

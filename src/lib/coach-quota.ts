@@ -8,6 +8,10 @@
 //   Entreno: 150 al mes en el peor caso ≈ USD 1,70 (17 % de 9,99). Entreno + Nutrición: 300 ≈ USD 3,40 (23 % de 14,99).
 //   El tope diario reparte el mes (nadie gasta el cupo de 30 días en una tarde) y el mensual es el techo de costo.
 
+import type { T } from "@/lib/i18n/t";
+import { ES } from "@/lib/i18n/es";
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locale";
+
 export type CoachTier = "none" | "prueba" | "entreno" | "completo" | "staff";
 export type CoachLimit = { day: number | null; month: number | null };
 
@@ -100,15 +104,16 @@ export function coachPlanFeat(plan: "entreno" | "completo"): string {
 }
 
 /** Texto del contador para la pantalla del coach. `tone`: quiet (normal), low (≤ COACH_LOW_AT), out (agotado). */
-export function quotaLine(q: Pick<CoachQuota, "left" | "reason">): { text: string; tone: "quiet" | "low" | "out" } | null {
+export function quotaLine(q: Pick<CoachQuota, "left" | "reason">, t: T = ES): { text: string; tone: "quiet" | "low" | "out" } | null {
   if (q.left === null) return null;
-  if (q.left <= 0) return { text: q.reason === "month" ? "Usaste todas tus preguntas de este mes" : "Usaste todas tus preguntas de hoy", tone: "out" };
-  const text = q.left === 1 ? "Te queda 1 pregunta hoy" : `Te quedan ${n419(q.left)} preguntas hoy`;
+  if (q.left <= 0) return { text: t(q.reason === "month" ? "Usaste todas tus preguntas de este mes" : "Usaste todas tus preguntas de hoy"), tone: "out" };
+  const text = q.left === 1 ? t("Te queda 1 pregunta hoy") : t("Te quedan {n} preguntas hoy", { n: n419(q.left) });
   return { text, tone: q.left <= COACH_LOW_AT ? "low" : "quiet" };
 }
 
 /** Cuándo se renueva, en la hora del navegador: "a medianoche", "mañana a la 1:00 a. m.", "hoy a las 11:00 p. m." o "el 1 de noviembre". */
-export function resetLabel(resetsAt: string, reason: "day" | "month" | null, now = new Date(), timeZone?: string): string {
+export function resetLabel(resetsAt: string, reason: "day" | "month" | null, now = new Date(), timeZone?: string, locale: Locale = DEFAULT_LOCALE): string {
+  if (locale !== DEFAULT_LOCALE) return resetLabelEn(new Date(resetsAt), reason, now, timeZone, locale);
   const at = new Date(resetsAt);
   if (reason === "month") return `el ${at.toLocaleDateString("es-419", { day: "numeric", month: "long", timeZone })}`;
   const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone });
@@ -119,6 +124,19 @@ export function resetLabel(resetsAt: string, reason: "day" | "month" | null, now
   const time = at.toLocaleTimeString("es-419", { hour: "numeric", minute: "2-digit", timeZone });
   return `${when} a ${/^1:/.test(time) ? "la" : "las"} ${time}`;
 }
+
+function resetLabelEn(at: Date, reason: "day" | "month" | null, now: Date, timeZone: string | undefined, locale: Locale): string {
+  const say = (o: Intl.DateTimeFormatOptions) => at.toLocaleString(locale, { ...o, timeZone });
+  if (reason === "month") return `on ${say({ day: "numeric", month: "long" })}`;
+  const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone });
+  const tomorrow = day(at) === day(new Date(now.getTime() + 864e5));
+  if (tomorrow && at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone }) === "00:00") return "at midnight";
+  return `${day(at) === day(now) ? "today" : tomorrow ? "tomorrow" : `on ${say({ weekday: "long" })}`} at ${say({ hour: "numeric", minute: "2-digit" })}`;
+}
+
+/** ¿El cupo se renueva hoy mismo, en la hora del navegador? */
+export const resetsToday = (resetsAt: string, now = new Date(), timeZone?: string) =>
+  new Date(resetsAt).toLocaleDateString("en-CA", { timeZone }) === now.toLocaleDateString("en-CA", { timeZone });
 
 /** Cuerpo JSON del 429 del coach. */
 export type CoachLimitBody = { error: "cuota"; reason: "day" | "month"; tier: CoachTier; left: 0; dayLimit: number | null; monthLimit: number | null; resetsAt: string | null };
