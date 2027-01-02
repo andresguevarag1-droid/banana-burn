@@ -166,6 +166,13 @@ con la URL del preview en `server_url`).
    reconectar), un enlace externo (se abre dentro de la app con botón de cerrar).
 4. Si algo falla: `adb logcat | grep -i -E "capacitor|chromium|bananaburn"` y me pasas lo que salga.
 
+**iPhone con doble clic (tu Mac):** con Xcode y Node.js 22 o más nuevo instalados, abre en Finder la carpeta `banana-burn`
+y haz doble clic en **Abrir app de iPhone.command**. Cierra Xcode, instala las piezas, descarga los paquetes, compila, abre la
+app en el simulador y deja Xcode listo. Úsalo la primera vez, después de cada Pull y siempre que salga
+**Missing package product 'CapApp-SPM'**: ese error aparece cuando Xcode abre el proyecto sin esas piezas.
+
+A mano, paso a paso:
+
 **iPhone (tu Mac):**
 1. Instala Xcode desde el App Store y ábrelo una vez para que termine de instalar sus componentes.
 2. En la terminal:
