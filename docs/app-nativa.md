@@ -171,6 +171,9 @@ y haz doble clic en **Abrir app de iPhone.command**. Cierra Xcode, instala las p
 app en el simulador y deja Xcode listo. Úsalo la primera vez, después de cada Pull y siempre que salga
 **Missing package product 'CapApp-SPM'**: ese error aparece cuando Xcode abre el proyecto sin esas piezas.
 
+**Couldn't load ... already opened from another project or workspace**: Xcode tiene el proyecto abierto en dos ventanas.
+Cierra todas, sal con Comando + Q y vuelve a usar el doble clic, que abre una sola.
+
 A mano, paso a paso:
 
 **iPhone (tu Mac):**
