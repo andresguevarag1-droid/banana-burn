@@ -32,7 +32,9 @@ type ConsentFix = { consent?: { promo?: boolean } };
  * cobro que ya existe). Si el servidor cobraría otro monto (p. ej. la tarjeta ya usó el 50 %), responde 409 con `promo`:
  * se vuelve a pedir el texto con ese valor y la persona toca otra vez.
  */
-export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeStart, condo, onStart, consent, where, payToday = false, stripeTrial = false, shown: visible = true }: {
+export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeStart, condo, onStart, consent, where, payToday = false, stripeTrial = false, shown: visible = true, boxed = false }: {
+  /** Los campos en su propia caja, con candado y marcas (card-box.tsx). */
+  boxed?: boolean;
   /** false: carga escondido detrás de otra pantalla (la persona todavía no lo ve). */
   shown?: boolean;
   /** 0082: prueba de un socio (H2U). La tarjeta se guarda sin cobrar; el servidor ya revisó que la cuenta puede usarla. */
@@ -60,13 +62,13 @@ export function CardForm({ choice, demo, submitLabel, note, onSaved, beforeStart
   const paying = useRef(false);
   const startOnce = () => { if (started.current) return; started.current = true; if (where) track("card_form_start", { where }); };
 
-  if (demo) return <DemoCardForm submitLabel={submitLabel} note={note} consentText={consentText} onSaved={onSaved} onStart={onStart} />;
+  if (demo) return <DemoCardForm submitLabel={submitLabel} note={note} consentText={consentText} onSaved={onSaved} onStart={onStart} boxed={boxed} />;
   const common = { choice, submitLabel, accepted, consentText, onConsentFix: fixConsent, onStart: () => { paying.current = true; startOnce(); onStart?.(); }, onFirstInput: startOnce, beforeStart, where, shown: visible };
   return (
     <div className="space-y-3">
       <CardBoundary paying={() => paying.current} onFail={() => { if (where) track("card_form_fail", { where, reason: "error" }); }}>
       {payToday && shown ? <StripePay {...common} amountMinor={shown.firstMinor} onPaid={onSaved} />
-        : <StripeCardSave {...common} kind={stripeTrial ? "prueba" : "tarjeta"} condo={condo} onSaved={onSaved} />}
+        : <StripeCardSave {...common} kind={stripeTrial ? "prueba" : "tarjeta"} condo={condo} onSaved={onSaved} boxed={boxed} />}
       </CardBoundary>
       {note ? <div className="text-sm text-ink text-pretty">{note}</div> : null}
     </div>

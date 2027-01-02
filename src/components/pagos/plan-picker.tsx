@@ -15,7 +15,7 @@ export type PlanChoice = { plan: PlanId; billing: Billing };
  * decide el servidor con plans.ts. Sin descuentos por nivel (esos son solo para programas Premium).
  * `promo` (0043): el plan mensual muestra el precio tachado y el del primer mes con 50 %; el anual va a precio normal.
  */
-export function PlanPicker({ value, onChange, disabled, promo = false, compact = false, trialDay = null }: { value: PlanChoice; onChange: (v: PlanChoice) => void; disabled?: boolean; promo?: boolean; compact?: boolean; /** Día del primer cobro cuando hoy no se paga nada (7 días gratis). */ trialDay?: string | null }) {
+export function PlanPicker({ value, onChange, disabled, promo = false, compact = false, trialDay = null, dates }: { /** Las fechas del cobro (ChargeStrip): van dentro del plan elegido, para decir el cobro una sola vez. */ dates?: React.ReactNode; value: PlanChoice; onChange: (v: PlanChoice) => void; disabled?: boolean; promo?: boolean; compact?: boolean; /** Día del primer cobro cuando hoy no se paga nada (7 días gratis). */ trialDay?: string | null }) {
   const promoOn = promo && value.billing === "mes";
   const [open, setOpen] = useState(!compact);
   const t = useT();
@@ -30,7 +30,7 @@ export function PlanPicker({ value, onChange, disabled, promo = false, compact =
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <span className="block font-extrabold text-ink">{t(p.name)}{value.billing === "anual" ? ` ${t("anual")}` : ""}</span>
-            <span className="block text-sm text-muted text-pretty">{t(p.tagline)}</span>
+            <span className="block text-sm text-muted text-pretty">{dates ? t("7 días gratis con todo, también nutrición") : t(p.tagline)}</span>
           </div>
           <div className="text-right shrink-0">
             {trialDay && <><span className="block text-2xl font-extrabold leading-tight tabular-nums text-ink">$0</span><span className="block text-xs text-muted">{t("hoy")}</span></>}
@@ -39,7 +39,7 @@ export function PlanPicker({ value, onChange, disabled, promo = false, compact =
             {!trialDay && <span className="block text-xs text-muted">{promoOn ? t("tu primer mes") : value.billing === "anual" ? t("al año") : t("al mes")}</span>}
           </div>
         </div>
-        {trialDay && <p className="mt-2 text-sm font-semibold text-ink text-pretty tabular-nums">{value.billing === "anual" ? t("El {day} se cobran {price} USD del año, si no cancelas antes.", { day: trialDay, price: usd(p.price.anual) }) : t("El {day} se cobra {price} USD, si no cancelas antes.", { day: trialDay, price: money(promoPrice(p.id)) })}</p>}
+        {dates ? <div className="mt-2">{dates}</div> : trialDay && <p className="mt-2 text-sm font-semibold text-ink text-pretty tabular-nums">{value.billing === "anual" ? t("El {day} se cobran {price} USD del año, si no cancelas antes.", { day: trialDay, price: usd(p.price.anual) }) : t("El {day} se cobra {price} USD, si no cancelas antes.", { day: trialDay, price: money(promoPrice(p.id)) })}</p>}
         <p className="mt-2 text-xs text-muted text-pretty">{promoOn ? `${t("Luego {price} USD al mes.", { price: usd(p.price.mes) })} ` : ""}{t("Precios en dólares: tu banco lo convierte a tu moneda.")}</p>
         {/* 29 dic 2026: la foto de la comida se ve en todo el registro y solo viene en Entreno + Nutrición: aquí se dice y se suma con un toque. */}
         {!trialDay && promoOn && p.id === "entreno" && (
@@ -98,6 +98,7 @@ export function PlanPicker({ value, onChange, disabled, promo = false, compact =
           );
         })}
       </div>
+      {dates}
     </div>
   );
 }

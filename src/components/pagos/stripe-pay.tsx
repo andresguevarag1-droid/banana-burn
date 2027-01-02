@@ -13,6 +13,7 @@ import { CircleNotch, Lock } from "@/components/icons";
 import type { PlanChoice } from "./plan-picker";
 import type { CardSaved } from "./card-form";
 import { CardRetry } from "./card-boundary";
+import { CardBox } from "./card-box";
 import { track, trackStartTrial } from "@/components/analytics";
 import type { StartTrial } from "@/lib/meta-pixel";
 import { cardField, failKind, FAIL_MESSAGE } from "@/lib/pago-fallo";
@@ -260,7 +261,7 @@ function useCardWatch(where: CardAskWhere | undefined, onFirstInput?: () => void
  */
 const SAVE_API = { prueba: "/api/pagos/stripe/prueba", tarjeta: "/api/pagos/stripe/tarjeta" } as const;
 
-export function StripeCardSave(props: { kind: keyof typeof SAVE_API; choice: PlanChoice; condo?: string; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onSaved: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; onFirstInput?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere; shown?: boolean }) {
+export function StripeCardSave(props: { boxed?: boolean; kind: keyof typeof SAVE_API; choice: PlanChoice; condo?: string; submitLabel: string; accepted: Accepted; consentText: React.ReactNode; onSaved: (r: CardSaved) => void; onConsentFix: (j: { consent?: { promo?: boolean } }) => void; onStart?: () => void; onFirstInput?: () => void; beforeStart?: () => Promise<boolean>; where?: CardAskWhere; shown?: boolean }) {
   const { stripe, attempt, failed, retry } = useStripeLoader(loadFail(props.where));
   const tt = useT();
   if (!PK) return <p className="text-sm text-muted">{tt("No se puede guardar la tarjeta por ahora. Escríbenos a hola@bananaburn.app.")}</p>;
@@ -272,7 +273,7 @@ export function StripeCardSave(props: { kind: keyof typeof SAVE_API; choice: Pla
   );
 }
 
-function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentText, onSaved, onConsentFix, onStart, onFirstInput, beforeStart, where, shown = true }: Parameters<typeof StripeCardSave>[0]) {
+function SaveInner({ boxed, kind: use, choice, condo, submitLabel, accepted, consentText, onSaved, onConsentFix, onStart, onFirstInput, beforeStart, where, shown = true }: Parameters<typeof StripeCardSave>[0]) {
   const t = useT();
   const watch = useCardWatch(where, onFirstInput);
   const load = useLoadWatch(where, shown);
@@ -364,9 +365,9 @@ function SaveInner({ kind: use, choice, condo, submitLabel, accepted, consentTex
         <p className="mt-2 text-xs text-muted text-pretty">{t("Con Apple Pay, Google Pay o Link la guardas con un toque, sin escribirla. Hoy no se cobra nada y aplican las condiciones de arriba.")}</p>
         <div className="mt-4 flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line" />{t("o escribe tu tarjeta")}<span className="h-px flex-1 bg-line" /></div>
       </div>
-      <div ref={slotRef} className="scroll-mt-24 space-y-3">{err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-800 text-pretty">{t(err)}</p>}<PaymentSlot ready={ready}>
+      <div ref={slotRef} className="scroll-mt-24 space-y-3">{err && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-800 text-pretty">{t(err)}</p>}<CardBox on={boxed}><PaymentSlot ready={ready}>
         <PaymentElement onReady={() => { setReady(true); load.ready(); }} onLoadError={load.error} onFocus={watch.touched} onChange={(e) => { watch.changed(e); setComplete(!!e.complete); if (e.complete) setErr(null); }} options={{ layout: "tabs", wallets: WALLETS, fields: { billingDetails: { address: "if_required" } }, terms: { card: "never" } }} />
-      </PaymentSlot></div>
+      </PaymentSlot></CardBox></div>
       {!express && consentText}
       {used && <a href={`/pago/checkout?plan=${choice.plan}&pago=${choice.billing}`} data-cta="tarjeta-usada-pagar" className="btn-ghost h-12 w-full">{t("Pagar hoy mi primer mes")}</a>}
       <button type="submit" disabled={!stripe || !ready || busy} className="btn-primary w-full h-14 text-base">
