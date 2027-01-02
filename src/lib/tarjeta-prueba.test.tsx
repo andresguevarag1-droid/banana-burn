@@ -16,7 +16,7 @@ describe("guardar la tarjeta para los 7 días gratis", () => {
     expect(save).toContain("scrollIntoView");
     expect(save.indexOf("{express && consentText}")).toBeLessThan(save.indexOf("<ExpressCheckoutElement"));
     expect(save).toContain("{!express && consentText}");
-    expect(save).toContain('link: "auto"');
+    expect(save).toContain("options={expressOpts}");
   });
   it("antes de la tarjeta solo va el plan con $0; sumar nutrición y el entreno van debajo del botón", () => {
     const h = renderToStaticMarkup(createElement(PlanPicker, { value: { plan: "entreno", billing: "mes" }, onChange: noop, promo: true, compact: true, trialDay: "6 de enero" }));

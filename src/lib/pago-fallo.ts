@@ -66,6 +66,21 @@ export const FAIL_MESSAGE: Record<FailKind, string> = {
   error: "No pudimos terminar el pago. Intenta de nuevo en un momento.",
 };
 
+/**
+ * 1 ene 2027: lo mismo al guardar la tarjeta sin cobrar (7 días gratis). Decía "tu banco no aprobó el cobro" justo después de
+ * prometer que hoy no se cobra nada. Aquí nunca se habla de un cobro, y se dice que no lo hubo.
+ */
+export const SAVE_MESSAGE: Record<FailKind, string> = {
+  ...FAIL_MESSAGE,
+  rechazada: "Tu banco no aprobó guardar esta tarjeta. No se te cobró nada. Prueba con otra o pide a tu banco activar las compras por internet.",
+  verificacion: "No terminaste la verificación de tu banco. No se te cobró nada. Vuelve a intentarlo y completa el código que te pide tu banco.",
+  fondos: "Tu banco no aprobó esta tarjeta. No se te cobró nada. Prueba con otra.",
+  conexion: "Se perdió la conexión. No se te cobró nada. Revisa tu internet e intenta de nuevo.",
+  sin_confirmar: "Todavía no tenemos la respuesta de tu banco. No se te cobró nada. Si la aprueba, tu tarjeta queda guardada sola. No la escribas otra vez por ahora.",
+  abandono: "No terminaste de guardar tu tarjeta y no se te cobró nada.",
+  error: "No pudimos guardar tu tarjeta. No se te cobró nada. Intenta de nuevo en un momento.",
+};
+
 /** Etiqueta corta para el equipo en /admin/pagos. */
 export const FAIL_LABEL: Record<FailKind, string> = {
   rechazada: "Banco rechazó", verificacion: "No terminó 3D Secure", fondos: "Sin fondos", datos: "Datos de tarjeta",
