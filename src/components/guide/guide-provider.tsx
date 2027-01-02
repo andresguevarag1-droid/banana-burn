@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { markGuideSeen, markTipSeen } from "@/app/actions/guide";
 import { GUIDE_VERSION, demoGuideInput, guideSteps, isTipKey, shouldAutoOpen, type GuideInput, type TipKey } from "@/lib/guide";
 import { betaDates } from "@/components/beta-notice";
+import { useLocale, useT } from "@/lib/i18n/client";
 import { GuideDialog } from "./guide-dialog";
 
 /** Evento para abrir la guía desde cualquier parte (menú, Perfil). */
@@ -48,6 +49,8 @@ export function GuideProvider({ input, seenVersion, tips, persisted, locked, bus
   children: React.ReactNode;
 }) {
   const path = usePathname();
+  const t = useT();
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [override, setOverride] = useState<GuideInput | null>(null);
   // La primera vez (se abre sola) va la versión corta; desde el menú o Perfil, la guía completa.
@@ -109,10 +112,10 @@ export function GuideProvider({ input, seenVersion, tips, persisted, locked, bus
   }, [persisted]);
 
   const steps = useMemo(() => {
-    const { lastFree, firstPaid } = betaDates();
-    const day = (iso: string) => { try { return new Date(iso).toLocaleDateString("es-419", { day: "numeric", month: "long", timeZone: tz }); } catch { return ""; } };
-    return guideSteps(override ?? input, { lastFree, firstPaid, day }, { short });
-  }, [override, input, tz, short]);
+    const { lastFree, firstPaid } = betaDates(locale);
+    const day = (iso: string) => { try { return new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "long", timeZone: tz }); } catch { return ""; } };
+    return guideSteps(override ?? input, { lastFree, firstPaid, day }, { short, t });
+  }, [override, input, tz, short, t, locale]);
 
   const ctx = useMemo<Ctx>(() => ({ open: () => { setOverride(null); setShort(false); setOpen(true); }, guideOpen: open, settled, deferIntro, tipSeen, dismissTip }), [open, settled, deferIntro, tipSeen, dismissTip]);
 
