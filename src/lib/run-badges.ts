@@ -48,15 +48,17 @@ export function runBadges(runs: RunRowLike[], today: string): Badge[] {
 /** Logros que se ganaron con una carrera de hoy (para celebrarlos al guardarla). */
 export const newBadges = (runs: RunRowLike[], today: string) => runBadges(runs, today).filter((x) => x.earnedOn === today);
 
-const TIERS = [20, 30, 50, 80, 100, 150, 200];
+const TIERS = [20, 30, 50, 80, 100, 150, 200], MILE_TIERS = [12, 20, 30, 50, 60, 100, 125];
 export type MonthChallenge = { title: string; goalKm: number; km: number; daysLeft: number; done: boolean; month: string };
-/** Reto del mes: la meta sube un poco sobre lo que corriste el mes pasado (20, 30, 50, 80, 100 km...). */
-export function monthChallenge(runs: RunRowLike[], today: string): MonthChallenge {
+/** Reto del mes: la meta sube un poco sobre lo que corriste el mes pasado (20, 30, 50, 80, 100 km...). En millas, con metas redondas
+ * en millas: `goalKm` y `km` van en la unidad pedida. */
+export function monthChallenge(runs: RunRowLike[], today: string, unitM = 1000): MonthChallenge {
+  const tiers = unitM === 1000 ? TIERS : MILE_TIERS, perUnit = 1000 / unitM;
   const [y, m] = today.split("-").map(Number);
   const prev = `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, "0")}`;
-  const last = monthKm(runs, prev);
-  const goalKm = TIERS.find((t) => t >= Math.max(20, last * 1.1)) ?? TIERS.at(-1)!;
-  const km = Math.round(monthKm(runs, today.slice(0, 7)) * 10) / 10;
+  const last = monthKm(runs, prev) * perUnit;
+  const goalKm = tiers.find((t) => t >= Math.max(tiers[0], last * 1.1)) ?? tiers.at(-1)!;
+  const km = Math.round(monthKm(runs, today.slice(0, 7)) * perUnit * 10) / 10;
   const end = new Date(Date.UTC(y, m, 0)).getUTCDate();
   return { title: `${goalKm} km en ${MONTHS[m - 1]}`, goalKm, km, daysLeft: end - Number(today.slice(8, 10)), done: km >= goalKm, month: MONTHS[m - 1] };
 }

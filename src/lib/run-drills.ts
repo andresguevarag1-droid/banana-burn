@@ -2,6 +2,7 @@
 // enfriamiento, con la animación del mono cuando existe su hoja revisada. PURO y probado en run-drills.test.ts.
 import { sheetFor } from "./exercise-frames";
 import { formatExerciseTask } from "@/components/workout/task";
+import { ES_LANG, type Lang } from "@/components/workout/lang";
 import type { RunKind } from "./run-plan";
 
 export type DrillGroup = "calentamiento" | "tecnica" | "fuerza" | "enfriar";
@@ -34,8 +35,8 @@ export const DRILLS: Drill[] = [
   { id: "hamstretch", name: "Femorales", group: "enfriar", plan: { sets: 1, unit: "s", lo: 30, hi: 30, perSide: true }, cues: ["Espalda larga", "Inclínate desde la cadera", "Respira"], anim: "hamstretch" },
 ];
 /** "2 x 20 metros", "30 segundos por lado": la meta con las mismas palabras que el reproductor. */
-export function drillDose(d: Drill): string {
-  const t = formatExerciseTask({ unit: d.plan.unit, reps: "", lo: d.plan.lo, hi: d.plan.hi, bw: true, perSide: d.plan.perSide, setNo: 1, sets: d.plan.sets });
+export function drillDose(d: Drill, L: Lang = ES_LANG): string {
+  const t = formatExerciseTask({ unit: d.plan.unit, reps: "", lo: d.plan.lo, hi: d.plan.hi, bw: true, perSide: d.plan.perSide, setNo: 1, sets: d.plan.sets }, L);
   return d.plan.sets > 1 ? `${d.plan.sets} x ${t.line}` : t.line;
 }
 export const drillsBy = (g: DrillGroup) => DRILLS.filter((d) => d.group === g);
