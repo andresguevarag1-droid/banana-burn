@@ -158,7 +158,7 @@ esta rama llega a `main`; antes de eso, el APK puede cargar un preview de Vercel
 con la URL del preview en `server_url`).
 
 **Android (tu teléfono, por USB):**
-1. GitHub, pestaña Actions, workflow "App nativa", el último run de `feature/app-nativa`, sección Artifacts:
+1. GitHub, pestaña Actions, workflow "App nativa", el último run de `main`, sección Artifacts:
    descarga `banana-burn-debug-apk` y descomprímelo (`app-debug.apk`).
 2. Con el teléfono preparado (ver `pendientes-andres.md`, punto 3): `adb install -r app-debug.apk`.
 3. Revisa: splash ink con la llama, abre en Hoy (o en Entrar), entrar con correo y contraseña o con código, Perfil,
@@ -166,17 +166,25 @@ con la URL del preview en `server_url`).
    reconectar), un enlace externo (se abre dentro de la app con botón de cerrar).
 4. Si algo falla: `adb logcat | grep -i -E "capacitor|chromium|bananaburn"` y me pasas lo que salga.
 
+**iPhone con doble clic (tu Mac):** con Xcode y Node.js 22 o más nuevo instalados, abre en Finder la carpeta `banana-burn`
+y haz doble clic en **Abrir app de iPhone.command**. Cierra Xcode, instala las piezas, descarga los paquetes, compila, abre la
+app en el simulador y deja Xcode listo. Úsalo la primera vez, después de cada Pull y siempre que salga
+**Missing package product 'CapApp-SPM'**: ese error aparece cuando Xcode abre el proyecto sin esas piezas.
+
+A mano, paso a paso:
+
 **iPhone (tu Mac):**
 1. Instala Xcode desde el App Store y ábrelo una vez para que termine de instalar sus componentes.
 2. En la terminal:
    ```bash
    git clone https://github.com/andresguevarag1-droid/banana-burn.git && cd banana-burn
-   git switch feature/app-nativa
-   npm ci
+   npm ci                    # obligatorio: Xcode lee los complementos de node_modules
    npm run native:ios        # sincroniza y abre Xcode
    ```
 3. En Xcode, arriba elige un simulador (por ejemplo iPhone 17) y toca Run (el triángulo). Para el simulador no hace
    falta cuenta de Apple.
+   Si sale **Missing package product 'CapApp-SPM'**: cierra Xcode, repite `npm ci` y `npm run native:ios`, y en Xcode usa
+   File, Packages, Reset Package Caches. Casi siempre es que `npm ci` no se corrió o no terminó.
 4. En un iPhone físico hace falta la cuenta de Apple Developer pagada: "Asociar dominios" y "Continuar con Apple" no
    funcionan con una cuenta gratis.
 

@@ -6,12 +6,12 @@ import { sweepTilopayRenewals, type RenewalStats } from "@/lib/tilopay-billing";
 import { sweepOnvoIntro, type IntroStats } from "@/lib/onvo-intro";
 import { sweepStripeRenewals, type StripeRenewalStats } from "@/lib/stripe-billing";
 import { sweepModeRenewals, type ModeRenewalStats } from "@/lib/modo-deporte-server";
-import { sweepApple } from "@/lib/revenuecat";
+import { sweepStores } from "@/lib/revenuecat";
 import { adminClient } from "@/lib/supabase/admin";
 import { errCode, logError } from "@/lib/log";
 import type { PlannedCharge } from "@/lib/cobros-simulacro";
 
-export type CobrosRun = { cobros: SweepStats | null; primerMes: IntroStats | null; renovaciones: RenewalStats | null; stripe?: StripeRenewalStats | null; modo?: ModeRenewalStats | null; apple?: { seen: number; errors: number } | null };
+export type CobrosRun = { cobros: SweepStats | null; primerMes: IntroStats | null; renovaciones: RenewalStats | null; stripe?: StripeRenewalStats | null; modo?: ModeRenewalStats | null; tienda?: { seen: number; errors: number } | null };
 
 export async function runCobros(now: Date, opts: { t0?: number; dryRun?: boolean } = {}): Promise<CobrosRun> {
   if (opts.dryRun) {
@@ -31,10 +31,10 @@ export async function runCobros(now: Date, opts: { t0?: number; dryRun?: boolean
   const stripe = await sweepStripeRenewals(now, { deadline: t0 + 58_500, chargeBy }).catch((e) => { logError("cron:cobros", "stripe_renewals_failed", { kind: errCode(e) }); return null; });
   // Modo deporte (0085): el extra mensual, con la misma tarjeta guardada. Después del plan, que va primero.
   const modo = await sweepModeRenewals(now, { deadline: t0 + 59_000 }).catch((e) => { logError("cron:cobros", "modo_renewals_failed", { kind: errCode(e) }); return null; });
-  // Apple (0091): aquí no se cobra nada; solo se vuelve a preguntar por los planes cuyo periodo ya pasó.
+  // Apple y Google Play (0091, 0092): aquí no se cobra nada; solo se vuelve a preguntar por los planes cuyo periodo ya pasó.
   const db = adminClient();
-  const apple = db ? await sweepApple(db, now, t0 + 50_000).catch((e) => { logError("cron:cobros", "apple_failed", { kind: errCode(e) }); return null; }) : null;
-  return { cobros, primerMes, renovaciones, stripe, modo, apple };
+  const tienda = db ? await sweepStores(db, now, t0 + 50_000).catch((e) => { logError("cron:cobros", "tienda_failed", { kind: errCode(e) }); return null; }) : null;
+  return { cobros, primerMes, renovaciones, stripe, modo, tienda };
 }
 
 /**

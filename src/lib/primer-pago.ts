@@ -13,7 +13,7 @@
 // Embudo: mueve el paso de primer pago a renovación del segundo mes ($9.99 o $14.99 por renovación, plans.ts). Se mide con
 // notification_log (kind primer_pago_d1 y primer_pago_d21; channels vacío = pieza omitida) cruzado con el segundo cobro
 // confirmado en payment_events de cada cuenta.
-import { isApplePlan } from "@/lib/store-plan";
+import { isStorePlan } from "@/lib/store-plan";
 import type { SubscriptionRow } from "./entitlements";
 import { DAY_MS } from "./trial";
 
@@ -63,8 +63,8 @@ export type FirstPaymentInput = {
 export function firstPaymentStep(i: FirstPaymentInput): FirstPaymentStep | null {
   if (!i.emailReminders) return null;
   const now = (i.now ?? new Date()).getTime();
-  // Estos correos invitan a pasarse al anual de la web: a quien paga con Apple no le tocan.
-  if (i.subs.some(isApplePlan)) return null;
+  // Estos correos invitan a pasarse al anual de la web: a quien paga en una tienda no le tocan.
+  if (i.subs.some(isStorePlan)) return null;
   const at = firstPaymentAt(i.subs);
   if (at == null || at > now) return null;
   const step = STEP_BY_FULL_DAYS[Math.floor((now - at) / DAY_MS)];

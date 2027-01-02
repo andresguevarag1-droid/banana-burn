@@ -10,7 +10,8 @@ import { dateIn } from "@/lib/i18n/plan-text";
 import { ES } from "@/lib/i18n/es";
 import { tr, type T } from "@/lib/i18n/t";
 import { NativeOffer } from "./native-offer";
-import { ApplePlanCard } from "./apple-plan-card";
+import { StorePlanCard } from "./store-plan-card";
+import { requestPlatform } from "@/lib/platform-server";
 import { NativeCancel } from "./native-cancel";
 
 /** Pura y probada: lo que dice la tarjeta del plan. `ent` es el acceso original (con el cobro programado, para poder cancelarlo). */
@@ -27,7 +28,7 @@ export function nativePlanView(ent: Entitlements, day: (iso: string) => string, 
     : scheduled ? t("Estás en tus días gratis. Tu plan empieza el {day}.", { day: day(scheduled.chargeAt) })
     : ent.trial ? t("Tienes todo incluido hasta el {day}.", { day: day(ent.trial.endsAt) })
     : t("Tienes acceso completo.");
-  const cancel = ent.fromSubscription && !ent.apple && (ent.status === "active" || ent.status === "past_due" || ent.status === "trialing") ? "suscripcion" as const : scheduled?.canCancel ? "programado" as const : null;
+  const cancel = ent.fromSubscription && !ent.store && (ent.status === "active" || ent.status === "past_due" || ent.status === "trialing") ? "suscripcion" as const : scheduled?.canCancel ? "programado" as const : null;
   const until = cancel === "suscripcion" ? ent.renewsAt ?? ent.endsAt ?? null : cancel ? ent.trial?.endsAt ?? null : null;
   return { title, line, active: ent.app, web: ent.fromSubscription || !!scheduled, cancel, until: until ? day(until) : null };
 }
@@ -54,7 +55,7 @@ export async function NativePlan({ ent, tz }: { ent: Entitlements; tz: string })
       </section>
       {/* Quien ya paga (o ya tiene su plan programado) nunca ve una compra: nadie paga dos veces. */}
       {!p.web && canBuyInApp(ent) && <NativeOffer quiet={p.active} />}
-      {ent.apple && <ApplePlanCard status={ent.status} locale={locale} />}
+      {ent.store && <StorePlanCard store={ent.store} platform={await requestPlatform()} status={ent.status} locale={locale} />}
       {p.cancel && <NativeCancel kind={p.cancel} until={p.until} />}
       <p className="text-xs text-muted">{rich(t("¿Dudas con tu plan? Escríbenos a {mail}."), { mail: <a className="underline" href="mailto:hola@bananaburn.app">hola@bananaburn.app</a> })}</p>
     </div>

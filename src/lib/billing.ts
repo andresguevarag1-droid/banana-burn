@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/supabase/admin";
 import type { Viewer } from "@/lib/supabase/server";
 import type { SubscriptionRow } from "@/lib/entitlements";
-import { APPLE_CANCEL_MSG, isApplePlan } from "@/lib/store-plan";
+import { isStorePlan, NOT_STORES, STORE_CANCEL_MSG, storeOf } from "@/lib/store-plan";
 import { PLANS, type Billing, type PlanId } from "@/lib/plans";
 import { sendPaymentFailed, sendPaymentReceipt, sendSubscriptionCanceled } from "@/lib/email";
 import { errInfo } from "@/lib/security/log";
@@ -60,9 +60,9 @@ export async function cancelAtPeriodEndFor(userId: string, reason?: string): Pro
   const db = admin();
   const { data: rows } = await db.from("subscriptions").select(SUB_COLS).eq("user_id", v.id).in("status", ["active", "trialing", "past_due"]).eq("cancel_at_period_end", false);
   const all = (rows as SubscriptionRow[] | null) ?? [];
-  // Un plan de Apple solo lo cancela la persona en Apple: marcarlo aquí diría "cancelado" y Apple seguiría cobrando.
-  const subs = all.filter((r) => !isApplePlan(r));
-  if (!subs.length && all.length) throw new BillingError(APPLE_CANCEL_MSG, 409);
+  // Un plan de Apple o Google Play solo lo cancela la persona ahí: marcarlo aquí diría "cancelado" y la tienda seguiría cobrando.
+  const subs = all.filter((r) => !isStorePlan(r));
+  if (!subs.length && all.length) throw new BillingError(STORE_CANCEL_MSG[storeOf(all[0])!], 409);
   if (!subs.length) throw new BillingError("No tienes una suscripción activa para cancelar.", 404);
   let endsAt: string | null = null;
   for (const r of subs) {
@@ -91,11 +91,11 @@ export async function cancelAtPeriodEndFor(userId: string, reason?: string): Pro
 }
 
 /**
- * Compró con Apple teniendo un plan de la web que se renovaba: la web deja de cobrarle y conserva lo ya pagado. El equipo revisa
+ * Compró en Apple o Google Play teniendo un plan de la web que se renovaba: la web deja de cobrarle y conserva lo ya pagado. El equipo revisa
  * si corresponde devolver algo. Sin correo: la persona no canceló nada.
  */
 export async function stopWebRenewalsFor(db: SupabaseClient, userId: string): Promise<number> {
-  const { data, error } = await db.from("subscriptions").select(SUB_COLS).eq("user_id", userId).neq("provider", "apple").in("status", ["active", "trialing", "past_due"]).eq("cancel_at_period_end", false);
+  const { data, error } = await db.from("subscriptions").select(SUB_COLS).eq("user_id", userId).not("provider", "in", NOT_STORES).in("status", ["active", "trialing", "past_due"]).eq("cancel_at_period_end", false);
   if (error) throw new Error(`subscriptions: ${error.message}`);
   const rows = (data as SubscriptionRow[] | null) ?? [];
   for (const r of rows) {
@@ -105,7 +105,7 @@ export async function stopWebRenewalsFor(db: SupabaseClient, userId: string): Pr
     const at = new Date().toISOString();
     const { error: uErr } = await db.from("subscriptions").update({ cancel_at_period_end: true, canceled_at: at, updated_at: at }).eq("id", r.id);
     if (uErr) throw new Error(`subscriptions: ${uErr.message}`);
-    console.error(JSON.stringify({ scope: "pagos", msg: "ALERTA compró con Apple teniendo un plan de la web: ya no se renueva en la web, revisar reembolso", userId, web: r.provider_subscription_id }));
+    console.error(JSON.stringify({ scope: "pagos", msg: "ALERTA compró en una tienda teniendo un plan de la web: ya no se renueva en la web, revisar reembolso", userId, web: r.provider_subscription_id }));
     recordServerError("pagos/reembolso", "refund_review");
   }
   return rows.length;
@@ -148,9 +148,9 @@ async function cancelOthers(db: SupabaseClient, keep: SubscriptionRow) {
   const { data } = await db.from("subscriptions").select(SUB_COLS).eq("user_id", keep.user_id).neq("id", keep.id).in("status", ["active", "trialing", "past_due", "incomplete"]);
   const now = Date.now();
   for (const r of (data as SubscriptionRow[] | null) ?? []) {
-    // Plan de Apple: no podemos cancelarlo. Pagó en la web mientras compraba en la app (payTodayTerms frena lo demás).
-    if (isApplePlan(r)) {
-      console.error(JSON.stringify({ scope: "pagos", msg: "ALERTA plan pagado en la web con un plan de Apple vigente: revisar reembolso", userId: keep.user_id, apple: r.provider_subscription_id, by: keep.provider_subscription_id }));
+    // Plan de Apple o Google Play: no podemos cancelarlo. Pagó en la web mientras compraba en la app (payTodayTerms frena lo demás).
+    if (isStorePlan(r)) {
+      console.error(JSON.stringify({ scope: "pagos", msg: "ALERTA plan pagado en la web con un plan de tienda vigente: revisar reembolso", userId: keep.user_id, store: r.provider_subscription_id, by: keep.provider_subscription_id }));
       recordServerError("pagos/reembolso", "refund_review");
       continue;
     }

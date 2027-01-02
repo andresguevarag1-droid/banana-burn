@@ -1,6 +1,6 @@
 # App de iPhone: progreso
 
-Una cuenta, un código y un backend. La web cobra con Stripe; la app de iPhone, con las compras de Apple.
+Una cuenta, un código y un backend. La web cobra con Stripe; la app de iPhone, con las compras de Apple; la de Android, con Google Play.
 Este archivo se actualiza en cada vuelta. Estados: **sin empezar**, **en curso**, **listo sin probar** o **verificado**
 (con evidencia). Última vuelta: 1 de enero de 2027.
 
@@ -101,6 +101,11 @@ la persona lo confirma, solo entra con Apple y no tiene una sola fila de dinero 
 Al guardar compras de Apple en una tabla nueva hay que sumarla a esa lista.
 Necesita "Allow manual linking" en Supabase; apagado, igual entra a su cuenta, pero Apple no queda conectado y no se borra
 nada. Sin probar con un Apple real.
+
+### Las dos tiendas a la vez (Andrés, 1 de enero de 2027)
+
+Se sale en App Store y Google Play a la vez. Las compras de Android usan el mismo camino que las de iPhone
+(`docs/android/COMPRAS.md`). Mismas decisiones D1 a D7.
 
 Tomadas al trabajar:
 - Sin pagos web también en Android: Google Play tiene una regla parecida y es el mismo código.

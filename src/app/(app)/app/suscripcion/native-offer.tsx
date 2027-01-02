@@ -1,11 +1,11 @@
 "use client";
-// Compra del plan dentro de la app nativa, con Apple. Los precios son los que devuelve Apple. Nunca un precio ni un enlace de la web.
+// Compra del plan dentro de la app nativa, con Apple o Google Play. Los precios son los que devuelve la tienda. Nunca un precio ni un enlace de la web.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle, CircleNotch } from "@/components/icons";
 import { appPlatform, hasNativePlugin } from "@/lib/platform";
 import { PLANS, usd, type Billing, type PlanId } from "@/lib/plans";
-import { APPLE_MANAGE_URL } from "@/lib/store-plan";
+import { STORE_MANAGE_URL, type Store } from "@/lib/store-plan";
 import type { StoreOptions } from "@/lib/store-products";
 import type { BuyResult, StorePlan } from "@/lib/native/purchases";
 import { promoPrice } from "@/lib/trial";
@@ -17,11 +17,39 @@ import type { T } from "@/lib/i18n/t";
 const HELP = <a href="mailto:hola@bananaburn.app" className="font-semibold text-ink underline underline-offset-2">hola@bananaburn.app</a>;
 const per = (b: Billing, t: T) => t(b === "anual" ? "al año" : "al mes");
 
-/** Pura y probada: qué se cobra y cuándo, con las palabras que Apple exige junto al botón. */
-export function offerTerms(p: Pick<StorePlan, "plan" | "billing" | "price" | "currency" | "freeDays" | "returning">, redeem: StoreOptions["redeem"], t: T = ES) {
-  const half = p.billing === "mes" && !!redeem && !p.returning;
-  // Apple no deja leer el precio del código: el monto solo se escribe en dólares, donde se conoce. En otra moneda, el porcentaje.
-  const first = p.currency === "USD" ? t("tu primer mes cuesta {price}", { price: usd(promoPrice(p.plan)) }) : t("tu primer mes va al 50 %");
+/** Cada tienda con sus palabras: dentro de una app nunca se nombra a la otra. */
+export const STORE_COPY: Record<Store, Record<"late" | "noPlans" | "notFound" | "wait" | "other" | "failed" | "broke" | "mes" | "anual" | "link", string>> = {
+  apple: {
+    late: "Apple recibió tu compra, pero aún no la vemos aquí. No compres otra vez: espera un momento y toca Restaurar compras.",
+    noPlans: "Apple no respondió con los planes. Intenta de nuevo.",
+    notFound: "No encontramos un plan activo en este Apple ID.",
+    wait: "Tu compra espera una aprobación. Cuando Apple la confirme, tu plan se activa solo.",
+    other: "El plan de este Apple ID está en otra cuenta de Banana Burn. Entra con esa cuenta para usarlo.",
+    failed: "La compra no se completó. Revisa tu internet y, si Apple te cobró, toca Restaurar compras.",
+    broke: "Algo falló. Si Apple te cobró, toca Restaurar compras.",
+    mes: "El plan se renueva solo cada mes y lo cobra Apple en tu Apple ID. Para que no se renueve, cancélalo al menos 24 horas antes de la fecha en {link}.",
+    anual: "El plan se renueva solo cada año y lo cobra Apple en tu Apple ID. Para que no se renueve, cancélalo al menos 24 horas antes de la fecha en {link}.",
+    link: "tus suscripciones de Apple",
+  },
+  google: {
+    late: "Google Play recibió tu compra, pero aún no la vemos aquí. No compres otra vez: espera un momento y toca Restaurar compras.",
+    noPlans: "Google Play no respondió con los planes. Intenta de nuevo.",
+    notFound: "No encontramos un plan activo en esta cuenta de Google.",
+    wait: "Tu pago está pendiente. Cuando Google Play lo confirme, tu plan se activa solo.",
+    other: "El plan de esta cuenta de Google está en otra cuenta de Banana Burn. Entra con esa cuenta para usarlo.",
+    failed: "La compra no se completó. Revisa tu internet y, si Google Play te cobró, toca Restaurar compras.",
+    broke: "Algo falló. Si Google Play te cobró, toca Restaurar compras.",
+    mes: "El plan se renueva solo cada mes y lo cobra Google Play. Para que no se renueve, cancélalo antes de la fecha en {link}.",
+    anual: "El plan se renueva solo cada año y lo cobra Google Play. Para que no se renueve, cancélalo antes de la fecha en {link}.",
+    link: "tus suscripciones de Google Play",
+  },
+};
+
+/** Pura y probada: qué se cobra y cuándo, con las palabras que las tiendas exigen junto al botón. */
+export function offerTerms(p: Pick<StorePlan, "plan" | "billing" | "price" | "currency" | "freeDays" | "returning" | "intro">, redeem: StoreOptions["redeem"], t: T = ES) {
+  const half = p.billing === "mes" && (!!p.intro || (!!redeem && !p.returning));
+  // Google Play da el monto del primer mes. Apple no deja leer el precio del código: el monto solo se escribe en dólares, donde se conoce. En otra moneda, el porcentaje.
+  const first = p.intro ? t("tu primer mes cuesta {price}", { price: p.intro }) : p.currency === "USD" ? t("tu primer mes cuesta {price}", { price: usd(promoPrice(p.plan)) }) : t("tu primer mes va al 50 %");
   const free = p.freeDays ? `${t("{n} días gratis.", { n: p.freeDays })} ` : "";
   const line = half ? `${free}${p.freeDays ? t("Después, {what}", { what: first }) : first[0].toUpperCase() + first.slice(1)}. ${t("Desde el segundo mes, {price} al mes.", { price: p.price })}`
     : p.freeDays ? `${free}${t("Después, {what}", { what: `${p.price} ${per(p.billing, t)}` })}.` : t("{price}, desde hoy.", { price: `${p.price} ${per(p.billing, t)}` });
@@ -35,6 +63,8 @@ export function NativeOffer({ quiet = false }: { quiet?: boolean }) {
   const router = useRouter();
   const t = useT();
   const [view, setView] = useState<View>({ s: "cargando" });
+  const store: Store = appPlatform() === "android" ? "google" : "apple";
+  const copy = STORE_COPY[store];
   const [billing, setBilling] = useState<Billing>("mes");
   const [plan, setPlan] = useState<PlanId>("completo");
   const [busy, setBusy] = useState<"compra" | "restaura" | null>(null);
@@ -50,12 +80,12 @@ export function NativeOffer({ quiet = false }: { quiet?: boolean }) {
       if (r.ok && r.active) { m.setPending(null); setNote({ ok: true, text: t("Listo. Tu plan ya está activo.") }); router.refresh(); return true; }
       if (r.ok && silent) return false;
     }
-    if (!silent) setNote({ ok: false, text: t("Apple recibió tu compra, pero aún no la vemos aquí. No compres otra vez: espera un momento y toca Restaurar compras.") });
+    if (!silent) setNote({ ok: false, text: t(copy.late) });
     return false;
-  }, [router, t]);
+  }, [router, t, copy]);
 
   const load = useCallback(async () => {
-    if (appPlatform() !== "ios" || !hasNativePlugin("Purchases")) return setView({ s: "no", retry: false });
+    if (appPlatform() === "web" || !hasNativePlugin("Purchases")) return setView({ s: "no", retry: false });
     setView({ s: "cargando" });
     try {
       const m = await import("@/lib/native/purchases");
@@ -67,13 +97,13 @@ export function NativeOffer({ quiet = false }: { quiet?: boolean }) {
       // Cerró la app a mitad de compra o venía de canjear: se revisa antes de ofrecer otra.
       if (m.pendingFor(o.userId) && (await m.catchUp(o)) === "listo" && await confirm(o.userId, true)) return setView({ s: "no", retry: false, text: t("Tu plan ya está activo") });
       const plans = await m.loadPlans(o);
-      setBilling(o.redeem ? "mes" : "anual"); // Igual que en la web: el mensual va primero solo si su primer mes va al 50 %.
-      setView(plans.length ? { s: "listo", o, plans } : { s: "no", retry: true, text: t("Apple no respondió con los planes. Intenta de nuevo.") });
+      setBilling(o.half ? "mes" : "anual"); // Igual que en la web: el mensual va primero solo si su primer mes va al 50 %.
+      setView(plans.length ? { s: "listo", o, plans } : { s: "no", retry: true, text: t(copy.noPlans) });
     } catch { setView({ s: "no", retry: true, text: t("No pudimos cargar los planes. Intenta de nuevo.") }); }
-  }, [confirm, router, t]);
+  }, [confirm, router, t, copy]);
   useEffect(() => { void load(); }, [load]);
 
-  // Vuelve del canje de Apple (se abre fuera de la app): se revisa sola, sin tocar nada.
+  // Vuelve del canje de Apple o de un pago que quedó pendiente: se revisa sola, sin tocar nada.
   useEffect(() => {
     if (view.s !== "listo") return;
     const { o } = view;
@@ -92,13 +122,13 @@ export function NativeOffer({ quiet = false }: { quiet?: boolean }) {
     const m = await import("@/lib/native/purchases");
     if (r === "listo") {
       if (!restoring) return void (await confirm(userId));
-      if (!(await confirm(userId, true))) setNote({ ok: false, text: t("No encontramos un plan activo en este Apple ID."), other: true });
+      if (!(await confirm(userId, true))) setNote({ ok: false, text: t(copy.notFound), other: true });
       return;
     }
     if (r === "cancelado") return m.setPending(null);
-    if (r === "pendiente") return setNote({ ok: true, text: t("Tu compra espera una aprobación. Cuando Apple la confirme, tu plan se activa solo.") });
-    if (r === "otra_cuenta") { m.setPending(null); return setNote({ ok: false, text: t("El plan de este Apple ID está en otra cuenta de Banana Burn. Entra con esa cuenta para usarlo."), other: true }); }
-    setNote({ ok: false, text: restoring ? t("No pudimos restaurar tus compras. Revisa tu internet e intenta de nuevo.") : t("La compra no se completó. Revisa tu internet y, si Apple te cobró, toca Restaurar compras.") });
+    if (r === "pendiente") return setNote({ ok: true, text: t(copy.wait) });
+    if (r === "otra_cuenta") { m.setPending(null); return setNote({ ok: false, text: t(copy.other), other: true }); }
+    setNote({ ok: false, text: restoring ? t("No pudimos restaurar tus compras. Revisa tu internet e intenta de nuevo.") : t(copy.failed) });
   }
 
   async function run(kind: "compra" | "restaura", p?: StorePlan) {
@@ -111,6 +141,8 @@ export function NativeOffer({ quiet = false }: { quiet?: boolean }) {
       const now = await m.ask<StoreOptions>("opciones");
       if (!now.ok) { setNote({ ok: false, text: t(now.error) }); if (now.code === "ya_tiene") router.refresh(); return; }
       if (now.userId !== view.o.userId) return void load();
+      // Lo que se cobra cambió desde que se mostró (usó su 50 % en la web): primero se enseña el precio nuevo.
+      if (now.half !== view.o.half) { await load(); return setNote({ ok: false, text: t("El precio de tu primer mes cambió. Revísalo y confirma otra vez.") }); }
       m.setPending(now.userId);
       const url = p && offerTerms(p, now.redeem).half ? now.redeem?.[p.plan] : null;
       if (url) {
@@ -119,7 +151,7 @@ export function NativeOffer({ quiet = false }: { quiet?: boolean }) {
         return setNote({ ok: true, text: t("Confirma en la App Store y vuelve aquí. Tu plan se activa solo.") });
       }
       if (p) await finish(await m.buy(now, p), now.userId, false);
-    } catch { setNote({ ok: false, text: t("Algo falló. Si Apple te cobró, toca Restaurar compras.") }); } finally { working.current = false; setBusy(null); }
+    } catch { setNote({ ok: false, text: t(copy.broke) }); } finally { working.current = false; setBusy(null); }
   }
 
   if (view.s === "cargando") return quiet ? null : <section className="card grid min-h-40 place-items-center p-5" aria-label={t("Cargando los planes")}><CircleNotch weight="bold" className="size-7 animate-spin text-banana-ink motion-reduce:animate-none" aria-hidden /></section>;
@@ -162,15 +194,15 @@ export function NativeOffer({ quiet = false }: { quiet?: boolean }) {
       {chosen && terms && (
         <>
           <p className="mt-4 text-center text-sm font-semibold text-ink text-pretty" data-terminos>{terms.line}</p>
-          <button type="button" disabled={!!busy} aria-busy={busy === "compra"} onClick={() => void run("compra", chosen)} data-cta="apple-comprar" className="btn-banana mt-3 h-14 w-full">{busy === "compra" ? <><CircleNotch weight="bold" className="size-4 animate-spin" aria-hidden />{t("Un momento…")}</> : terms.cta}</button>
+          <button type="button" disabled={!!busy} aria-busy={busy === "compra"} onClick={() => void run("compra", chosen)} data-cta="tienda-comprar" className="btn-banana mt-3 h-14 w-full">{busy === "compra" ? <><CircleNotch weight="bold" className="size-4 animate-spin" aria-hidden />{t("Un momento…")}</> : terms.cta}</button>
         </>
       )}
       <div aria-live="polite">{note && <Note {...note} />}</div>
       <p className="mt-3 text-xs text-muted text-pretty">
-        {rich(t(billing === "anual" ? "El plan se renueva solo cada año y lo cobra Apple en tu Apple ID. Para que no se renueve, cancélalo al menos 24 horas antes de la fecha en {link}." : "El plan se renueva solo cada mes y lo cobra Apple en tu Apple ID. Para que no se renueve, cancélalo al menos 24 horas antes de la fecha en {link}."), { link: <a href={APPLE_MANAGE_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{t("tus suscripciones de Apple")}</a> })}
+        {rich(t(copy[billing]), { link: <a href={STORE_MANAGE_URL[store]} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{t(copy.link)}</a> })}
       </p>
       <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 text-sm font-semibold text-ink">
-        <button type="button" disabled={!!busy} aria-busy={busy === "restaura"} onClick={() => void run("restaura")} data-cta="apple-restaurar" className="tap inline-flex min-h-11 items-center underline underline-offset-4">{busy === "restaura" ? t("Buscando…") : t("Restaurar compras")}</button>
+        <button type="button" disabled={!!busy} aria-busy={busy === "restaura"} onClick={() => void run("restaura")} data-cta="tienda-restaurar" className="tap inline-flex min-h-11 items-center underline underline-offset-4">{busy === "restaura" ? t("Buscando…") : t("Restaurar compras")}</button>
         <a href="/terminos" className="tap inline-flex min-h-11 items-center underline underline-offset-4">{t("Términos")}</a>
         <a href="/privacidad" className="tap inline-flex min-h-11 items-center underline underline-offset-4">{t("Privacidad")}</a>
       </div>

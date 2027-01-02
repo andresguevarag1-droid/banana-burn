@@ -42,7 +42,7 @@ async function loadUsage(): Promise<TrialUsage | null> {
  * El acceso real lo valida el servidor: el middleware no ejecuta las secciones pagadas sin acceso (access-gate.ts), las acciones
  * piden `ent.app` y la base lo repite con RLS (has_app_access). Esto es la pantalla.
  */
-export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase = null, noTrial = false, pastDue = false, firstMonthHalf = false, native = false, apple = false, children }: { /** Apple está reintentando el cobro: no se ofrece pagar en la web. */ apple?: boolean; /** Dentro de la app: sin precios ni tarjetas de la web. */ native?: boolean; /** Si paga hoy el mensual, su primer mes va al 50 %. */ firstMonthHalf?: boolean; locked: boolean; /** #357: la renovación no pasó: sin acceso hasta pagar. */ pastDue?: boolean; trialEndedOn: string | null; cardStep?: CardStep; chargePhase?: ChargePhase | null; /** #357: cuenta del pago desde el día 1 (sin prueba): por ejemplo, después de pedir la garantía. */ noTrial?: boolean; children: React.ReactNode }) {
+export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase = null, noTrial = false, pastDue = false, firstMonthHalf = false, native = false, store = false, children }: { /** La tienda donde compró está reintentando el cobro: no se ofrece pagar en la web. */ store?: boolean; /** Dentro de la app: sin precios ni tarjetas de la web. */ native?: boolean; /** Si paga hoy el mensual, su primer mes va al 50 %. */ firstMonthHalf?: boolean; locked: boolean; /** #357: la renovación no pasó: sin acceso hasta pagar. */ pastDue?: boolean; trialEndedOn: string | null; cardStep?: CardStep; chargePhase?: ChargePhase | null; /** #357: cuenta del pago desde el día 1 (sin prueba): por ejemplo, después de pedir la garantía. */ noTrial?: boolean; children: React.ReactNode }) {
   const path = usePathname();
   const t = useT(), locale = useLocale(), units = useUnits();
   const show = locked && !isAlwaysOpen(path);
@@ -55,7 +55,7 @@ export function PlanGate({ locked, trialEndedOn, cardStep = "none", chargePhase 
   if (!show) return <>{children}</>;
   // Tarjeta guardada (0026): cobro rechazado, cobro en curso o cuenta de la beta después del 1 de noviembre. Desde 0043 la
   // prueba no pide tarjeta, así que "trial" nunca llega bloqueado.
-  if (native || (apple && pastDue)) return (
+  if (native || (store && pastDue)) return (
     <div className="mx-auto max-w-md space-y-4 animate-enter">
       <FunnelTracker view="plan_wall_view" />
       <header className="text-center">

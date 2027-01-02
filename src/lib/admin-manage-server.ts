@@ -1,5 +1,6 @@
 // Datos de la ficha para el superadmin (0056). SOLO SERVIDOR. Lee con la sesión del superadmin (la RPC vuelve a
 // validar el rol) y, para el estado de Auth (correo confirmado, bloqueo, último ingreso), con service_role.
+import { NOT_STORES } from "@/lib/store-plan";
 import "server-only";
 import { adminClient } from "@/lib/supabase/admin";
 import { createClient, type Viewer } from "@/lib/supabase/server";
@@ -44,7 +45,7 @@ export async function getManageData(v: Viewer, id: string): Promise<ManageData |
   const [auth, charge, renewing, catalog] = await Promise.all([
     readAuth(admin, id),
     admin ? admin.from("trial_charges").select("status,charge_at,plan,billing,amount_minor").eq("user_id", id).in("status", ["scheduled", "retry_scheduled", "failed"]).maybeSingle().then((x) => (x.data as ManageCharge) ?? null) : Promise.resolve(null),
-    sb.from("subscriptions").select("id").eq("user_id", id).neq("provider", "apple").in("status", ["active", "trialing", "past_due"]).eq("cancel_at_period_end", false).limit(1).then((x) => !!x.data?.length),
+    sb.from("subscriptions").select("id").eq("user_id", id).not("provider", "in", NOT_STORES).in("status", ["active", "trialing", "past_due"]).eq("cancel_at_period_end", false).limit(1).then((x) => !!x.data?.length),
     readCatalog(sb),
   ]);
   return {
