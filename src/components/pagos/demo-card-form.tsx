@@ -5,10 +5,11 @@ import { CircleNotch, CreditCard, Info } from "@/components/icons";
 import { cardInputErrors, formatCardNumber, formatExp, onlyDigits, type CardErrors, type CardInput } from "@/lib/card-input";
 import { useT } from "@/lib/i18n/client";
 import type { CardSaved } from "./card-form";
+import { CardBox } from "./card-box";
 
 const EMPTY: CardInput = { holder: "", number: "", exp: "", cvv: "" };
 
-export function DemoCardForm({ submitLabel, note, consentText, onSaved, onStart }: { submitLabel: string; note: React.ReactNode; consentText: React.ReactNode; onSaved: (r: CardSaved) => void; onStart?: () => void }) {
+export function DemoCardForm({ submitLabel, note, consentText, onSaved, onStart, boxed }: { boxed?: boolean; submitLabel: string; note: React.ReactNode; consentText: React.ReactNode; onSaved: (r: CardSaved) => void; onStart?: () => void }) {
   const id = useId();
   const t = useT();
   const [c, setC] = useState<CardInput>(EMPTY);
@@ -34,6 +35,7 @@ export function DemoCardForm({ submitLabel, note, consentText, onSaved, onStart 
   return (
     <form onSubmit={submit} noValidate className="space-y-3">
       <p className="flex items-start gap-2 rounded-2xl bg-ink p-3 text-sm text-white/90"><Info weight="duotone" className="mt-0.5 size-5 shrink-0 text-banana" /><span><b>{t("Modo demo:")}</b> {t("no se guarda ninguna tarjeta real ni se hace ningún cobro. Usa cualquier número de prueba, como 4242 4242 4242 4242.")}</span></p>
+      <CardBox on={boxed}>
       <label className="block">
         <span className="text-sm font-bold text-ink">{t("Nombre en la tarjeta")}</span>
         <input value={c.holder} onChange={(e) => up({ holder: e.target.value.slice(0, 80) })} autoComplete="cc-name" className={`${field} mt-1`} aria-invalid={Boolean(errors.holder)} aria-describedby={errors.holder ? `${id}-holder-e` : undefined} />
@@ -59,6 +61,7 @@ export function DemoCardForm({ submitLabel, note, consentText, onSaved, onStart 
           {errText("cvv")}
         </label>
       </div>
+      </CardBox>
       {consentText}
       <button type="submit" disabled={busy} aria-busy={busy} className="btn-banana h-14 w-full text-base">
         {busy ? <><CircleNotch weight="bold" className="size-5 animate-spin motion-reduce:animate-none" />{t("Guardando tu tarjeta…")}</> : submitLabel}

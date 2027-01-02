@@ -123,17 +123,17 @@ export function PayTrustStrip({ trust, line }: { trust: CardTrust; line: string 
  * 31 dic 2026: lo que pasa con su tarjeta, antes de pedirla. 2 personas llegaron y se fueron sin tocarla, y las fechas del
  * cobro quedaban debajo del botón. Ocupa casi lo mismo que PayTrustStrip: hoy, el aviso y el primer cobro, en tres columnas.
  */
-export function ChargeStrip({ cols, line, ariaLabel, trust }: { cols: [string, string][]; line: string; ariaLabel: string; trust: CardTrust }) {
+export function ChargeStrip({ cols, line, ariaLabel, trust, inside = false }: { /** Dentro de la tarjeta del plan: sin borde propio. */ inside?: boolean; cols: [string, string][]; line: string; ariaLabel: string; trust: CardTrust }) {
   const icons: IconT[] = [Gift, Bell, CalendarCheck];
   return (
-    <div data-pay-trust className="rounded-2xl border border-line bg-white px-3 py-3">
+    <div data-pay-trust className={`rounded-2xl bg-white px-3 ${inside ? "py-2.5" : "border border-line py-3"}`}>
       <ol aria-label={ariaLabel} className="grid grid-cols-3 gap-2">
         {cols.map(([when, what], i) => {
           const Icon = icons[i];
           return (
             <li key={when} className="flex flex-col items-center text-center">
-              <span aria-hidden className={`grid size-9 place-items-center rounded-full ${i === 0 ? "bg-peel text-white" : "bg-banana-soft text-ink"}`}><Icon weight="duotone" className="size-5" /></span>
-              <span className="mt-1 text-xs font-semibold text-muted">{when}</span>
+              {!inside && <span aria-hidden className={`grid size-9 place-items-center rounded-full ${i === 0 ? "bg-peel text-white" : "bg-banana-soft text-ink"}`}><Icon weight="duotone" className="size-5" /></span>}
+              <span className={`text-xs font-semibold text-muted ${inside ? "" : "mt-1"}`}>{when}</span>
               <span className="text-sm font-extrabold leading-tight text-ink text-balance tabular-nums">{what}</span>
             </li>
           );

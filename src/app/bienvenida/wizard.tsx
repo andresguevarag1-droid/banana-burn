@@ -28,6 +28,8 @@ import { ChargeSteps, ChargeStrip, PayTrustStrip, SecurePay } from "@/components
 import { trustCopy } from "@/lib/card-trust";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
 import { PlanReady, type ReadyItem } from "./plan-ready";
+import { PlanArriba } from "./plan-arriba";
+import { AsiSeCancela } from "@/components/pagos/card-box";
 import { PhotoUpsell, PlanPicker, type PlanChoice } from "@/components/pagos/plan-picker";
 import { DAY_MS, PROMO_TERMS, PROMO_TITLE, promoApplies, promoChargeLine, promoPrice } from "@/lib/trial";
 import { money as money2 } from "@/lib/copy";
@@ -978,15 +980,17 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
               <h1 className="text-2xl font-extrabold tracking-tight text-ink text-balance">{payNow ? (minuteDone ? t("Desbloquea tu entreno completo") : t("Tu plan está listo. Empieza hoy")) : socio ? t("Tu plan está listo. Empieza gratis") : t("Deja tu tarjeta para empezar tus {n} días gratis", { n: TRIAL_DAYS })}</h1>
               {!(upTop && firstWorkout) && <p className="mt-2 text-muted text-pretty">{payNow ? (choice.plan === "completo" ? t("Entreno, Coach Banana, nutrición y Banana Shield desde el primer minuto.") : t("Tu rutina, el peso de cada serie y Coach Banana desde el primer minuto.")) : t("Tienes todo incluido: entreno, Coach Banana, nutrición y Banana Shield.")}</p>}
             </div>
-            {socio && !payNow && firstWorkout && <p className="-mt-2 text-muted text-pretty">{t("Hoy no se cobra nada. Los 7 días tienes todo, también la foto de tu comida.")}</p>}
+            {socio && !payNow && firstWorkout && !(payments || demo) && <p className="-mt-2 text-muted text-pretty">{t("Hoy no se cobra nada. Los 7 días tienes todo, también la foto de tu comida.")}</p>}
             {payNow && upTop && firstWorkout && <FirstWorkoutCard settings={firstWorkout} locale={locale} />}
             {/* 30 dic 2026: con los 7 días gratis, el entreno y sumar nutrición bajan del botón: la tarjeta empieza en la primera pantalla. */}
             {/* 15 dic 2026: con pago hoy, el formulario sube: antes la tarjeta empezaba a ~1,360 px (casi 2 pantallas de celular) y
                 nadie la tocaba. Plan elegido → tarjeta; el resumen del plan y los pasos del cobro van debajo del botón. */}
-            <PlanPicker value={choice} onChange={setChoice} disabled={pending} promo compact={upTop} trialDay={socio && !payNow ? chargeDay : null} />
+            {/* 1 ene 2027: su plan primero; el cobro se dice una vez, dentro del plan elegido; la tarjeta, en su caja. */}
+            {upTop && !payNow && firstWorkout && <PlanArriba items={readyItems} settings={firstWorkout} />}
+            <PlanPicker value={choice} onChange={setChoice} disabled={pending} promo compact={upTop} trialDay={socio && !payNow ? chargeDay : null}
+              dates={upTop && !payNow && (payments || demo) ? <ChargeStrip inside trust={trustCopy(locale, false)} ariaLabel={requiredLine(chargeDay, choice, t)} line={t("Cancelas antes y no pagas nada.")}
+                cols={[[t("Hoy"), t("Pagas $0")], [t("2 días antes"), t("Te avisamos por correo")], [chargeDay ?? t("Al terminar tu prueba"), `${money2(choice.billing === "mes" ? promoPrice(choice.plan) : PLANS.find((p) => p.id === choice.plan)!.price.anual)} USD`]]} /> : undefined} />
             {payNow && (payments || demo) && <PayTrustStrip trust={trustCopy(locale, payNow)} line={t("Garantía de {n} días y cancelas cuando quieras.", { n: GUARANTEE_DAYS })} />}
-            {upTop && !payNow && (payments || demo) && <ChargeStrip trust={trustCopy(locale, false)} ariaLabel={requiredLine(chargeDay, choice, t)} line={t("Cancelas en 2 toques desde Mi plan. Si lo haces antes, no pagas nada.")}
-              cols={[[t("Hoy"), t("Pagas $0")], [t("2 días antes"), t("Te avisamos por correo")], [chargeDay ?? t("Al terminar tu prueba"), money2(choice.billing === "mes" ? promoPrice(choice.plan) : PLANS.find((p) => p.id === choice.plan)!.price.anual)]]} />}
             {!upTop && <ChargeSteps ariaLabel={requiredLine(chargeDay, choice, t)} rows={chargeRows(chargeDay, choice, t)} />}
             {payments || demo ? (
               <>
@@ -1004,12 +1008,11 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
                     }
                     consent={(promo = true) => consentFor({ button: payLabel, ...choice, promo, day: null, today: true }, t)} />
                 ) : (
-                  <CardForm choice={choice} demo={demo} stripeTrial={!!socio} submitLabel={t("Empezar mis {n} días gratis", { n: TRIAL_DAYS })} onSaved={(r) => finish(r)} beforeStart={saveBeforePay} where="bienvenida"
+                  <CardForm boxed choice={choice} demo={demo} stripeTrial={!!socio} submitLabel={t("Empezar mis {n} días gratis", { n: TRIAL_DAYS })} onSaved={(r) => finish(r)} beforeStart={saveBeforePay} where="bienvenida"
                     note={
                       <ul data-trial-assurance aria-label={t("Antes de dejar tu tarjeta")} className="space-y-1.5 rounded-2xl bg-banana-soft px-4 py-3 text-sm font-semibold text-ink">
                         {[
                           t("¿Por qué la pedimos hoy? Para que tu plan siga sin cortes si te gusta"),
-                          t("Banana Burn no ve ni guarda el número de tu tarjeta"),
                           t("Dudas: hola@bananaburn.app, te responde una persona"),
                         ].map((l) => <li key={l} className="flex items-start gap-2"><Check weight="bold" aria-hidden className="mt-0.5 size-4 shrink-0 text-peel" /><span className="text-pretty">{l}</span></li>)}
                       </ul>
@@ -1019,9 +1022,9 @@ export function Wizard({ ageHref = null, freeDays = null, initialBand = null, fr
                 {/* Con pago hoy: hoy, la garantía y el mes 2, y lo que ya armamos para esta persona, debajo del botón. */}
                 {payNow && <ChargeSteps payNow ariaLabel={payNowLine(choice, t)} rows={payNowRows(choice, t)} />}
                 {payNow && <PlanReady items={readyItems} />}
+                {!payNow && <AsiSeCancela />}
                 {socio && !payNow && chargeDay && <PhotoUpsell value={choice} onChange={setChoice} disabled={pending} trialDay={chargeDay} />}
-                {upTop && !payNow && firstWorkout && <FirstWorkoutCard settings={firstWorkout} locale={locale} />}
-                {upTop && !payNow && <PlanReady items={readyItems} />}
+                {upTop && !payNow && !firstWorkout && <PlanReady items={readyItems} />}
                 {/* #323: quién guarda la tarjeta y qué garantizamos, pegado al formulario. */}
                 <SecurePay trust={trustCopy(locale, payNow)} />
               </>
