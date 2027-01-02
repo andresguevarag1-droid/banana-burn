@@ -6,6 +6,10 @@ import { money } from "@/lib/copy";
 import { PROMO_PCT, PROMO_TERMS, promoPrice } from "@/lib/trial";
 import { CARD_REQUIRED_FROM, PAY_NOW_FROM, WEB_TRIAL_FROM, cardRequiredNow, payNowNow, webTrialNow } from "@/lib/card-required";
 import { GUARANTEE_DAYS } from "@/lib/garantia";
+import { AUTO_ATTEMPTS, LAST_RETRY_DAY, RETRY_AFTER_DAYS } from "@/lib/trial";
+import { RENEWAL_MAX_ATTEMPTS } from "@/lib/tilopay-renewal";
+import { CONDO_FREE_DAYS, CONDO_TRY_DAYS } from "@/lib/condos";
+import { REF_BASE_MONTHS, REF_ANNUAL_MONTHS, REF_GROUP_SIZE, REF_MAX_REWARDS_YEAR, REF_WINDOW_DAYS } from "@/lib/referrals";
 
 // Pública e igual para todos: ISR (la CDN la sirve y se regenera cada hora; nada depende de la persona).
 export const revalidate = 3600;
@@ -60,6 +64,7 @@ function trialSection(now = new Date()): LegalSection {
         "Te avisamos por correo 2 días antes del primer cobro, con la fecha y el monto.",
         "Si cancelas desde Mi plan antes del primer cobro, no pagas nada y conservas el acceso hasta el final de tus días gratis.",
         "Al terminar la prueba tienes las funciones del plan que elegiste: la nutrición y la foto de tu comida siguen solo en Entreno + Nutrición.",
+        `Si el primer cobro no pasa, te avisamos y lo intentamos hasta ${AUTO_ATTEMPTS} veces en total: ese día, ${RETRY_AFTER_DAYS} día después y ${LAST_RETRY_DAY} días después. Sigues con acceso hasta el segundo intento; si tampoco pasa, el acceso queda en pausa y no se borra nada. Puedes cambiar tu tarjeta en Mi plan cuando quieras, y el cobro se hace en ese momento.`,
         "La prueba gratis es una por persona y una por tarjeta. Si ya la usaste o ya tuviste un plan, al empezar se cobra tu plan ese mismo día.",
         promo[5]],
       `Garantía de ${GUARANTEE_DAYS} días: quien paga el mismo día que empieza, sin prueba gratis, desde el ${paid}, puede pedir la devolución del 100 % de su primer cobro desde Mi plan durante los ${GUARANTEE_DAYS} días siguientes. Una por persona.`,
@@ -84,7 +89,7 @@ function trialSection(now = new Date()): LegalSection {
   ] };
 }
 
-const DESCRIPTION = `Condiciones de uso de Banana Burn: servicio, salud, prueba gratis de ${TRIAL_DAYS} días y primer cobro, suscripciones, programa de referidos, comunidad y responsabilidad.`;
+const DESCRIPTION = `Condiciones de uso de Banana Burn: servicio, salud, prueba gratis de ${TRIAL_DAYS} días y primer cobro, suscripciones, retos premium, condominios, referidos, comunidad y responsabilidad.`;
 export const metadata = { title: "Términos y condiciones", description: DESCRIPTION, ...social({ title: "Términos y condiciones de Banana Burn", description: DESCRIPTION, path: "/terminos" }) };
 
 /** La sección "prueba" se arma en cada render con trialSection() (depende de la fecha). */
@@ -114,19 +119,21 @@ const SECTIONS: LegalSection[] = [
     ["Consulta a tu médico antes de empezar, sobre todo si tienes una condición del corazón, presión alta, lesiones, estás embarazada o tomas medicamentos.", "Si sientes dolor de pecho, mareo, falta de aire o dolor agudo, detente de inmediato y busca atención médica. En una emergencia llama al número de emergencias de tu país.", "El programa Banana Shield acompaña a personas que usan medicamentos GLP-1 recetados por su médico. No damos indicaciones sobre dosis, cambios ni suspensión del medicamento, y no recomendamos péptidos ni compuestos no aprobados.", "Tú decides las cargas y la intensidad. Entrena con técnica correcta y dentro de tus capacidades."],
   ] },
   { id: "coach", t: "El Coach Banana", p: [
-    "Las respuestas del Coach Banana se generan con inteligencia artificial y pueden contener errores. Úsalas como guía y no como diagnóstico. Hay un límite de preguntas por día y por mes según tu plan, que se muestra en la pantalla del coach, para mantener el servicio disponible para todos.",
+    "Las respuestas del Coach Banana y la lectura de la foto de tu comida se generan con inteligencia artificial y pueden contener errores. Úsalas como guía y no como diagnóstico. Hay un límite de preguntas por día y por mes según tu plan, que se muestra en la pantalla del coach, para mantener el servicio disponible para todos.",
+    "Las calorías, la proteína y los gramos son aproximados, también los de la foto: el aceite, el azúcar y lo que queda debajo no se ven. No uses la foto ni las recetas para saber si un alimento tiene algo que te da alergia o que tu médico te prohibió.",
   ] },
   { id: "cuenta", t: "Tu cuenta", p: [
     "Debes ser mayor de 18 años y dar información veraz. Eres responsable del acceso a tu correo y de la actividad de tu cuenta. Podemos suspender cuentas que incumplan estos términos o pongan en riesgo a otras personas.",
+    "Puedes borrar tu cuenta cuando quieras desde Perfil, con Borrar mi cuenta, y antes descargar tus datos. Si pagas con tarjeta en la web, al borrarla cancelamos tu suscripción y quitamos tu tarjeta. Si compraste en la App Store o Google Play, cancela primero la suscripción en la tienda. Los pasos y lo que se conserva están en bananaburn.app/eliminar-cuenta.",
   ] },
   { id: "prueba", t: "Prueba gratis", p: [] },
   { id: "planes", t: "Planes, pagos y renovación", p: [
     "Los planes y precios vigentes se muestran en la página de precios, en dólares estadounidenses (USD). Los pagos los procesa Stripe y se cobran a nombre de Atlas Solutions CR LLC. Algunos cobros, como las renovaciones de planes anteriores, los procesan ONVO Pay o Tilopay a nombre de Atlas Resources SRL. Si tu tarjeta es en otra moneda, tu banco hace la conversión y puede cobrar comisiones propias.",
-    ["Las suscripciones se renuevan automáticamente al final de cada periodo (mensual o anual) hasta que las canceles.", "Puedes cancelar cuando quieras en 2 toques desde Mi plan: tocas Cancelar mi plan y confirmas. Sigues con acceso hasta el final del periodo ya pagado y no se renueva. Te enviamos la confirmación por correo.", (payNowNow() ? "Si un cobro de renovación no pasa, el acceso se pausa en ese momento hasta que se pague; te avisamos y lo reintentamos. Tus datos quedan guardados." : "Si un cobro de renovación falla, lo reintentaremos y te avisaremos. Si no se resuelve, el acceso se pausa hasta que actualices tu pago o elijas un plan; tus datos quedan guardados."), "Si cambiamos un precio, te avisaremos con al menos 30 días de anticipación y aplicará desde tu siguiente renovación."],
+    ["Las suscripciones se renuevan automáticamente al final de cada periodo (mensual o anual) hasta que las canceles.", "Puedes cancelar cuando quieras en 2 toques desde Mi plan: tocas Cancelar mi plan y confirmas. Sigues con acceso hasta el final del periodo ya pagado y no se renueva. Te enviamos la confirmación por correo.", `Si un cobro de renovación no pasa, el acceso se pausa en ese momento, te avisamos y lo intentamos hasta ${RENEWAL_MAX_ATTEMPTS} veces en total, una por día. Puedes cambiar tu tarjeta en Mi plan antes. Si ningún intento pasa, el plan se cancela y no se te cobra más; tus datos quedan guardados y puedes elegir un plan de nuevo cuando quieras.`, "Si cambiamos un precio, te avisaremos con al menos 30 días de anticipación y aplicará desde tu siguiente renovación."],
   ] },
   { id: "compras-apple", t: "Si compras en la app de iPhone", p: [
     "Cuando el plan se compra dentro de la app de iPhone, lo cobra Apple en tu Apple ID y no usamos ninguna tarjeta guardada con nosotros. El precio y la duración se muestran antes de confirmar.",
-    ["Se renueva solo al final de cada periodo, salvo que lo canceles al menos 24 horas antes en tu iPhone: Ajustes, tu nombre, Suscripciones.", "Cambiar de plan, cancelar y pedir un reembolso se hace con Apple, según sus reglas. Borrar tu cuenta de Banana Burn no cancela esa suscripción.", "El plan sirve en la app y en la web con la misma cuenta."],
+    ["Se renueva solo al final de cada periodo, salvo que lo canceles al menos 24 horas antes en tu iPhone: Ajustes, tu nombre, Suscripciones.", "Cambiar de plan, cancelar y pedir un reembolso se hace con Apple, según sus reglas. Borrar tu cuenta de Banana Burn no cancela esa suscripción.", "El plan sirve en la app y en la web con la misma cuenta.", "La licencia para usar la app descargada del App Store es el contrato estándar de Apple (apple.com/legal/internet-services/itunes/dev/stdeula). El servicio, el soporte y el contenido son responsabilidad nuestra, no de Apple."],
   ] },
   { id: "compras-google", t: "Si compras en la app de Android", p: [
     "Cuando el plan se compra dentro de la app de Android, lo cobra Google Play con la forma de pago de tu cuenta de Google y no usamos ninguna tarjeta guardada con nosotros. El precio y la duración se muestran antes de confirmar.",
@@ -141,6 +148,14 @@ const SECTIONS: LegalSection[] = [
     "El Modo deporte es un extra mensual de US$2.99 (dólares) que se suma a tu plan pago. Cambia tu rutina por un programa de 8 semanas de Quema, Running, Raquetas o Cross Training. No tiene fechas oficiales: empieza el día que lo activas y, al terminar las 8 semanas, puedes seguir con un nuevo ciclo sin volver a pagar inscripción. La Temporada 1 (running, raquetas y cross training) se compró con un pago único y sigue disponible para quien la compró.",
     ["Antes de activarlo ves, justo arriba del botón, el monto y que se cobra cada mes. Al tocarlo autorizas el cobro de hoy a tu tarjeta guardada y el mismo cobro cada mes hasta que lo canceles.", "Lo cancelas cuando quieras desde la sección Modo deporte: conservas el modo hasta el final del mes pagado y no se te vuelve a cobrar. Si cancelas tu plan, el Modo deporte termina con él.", "Si un cobro mensual no pasa, lo reintentamos hasta 3 veces en los días siguientes; si no pasa, el Modo deporte se cancela y vuelves a tu rutina normal.", "Puedes cambiar de deporte cuando quieras sin costo extra: tu nuevo ciclo de 8 semanas empieza ese día.", "Quienes ya tenían un plan pago antes del 20 de diciembre de 2026 reciben el Modo deporte sin costo mientras su plan siga activo.", "Para usar el Modo deporte necesitas un plan pago activo. El cuestionario del modo solo acomoda tus días y cambia ejercicios: no es una evaluación médica. Si tienes dolor o una lesión, consulta a un profesional."],
   ] },
+  { id: "retos-premium", t: "Retos Premium", p: [
+    "Los Retos Premium se compran aparte de tu plan, con un pago único en dólares. Antes de pagar ves el precio, con el descuento de tu nivel si te toca. No se renuevan.",
+    ["El reto queda guardado en tu cuenta y puedes repetirlo las veces que quieras mientras Banana Burn siga disponible y conserves tu cuenta.", "Para entrenarlo necesitas un plan activo. Si tu plan termina, el reto sigue siendo tuyo y vuelve a abrirse cuando tengas un plan.", "El derecho de retracto también aplica a esta compra (ver «Reembolsos y derecho de retracto»)."],
+  ] },
+  { id: "condominios", t: "Si entras con el enlace de tu condominio", p: [
+    `Los residentes de un condominio afiliado que entran con su enlace tienen su primer mes gratis con todo incluido: ${CONDO_FREE_DAYS} días desde que activan el beneficio, salvo que el enlace muestre otra fecha.`,
+    [`Primero pruebas ${CONDO_TRY_DAYS} días. Para completar el mes gratis dejas tu tarjeta: ese día no se cobra nada.`, "El primer cobro llega al terminar el mes gratis, a precio normal. Te avisamos 2 días antes y puedes cancelar antes desde Mi plan sin pagar nada.", "El beneficio es uno por cuenta y en un solo condominio, para quien no tiene un plan pagado. El condominio no ve tus entrenos, tu peso ni tus comidas."],
+  ] },
   { id: "correr", t: "Correr con GPS", p: [
     ["Correr mide tus carreras con el GPS del teléfono. La distancia, el tiempo y el ritmo son aproximados y dependen de la señal y de tu teléfono.", "Corre en lugares seguros, atento al tránsito y a tu entorno. No mires la pantalla mientras cruzas calles.", "La app no es un dispositivo médico ni de seguridad y no avisa a nadie si te pasa algo."],
   ] },
@@ -148,6 +163,10 @@ const SECTIONS: LegalSection[] = [
     "Si contrataste a distancia puedes ejercer tu derecho de retracto dentro de los 8 días hábiles siguientes a la compra, conforme a la Ley N.º 7472 de Promoción de la Competencia y Defensa Efectiva del Consumidor, escribiendo a hola@bananaburn.app. Fuera de ese plazo no hacemos reembolsos proporcionales de periodos ya iniciados, salvo cuando la ley lo exija o por un error de cobro de nuestra parte.",
     "Cuando el primer cobro se hace al terminar la prueba gratis, los 8 días hábiles se cuentan desde ese cobro, no desde que guardaste la tarjeta.",
     `Quien paga el mismo día que empieza, sin prueba gratis, desde el 1 de diciembre de 2026, tiene además la garantía de ${GUARANTEE_DAYS} días sobre su primer cobro, que se pide en Mi plan.`,
+  ] },
+  { id: "invita", t: "Invita y gana", p: [
+    `Cualquier persona con cuenta puede invitar con su enlace. Por cada ${REF_GROUP_SIZE} personas nuevas que pagan su primer plan ganas ${REF_BASE_MONTHS} mes gratis, o ${REF_ANNUAL_MONTHS} meses si al menos una de ellas paga un plan anual.`,
+    [`Cuenta quien crea una cuenta nueva con tu enlace y hace su primer pago dentro de los ${REF_WINDOW_DAYS} días siguientes. La prueba gratis, la tarjeta guardada, los regalos y los retos no cuentan como pago.`, "No cuentan tu propia cuenta ni los pagos con tu misma tarjeta. Si un pago se reembolsa, deja de contar. Podemos revisar los casos dudosos antes de dar el premio.", `El máximo es de ${REF_MAX_REWARDS_YEAR} premios por persona cada 12 meses. Los premios no se cambian por dinero.`],
   ] },
   { id: "afiliados", t: "Programa de referidos (afiliados)", p: [
     "Algunas personas invitadas por Banana Burn tienen un enlace de referido y ganan una comisión cuando alguien crea su cuenta con ese enlace y paga un plan. Solo Banana Burn invita o asigna referidores y puede retirar el rol; lo ya ganado se paga igual.",
