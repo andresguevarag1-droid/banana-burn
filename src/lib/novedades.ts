@@ -56,6 +56,18 @@ export type Release = {
 // ───────────── Historial (la más nueva primero) ─────────────
 export const NOVEDADES: Release[] = [
   {
+    id: "2027-01-02-plan-para-ti",
+    date: "2027-01-02",
+    title: "Un plan más tuyo",
+    intro: "Tu entreno y tus calorías ahora siguen tu meta, tu edad, tu peso y los días que de verdad entrenas.",
+    items: [
+      { title: "Entiende tu plan", benefit: "En Entrenar ves por qué tu plan es así y lo cambias con un toque: meta, días, minutos o lugar.", icon: "target", href: "/app/entrenar", cta: "Ver mi plan" },
+      { title: "Tu semana nunca queda vacía", benefit: "Si llegas al fin de semana con sesiones pendientes, ves la que te toca en vez de puro descanso.", icon: "barbell", href: "/app/entrenar", cta: "Ver mi semana" },
+      { title: "Con 3 días, cuerpo completo", benefit: "Cada sesión trabaja piernas, pecho y espalda, así cada músculo se entrena varias veces por semana.", icon: "barbell", href: "/app/entrenar", cta: "Ver mis sesiones" },
+      { title: "Calorías para tu ritmo", benefit: "Se calculan con tus días de entreno y tu fecha meta, sin bajar de un mínimo sano. Puede que tus números cambien un poco.", icon: "bowl", href: "/app/nutricion", cta: "Ver mis metas", audience: "completo" },
+    ],
+  },
+  {
     id: "2027-01-01-donde-entrenas",
     date: "2027-01-01",
     title: "Entrena donde estés",

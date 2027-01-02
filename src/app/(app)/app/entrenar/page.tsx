@@ -2,6 +2,7 @@ import { getViewer } from "@/lib/supabase/server";
 import { dashboard, getAthlete } from "@/lib/athlete";
 import { getDaily, prefetchDaily } from "@/lib/daily";
 import { WeekTabs } from "./week-tabs";
+import { TuPlan } from "./tu-plan";
 import Link from "next/link";
 import { ExpressCard } from "@/components/express-chips";
 import { mondayOf } from "@/lib/today";
@@ -24,7 +25,7 @@ import { MarkLearn } from "@/components/primeros-pasos/mark-learn";
 import { HowToButton, PageTour } from "@/components/primeros-pasos/page-tour";
 import { STEP_KEY } from "@/lib/primeros-pasos";
 import { translateContent } from "@/lib/i18n/content";
-import { fmtNumber } from "@/lib/i18n/format";
+import { fmtNumber, fmtWeight } from "@/lib/i18n/format";
 import { getPrefs, getT } from "@/lib/i18n/server";
 import { sessionsIn } from "@/lib/i18n/sessions";
 import { tr } from "@/lib/i18n/t";
@@ -33,7 +34,8 @@ export const generateMetadata = async () => ({ title: (await getT())("Entrenar")
 export default async function Entrenar() {
   const v = (await getViewer())!;
   prefetchDaily(v); // el registro del día se lee en paralelo con el atleta (getDaily lo reutiliza)
-  const [a, voice, doneTpls, learnState, { locale }] = await Promise.all([getAthlete(v), getVoice(v), templatesDoneToday(v), getLearnState(v), getPrefs()]);
+  const [a, voice, doneTpls, learnState, { locale, units }] = await Promise.all([getAthlete(v), getVoice(v), templatesDoneToday(v), getLearnState(v), getPrefs()]);
+  const day = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
   const t = tr(locale), tc = (s: string) => translateContent(locale, s);
   const d = dashboard(a);
   const g = await getDaily(v, a.startWeight, a.currentWeight);
@@ -57,6 +59,7 @@ export default async function Entrenar() {
     { target: "ent-dias", title: t("Toca un día para ver sus ejercicios"), body: p ? t("Cada pestaña es una sesión de tu programa. La que te toca ya está elegida.") : t("Cada día de la semana tiene su entreno. Los días sin entreno son de descanso.") },
     { target: "ent-ejercicio", title: t("Toca un ejercicio para ver cómo se hace"), body: t("Verás el movimiento, el músculo que trabaja y los pasos para hacerlo bien.") },
     { target: "ent-empezar", title: t("Este botón empieza tu entrenamiento"), body: t("La app te lleva paso a paso. Tú haces el ejercicio y anotas lo que hiciste.") },
+    ...(p ? [] : [{ target: "ent-plan", title: t("Aquí ves por qué tu plan es así"), body: t("Tu meta, tus días, tu tiempo y tu edad. Desde aquí también lo cambias.") }]),
   ];
   return (
     <div className="space-y-5 animate-enter">
@@ -99,6 +102,8 @@ export default async function Entrenar() {
             <p className="mt-2 max-w-[65ch] text-sm text-muted">{t("{n} días por semana, nivel {level}", { n: a.trainDays, level: t(a.level) })}{a.minutes ? `, ${t("{n} min por sesión", { n: a.minutes })}` : ""}. {t("Haz el día que te toca. Si se te pasa uno, hazlo mañana y sigue con el orden: Coach Banana ajusta los pesos solo.")}</p>
           </header>
           <WeekTabs voice={voice} tech={tech} days={d.weekPlan} todayDow={d.today.dow} done={done} todayDone={!!todayTpl && doneTpls.includes(todayTpl)} />
+          <TuPlan t={t} day={day} facts={{ mode: a.mode, days: a.trainDays, minutes: a.minutes, level: a.level, equipment: a.equipment, age: d.age, bmi: d.opts.bmi ?? 0, now: fmtWeight(a.currentWeight, units, locale), goal: fmtWeight(a.goalWeight, units, locale),
+            pace: d.glp1 || !d.needPerWeek ? null : fmtWeight(Math.min(d.needPerWeek, Math.abs(d.kgPerWeek)), units, locale, 1), toGo: d.toGo, goalPassed: d.goalPassed, goalDate: a.goalDate, eta: d.glp1 ? null : d.eta }} />
         </>
       )}
       {/* Primero tu semana y el entreno de hoy; justo después, el exprés para los días ocupados (antes iba arriba y

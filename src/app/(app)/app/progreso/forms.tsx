@@ -59,7 +59,7 @@ export function ProfileForm({ a }: { a: ProfileFormData }) {
       <Mass label={t("Peso meta (kg)")} labelLb={t("Peso meta (lb)")} name="goal_weight" kg={a.goalWeight} />
       <F label={t("Fecha meta")} name="goal_date" type="date" defaultValue={a.goalDate} required />
       <label className="block space-y-1.5"><span className="text-sm font-semibold text-ink">{t("Modo")}</span>
-        <select name="mode" className="input h-12" defaultValue={a.mode}><option value="acelerada">{t("Acelerada (−500 kcal)")}</option><option value="recomp">{t("Recomposición (−200 kcal)")}</option><option value="fuerza">{t("Ganar fuerza (+250 kcal)")}</option></select></label>
+        <select name="mode" className="input h-12" defaultValue={a.mode}><option value="acelerada">{t("Bajar grasa")}</option><option value="recomp">{t("Bajar grasa y ganar músculo")}</option><option value="fuerza">{t("Ganar fuerza")}</option></select></label>
       <label className="sm:col-span-2 flex gap-3 items-start text-sm text-muted">
         <input type="checkbox" name="health_consent" required className="mt-1 size-4 accent-ink" />
         {t("Autorizo a Banana Burn a procesar mis datos de salud (peso, medidas, alimentación) para personalizar mi plan, según la Ley 8968. Puedo retirar este consentimiento y borrar mis datos cuando quiera.")}

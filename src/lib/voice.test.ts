@@ -100,7 +100,7 @@ describe("nombres y ganchos de los entrenos", () => {
     expect(new Set(Object.values(TPL).map((x) => x.n)).size).toBe(Object.keys(TPL).length);
   });
   it("los ids no cambian (así se guardan en workouts.template)", () => {
-    expect(Object.keys(TPL).sort()).toEqual(["core", "pullA", "pullB", "pump", "pushA", "pushB"]);
+    expect(Object.keys(TPL).sort()).toEqual(["core", "fullA", "fullB", "fullC", "pullA", "pullB", "pump", "pushA", "pushB"]);
     expect(Object.values(DEFAULT_WEEK).filter(Boolean).sort()).toEqual(["core", "pullA", "pullB", "pump", "pushA", "pushB"] as TemplateId[]);
   });
   it("el día planeado lleva su gancho con minutos", () => {

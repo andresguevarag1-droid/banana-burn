@@ -156,7 +156,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
         <Link href="/app/novedades" className="btn-ghost mt-3 h-11 text-sm px-4">{t("Ver las novedades")}<ArrowRight weight="bold" className="size-4" aria-hidden /></Link>
       </section>
 
-      <section className="card p-5">
+      <section id="mi-entreno" className="card p-5 scroll-mt-6">
         <H icon={Barbell} className="mb-4">{t("Mi plan de entreno")}</H>
         <TrainingSettings days={a.trainDays} equipment={a.equipment} mode={a.mode} level={a.level} minutes={a.minutes} />
       </section>

@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { ageOn, firstSessionDay, offersHomeFirst, goalPace, nextTrainingDow, planDay, planWeek, scheduleFor, targets, weekIndex, isDeloadWeek, type Mode, type Sex, type Equipment, type Level } from "@/lib/engine";
+import { bmiOf, goalEta, ageOn, firstSessionDay, offersHomeFirst, goalPace, nextTrainingDow, planDay, planWeek, scheduleFor, targets, weekIndex, isDeloadWeek, type Mode, type PlanOpts, type Sex, type Equipment, type Level } from "@/lib/engine";
 import { mondayOf, todayFor } from "@/lib/today";
 import { addDaysIso } from "@/lib/challenges";
 import { DEMO_NOW_KG, DEMO_START_KG, demoStartDate } from "@/lib/demo-story";
@@ -102,25 +102,29 @@ async function withProgram(v: Viewer, a: Athlete): Promise<Athlete> {
   }
 }
 
+/** La semana del cambio (2 ene 2027): con 3 días, lo que ya hizo con la rutina anterior cuenta como su sesión nueva. */
+const LEGACY_3: Record<string, string> = { pushA: "fullA", pullA: "fullB", pushB: "fullC" };
+
 export function dashboard(a: Athlete) {
   const today = todayFor(a);
   const week = weekIndex(mondayOf(a.startDate), today.date);
   const age = ageOn(a.dob, today.date);
   // El programa puede pedir otro modo de calorías y otra proteína (solo llega si la persona tiene nutrición).
   const pn = a.programNutrition ?? null;
-  const base = withProgramProtein(targets({ kg: a.currentWeight, heightCm: a.heightCm, age, mode: pn?.mode ?? a.mode, sex: a.sex }), pn, a.currentWeight);
+  const toGo = a.mode === "fuerza" ? Math.max(0, a.goalWeight - a.currentWeight) : Math.max(0, a.currentWeight - a.goalWeight);
+  const { daysLeft, needPerWeek, goalPassed } = goalPace(a.goalDate, today.date, toGo);
+  const own = targets({ kg: a.currentWeight, heightCm: a.heightCm, age, mode: pn?.mode ?? a.mode, sex: a.sex, days: a.trainDays, needPerWeek });
+  const base = withProgramProtein(own, pn, a.currentWeight);
   const g = a.glp1.on ? glp1Targets({ kg: a.currentWeight, goalKg: a.goalWeight, heightCm: a.heightCm, age, sex: a.sex }) : null;
   const t = g ? { ...base, kcal: g.kcal, protein: g.protein, fat: g.fat, carbs: g.carbs, steps: 8000 } : base;
   const baseSched = scheduleFor(a.trainDays);
   // Semana inteligente (19 dic 2026): sin programa, las sesiones se deslizan según lo entrenado de verdad esta semana.
-  const smart = !a.program && a.weekDone ? smartWeek(baseSched, today.dow, a.weekDone) : null;
+  const smart = !a.program && a.weekDone ? smartWeek(baseSched, today.dow, a.trainDays <= 3 ? a.weekDone.map((w) => ({ ...w, tpl: LEGACY_3[w.tpl] ?? w.tpl })) : a.weekDone) : null;
   const sched = smart?.sched ?? baseSched;
   // El lunes, "ayer" es el domingo de la semana pasada: se lee del calendario normal.
   const ySched = monIdx(today.dow) === 0 ? baseSched : sched;
-  const opts = { equipment: a.equipment, level: a.level, minutes: a.minutes ?? undefined, sex: a.sex };
+  const opts: PlanOpts & { equipment: Equipment; level: Level } = { equipment: a.equipment, level: a.level, minutes: a.minutes ?? undefined, sex: a.sex, age, bmi: bmiOf(a.currentWeight, a.heightCm), goal: a.glp1.on ? "recomp" : a.mode };
   const pr = a.program ?? null;
-  const toGo = a.mode === "fuerza" ? Math.max(0, a.goalWeight - a.currentWeight) : Math.max(0, a.currentWeight - a.goalWeight);
-  const { daysLeft, needPerWeek, goalPassed } = goalPace(a.goalDate, today.date, toGo);
   const total = Math.max(0.1, a.startWeight - a.goalWeight);
   return {
     glp1: g ? { ...g, phase: injectionPhase(a.glp1.injectionDow, today.dow) } : null,
@@ -131,6 +135,8 @@ export function dashboard(a: Athlete) {
     /** Días con entreno por día de la semana (0 = domingo). Con programa: su calendario de esta semana. */
     sched: (pr ? pr.sched : sched) as Record<number, unknown>, engineSched: baseSched, smart, equipment: a.equipment, opts,
     weekPlan: pr ? pr.weekPlan : planWeek(week, sched, opts), daysLeft, toGo, needPerWeek, goalPassed,
+    /** Edad de hoy y cuándo llegaría a su meta al ritmo de su plan (aproximado). */
+    age, kgPerWeek: own.kgPerWeek, eta: goalEta(toGo, own.kgPerWeek, today.date),
     program: pr, mode: pn?.mode ?? a.mode,
     progress: Math.min(1, Math.max(0, (a.startWeight - a.currentWeight) / total)),
   };

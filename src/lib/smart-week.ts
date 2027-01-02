@@ -6,6 +6,8 @@
 //     lunes: nunca se pierde una sesión por un día malo.
 //   - En un día de descanso puede adelantar la siguiente sesión. Entonces todas se corren un lugar y el último día de
 //     entreno de la semana queda libre ("descanso ganado").
+//   - 2 ene 2027: si a los días de entreno que quedan no les caben las sesiones pendientes, se abren días de descanso desde hoy, con
+//     un día de por medio. Antes, quien llegaba al sábado sin entrenar (o se registraba en fin de semana) veía 7 días de descanso.
 //   - Cuando ya hizo todas las sesiones de la semana, los días de entreno que quedan son descanso ganado.
 //
 // La semana empieza el lunes. dow: 0 = domingo, como Date.getDay().
@@ -49,6 +51,17 @@ export function smartWeek(base: Sched, todayDow: number, doneThisWeek: DoneSessi
     if (!doneBy[s.dow]) doneBy[s.dow] = s.tpl as TemplateId;
   }
 
+  // Días extra: descansos de hoy en adelante, sin entreno el día anterior ni el siguiente, hasta que quepa lo pendiente.
+  const open = new Set(ORDER.filter((d) => monIdx(d) >= t && base[d] && !doneBy[d]));
+  const busy = (i: number) => ORDER.some((d) => monIdx(d) === i && (!!doneBy[d] || open.has(d)));
+  const extra = new Set<number>();
+  for (const d of ORDER) {
+    const i = monIdx(d);
+    if (open.size >= remaining.length) break;
+    if (i < t || open.has(d) || doneBy[d] || busy(i - 1) || busy(i + 1)) continue;
+    open.add(d); extra.add(d);
+  }
+
   const sched: Sched = {};
   const kind: Record<number, DayKind> = {};
   const queue = [...remaining];
@@ -61,7 +74,7 @@ export function smartWeek(base: Sched, todayDow: number, doneThisWeek: DoneSessi
     } else if (i === t && doneBy[d]) { // hoy ya entrenó
       sched[d] = doneBy[d]!;
       kind[d] = "hecho";
-    } else if (base[d]) { // día de entreno de hoy en adelante: la siguiente pendiente
+    } else if (base[d] || extra.has(d)) { // día de entreno de hoy en adelante: la siguiente pendiente
       const next = queue.shift() ?? null;
       sched[d] = next;
       kind[d] = next ? "entreno" : "ganado";

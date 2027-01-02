@@ -15,6 +15,9 @@ const TEMPLATES: Record<TemplateId, { n: string; hook: string; nf?: string; hook
   pushB: { n: "Steel legs and firm chest", hook: "Today you sculpt strong legs, chest and shoulders with more reps", nf: "Firm legs and defined shoulders", hookF: "Today you sculpt firm legs and defined shoulders with more reps" },
   pullB: { n: "Gorilla back and glutes", hook: "Today you work your whole back side, from your back to your glutes", nf: "Glutes and sculpted back", hookF: "Today you work your whole back side, from your glutes to your back" },
   core: { n: "Abs and burn", hook: "Today you tighten your core and burn fat walking uphill" },
+  fullA: { n: "Full body A: legs and chest", hook: "Today you train your whole body, with extra strength for legs and chest" },
+  fullB: { n: "Full body B: glutes and back", hook: "Today you train your whole body, with extra strength for glutes and back" },
+  fullC: { n: "Full body C: legs and shoulders", hook: "Today you train your whole body with more reps" },
   pump: { n: "Banana Pump: arms and shoulders", hook: "Today you pump up your arms and shoulders with short rests and a final challenge", nf: "Banana Pump: toned arms", hookF: "Today you tone your arms and shoulders with short rests and a final challenge" },
 };
 

@@ -323,6 +323,21 @@ export function coachRule(v: Voice) {
 
 type Three = { basico: string; intermedio: string; tecnico: string };
 const BENEFIT: Record<string, Three> = {
+  fullA: {
+    basico: "Todo el cuerpo en un solo día, con más trabajo para piernas y pecho: rinde aunque entrenes pocos días.",
+    intermedio: "Cuerpo completo con más peso en piernas y pecho. Con pocos días, así cada músculo trabaja varias veces por semana.",
+    tecnico: "Full body A: dominante de rodilla y empuje horizontal, más remo y core. Frecuencia 3 por grupo muscular.",
+  },
+  fullB: {
+    basico: "Todo el cuerpo, con más trabajo para glúteos y espalda: mejor postura y más firmeza.",
+    intermedio: "Cuerpo completo con más peso en glúteos y espalda. Con pocos días, así cada músculo trabaja varias veces por semana.",
+    tecnico: "Full body B: bisagra y tracción vertical, más empuje vertical y core. Frecuencia 3 por grupo muscular.",
+  },
+  fullC: {
+    basico: "Todo el cuerpo con más repeticiones y un poco menos de peso, para dar forma y firmeza.",
+    intermedio: "Cuerpo completo de volumen: más repeticiones para piernas, pecho, espalda y hombros.",
+    tecnico: "Full body C: volumen (8-15 reps) en rodilla, empuje inclinado, remo y hombro.",
+  },
   pushA: {
     basico: "Piernas, pecho y hombros con un peso que sube cada semana: más fuerza para todo, de cargar las bolsas a subir escaleras.",
     intermedio: "Día de fuerza: pocas repeticiones y más peso en los ejercicios grandes de piernas, pecho y hombros. Es lo que más cuida tu músculo mientras bajas grasa.",

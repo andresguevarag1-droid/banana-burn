@@ -5,7 +5,7 @@ describe("nutrición", () => {
   it("calcula objetivos de Andrés (94 kg, 182 cm, 27 años)", () => {
     const t = targets({ kg: 94, heightCm: 182, age: 27, mode: "acelerada" });
     expect(t.bmr).toBe(Math.round(10 * 94 + 6.25 * 182 - 5 * 27 + 5));
-    expect(t.protein).toBe(190);
+    expect(t.protein).toBe(185); // 2 ene 2027: con sobrepeso, desde un peso de referencia
     expect(t.fat).toBe(70);
     expect(t.kcal % 50).toBe(0);
     expect(t.kcal).toBeLessThan(t.tdee);
