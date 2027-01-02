@@ -40,6 +40,7 @@ if [ -z "${BB_SIN_ABRIR:-}" ] && pgrep -xq Xcode; then
   pgrep -xq Xcode && die "Xcode sigue abierto." "Ciérralo con Comando + Q y vuelve a abrir este archivo."
 fi
 
+echo "No abras Xcode mientras tanto: se abre solo al final."
 say "1 de 4. Instalando las piezas de la app (1 a 3 minutos)"
 run npm npm ci --no-audit --no-fund || die "no se instalaron las piezas." "Revisa tu internet y vuelve a abrir este archivo."
 run sync npm run native:sync || die "no se preparó el proyecto de iPhone."
@@ -73,5 +74,7 @@ xcrun simctl boot "$udid" 2>/dev/null
 open -a Simulator
 xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl install "$udid" "$app" && xcrun simctl launch "$udid" "$id" >/dev/null || die "la app no se pudo abrir en el simulador."
-open "$project"
+# -F: sin restaurar las ventanas de antes. Si Xcode abre el proyecto en dos ventanas, la segunda no puede cargar los
+# paquetes ("already opened from another project or workspace") y falta CapApp-SPM.
+open -F -a Xcode "$project"
 say "Listo. La app está abierta en el simulador. En Xcode ya puedes tocar el triángulo."
