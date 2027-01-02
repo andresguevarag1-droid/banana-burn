@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { NoDisponible } from "@/components/no-disponible";
 import { getViewer } from "@/lib/supabase/server";
 import { dashboard, getAthlete } from "@/lib/athlete";
 import { BODY, DS_ID, EQUIP, animFor, es, getLibEx, isStrength, mediaUrl, muscleName, patternOf, similar, type LibEx } from "@/lib/library";
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function Ejercicio({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const e = getLibEx(id);
-  if (!e) notFound();
+  if (!e) return <NoDisponible />;
   const v = (await getViewer())!;
   const [a, voice, locale] = await Promise.all([getAthlete(v), getVoice(v), getLocale()]);
   const t = tr(locale), explain = await explainIn(locale), name = nameOf(e, locale);

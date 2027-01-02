@@ -1,6 +1,7 @@
 import { isNativeRequest } from "@/lib/platform-server";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
+import { NoDisponible } from "@/components/no-disponible";
 import { ArrowLeft, CalendarCheck, CheckCircle, PencilSimple, ShieldWarning, Timer } from "@/components/icons";
 import { getViewer } from "@/lib/supabase/server";
 import { getSex } from "@/lib/athlete";
@@ -36,11 +37,11 @@ const PAGO: Record<string, string> = {
 export default async function Temporada({ params, searchParams }: P) {
   const { slug } = await params;
   const m = parseSeasonSlug(slug);
-  if (!m) notFound();
+  if (!m) return <NoDisponible />;
   const v = await getViewer();
   if (!v) redirect(`/entrar?next=/app/temporadas/${slug}`);
   const [s, view, sex, intake, states, catalog, sp] = await Promise.all([getSeasonFor(v, slug), getSeasonsView(v), getSex(v), getIntake(v, slug), getProgramStates(v), getCatalog(v.demo), searchParams]);
-  if (!s) notFound();
+  if (!s) return <NoDisponible />;
   const c = catalog.get(slug);
   const meta = c && isProgram(c) ? c.program : null;
   const info = SPORTS[m.sport];

@@ -570,4 +570,7 @@ export const TODAY: Record<string, string> = {
   "Un exprés de 10 minutos, sin equipo, suma a tu racha sin cansarte para tu próximo entreno.": "A 10-minute express, no equipment, keeps your streak without tiring you for your next workout.",
   "Hacer 10 minutos": "Do 10 minutes",
   "Ayer no se pudo y no pasa nada: hoy haces la sesión que quedó pendiente. Tu semana sigue completa.": "Yesterday didn't happen, and that's fine: today you do the session you missed. Your week is still complete.",
+  // Página que ya no existe, dentro de la app.
+  "Esta página ya no está disponible": "This page is no longer available",
+  "El enlace cambió o el contenido se retiró. Tu plan y tu progreso siguen guardados.": "The link changed or the content was removed. Your plan and progress are still saved.",
 };

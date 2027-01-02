@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PoseImage } from "@/components/primeros-pasos/pose-image";
-import { notFound } from "next/navigation";
+import { NoDisponible } from "@/components/no-disponible";
 import { ArrowLeft } from "@/components/icons";
 import { getViewer } from "@/lib/supabase/server";
 import { getEntitlements } from "@/lib/entitlements";
@@ -24,7 +24,7 @@ export default async function Leccion({ params }: { params: Promise<{ slug: stri
   const coach = she ? COACHES.platanita : COACHES.banana;
   const all = lessons({ nutrition: ent.nutrition, coach: coach.name });
   const i = all.findIndex((l) => l.slug === slug);
-  if (i < 0) notFound();
+  if (i < 0) return <NoDisponible />;
   const l = all[i];
   const next = all[i + 1] ?? null;
   return (

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { NoDisponible } from "@/components/no-disponible";
 import { ArrowLeft, Paperclip } from "@/components/icons";
 import { getViewer } from "@/lib/supabase/server";
 import { getMyTicket } from "@/lib/support-server";
@@ -15,9 +15,9 @@ export default async function Reporte({ params }: { params: Promise<{ id: string
   const v = (await getViewer())!;
   const { id } = await params;
   const n = Number(id);
-  if (!Number.isInteger(n) || n < 1) notFound();
+  if (!Number.isInteger(n) || n < 1) return <NoDisponible />;
   const d = await getMyTicket(v, n);
-  if (!d) notFound();
+  if (!d) return <NoDisponible />;
   const { t, messages, events } = d;
   const can = userCan(t);
   return (
