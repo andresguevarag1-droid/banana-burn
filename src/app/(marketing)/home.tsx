@@ -2,19 +2,19 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowCounterClockwise, ArrowRight, Barbell, Buildings, ShieldCheck, Check, CreditCard, House, Lock, Scroll, Syringe, Timer,
+  ArrowCounterClockwise, ArrowRight, Barbell, Check, CreditCard, Lock, Scroll, ShieldCheck,
 } from "@/components/icons";
 import { Phone } from "@/components/phone";
 import { Pricing } from "@/components/pricing";
 import { PLANS, annualSavingPct, usd } from "@/lib/plans";
 import { TRIAL_DAYS } from "@/lib/copy";
 import { Faq } from "./parts";
-import { Dolores } from "./dolores";
+import { Incluye } from "./incluye";
+import { MuestraEntreno } from "./muestra";
+import { LUGARES, MINUTOS, PERSONA, muestras } from "./muestra-planes";
 import { FotoSection } from "./foto-section";
 import { StickyCta } from "./sticky-cta";
 import { InstallSection } from "./install-section";
-import { OfferBand } from "./new-sections";
-import { Showcase } from "./showcase";
 import { AppTour } from "./app-tour";
 import { HeroPlayer } from "./hero-player";
 import { appJsonLd, faqJsonLd, ldScript, orgJsonLd, social } from "./seo";
@@ -47,7 +47,7 @@ export function homeMetadata(): Metadata {
   return {
     title: { absolute: TITLE },
     description: d,
-    ...social({ title: TITLE, description: d, path: "/", og: { t: "Llega al gym sabiendo exactamente qué hacer.", s: "Tu entrenador personal en el celular: qué hacer, con cuánto peso y cuántas repeticiones.", v: "gym" } }),
+    ...social({ title: TITLE, description: d, path: "/", og: { t: "Deja de adivinar en el gym.", s: "Tu entrenador personal en el celular: qué hacer, con cuánto peso y cuántas repeticiones.", v: "gym" } }),
   };
 }
 
@@ -69,19 +69,15 @@ const POSE = {
 /** #269: desde el 23 de noviembre de 2026 la tarjeta se deja al registrarse: sin "Sin tarjeta". Se calcula en cada render. */
 const heroTrust = (now = new Date()) => payNowNow(now)
   ? [`Garantía de ${GUARANTEE_DAYS} días`, `Primer mes al ${PROMO_PCT} %`, "Cancelas cuando quieras", "Te enseñamos desde cero"]
-  : [`${TRIAL_DAYS} días gratis`, cardRequiredNow(now) ? "Hoy no se cobra nada" : "Sin tarjeta", "Cancelas cuando quieras", "Te enseñamos desde cero"];
+  : [`${TRIAL_DAYS} días gratis`, cardRequiredNow(now) ? "Hoy no se cobra nada" : "Sin tarjeta", "Cancelas cuando quieras"];
+
+/** Lo que cuesta después de la prueba, dicho completo desde la primera pantalla. */
+const after = () => (cardRequiredNow() && !payNowNow() ? `Después, ${usd(promoPrice("entreno"))} tu primer mes y luego ${FROM} al mes.` : offer().from(FROM));
 
 const steps = (): [string, string][] => [
   ["Cuéntanos de ti", "Tu meta, tu nivel, tus días, dónde entrenas y lo que te ha frenado antes. Con cada respuesta tu plan se arma más a tu medida, y lo ves antes de pagar."],
-  payNowNow() ? ["Activa tu primer mes", `${usd(promoPrice("entreno"))} con garantía de 7 días: si no es para ti, te devolvemos el 100 %. Cancelas cuando quieras desde Mi plan.`] : [`Empieza ${TRIAL_DAYS} días gratis`, `Dejas tu tarjeta y hoy no se cobra nada. Te avisamos 2 días antes: el día ${TRIAL_DAYS + 1} se cobra tu primer mes, desde ${usd(promoPrice("entreno"))}. Si cancelas antes, no pagas.`],
+  payNowNow() ? ["Activa tu primer mes", `${usd(promoPrice("entreno"))} con garantía de 7 días: si no es para ti, te devolvemos el 100 %. Cancelas cuando quieras desde Mi plan.`] : [`Empieza ${TRIAL_DAYS} días gratis`, `Dejas tu tarjeta y hoy no se cobra nada. Te avisamos 2 días antes del primer cobro y, si cancelas antes, no pagas.`],
   ["Entrena hoy mismo", "La app te dice cada ejercicio, el peso y las repeticiones. Cuando completas tus series, la próxima vez el peso sube solo."],
-];
-
-const FOR_WHO: { icon: typeof Syringe; t: string; d: string }[] = [
-  { icon: Barbell, t: "Nunca has entrenado", d: "No sabes qué hacer en el gym ni cuánto peso usar. Te lo enseñamos paso a paso." },
-  { icon: Timer, t: "Tienes poco tiempo", d: "Sesiones de 15 a 60 minutos, y entrenos exprés de 10 minutos para los días apretados." },
-  { icon: House, t: "Entrenas en casa o en el gym", d: "El plan usa lo que tienes: gym, mancuernas, bandas o sin equipo." },
-  { icon: Buildings, t: "Tienes gym en tu condominio", d: "Lo pagas en el mantenimiento y casi nunca bajas. Te decimos qué hacer con lo que hay ahí." },
 ];
 
 const risk = (): [typeof Lock, string][] => [
@@ -104,7 +100,6 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
   const trial = trust && (
     <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
       <TrialTimeline trust={trust} id={v ? "tu-prueba-anuncio" : "tu-prueba"} />
-      <SecurePay trust={trust} className="mt-4" />
     </section>
   );
   return (
@@ -122,14 +117,14 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
             {/* Con variante, el hero repite el anuncio. 13 dic: la portada general habla a quien quiere empezar (los anuncios de retos), no solo a GLP-1. */}
             {!v && (
               <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-1.5 text-[13px] font-bold text-banana sm:text-sm">
-                <Barbell weight="duotone" aria-hidden className="size-4" />Tu plan según tu nivel
+                <Barbell weight="duotone" aria-hidden className="size-4" />Tu entrenador personal en el celular
               </p>
             )}
             <h1 className="text-[2.5rem] leading-[1.03] sm:text-6xl lg:text-[4.25rem] font-extrabold tracking-[-0.04em] text-ink text-balance"><Tp>
-              {v ? v.title : "Llega al gym sabiendo exactamente qué hacer."}
+              {v ? v.title : "Deja de adivinar en el gym."}
             </Tp></h1>
             <p className="mt-4 max-w-[34rem] text-[17px] sm:text-xl leading-relaxed text-ink/85 text-pretty">
-              {v ? v.sub : <><b className="text-ink">Tu entrenador personal en el celular.</b> Te dice qué hacer hoy, con cuánto peso y cuántas repeticiones, y cómo se hace cada ejercicio, aunque nunca hayas entrenado. Y con una foto de tu plato, sus calorías. Todo en una sola app.</>}
+              {v ? v.sub : <>Recibe un plan hecho para <b className="text-ink">tu edad, tu peso y tu meta</b>: qué hacer hoy, con cuánto peso y cuántas repeticiones. Y con una foto de tu plato, sus calorías.</>}
             </p>
             <div data-sticky-anchor className="mt-6">
               <Link href={SIGNUP} data-cta="hero" className="pressable inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black sm:w-auto">{cta()} <ArrowRight weight="bold" className="size-5" /></Link>
@@ -137,7 +132,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
             <ul aria-label="Condiciones" className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-bold text-ink">
               {heroTrust().map((t) => <li key={t} className="flex items-center gap-1.5"><Check weight="bold" aria-hidden className="size-4 shrink-0" />{t}</li>)}
             </ul>
-            <p className="mt-3 text-sm text-ink/75">{o.from(FROM)} ¿Ya tienes cuenta? <Link href="/entrar" data-cta="hero-entrar" className="tap inline-flex min-h-11 items-center font-bold text-ink underline underline-offset-4">Entrar</Link></p>
+            <p className="mt-2 text-sm text-ink/80">{after()} ¿Ya tienes cuenta? <Link href="/entrar" data-cta="hero-entrar" className="tap inline-flex min-h-11 items-center font-bold text-ink underline underline-offset-4">Entrar</Link></p>
           </div>
 
           <div className="relative isolate mx-auto h-[460px] w-full max-w-[470px] sm:h-[640px]">
@@ -159,36 +154,23 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
         </div>
       </section>
 
-      {/* 1b. 29 dic: FOTO DE TU COMIDA, el gancho más fuerte, en el primer deslizamiento y para tocar */}
+      {/* 2. MUESTRA: un entreno del motor de la app, para tocar antes de registrarse */}
+      <section id="muestra" aria-labelledby="muestra-t" className="scroll-mt-16 bg-ink py-14 text-white sm:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <h2 id="muestra-t" className="max-w-3xl text-4xl font-extrabold tracking-[-0.03em] text-balance sm:text-5xl lg:text-6xl"><Tp>Mira cómo sería tu entreno.</Tp></h2>
+          <p className="mt-4 max-w-[52ch] text-lg leading-relaxed text-white/75 text-pretty sm:text-xl">Toca tus respuestas y luego cada ejercicio para ver cómo se hace.</p>
+          <MuestraEntreno planes={muestras()} lugares={LUGARES} minutos={MINUTOS}>
+            <Link href={SIGNUP} data-cta="muestra" className="pressable inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-banana px-8 text-base font-extrabold text-ink shadow-lift sm:w-auto">{payNowNow() ? "Crear el mío" : "Crear el mío gratis"} <ArrowRight weight="bold" aria-hidden className="size-5" /></Link>
+            <p className="mt-3 max-w-[48ch] text-sm text-white/70 text-pretty">Muestra de la app para alguien de {PERSONA.age} años que empieza y entrena {PERSONA.days} días por semana. El tuyo cambia con tu edad, tu peso, tu meta y tu nivel.</p>
+          </MuestraEntreno>
+        </div>
+      </section>
+
+      {/* 3. FOTO DE TU COMIDA, para tocar */}
       <FotoSection />
 
-      {/* 1c. 30 dic: el concepto y los dolores que quita */}
-      {!payNowNow() && <Dolores />}
-
-      {/* 2. PARA TI SI: que la persona se reconozca de inmediato */}
-      <section aria-labelledby="para-quien" className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
-        <h2 id="para-quien" className={`${H2} max-w-3xl`}>Es para ti si…</h2>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {FOR_WHO.map(({ icon: I, t, d }) => (
-            <li key={t} className="flex gap-4 rounded-[1.5rem] border border-line bg-white p-5 lg:flex-col">
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-banana text-ink"><I weight="duotone" aria-hidden className="size-6" /></span>
-              <div>
-                <h3 className="text-lg font-extrabold text-ink text-balance">{t}</h3>
-                <p className="mt-1 leading-relaxed text-muted text-pretty">{d}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-        {/* 15 dic: GLP-1 se queda, en una franja sutil: es el tema del momento y casi nadie le habla a esa persona. */}
-        <Link href="/glp1" data-cta="para-ti-glp1" className="pressable mt-3 flex items-center gap-4 rounded-[1.5rem] bg-ink p-5 text-white sm:p-6">
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-banana text-ink"><ShieldCheck weight="duotone" aria-hidden className="size-6" /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-lg font-extrabold text-balance">¿Estás bajando con Ozempic, Wegovy o Mounjaro?</span>
-            <span className="mt-1 block leading-relaxed text-white/75 text-pretty">Banana Shield cuida tu músculo mientras bajas: fuerza primero, más proteína y un modo suave para los días difíciles. Siempre con la guía de tu médico.</span>
-          </span>
-          <ArrowRight weight="bold" aria-hidden className="size-5 shrink-0 text-banana" />
-        </Link>
-      </section>
+      {/* 4. TODO LO QUE ENTRA y cuánto se paga, en un solo bloque */}
+      {payNowNow() ? <ValueStack /> : <Incluye />}
 
       {/* 3. CÓMO FUNCIONA: 3 pasos */}
       <section id="como-funciona" aria-labelledby="como-t" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
@@ -225,13 +207,17 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
       {/* 2c. 15 dic: por qué le gana a lo de siempre (entrenador, rutinas de internet, gym sin plan) */}
       <Comparison />
 
-      {/* 2b. LO MEJOR: lo que hace distinto a Banana Burn, en los primeros dos deslizamientos */}
-      <Showcase />
-
-      {/* 15 dic: todo lo que entra por el primer mes, solo mientras se paga al registrarse (primer mes al 50 %) */}
-      {payNowNow() && <ValueStack />}
-
-      {!payNowNow() && <OfferBand />}
+      {/* GLP-1: franja sutil para quien ya está bajando con medicamento */}
+      <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+        <Link href="/glp1" data-cta="para-ti-glp1" className="pressable flex items-center gap-4 rounded-[1.5rem] bg-ink p-5 text-white sm:p-6">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-banana text-ink"><ShieldCheck weight="duotone" aria-hidden className="size-6" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-extrabold text-balance">¿Estás bajando con Ozempic, Wegovy o Mounjaro?</span>
+            <span className="mt-1 block leading-relaxed text-white/75 text-pretty">Banana Shield te ayuda a cuidar tu músculo mientras bajas. Siempre con la guía de tu médico.</span>
+          </span>
+          <ArrowRight weight="bold" aria-hidden className="size-5 shrink-0 text-banana" />
+        </Link>
+      </div>
 
       {/* 10. PRECIOS */}
       <section id="precios" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
@@ -247,7 +233,7 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
         <div className="grid items-center gap-6 rounded-[2rem] bg-cream p-6 sm:p-12 lg:grid-cols-[1.6fr_1fr] lg:gap-14">
           <div>
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink text-balance"><Tp>La hice porque yo la necesitaba.</Tp></h2>
-            <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-ink/80 text-pretty">Soy Andrés, el fundador, y soy el usuario número 1. Mi meta: de 94 a 85 kg antes del 31 de diciembre, sin perder músculo. Ninguna app me decía qué hacer hoy en el gym, en español y con la comida que como todos los días.</p>
+            <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-ink/80 text-pretty">Soy Andrés, el fundador, y soy el usuario número 1. Mi meta: pasar de 94 a 85 kg sin perder músculo. Ninguna app me decía qué hacer hoy en el gym, en español y con la comida que como todos los días.</p>
             <p className="mt-3 max-w-[60ch] leading-relaxed text-ink/80 text-pretty">Lo que me escribas a <a href="mailto:hola@bananaburn.app" className="tap font-bold text-ink underline underline-offset-2">hola@bananaburn.app</a> me llega directo.</p>
             {trust && <p className="mt-3 max-w-[60ch] text-sm font-semibold text-ink text-pretty">{v ? trust.companyShort : trust.company}</p>}
           </div>
@@ -268,14 +254,15 @@ export function Landing({ variant }: { variant?: HeroVariantKey }) {
 
       {/* 11. EXTRAS: temporadas deportivas y GPS (secundario para quien llega de un anuncio) */}
 
-      <InstallSection />
+      {/* En el celular lo explica la pregunta "¿Tengo que descargarla de una tienda?": ahí el código QR no sirve. */}
+      <div className="hidden lg:block"><InstallSection /></div>
 
       {/* 12. CTA FINAL con el mono */}
       <section data-sticky-hide className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="relative overflow-hidden rounded-[2.25rem] bg-banana px-6 pb-6 pt-12 text-center sm:px-16 sm:pb-8 sm:pt-16">
-          <h2 className={`${H2} mx-auto max-w-3xl`}><Tp>Tu cuerpo nuevo empieza con el primer entreno.</Tp></h2>
+          <h2 className={`${H2} mx-auto max-w-3xl`}><Tp>Tu primer entreno puede ser hoy.</Tp></h2>
           <Link href={SIGNUP} data-cta="final" className="pressable mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-extrabold text-banana shadow-lift hover:bg-black sm:w-auto">{cta()} <ArrowRight weight="bold" className="size-5" /></Link>
-          <p className="mt-4 text-sm font-semibold text-ink/80">{trust ? trust.underCta : o.note} {o.from(FROM)}</p>
+          <p className="mt-4 text-sm font-semibold text-ink/80">{trust ? trust.underCta : o.note}<span className="mt-1 block font-medium">{after()}</span></p>
           {trust && <SecurePay trust={trust} className="mx-auto mt-4 max-w-xl" />}
           <ul className="mx-auto mt-6 grid w-fit max-w-3xl grid-cols-1 gap-x-6 gap-y-2 text-left text-sm font-semibold text-ink sm:grid-cols-2">
             {risk().map(([I, t]) => <li key={t} className="flex items-center gap-2"><I weight="duotone" aria-hidden className="size-5 shrink-0" />{t}</li>)}

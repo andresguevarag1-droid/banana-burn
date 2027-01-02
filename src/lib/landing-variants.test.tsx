@@ -14,7 +14,7 @@ const Anuncio = await import("@/app/(marketing)/anuncio/[variante]/page");
 // Los títulos envuelven su punto final (components/tp.tsx) para acercarlo a la letra; el texto es el mismo.
 const text = (html: string) => html.replace(/<span class="punct">([.,])<\/span>/g, "$1").replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/\s+/g, " ");
 const render = async (el: React.ReactElement) => { const { prelude } = await prerender(el); return new Response(prelude).text(); };
-const GENERAL_H1 = "Llega al gym sabiendo exactamente qué hacer.";
+const GENERAL_H1 = "Deja de adivinar en el gym.";
 
 afterEach(() => { vi.useRealTimers(); });
 
@@ -97,7 +97,7 @@ describe("textos del hero", () => {
     at(before);
     const t = text(await render(Home.default()));
     expect(t).toContain(GENERAL_H1);
-    expect(t).toContain("Tu plan según tu nivel");
+    expect(t).toContain("Tu entrenador personal en el celular");
   }, 20_000);
 
   for (const k of HERO_VARIANT_KEYS) {

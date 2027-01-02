@@ -39,34 +39,34 @@ export function Comparison() {
   return (
     <section id="comparar" aria-labelledby="comparar-t" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24">
       <h2 id="comparar-t" className={`${H2} max-w-3xl`}><Tp>Lo que hace un entrenador personal, al precio de una app.</Tp></h2>
-      <p className="mt-5 max-w-[58ch] text-lg sm:text-xl text-muted leading-relaxed text-pretty">Una rutina de internet no sabe cuánto levantas. Ir al gym sin plan es adivinar. Un entrenador sí lo sabe, pero se paga por sesión y no está contigo a las 6 de la mañana. Banana Burn junta lo mejor de cada uno.</p>
+      <p className="mt-5 max-w-[58ch] text-lg sm:text-xl text-muted leading-relaxed text-pretty">Una rutina de internet no sabe cuánto levantas. Un entrenador sí, pero se paga por sesión y no está contigo a las 6 de la mañana.</p>
       <div tabIndex={0} role="region" aria-label="Comparación de opciones" className="mt-8 overflow-x-auto rounded-[1.5rem] border border-line bg-white [contain:inline-size] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-banana/50">
-        <table className="w-full min-w-[640px] border-collapse text-sm">
+        <table className="w-full border-collapse text-[13px] sm:text-sm">
           <thead>
             <tr>
-              <th scope="col" className="p-4 text-left font-bold text-muted"><span className="sr-only">Qué te da</span></th>
+              <th scope="col" className="w-[44%] p-4 text-left font-bold text-muted sm:w-auto"><span className="sr-only">Qué te da</span></th>
               {COLS.map((c, i) => (
-                <th key={c} scope="col" className={`p-4 text-center font-extrabold ${i === 0 ? "bg-banana text-ink" : "text-ink/80"}`}>{c}</th>
+                <th key={c} scope="col" className={`px-1.5 py-4 text-center font-extrabold leading-tight sm:p-4 ${i === 3 ? "hidden sm:table-cell " : ""}${i === 0 ? "bg-banana text-ink" : "text-ink/80"}`}>{c}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {ROWS.map((r) => (
               <tr key={r.t} className="border-t border-line">
-                <th scope="row" className="p-4 text-left font-semibold text-ink text-pretty">{r.t}</th>
-                {r.c.map((v, i) => <td key={i} className={`p-3 ${i === 0 ? "bg-banana/40" : ""}`}><Mark v={v} strong={i === 0} /></td>)}
+                <th scope="row" className="p-3 text-left font-semibold text-ink text-pretty sm:p-4">{r.t}</th>
+                {r.c.map((v, i) => <td key={i} className={`px-1.5 py-3 sm:p-3 ${i === 3 ? "hidden sm:table-cell " : ""}${i === 0 ? "bg-banana/40" : ""}`}><Mark v={v} strong={i === 0} /></td>)}
               </tr>
             ))}
             <tr className="border-t border-line">
-              <th scope="row" className="p-4 text-left font-semibold text-ink">Cuánto cuesta</th>
+              <th scope="row" className="p-3 text-left font-semibold text-ink sm:p-4">Cuánto cuesta</th>
               {PRICE_ROW.map((p, i) => (
-                <td key={p} className={`p-4 text-center font-bold ${i === 0 ? "bg-banana/40 text-ink" : "text-muted"}`}>{i === 0 ? <>{first}<span className="block text-xs font-semibold text-ink/70">luego {usd(PLANS[0].price.mes)} al mes</span></> : p}</td>
+                <td key={p} className={`px-1.5 py-4 text-center font-bold leading-tight sm:p-4 ${i === 3 ? "hidden sm:table-cell " : ""}${i === 0 ? "bg-banana/40 text-ink" : "text-muted"}`}>{i === 0 ? <>{first}<span className="block text-xs font-semibold text-ink/70">luego {usd(PLANS[0].price.mes)} al mes</span></> : p}</td>
               ))}
             </tr>
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-sm text-muted">Comparación general por tipo de opción. Desliza la tabla para verla completa en el celular.</p>
+      <p className="mt-3 text-sm text-muted">Comparación general por tipo de opción.</p>
     </section>
   );
 }
