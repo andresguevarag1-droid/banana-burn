@@ -26,7 +26,7 @@ export function WeighIn({ last, compact = false }: { last: number; compact?: boo
         <button type="button" onClick={() => bump(0.1)} className="grid place-items-center w-11 h-full text-muted" aria-label={t("Sumar 0.1 {unit}", { unit })}><Plus weight="bold" className="size-4" /></button>
       </div>
       <button disabled={pending} className="btn-primary h-12 px-5">{pending ? <><CircleNotch weight="bold" className="size-5 animate-spin" /><span className="sr-only">{t("Guardando")}</span></> : t("Guardar")}</button>
-      {s.error && <p role="alert" className="w-full text-sm font-semibold text-bad">{s.error}</p>}
+      {s.error && <p role="alert" className="w-full text-sm font-semibold text-bad">{t(s.error)}</p>}
     </form>
   );
 }

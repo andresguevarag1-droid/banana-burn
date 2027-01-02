@@ -10,6 +10,8 @@
 //   - user_programs: estado de la persona (activo, pausado, abandonado, completado), inicio y días en pausa.
 //   - Sesiones hechas = entrenos guardados con la plantilla `p:<slug>:<semana>.<día>` (programTemplate).
 
+import { ES } from "@/lib/i18n/es";
+import type { T } from "@/lib/i18n/t";
 import { EX, estimateMinutes, forEquipment, type Equipment, type ExerciseId, type PlannedDay, type PlannedExercise, type ProgramPlannedExercise } from "./engine";
 
 export type ProgramLevel = "principiante" | "intermedio" | "avanzado" | "todos";
@@ -261,15 +263,15 @@ export const daysOf = (meta: Pick<ProgramMeta, "phases" | "days">) => {
   return meta.days && meta.days > (w - 1) * 7 && meta.days < w * 7 ? meta.days : w * 7;
 };
 /** Duración para la persona: "30 días" o "6 semanas". */
-export const durationLabel = (meta: Pick<ProgramMeta, "phases" | "days">) => {
+export const durationLabel = (meta: Pick<ProgramMeta, "phases" | "days">, t: T = ES) => {
   const d = daysOf(meta), w = weeksOf(meta);
-  return d !== w * 7 ? `${d} días` : `${w} ${w === 1 ? "semana" : "semanas"}`;
+  return d !== w * 7 ? t("{n} días", { n: d }) : w === 1 ? t("1 semana") : t("{n} semanas", { n: w });
 };
 
 /** Días del programa que cubre una semana (1-based): "días 8 a 14", "días 29 y 30" o "día 29" (programas en días). */
-export function weekDaysLabel(meta: Pick<ProgramMeta, "phases" | "days">, week: number) {
+export function weekDaysLabel(meta: Pick<ProgramMeta, "phases" | "days">, week: number, t: T = ES) {
   const start = (week - 1) * 7 + 1, end = Math.min(daysOf(meta), week * 7);
-  return end <= start ? `día ${start}` : end === start + 1 ? `días ${start} y ${end}` : `días ${start} a ${end}`;
+  return end <= start ? t("día {a}", { a: start }) : end === start + 1 ? t("días {a} y {b}", { a: start, b: end }) : t("días {a} a {b}", { a: start, b: end });
 }
 
 /** Días que faltan para un hito que cae al final de la semana `week` (programas en días; 0 = hoy es el último día). */
@@ -488,9 +490,9 @@ export function programErrors(meta: ProgramMeta | null, sessions: ProgramSession
 }
 
 /** "3 a 4 días por semana" cuando hay sesiones opcionales; si no, "3 días por semana". */
-export function daysLabel(meta: Pick<ProgramMeta, "daysPerWeek">, sessions: ProgramSession[]) {
+export function daysLabel(meta: Pick<ProgramMeta, "daysPerWeek">, sessions: ProgramSession[], t: T = ES) {
   const req = requiredPerWeek(meta, sessions);
-  return req < meta.daysPerWeek ? `${req} a ${meta.daysPerWeek} días por semana` : `${meta.daysPerWeek} ${meta.daysPerWeek === 1 ? "día" : "días"} por semana`;
+  return req < meta.daysPerWeek ? t("{a} a {b} días por semana", { a: req, b: meta.daysPerWeek }) : meta.daysPerWeek === 1 ? t("1 día por semana") : t("{n} días por semana", { n: meta.daysPerWeek });
 }
 
 /** Texto de una prescripción: "3 × 8-12", "3 × 30-45 s". */

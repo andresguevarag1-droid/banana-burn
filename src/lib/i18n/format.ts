@@ -27,6 +27,15 @@ export function fmtWeight(kg: number, units: Units, locale: Locale, decimals = 1
   return units === "imperial" ? `${fmtNumber(kgToLb(kg), locale, decimals)} lb` : `${fmtNumber(kg, locale, decimals)} kg`;
 }
 
+/** Igual que fmtWeight, con los decimales siempre a la vista: "84.0 kg". */
+export const fmtMass = (kg: number, units: Units, locale: Locale, decimals = 1) =>
+  `${fmtNumber(units === "imperial" ? kgToLb(kg) : kg, locale, decimals, decimals)} ${weightUnit(units)}`;
+/** Medidas del cuerpo, guardadas en cm: en cm o en pulgadas. */
+export const lengthUnit = (units: Units) => (units === "imperial" ? "in" : "cm");
+export const lengthIn = (cm: number, units: Units) => (units === "imperial" ? Math.round((cm / CM_PER_IN) * 10) / 10 : cm);
+/** Lo que la persona escribe en su unidad, a cm para guardar. */
+export const lengthCm = (v: number, units: Units) => (units === "imperial" ? Math.round(v * CM_PER_IN * 10) / 10 : v);
+
 /** Peso de una serie (kg del plan) en la unidad de la persona. En libras se redondea a la libra: así son las pesas en EE. UU. */
 export const loadIn = (kg: number, units: Units) => (units === "imperial" ? Math.round(kgToLb(kg)) : kg);
 /** Carga en libras redondeada a 2.5 lb (Hoy, #299): 60 kg → 132.5. */

@@ -167,7 +167,8 @@ export function ChallengeCard({ v, compact = false }: { v: ChallengeView; compac
 type JoinInfo = { cover: CoverStyle; icon: string; days: number; firstTask?: string };
 
 /** Botón de unirse (o reintentar) con estado de carga, errores reales y una celebración corta al entrar. */
-export function JoinButton({ id, title, label = "Unirme", className = "btn-primary h-11 px-5 text-sm", info }: { id: string; title: string; label?: string; className?: string; info?: JoinInfo }) {
+export function JoinButton({ id, title, label, className = "btn-primary h-11 px-5 text-sm", info }: { id: string; title: string; label?: string; className?: string; info?: JoinInfo }) {
+  const t = useT();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [joined, setJoined] = useState<{ demo: boolean } | null>(null);
@@ -176,14 +177,14 @@ export function JoinButton({ id, title, label = "Unirme", className = "btn-prima
     <div>
       <button disabled={pending} aria-busy={pending} onClick={() => start(async () => {
         setMsg(null);
-        const r = await joinChallenge(id).catch(() => ({ ok: false, error: "Sin conexión. Intenta de nuevo.", demo: false }));
+        const r = await joinChallenge(id).catch(() => ({ ok: false, error: t("Sin conexión. Intenta de nuevo."), demo: false }));
         if (r.ok) {
           try { navigator.vibrate?.([20, 30, 50]); } catch { /* */ }
           if (info) setJoined({ demo: !!r.demo });
-          else { setMsg({ ok: true, t: r.demo ? "Demo: no se guardó." : "Adentro. Tu reto empieza hoy." }); router.refresh(); }
-        } else setMsg({ ok: false, t: r.error ?? "No pudimos unirte. Intenta de nuevo." });
-      })} className={className} aria-label={`${label}: ${title}`}>
-        {pending ? <><CircleNotch weight="bold" className="size-4 animate-spin motion-reduce:animate-none" />Uniéndote…</> : label}
+          else { setMsg({ ok: true, t: r.demo ? t("Demo: no se guardó.") : t("Adentro. Tu reto empieza hoy.") }); router.refresh(); }
+        } else setMsg({ ok: false, t: t(r.error ?? "No pudimos unirte. Intenta de nuevo.") });
+      })} className={className} aria-label={`${label ?? t("Unirme")}: ${title}`}>
+        {pending ? <><CircleNotch weight="bold" className="size-4 animate-spin motion-reduce:animate-none" />{t("Uniéndote…")}</> : label ?? t("Unirme")}
       </button>
       {msg && <p className={`mt-1.5 text-xs font-semibold ${msg.ok ? "text-peel" : "text-bad"}`} role={msg.ok ? "status" : "alert"}>{msg.t}</p>}
       {joined && info && <JoinCelebration title={title} info={info} demo={joined.demo} onClose={() => { setJoined(null); router.refresh(); }} />}
@@ -193,6 +194,7 @@ export function JoinButton({ id, title, label = "Unirme", className = "btn-prima
 
 /** "Estás dentro": entra en 280 ms desde .96 (nunca desde 0), sale en 200 ms. Con movimiento reducido solo funde. */
 function JoinCelebration({ title, info, demo, onClose }: { title: string; info: JoinInfo; demo: boolean; onClose: () => void }) {
+  const t = useT();
   const [closing, setClosing] = useState(false);
   const close = () => { setClosing(true); setTimeout(onClose, 200); };
   useEffect(() => {
@@ -208,10 +210,10 @@ function JoinCelebration({ title, info, demo, onClose }: { title: string; info: 
       <div className={`bb-celebrate relative w-full max-w-sm overflow-hidden rounded-[2rem] bg-white shadow-lift ${closing ? "bb-out" : ""}`}>
         <ChallengeCover c={{ cover: info.cover, icon: info.icon }} className="h-28" />
         <div className="p-5 text-center">
-          <p className="text-sm font-bold text-peel">{demo ? "Demo: no se guardó" : "Estás dentro"}</p>
+          <p className="text-sm font-bold text-peel">{demo ? t("Demo: no se guardó") : t("Estás dentro")}</p>
           <h2 id="join-t" className="mt-0.5 text-2xl font-extrabold tracking-tight text-ink text-balance">{title}</h2>
-          <p className="mt-2 text-sm text-muted">Día 1 de {info.days} empieza hoy.{info.firstTask ? ` Tu primera tarea: ${info.firstTask.charAt(0).toLowerCase()}${info.firstTask.slice(1)}.` : ""}</p>
-          <button autoFocus onClick={close} className="btn-primary mt-5 h-12 w-full">Vamos <CaretRight weight="bold" className="size-4" /></button>
+          <p className="mt-2 text-sm text-muted">{t("Día 1 de {n} empieza hoy.", { n: info.days })}{info.firstTask ? ` ${t("Tu primera tarea: {task}.", { task: `${info.firstTask.charAt(0).toLowerCase()}${info.firstTask.slice(1)}` })}` : ""}</p>
+          <button autoFocus onClick={close} className="btn-primary mt-5 h-12 w-full">{t("Vamos")} <CaretRight weight="bold" className="size-4" /></button>
         </div>
       </div>
     </div>
@@ -221,13 +223,14 @@ function JoinCelebration({ title, info, demo, onClose }: { title: string; info: 
 
 /** Reto que terminó sin medalla (fallido o vencido), con opción de reintentar. */
 export function EndedChallengeCard({ e }: { e: EndedView }) {
+  const t = useT(), locale = useLocale();
   return (
     <div className="rounded-[1.5rem] border border-line bg-white p-4 sm:p-5 flex items-start gap-3">
       <span className="grid place-items-center size-12 shrink-0 rounded-2xl bg-cream text-muted"><BrandIcon name={e.icon} className="size-7" /></span>
       <div className="flex-1 min-w-0">
-        <p className="flex flex-wrap items-center gap-2 font-extrabold text-ink leading-tight">{e.title}<span className={`chip h-6 ${e.outcome === "fallido" ? "bg-bad/10 text-bad" : "bg-line text-muted"}`}>{e.outcome === "fallido" ? "No se logró" : "Venció"}</span></p>
-        <p className="mt-0.5 text-sm text-muted">{e.outcome === "fallido" ? "Se acabaron los comodines." : "Terminó el plazo sin llegar a la meta."} Cumpliste {e.completed} de {e.days} días.</p>
-        {e.canRetry && <div className="mt-3"><JoinButton id={e.id} title={e.title} label="Reintentar" className="btn-ghost h-11 px-4 text-sm" /></div>}
+        <p className="flex flex-wrap items-center gap-2 font-extrabold text-ink leading-tight">{translateContent(locale, e.title)}<span className={`chip h-6 ${e.outcome === "fallido" ? "bg-bad/10 text-bad" : "bg-line text-muted"}`}>{e.outcome === "fallido" ? t("No se logró") : t("Venció")}</span></p>
+        <p className="mt-0.5 text-sm text-muted">{e.outcome === "fallido" ? t("Se acabaron los comodines.") : t("Terminó el plazo sin llegar a la meta.")} {t("Cumpliste {a} de {b} días.", { a: e.completed, b: e.days })}</p>
+        {e.canRetry && <div className="mt-3"><JoinButton id={e.id} title={translateContent(locale, e.title)} label={t("Reintentar")} className="btn-ghost h-11 px-4 text-sm" /></div>}
       </div>
     </div>
   );

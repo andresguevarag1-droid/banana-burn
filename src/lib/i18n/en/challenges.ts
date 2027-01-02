@@ -155,4 +155,12 @@ export const CHALLENGE_PATTERNS: [string, string][] = [
   ["Toma {n} vasos de agua. Truco: {tip}", "Drink {n} glasses of water. Tip: {tip}"],
   ["10 min de movilidad de {focus} (sigue la rutina guiada en Ejercicios)", "10 min of {focus} mobility (follow the guided routine in Exercises)"],
   ["Intervalos: {n} x 30 s fuerte, 60 s suave (correr, bici o saltar cuerda)", "Intervals: {n} x 30 s hard, 60 s easy (run, bike or jump rope)"],
+  // Retos Premium de la primera siembra: quien ya los tiene todavía puede hacerlos.
+  ["{r} rondas: {a} crunches, {b} elevaciones de piernas, {c} s de plancha y {d} bichos muertos por lado", "{r} rounds: {a} crunches, {b} leg raises, {c} s plank and {d} dead bugs per side"],
+  ["{a} puentes de glúteo, {b} sentadillas y {c} zancadas por pierna, {r} rondas", "{a} glute bridges, {b} squats and {c} lunges per leg, {r} rounds"],
+  ["{a} patadas de glúteo por pierna, {b} sentadillas sumo y {c} s de puente sostenido, {r} rondas", "{a} glute kickbacks per leg, {b} sumo squats and a {c} s bridge hold, {r} rounds"],
+  ["{a} hip thrust en el piso o sofá, {b} zancadas reversas por pierna y {c} abducciones por lado, {r} rondas", "{a} hip thrusts on the floor or a couch, {b} reverse lunges per leg and {c} abductions per side, {r} rounds"],
+  ["{a} colgadas de {b} s en barra y {c} remos invertidos bajo una mesa", "{a} bar hangs of {b} s and {c} inverted rows under a table"],
+  ["{a} dominadas negativas (bajar en {b} s) y {c} remos invertidos", "{a} negative pull-ups ({b} s on the way down) and {c} inverted rows"],
+  ["{a} negativas de {b} s, {c} dominadas con banda o con pie de apoyo", "{a} negatives of {b} s, {c} pull-ups with a band or one foot for support"],
 ];
