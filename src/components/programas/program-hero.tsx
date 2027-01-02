@@ -6,6 +6,8 @@ import { ArrowRight, BrandIcon, CalendarCheck, CheckCircle, Flag, Medal, Monkey,
 import { ChallengeCover, coverInk } from "@/components/retos/cover";
 import { ProgressBar } from "@/components/progress-bar";
 import { Readiness } from "@/components/readiness";
+import { ES } from "@/lib/i18n/es";
+import type { T } from "@/lib/i18n/t";
 import { DAY_NAMES } from "@/lib/engine";
 import type { AthleteProgram } from "@/lib/programs-server";
 import { daysToWeekEnd, tipFor, weekDaysLabel } from "@/lib/programs";
@@ -21,11 +23,11 @@ const fmtDay = (iso: string) => {
 const n = (x: number) => x.toLocaleString("es-419");
 
 /** "Semana 2 de 8, día 2" (el día es la sesión que toca dentro de la semana). */
-export function weekLabel(p: Pick<AthleteProgram, "run">) {
+export function weekLabel(p: Pick<AthleteProgram, "run">, tx: T = ES) {
   const r = p.run;
-  if (r.byDays) return `Día ${Math.min(r.days, r.effectiveDay + 1)} de ${r.days}`;
+  if (r.byDays) return tx("Día {day} de {days}", { day: Math.min(r.days, r.effectiveDay + 1), days: r.days });
   const day = r.next?.day ?? r.weekSessions.filter((w) => w.done).length;
-  return `Semana ${r.week} de ${r.weeks}${day ? `, día ${day}` : ""}`;
+  return day ? tx("Semana {w} de {n}, día {d}", { w: r.week, n: r.weeks, d: day }) : tx("Semana {w} de {n}", { w: r.week, n: r.weeks });
 }
 
 /** `she`: la persona es mujer (textos en femenino). */

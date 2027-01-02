@@ -3,6 +3,9 @@ import { revalidatePath } from "next/cache";
 import { createClient, getViewer } from "@/lib/supabase/server";
 import { accessError } from "@/lib/entitlements";
 import { todayFor } from "@/lib/today";
+import { getPrefs } from "@/lib/i18n/server";
+import { massText } from "@/lib/i18n/plan-text";
+import { tr } from "@/lib/i18n/t";
 import { limitError } from "@/lib/security/limits";
 
 export type FormState = { ok?: string; error?: string };
@@ -13,8 +16,9 @@ export async function logWeight(_: FormState, fd: FormData): Promise<FormState> 
   { const lim = v.demo ? null : await limitError("progreso", v.id); if (lim) return { error: lim }; }
   const kg = Number(String(fd.get("kg")).replace(",", "."));
   if (!(kg >= 30 && kg <= 300)) return { error: "Peso inválido." };
-  const kgTxt = kg.toLocaleString("es-419", { maximumFractionDigits: 1 });
-  if (v.demo) return { ok: `Anotamos ${kgTxt} kg (demo, no se guarda).` };
+  const { locale, units } = await getPrefs();
+  const t = tr(locale), shown = { kg: massText(kg, units, locale) };
+  if (v.demo) return { ok: t("Anotamos {kg} (demo, no se guarda).", shown) };
   const denied = await accessError(v, "app");
   if (denied) return { error: denied };
   const sb = await createClient();
@@ -24,7 +28,7 @@ export async function logWeight(_: FormState, fd: FormData): Promise<FormState> 
   if (error) return { error: "No pudimos guardar tu peso. Intenta de nuevo." };
   if (!had) await sb.from("xp_events").insert({ user_id: v.id, kind: "weigh", xp: 10 });
   revalidatePath("/app", "layout");
-  return { ok: had ? `Actualizado a ${kgTxt} kg.` : `Guardamos ${kgTxt} kg y ganaste 10 XP.` };
+  return { ok: had ? t("Actualizado a {kg}.", shown) : t("Guardamos {kg} y ganaste 10 XP.", shown) };
 }
 
 export async function saveProfile(_: FormState, fd: FormData): Promise<FormState> {

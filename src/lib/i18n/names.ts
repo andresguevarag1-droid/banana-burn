@@ -32,6 +32,12 @@ export function routineName(name: string, locale: Locale): string {
   return m ? translate(locale, "Exprés {m} min", { m: m[1] }) : translate(locale, name);
 }
 
+/** Un entreno guardado, por su nombre en español (workoutName): rutina del motor, exprés, descanso o sesión de un programa. */
+export function workoutLabel(name: string, locale: Locale): string {
+  const m = /^Programa: semana (\d+), día (\d+)$/.exec(name);
+  return m ? translate(locale, "Programa: semana {w}, día {d}", { w: m[1], d: m[2] }) : routineName(name, locale);
+}
+
 /** El nombre original sin las marcas de la fuente: "sled 45в° leg press (male) v. 2" es "Sled 45° leg press". */
 const cleanEn = (en: string) => {
   const s = en.replace(/в°/g, "°").replace(/\s*\((?:male|female)\)/gi, "").replace(/\s+v\. ?\d+/gi, "").replace(/\s{2,}/g, " ").trim();
